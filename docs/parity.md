@@ -148,6 +148,10 @@ Aturan yang berlaku:
 
 Dengan aturan ini, Default 1,9 persen yang hampir seluruhnya teks seharusnya turun di bawah 0,5 persen, tanpa menyembunyikan bug teks yang beneran.
 
+Implementasi (2026-12-18): Statistic, Empty, Spin, dan Table Toolbar memakai `maskEdges` (`measurePair`), bukan kotak. Percobaan mengecualikan seluruh kotak teks dan icon ditolak, karena melanggar aturan di atas. Dengan mask tepi, semua kasus lulus di spin-empty-search (6 dari 6) dan navigation-toolbar (2 dari 2). Residu yang tersisa setelah mask adalah geometri kotak dan inti glyph, yang tetap dibandingkan.
+
+Catatan: residu Table Toolbar xl ternyata bukan rasterizer. Frame test dibuat dari stub 40 px (frame 960 px), dan komponen yang tumbuh di xl terpotong frame itu. Perbaikannya melebarkan frame di test, bukan mengubah canvas atau Play. Cek dulu lebar frame sebelum menganggap residu sebagai rasterizer.
+
 ### 5.2 Spinner: dibekukan, bukan diabaikan
 
 Keputusan 2026-12-11 untuk temuan Loading 5,6 persen.
