@@ -272,7 +272,7 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | Alert | Lulus (37d00fc3) | Gap deskripsi masuk `STATE_PROPS`; outline dari kotak root |
 | Icon Default | Lulus (f95b77f5) | Tes Generate Design System tetap `createFromPanel` |
 | Icon States (Button) | Lulus (ae7bd759) | Frame tanpa `opacity` membuat kanvas NaN; teks 4% |
-| Tabs | Belum | Di xs kanvas membuang padding horizontal tab (±3,3 px tiap sisi), Play tidak |
+| Tabs | Lulus (2026-12-18) | Penyebab: kelas `.antd-tab-indicator` selalu memberi `width: var(--…)`, meski Fill; Play tab hug melebar ke 24 px di xs/sm. Diperbaiki di `codegen.js` `fieldRules`: layer bersinyal `widthSizing` tidak lagi menerima width dasar, hanya saat Fixed. `tabs`, `tabs-options-parity`, `tabs-parity` lulus |
 | Tabs Options | Lulus (2026-12-18) | Indicator Fixed sampai ke Play sebagai atribut `data-indicator-fixed` pada root Tab (`fieldRules`, `widthSizing` non-root) |
 | Pagination | Lulus (2026-12-18) | Test membangun Pagination Item dulu dan membawa semua icon; jendela 2200 px, karena lebar 1200 px tertutup panel app di 1400 px (blok gelap di pair image) |
 | Table Toolbar | Lulus (2026-12-18) | Frame test dilebarkan (frame 960 px dari stub 40 px memotong root xl 559 px); tepi glyph judul dikecualikan (`maskEdges`) |
@@ -280,7 +280,7 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | Paragraph | Lulus (2026-12-17) | Font Inter dimuat sebelum canvas diukur (sm 33,5% jadi lolos); sisa anti-aliasing teks md 2,6% dalam batas 4% teks |
 | Spin Types | Belum (2026-12-17) | Squares, Bars, Dots, Scale rings lulus; Orbit (posisi setengah piksel di Play, 18–57%) dan Ring Dot (sm 4,3%) belum. Play diukur saat diam (animasi dimatikan, `playTree`) |
 | Spin, Empty, Statistic | Lulus (2026-12-18) | Tepi glyph dan tepi arc dikecualikan dari share (`maskEdges`, docs/parity.md 5.1); kotak dan inti tetap dibandingkan |
-| Switch | Belum | Belum dijalankan ulang |
+| Switch | Lulus (2026-12-18) | `template-parity` `^Switch ` lulus di semua Size |
 | Text, Title, Link | Terbuka | Di-skip (glyph) |
 | FormItem | Tidak ada suite | Perlu suite baru |
 | PageHeader, SectionHeader, SideNavbar, Profile, FileUpload, ChipInput, CellValue | Belum dibuat | Lihat 4.1 Batch P1-H |

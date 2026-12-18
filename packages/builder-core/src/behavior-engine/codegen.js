@@ -1419,6 +1419,8 @@ function fieldRules(template, master, childrenOf) {
             const videoCrop = `.${template.id}[data-${prop}-fit="crop"][data-${prop}-video]${target} video {\n  object-fit: cover;\n  object-position: ${videoObjectPosition(masterFill.mode === 'crop' ? masterFill : { mode: 'crop' })};\n}\n`;
             return [`.${template.id}[data-${prop}]${target} {\n${lines.map(l => `  ${l}\n`).join('')}}\n`, ...fits, scaleRule, rotateRule, filterRule, cropRule, videoClip, videoBase, ...videoFits, videoCrop];
         }
+        // A nested layer with a sizing writer takes its width only while that says Fixed (the rule above): a filling layer keeps its flex size.
+        if (field === 'width' && key !== 'root' && fieldWritersOf(template).some(w => w.field === 'widthSizing' && w.key === key)) return [];
         const own = key === 'root' ? `.${template.id}` : `.${template.id}-${key}`;
         return [`${own} {
   ${field === 'gap' ? `gap: var(--${template.id}-${prop})` : `width: var(--${template.id}-${prop}, auto)`};
