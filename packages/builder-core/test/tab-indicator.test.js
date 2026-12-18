@@ -42,3 +42,9 @@ test('Tabs Type is a segmented variable (normal | card), and the indicator box i
     assert.deepEqual(tabs.props.type, { source: 'variable', collection: 'Type', modes: ['normal', 'card'], defaultMode: 'normal', control: 'segmented' });
     assert.deepEqual(tab.anatomy.find(a => a.id === 'indicatorBox').shownWhen, { prop: 'showIndicator', is: true });
 });
+
+test('Fixed reaches Play as a data attribute on the Tab root, so the bar keeps its width there', async () => {
+    const { fieldStyleOf } = await import('../src/behavior-engine/display.js');
+    assert.equal(fieldStyleOf(tab, { indicatorFixed: true }).attrs['data-indicator-fixed'], '');
+    assert.equal(fieldStyleOf(tab, {}).attrs['data-indicator-fixed'], undefined);
+});

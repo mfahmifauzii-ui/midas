@@ -273,7 +273,7 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | Icon Default | Lulus (f95b77f5) | Tes Generate Design System tetap `createFromPanel` |
 | Icon States (Button) | Lulus (ae7bd759) | Frame tanpa `opacity` membuat kanvas NaN; teks 4% |
 | Tabs | Belum | Di xs kanvas membuang padding horizontal tab (±3,3 px tiap sisi), Play tidak |
-| Tabs Options | Belum | Prop `indicatorFixed` sudah diganti `indicatorSize: 'custom'`; belum dijalankan ulang |
+| Tabs Options | Lulus (2026-12-18) | Indicator Fixed sampai ke Play sebagai atribut `data-indicator-fixed` pada root Tab (`fieldRules`, `widthSizing` non-root) |
 | Pagination dan Table Toolbar | Belum | Prop `position` Pagination diganti `page`/`pageCount`; belum dijalankan ulang |
 | Layout (Header, Content, Footer, Layout) | Belum | Sider dan Header dibangun dulu; no-footer masih beda 56 px; belum dijalankan ulang |
 | Paragraph | Lulus (2026-12-17) | Font Inter dimuat sebelum canvas diukur (sm 33,5% jadi lolos); sisa anti-aliasing teks md 2,6% dalam batas 4% teks |

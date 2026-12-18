@@ -666,6 +666,7 @@ export function fieldStyleOf(template, props, assets = {}) {
         else if (field === 'fontStyle' || writer.flag !== undefined) { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'textTruncate') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'maxLines') { if (props[prop] != null) vars[`--${template.id}-${kebabOf(prop)}`] = String(props[prop]); }
+        else if (field === 'widthSizing' && writer.key !== 'root') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if ((field === 'gap' || field === 'width') && props[prop] != null) vars[`--${template.id}-${prop}`] = `${props[prop]}px`;
         // A picture is a data attribute that clears the colour under it, and the asset's source as the root's own background image: not a custom property, which Chrome drops
         // above about 2 MB (a picture is a data URL of any size here). The export carries a short URL as a custom property the stylesheet reads.
@@ -681,7 +682,8 @@ export function fieldStyleOf(template, props, assets = {}) {
  * @param {import('../templates/schema.js').TemplateSchema} template
  */
 export function fieldWritersOf(template) {
-    return nodeWritersOf(template).filter(({ field }) => ['layout', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field));
+    // A nested layer's Fixed sizing is a data attribute too (its width is the layer's own `width` writer); a root's sizing is the instance's own.
+    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
 }
 
 /**

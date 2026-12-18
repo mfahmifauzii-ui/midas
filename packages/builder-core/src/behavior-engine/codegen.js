@@ -1359,6 +1359,11 @@ function fieldRules(template, master, childrenOf) {
             return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: ${rows ? `var(--${template.id}-${kebabCase(rows.prop)})` : '1'};\n  overflow: hidden;\n}\n`];
         }
         if (field === 'maxLines') return [];
+        // Fixed on a nested layer: the layer keeps the width its `width` writer gives (the master class fills it otherwise, with flex 1 1 0).
+        if (field === 'widthSizing') {
+            const width = fieldWritersOf(template).find(w => w.field === 'width' && w.key === key);
+            return width ? [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex: none;\n  width: var(--${template.id}-${width.prop}, auto);\n}\n`] : [];
+        }
         if (field === 'layout') {
             // A slot that fills the width it is given takes the cross axis of a vertical root and what is left of the row in a horizontal one (flowSizing, per option).
             const fills = key === 'root' ? (template.slots ?? []).filter(slot => slot.fill).map(slot => slot.id) : [];
