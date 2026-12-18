@@ -1,13 +1,13 @@
-// Tabs with its options on, on the canvas and in Play: Closable (a close on each tab), and Centred with a Fixed indicator. Each measured at every Size mode, within 0.5px.
+// Tabs with its options on, on the canvas and in Play: Closable (a close on each tab), and Centred with a Custom indicator (Indicator Size Custom). Each measured at every Size mode, within 0.5px.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { createFromPanel, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
+import { frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
 
 const STATES = [
     { name: 'closable', props: { closable: true } },
-    { name: 'centred-fixed', props: { closable: false, centered: true, indicatorFixed: true } },
+    { name: 'centred-fixed', props: { closable: false, centered: true, indicatorSize: 'custom' } },
 ];
 
 // Play clips the bottom of the frame at the tabs, so the frame gets room below it, as in tabs-parity.
@@ -26,7 +26,7 @@ async function frameWithRoom(page, id, room) {
     await page.evaluate(id => window.midas.select([id]), id);
 }
 
-test('a created Tabs with Closable, and with Centred and a Fixed indicator, measures the same on the canvas and in Play at every Size, within 0.5px', async t => {
+test('a created Tabs with Closable, and with Centred and a Custom indicator, measures the same on the canvas and in Play at every Size, within 0.5px', async t => {
     const stop = await ensureDevServers();
     t.after(stop);
     mkdirSync(ARTIFACTS, { recursive: true });
@@ -34,7 +34,11 @@ test('a created Tabs with Closable, and with Centred and a Fixed indicator, meas
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-tabs-options-parity.midas' }));
 
-    const id = await createFromPanel(page, 'antd-tabs');
+    await templateAlone(page, 'antd-tab', { name: 'antd-tab' });
+
+    const id = await templateAlone(page, 'antd-tabs', { name: 'antd-tabs' });
+
+    await frameComponent(page, id);
     await frameWithRoom(page, id, 200);
     const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
     const sizeColl = master.behavior.variables.size;

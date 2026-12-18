@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { createFromPanel, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
+import { frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
 
 // The canvas shows about 840px between its panels, so the 1200 wide parts are made 600 wide (their width is the node's own).
 const WIDTH = 600;
@@ -17,7 +17,10 @@ async function open(t, template) {
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${template}.midas` }));
-    const id = await createFromPanel(page, template);
+    // The Layout seeds its header, content and footer slots with their masters, so those are built first (as Layout's seed needs them).
+    if (template === 'antd-layout') for (const dep of ['antd-nav-item', 'antd-menu', 'antd-header', 'antd-content', 'antd-footer']) await templateAlone(page, dep, { name: dep });
+    const id = await templateAlone(page, template);
+    await frameComponent(page, id);
     await page.evaluate(([id, w]) => { window.midas.select([id]); window.midas.setProperty('w', w); }, [id, WIDTH]);
     await settle(page, 4);
     return { page, browser, id, errors };

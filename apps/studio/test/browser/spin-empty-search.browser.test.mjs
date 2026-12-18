@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { createFromPanel, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
+import { frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
 
 const CASES = [
     {
@@ -44,7 +44,7 @@ const CASES = [
         ],
     },
     {
-        templateId: 'antd-empty',
+        templateId: 'antd-empty', before: ['button'],
         name: 'Empty',
         outline: false,
         states: [
@@ -94,9 +94,11 @@ for (const c of CASES) {
         mkdirSync(ARTIFACTS, { recursive: true });
         const browser = await launchBrowser();
         t.after(() => browser.close());
-        const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${c.templateId}.midas` }));
+        const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${c.templateId}.midas`, allIcons: true }));
 
-        const id = await createFromPanel(page, c.templateId);
+        for (const dep of c.before ?? []) await templateAlone(page, dep, { name: dep });
+        const id = await templateAlone(page, c.templateId, { name: c.name });
+        await frameComponent(page, id);
         if (c.room) await frameWithRoom(page, id, c.room);
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
         const sizeColl = master.behavior.variables.size;
@@ -128,7 +130,9 @@ test('an Empty with hasAction on and no Button in its Action slot shows Play a n
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-empty-notice.midas' }));
-    const id = await createFromPanel(page, 'antd-empty');
+    await templateAlone(page, 'button', { name: 'button' });
+    const id = await templateAlone(page, 'antd-empty', { name: 'antd-empty' });
+    await frameComponent(page, id);
     await setProp(page, 'hasAction', true);
     // The seeded Button is the Action slot's only layer: remove it, so the slot is empty.
     const removed = await page.evaluate(id => {

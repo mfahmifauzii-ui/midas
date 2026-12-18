@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { createFromPanel, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
+import { frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
 
 const CASES = [
     {
@@ -12,11 +12,11 @@ const CASES = [
         name: 'Pagination',
         // Every state names all of its props: a set prop stays on for the next state.
         states: [
-            { name: 'start', props: { position: 'start', showRowsPerPage: true, rowsText: 'Showing 1-10 of 100 results' } },
-            { name: 'mid', props: { position: 'mid', showRowsPerPage: true, rowsText: 'Showing 41-50 of 100 results' } },
-            { name: 'end', props: { position: 'end', showRowsPerPage: true, rowsText: 'Showing 91-100 of 100 results' } },
+            { name: 'start', props: { page: 1, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 1-10 of 100 results' } },
+            { name: 'mid', props: { page: 5, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 41-50 of 100 results' } },
+            { name: 'end', props: { page: 10, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 91-100 of 100 results' } },
             // The Selection item is no layer while Show rows per page is off (its rows text is not in the panel then).
-            { name: 'no-rows', props: { position: 'mid', showRowsPerPage: false } },
+            { name: 'no-rows', props: { page: 5, pageCount: 10, showRowsPerPage: false } },
         ],
     },
     {
@@ -57,8 +57,9 @@ for (const c of CASES) {
         t.after(() => browser.close());
         const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${c.templateId}.midas` }));
 
-        for (const other of c.before ?? []) await createFromPanel(page, other);
-        const id = await createFromPanel(page, c.templateId);
+        for (const other of c.before ?? []) await templateAlone(page, other, { name: other });
+        const id = await templateAlone(page, c.templateId, { name: c.name });
+        await frameComponent(page, id);
         await frameWithRoom(page, id, 200);
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
         const sizeColl = master.behavior.variables.size;
