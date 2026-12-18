@@ -24,6 +24,8 @@ const CASES = [
     {
         templateId: 'table-toolbar',
         name: 'Table Toolbar',
+        // Glyph edges of the title and selection text are masked (docs/parity.md 5.1); their cores and boxes are still compared.
+        maskEdges: true,
         // The Search Field and the Button are made first: the content slots start with them, seeded from the file's masters.
         before: ['antd-search', 'button'],
         states: [
@@ -63,6 +65,8 @@ for (const c of CASES) {
         const id = await templateAlone(page, c.templateId, { name: c.name });
         await frameComponent(page, id);
         await frameWithRoom(page, id, 200);
+        // The frame is sized from the component as it was made (a 40 px stub, 960 px frame): a component that grows with its Size (Table Toolbar at xl) is clipped by it.
+        await page.evaluate(id => { window.midas.doc.get(`parity-frame-${id}`).w = 1600; window.midas.render(); }, id);
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
         const sizeColl = master.behavior.variables.size;
         const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl);
@@ -77,7 +81,7 @@ for (const c of CASES) {
                 for (const [name, value] of Object.entries(state.props)) await setProp(page, name, value);
                 const label = `${c.templateId} ${mode.name} ${state.name}`;
                 const pair = `pair-${c.templateId}-${mode.name.toLowerCase()}-${state.name}`;
-                const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: true });
+                const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: true, maskEdges: c.maskEdges });
                 failures.push(...m.failures);
             }
         }
