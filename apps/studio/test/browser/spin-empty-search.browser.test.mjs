@@ -20,6 +20,8 @@ const CASES = [
     {
         templateId: 'antd-statistic',
         name: 'Statistic',
+        // The glyph edges are the rasterizer's (docs/parity.md 5.1): the edges are masked, the glyph cores and the text boxes are still compared.
+        maskEdges: true,
         // The title and value are text, no outline: nothing to measure beyond the boxes.
         outline: false,
         // Statistic is the last thing in its frame, so Play's viewport clips its shot at the bottom: the frame gets room below, as Search Field does.
@@ -35,6 +37,8 @@ const CASES = [
         name: 'Spin',
         // A status with no border: no outline to measure.
         outline: false,
+        // The ring's arc edges anti-alias differently (docs/parity.md 5.1): the edges are masked.
+        maskEdges: true,
         // The dot ring's dot is lifted above the holder: the frame gets room, as Statistic and Search Field do.
         room: 200,
         states: [
@@ -47,6 +51,8 @@ const CASES = [
         templateId: 'antd-empty', before: ['button'],
         name: 'Empty',
         outline: false,
+        // Glyph edges and the button's rounded corners anti-alias differently (docs/parity.md 5.1): the edges are masked.
+        maskEdges: true,
         states: [
             { name: 'description', props: { hasImage: false, hasAction: false } },
             { name: 'image', props: { hasImage: true, hasAction: false } },
@@ -115,7 +121,7 @@ for (const c of CASES) {
                 for (const [name, value] of Object.entries(state.props)) await setProp(page, name, value);
                 const label = `${c.templateId} ${mode.name} ${state.name}`;
                 const pair = `pair-${c.templateId}-${mode.name.toLowerCase()}-${state.name}`;
-                const m = await measurePair(page, browser, id, label, pair, { outline: c.outline, matchBackdrop: true });
+                const m = await measurePair(page, browser, id, label, pair, { outline: c.outline, matchBackdrop: true, maskEdges: c.maskEdges });
                 failures.push(...m.failures);
             }
         }
