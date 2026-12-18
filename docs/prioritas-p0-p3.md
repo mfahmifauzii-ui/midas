@@ -274,7 +274,8 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | Icon States (Button) | Lulus (ae7bd759) | Frame tanpa `opacity` membuat kanvas NaN; teks 4% |
 | Tabs | Belum | Di xs kanvas membuang padding horizontal tab (±3,3 px tiap sisi), Play tidak |
 | Tabs Options | Lulus (2026-12-18) | Indicator Fixed sampai ke Play sebagai atribut `data-indicator-fixed` pada root Tab (`fieldRules`, `widthSizing` non-root) |
-| Pagination dan Table Toolbar | Belum | Prop `position` Pagination diganti `page`/`pageCount`; belum dijalankan ulang |
+| Pagination | Lulus (2026-12-18) | Test membangun Pagination Item dulu dan membawa semua icon; jendela 2200 px, karena lebar 1200 px tertutup panel app di 1400 px (blok gelap di pair image) |
+| Table Toolbar | Belum | Geometri lulus; piksel 1,5–5% (teks title) |
 | Layout (Header, Content, Footer, Layout) | Belum | Sider dan Header dibangun dulu; no-footer masih beda 56 px; belum dijalankan ulang |
 | Paragraph | Lulus (2026-12-17) | Font Inter dimuat sebelum canvas diukur (sm 33,5% jadi lolos); sisa anti-aliasing teks md 2,6% dalam batas 4% teks |
 | Spin Types | Belum (2026-12-17) | Squares, Bars, Dots, Scale rings lulus; Orbit (posisi setengah piksel di Play, 18–57%) dan Ring Dot (sm 4,3%) belum. Play diukur saat diam (animasi dimatikan, `playTree`) |

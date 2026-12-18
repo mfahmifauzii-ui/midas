@@ -183,8 +183,8 @@ async function signedInPage(browser, { dpr, viewport }) {
  * Opens the studio signed in as the seed admin and imports the .midas file at `filePath`. Returns the page and the console errors
  * collected since the import. Errors from unauthenticated requests before sign-in are not collected.
  */
-export async function openImportedFile(browser, filePath, { dpr = 2, beforeImport } = {}) {
-    const page = await signedInPage(browser, { dpr, viewport: { width: 1400, height: 900 } });
+export async function openImportedFile(browser, filePath, { dpr = 2, beforeImport, viewport = { width: 1400, height: 900 } } = {}) {
+    const page = await signedInPage(browser, { dpr, viewport });
     const errors = [];
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));

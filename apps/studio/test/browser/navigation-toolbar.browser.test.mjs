@@ -10,6 +10,8 @@ const CASES = [
     {
         templateId: 'antd-pagination',
         name: 'Pagination',
+        // The page numbers are Pagination Items, seeded from a master the file has: an empty page box is drawn by the canvas (a floor) and not by Play.
+        before: ['antd-pagination-item'],
         // Every state names all of its props: a set prop stays on for the next state.
         states: [
             { name: 'start', props: { page: 1, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 1-10 of 100 results' } },
@@ -55,7 +57,7 @@ for (const c of CASES) {
         mkdirSync(ARTIFACTS, { recursive: true });
         const browser = await launchBrowser();
         t.after(() => browser.close());
-        const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${c.templateId}.midas` }));
+        const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${c.templateId}.midas`, allIcons: true }), { viewport: { width: 2200, height: 900 } });
 
         for (const other of c.before ?? []) await templateAlone(page, other, { name: other });
         const id = await templateAlone(page, c.templateId, { name: c.name });
