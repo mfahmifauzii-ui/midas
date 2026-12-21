@@ -18,7 +18,8 @@ async function open(t, template) {
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${template}.midas` }));
     // The Layout seeds its header, content and footer slots with their masters, so those are built first (as Layout's seed needs them).
-    if (template === 'antd-layout') for (const dep of ['antd-nav-item', 'antd-menu', 'antd-header', 'antd-content', 'antd-footer']) await templateAlone(page, dep, { name: dep });
+    if (template === 'antd-layout' || template === 'antd-page-header') for (const dep of ['button', 'antd-breadcrumb-item', 'antd-breadcrumb']) await templateAlone(page, dep, { name: dep });
+    if (template === 'antd-layout') for (const dep of ['antd-nav-item', 'antd-menu', 'antd-page-header', 'antd-content', 'antd-footer']) await templateAlone(page, dep, { name: dep });
     const id = await templateAlone(page, template);
     await frameComponent(page, id);
     await page.evaluate(([id, w]) => { window.midas.select([id]); window.midas.setProperty('w', w); }, [id, WIDTH]);
@@ -26,7 +27,7 @@ async function open(t, template) {
     return { page, browser, id, errors };
 }
 
-for (const template of ['antd-header', 'antd-content', 'antd-footer']) {
+for (const template of ['antd-page-header', 'antd-content', 'antd-footer']) {
     test(`a created ${template} measures the same on the canvas and in Play at every Size, within 0.5px`, async t => {
         const { page, browser, id, errors } = await open(t, template);
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);

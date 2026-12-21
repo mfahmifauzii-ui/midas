@@ -2,18 +2,22 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Header (antd Layout.Header): a bar across the top of a page. A row that holds anything (a logo, a menu, buttons), with a fill, a bottom border, a minimum
-// height and side padding. Size is the five Midas steps (height, padding, gap). It goes into the Layout's header slot. Ant Design structure only.
+// PageHeader (WDS PageHeader, structure from Modula): the bar across the top of a page. A row with the title above its breadcrumb on the left and the actions
+// (buttons) at the right end, a fill and a bottom border. Size is the five Midas steps (padding, gap, title style). It goes into the Layout's
+// header slot. Not built: the mobile menu button (it needs a viewport rule), the title truncating when space runs out.
 
 /** @type {TemplateSchema} */
-export const HEADER = {
-    id: 'antd-header',
-    name: 'Header',
-    primarySlot: 'line',
+export const PAGE_HEADER = {
+    id: 'antd-page-header',
+    name: 'PageHeader',
+    primarySlot: 'title',
+    sampleProps: { title: 'Page name' },
     element: { tag: 'header', attrs: {}, blockClickProps: [] },
     anatomy: [
         { id: 'headBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', strokeSides: 'bottom', fill: true },
-        { id: 'line', kind: 'text', parent: 'headBox', fill: true, typography: 'body', defaultText: 'Header' },
+        // The title above the breadcrumb: one column that fills the row, so the actions sit at its end.
+        { id: 'titleBox', kind: 'frame', parent: 'headBox', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
+        { id: 'title', name: 'Title', kind: 'text', parent: 'titleBox', typography: 'title', defaultText: 'Page name' },
     ],
     icons: [],
     rootLayout: 'horizontal',
@@ -22,23 +26,26 @@ export const HEADER = {
     rootWidth: 1200,
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
+        title: { source: 'literal', type: 'string', default: 'Page name', node: { key: 'title', field: 'text' } },
     },
     slots: [
-        { id: 'body', name: 'Body', description: 'The content of the header: anything', holds: 'content', min: 0, showEmpty: true, fill: true, layout: 'horizontal', box: 'headBox' },
+        { id: 'breadcrumb', name: 'Breadcrumb', description: 'The breadcrumb under the title', holds: 'instance', accepts: ['antd-breadcrumb'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'titleBox', seed: [{ template: 'antd-breadcrumb' }], seedOnCreate: true },
+        { id: 'actions', name: 'Actions', description: 'The buttons at the right end', holds: 'instance', accepts: ['button', 'icon-button'], onlyAccepts: true, min: 0, showEmpty: true, layout: 'horizontal', parent: 'headBox', seed: [{ template: 'button' }], seedOnCreate: true },
     ],
     tokens: {
-        fromSize: ['fg', 'bodyTypography', 'bg', 'border', 'lineWidth', 'paddingX', 'gap', 'height'],
+        fromSize: ['fg', 'titleTypography', 'bg', 'border', 'lineWidth', 'paddingX', 'paddingY', 'gap', 'titleGap'],
     },
-    tokenKinds: { fg: 'color', bodyTypography: 'typography', bg: 'color', border: 'color', lineWidth: 'length', paddingX: 'length', gap: 'length', height: 'length' },
+    tokenKinds: { fg: 'color', titleTypography: 'typography', bg: 'color', border: 'color', lineWidth: 'length', paddingX: 'length', paddingY: 'length', gap: 'length', titleGap: 'length' },
     tokenRoles: {
         fg: 'fg',
-        bodyTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
+        titleTypography: roleLadder(['text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong', 'text-xl-strong']),
         bg: 'bg',
         border: 'border-secondary',
         lineWidth: 'border-width',
         paddingX: spaceLadder([8, 12, 24, 28, 32]),
+        paddingY: spaceLadder([4, 8, 12, 16, 16]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
-        height: spaceLadder([32, 40, 56, 64, 72]),
+        titleGap: spaceLadder([2, 2, 2, 2, 2]),
     },
     persistentStates: {},
     previewStates: {},
@@ -46,9 +53,10 @@ export const HEADER = {
     parts: [],
     playOnly: [],
     display: {
-        line: { fill: 'fg', typography: 'bodyTypography' },
+        title: { fill: 'fg', typography: 'titleTypography' },
         root: { fill: 'bg' },
-        headBox: { stroke: 'border', strokeWidth: 'lineWidth', paddingX: 'paddingX', gap: 'gap', minHeight: 'height' },
+        headBox: { stroke: 'border', strokeWidth: 'lineWidth', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
+        titleBox: { gap: 'titleGap' },
     },
     events: [],
 };

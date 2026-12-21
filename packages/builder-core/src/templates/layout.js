@@ -1,7 +1,7 @@
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Layout (antd Layout): the page shell, only four slots: the header across the top, a row with the sider (a Menu) and the content, and the footer across the bottom.
-// Each slot takes its own template (Header, Menu, Content, Footer) and starts with one; the header, the sider and the footer are shown by a switch (a hidden one has
+// Each slot takes its own template (PageHeader, Menu, Content, Footer) and starts with one; the header, the sider and the footer are shown by a switch (a hidden one has
 // no layer). The Layout has no style and no Size of its own: every look is its parts'. Ant Design structure only: no collapsing sider.
 
 /** A part of the shell: a container that exists while its switch is on. */
@@ -34,7 +34,7 @@ export const LAYOUT = {
         hasFooter: { source: 'literal', type: 'boolean', default: true },
     },
     slots: [
-        part('header', 'Header', 'antd-header', 'headerBox', { shownWhen: { prop: 'hasHeader', is: true } }),
+        part('header', 'PageHeader', 'antd-page-header', 'headerBox', { shownWhen: { prop: 'hasHeader', is: true } }),
         part('sider', 'Sider', 'antd-menu', 'siderBox', { shownWhen: { prop: 'hasSider', is: true }, fillCounter: false }),
         part('content', 'Content', 'antd-content', 'mainBox'),
         part('footer', 'Footer', 'antd-footer', 'footerBox', { shownWhen: { prop: 'hasFooter', is: true } }),

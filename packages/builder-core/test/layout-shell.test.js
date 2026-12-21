@@ -14,21 +14,21 @@ const exportOf = (template, name) => {
 };
 
 test('the four schemas are valid and the Layout has no variable of its own', () => {
-    for (const id of ['antd-layout', 'antd-header', 'antd-content', 'antd-footer']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
+    for (const id of ['antd-layout', 'antd-page-header', 'antd-content', 'antd-footer']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
     assert.deepEqual(Object.values(get('antd-layout').props).filter(p => p.source === 'variable'), []);
     assert.deepEqual(get('antd-layout').tokens, {});
 });
 
 test('each slot of the Layout takes its own template only, and starts with it', () => {
     const slots = Object.fromEntries(get('antd-layout').slots.map(s => [s.id, s]));
-    assert.deepEqual(Object.fromEntries(Object.entries(slots).map(([id, s]) => [id, s.accepts])), { header: ['antd-header'], sider: ['antd-menu'], content: ['antd-content'], footer: ['antd-footer'] });
+    assert.deepEqual(Object.fromEntries(Object.entries(slots).map(([id, s]) => [id, s.accepts])), { header: ['antd-page-header'], sider: ['antd-menu'], content: ['antd-content'], footer: ['antd-footer'] });
     for (const s of Object.values(slots)) {
         assert.equal(s.onlyAccepts, true);
         assert.equal(s.max, 1);
         assert.equal(s.seedOnCreate, true);
         assert.deepEqual(s.seed, [{ template: s.accepts[0] }]);
     }
-    assert.deepEqual(templateDependencies(get('antd-layout'), [...TEMPLATES.values()]).sort(), ['antd-content', 'antd-footer', 'antd-header', 'antd-menu']);
+    assert.deepEqual(templateDependencies(get('antd-layout'), [...TEMPLATES.values()]).sort(), ['antd-content', 'antd-footer', 'antd-menu', 'antd-page-header']);
 });
 
 test('the header, the sider and the footer are shown by a switch, all on to start; the content is always there', () => {
@@ -46,8 +46,17 @@ test('the Content is a grid of equal columns: its box is a grid frame and its ex
 });
 
 test('the Header and the Footer are bars with their own border side, and export as header and footer elements', () => {
-    assert.equal(get('antd-header').anatomy[0].strokeSides, 'bottom');
+    assert.equal(get('antd-page-header').anatomy[0].strokeSides, 'bottom');
     assert.equal(get('antd-footer').anatomy[0].strokeSides, 'top');
-    assert.match(exportOf(get('antd-header'), 'Header')['Header.jsx'] ?? exportOf(get('antd-header'), 'Header')['Header.tsx'], /<header/);
+    assert.match(Object.values(exportOf(get('antd-page-header'), 'PageHeader')).join(''), /<header/);
     assert.match(exportOf(get('antd-footer'), 'Footer')['Footer.jsx'] ?? exportOf(get('antd-footer'), 'Footer')['Footer.tsx'], /<footer/);
+});
+
+test('PageHeader holds the title over a breadcrumb slot (Breadcrumb only, seeded) and an actions slot of buttons at the right end', () => {
+    const header = get('antd-page-header');
+    const slot = id => header.slots.find(s => s.id === id);
+    assert.deepEqual([slot('breadcrumb').accepts, slot('breadcrumb').parent, slot('breadcrumb').seedOnCreate], [['antd-breadcrumb'], 'titleBox', true]);
+    assert.deepEqual([slot('actions').accepts, slot('actions').parent], [['button', 'icon-button'], 'headBox']);
+    assert.equal(header.anatomy.find(a => a.id === 'titleBox').fill, true);
+    assert.deepEqual(templateDependencies(header, [...TEMPLATES.values()]), ['antd-breadcrumb', 'button', 'icon-button']);
 });
