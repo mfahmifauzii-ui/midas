@@ -1594,7 +1594,8 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         }
     }
     const { disabledState } = template.element;
-    const defaults = resolveProps(template, {});
+    // A derived boolean (page 1 is the start) is the root's attribute, never a default: the base rule is drawn with it off, and its state rule carries what it changes.
+    const defaults = Object.fromEntries(Object.entries(resolveProps(template, {})).map(([name, value]) => [name, template.props[name]?.derived?.limit !== undefined ? false : value]));
     // A studio preview (studioPreviews) is the canvas's view only: Play and the export never draw it.
     const stateNames = [...Object.keys(template.persistentStates).filter(name => !template.persistentStates[name].as || template.persistentStates[name].inert === true), ...Object.keys(template.previewStates).filter(s => !(template.studioPreviews ?? []).includes(s))];
     /** The tokens a state draws with, in the modes `modesNow`. */

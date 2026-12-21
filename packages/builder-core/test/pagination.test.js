@@ -61,3 +61,15 @@ test('each arrow takes a hover fill; the page numbers hover themselves (they are
     for (const id of ['btnFirst', 'btnPrev', 'btnNext', 'btnLast']) assert.ok(hovered.includes(id), id);
     assert.equal(pagination.press.every(p => p.hoverFill === 'page-hover'), true);
 });
+
+test('the arrows are drawn in their normal colour by default and muted only by the at-start and at-end rules', () => {
+    const css = generateComponent(pagination, model.binding, model.variables, componentNameOf(pagination), model.frame, () => []).files[`${componentNameOf(pagination)}.css`];
+    const rule = sel => css.split('}').find(block => block.includes(sel) && !block.includes('data-theme'));
+    const value = (block, name) => block.match(new RegExp(`--antd-pagination-${name}: ([^;]+);`))?.[1];
+    const base = rule('.antd-pagination[data-size="') ;
+    const fg = value(base, 'fg');
+    assert.equal(value(base, 'nav-start-fg'), fg);
+    assert.equal(value(base, 'nav-end-fg'), fg);
+    assert.equal(value(rule('[data-at-start]'), 'nav-start-fg'), value(base, 'fg-disabled'));
+    assert.equal(value(rule('[data-at-end]'), 'nav-end-fg'), value(base, 'fg-disabled'));
+});

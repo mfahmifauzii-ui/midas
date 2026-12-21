@@ -168,6 +168,9 @@ test('Pagination at 100 pages: the window moves with page on the canvas and in P
     await arrowStep('Next');
     const two = (await playPages(page, id)).map(p => p.active);
     if (JSON.stringify(two) !== JSON.stringify(windows[1].labels.map((_, i) => i === 2))) failures.push(`next twice: ${JSON.stringify(two)}`);
+    const middle = await looks();
+    if (middle.first.color === atStart.first.color || middle.prev.color === atStart.prev.color) failures.push('on page 3 the back arrows keep the muted colour');
+    if (middle.first.pointer === 'none' || middle.prev.pointer === 'none') failures.push('on page 3 the back arrows are blocked');
     await page.locator('[aria-label="Close (Esc)"]').click();
     await page.waitForSelector('.play-overlay', { state: 'detached' });
 
