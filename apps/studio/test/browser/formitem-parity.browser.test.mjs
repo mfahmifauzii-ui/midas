@@ -1,0 +1,55 @@
+// FormItem on the canvas and in Play: a created FormItem with an Input in its control slot, measured at every Size mode, within 0.5px
+// (the same comparison as tabs-parity). The Input is dropped into the control holder, as the Design tab does.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
+import { frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
+
+test('a created FormItem with an Input measures the same on the canvas and in Play at every Size, within 0.5px', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-formitem-parity.midas' }));
+
+    await templateAlone(page, 'input', { name: 'input' });
+    const id = await templateAlone(page, 'formitem', { name: 'formitem' });
+    // Drop an Input into the control holder of this FormItem (the slot's frame in the instance).
+    await page.evaluate(id => {
+        const doc = window.midas.doc;
+        const master = doc.get(doc.get(id).sourceId);
+        const inputMaster = doc.data.pages.flatMap(p => p.nodes).find(n => n.behavior?.templateId === 'input' && n.component);
+        const holder = doc.descendants(id).find(n => n.propBind?.slot === 'control' || n.behavior?.slot === 'control');
+        window.midas.instantiate(inputMaster.id, null, holder);
+    }, id);
+    // A filled value: an empty Input's placeholder has no Play element (AGENTS.md, open drift), so the value is set and the placeholder hides on both sides.
+    await frameComponent(page, id);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await settle(page, 4);
+    const inputId = await page.evaluate(id => window.midas.doc.descendants(id).find(n => n.name === 'Input' && n.isInstance)?.id ?? null, id);
+    assert.ok(inputId, 'the FormItem holds an Input instance');
+    await page.evaluate(inputId => window.midas.select([inputId]), inputId);
+    await setProp(page, 'value', 'Filled value');
+    await page.evaluate(id => window.midas.select([id]), id);
+    await settle(page, 4);
+
+    const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
+    const sizeColl = master.behavior.variables.size;
+    const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl);
+
+    const failures = [];
+    for (const mode of modes) {
+        await page.locator('[data-inspector-tab="design"]').click();
+        await page.selectOption(`select[data-var-mode="${sizeColl}"]`, mode.id);
+        await page.evaluate(() => document.fonts.ready);
+        await settle(page, 6);
+        const label = `antd-formitem ${mode.name}`;
+        const pair = `pair-antd-formitem-${mode.name.toLowerCase()}`;
+        const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: true });
+        failures.push(...m.failures);
+    }
+    assert.deepEqual(errors, [], 'console errors while measuring');
+    assert.deepEqual(failures, [], 'canvas and Play differ');
+});

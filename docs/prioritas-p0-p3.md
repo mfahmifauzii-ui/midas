@@ -276,13 +276,13 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | Tabs Options | Lulus (2026-12-18) | Indicator Fixed sampai ke Play sebagai atribut `data-indicator-fixed` pada root Tab (`fieldRules`, `widthSizing` non-root) |
 | Pagination | Lulus (2026-12-18) | Test membangun Pagination Item dulu dan membawa semua icon; jendela 2200 px, karena lebar 1200 px tertutup panel app di 1400 px (blok gelap di pair image) |
 | Table Toolbar | Lulus (2026-12-18) | Frame test dilebarkan (frame 960 px dari stub 40 px memotong root xl 559 px); tepi glyph judul dikecualikan (`maskEdges`) |
-| Layout (Header, Content, Footer, Layout) | Belum | Sider dan Header dibangun dulu; no-footer masih beda 56 px; belum dijalankan ulang |
+| Layout (Header, Content, Footer, Layout) | Lulus (2026-12-18) | `layout.browser.test.mjs` lulus empat kasus, termasuk Layout tanpa footer (56 px tidak lagi muncul) |
 | Paragraph | Lulus (2026-12-17) | Font Inter dimuat sebelum canvas diukur (sm 33,5% jadi lolos); sisa anti-aliasing teks md 2,6% dalam batas 4% teks |
-| Spin Types | Belum (2026-12-17) | Squares, Bars, Dots, Scale rings lulus; Orbit (posisi setengah piksel di Play, 18–57%) dan Ring Dot (sm 4,3%) belum. Play diukur saat diam (animasi dimatikan, `playTree`) |
+| Spin Types | Belum (2026-12-18) | Squares, Bars, Dots, Scale rings lulus; hanya share piksel yang gagal, kotak tetap lolos. Orbit: kanvas menggambar delapan titik penuh, Play saat diam memakai nilai opacity keyframe (lihat `pair-spin-orbit-sm-*`), jadi ini keputusan desain untuk keadaan diam, bukan pembulatan posisi. Ring Dot: share piksel sm 4,3%, md 1,6%, lg 1,7% (batas 1,5%) |
 | Spin, Empty, Statistic | Lulus (2026-12-18) | Tepi glyph dan tepi arc dikecualikan dari share (`maskEdges`, docs/parity.md 5.1); kotak dan inti tetap dibandingkan |
 | Switch | Lulus (2026-12-18) | `template-parity` `^Switch ` lulus di semua Size |
 | Text, Title, Link | Terbuka | Di-skip (glyph) |
-| FormItem | Tidak ada suite | Perlu suite baru |
+| FormItem | Belum (2026-12-18) | Lebar root tetap per layout: 343 vertikal, 800 horizontal (`nodes` pada prop `layout`, bukan variabel); lebar root kanvas dan Play sekarang sama. Suite `formitem-parity.browser.test.mjs` masih gagal: setelah value diisi di Input dalam FormItem, kanvas tetap menampilkan placeholder berdampingan dengan value (masing-masing 155 px), Play tidak. Dugaan: sync value pada instance bersarang tidak menyembunyikan placeholder di kanvas |
 | PageHeader, SectionHeader, SideNavbar, Profile, FileUpload, ChipInput, CellValue | Belum dibuat | Lihat 4.1 Batch P1-H |
 
 ### 4.2 Kenapa Table dan Select tetap P1 walau susah

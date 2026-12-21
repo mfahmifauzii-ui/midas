@@ -28,8 +28,8 @@ export const FORM_ITEM = {
         label: { source: 'literal', type: 'string', default: 'Label', node: { key: 'label', field: 'text' } },
         required: { source: 'literal', type: 'boolean', default: false },
         requiredMark: { source: 'literal', type: 'string', default: '*', node: { key: 'requiredMark', field: 'text' }, visibleIf: { prop: 'required', is: true } },
-        // The label's place: above the control (Vertical) or to its left (Horizontal). The root's own layout, written on each instance.
-        layout: { source: 'literal', type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical', node: { key: 'root', field: 'layout' } },
+        // The label's place: above the control (Vertical) or to its left (Horizontal). The root's own layout and its fixed width (343 vertical, 800 horizontal, not a variable), written on each instance.
+        layout: { source: 'literal', type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical', node: { key: 'root', field: 'layout' }, nodes: [{ key: 'root', field: 'width', values: { vertical: 343, horizontal: 800 } }] },
         // The width of the label box in Horizontal (none: it hugs its label); not used in Vertical, so not shown there.
         labelWidth: { source: 'literal', type: 'number', default: null, node: { key: 'labelBox', field: 'width' }, visibleIf: { prop: 'layout', is: 'horizontal' } },
         // The space between the label and the control, in both layouts: the root's gap, the one source of it.
