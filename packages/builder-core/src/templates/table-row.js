@@ -5,7 +5,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 // Table Row (one row of an antd Table): a row of Table Cell instances. The cells box holds the cells only; a new row starts with three, and the Plus row
 // adds one more to this row. The cells fill the row, so equal cells share its width (the Auto width). Header is the row's own prop: it is copied to every
 // cell (propagate), so a header row's cells take the header fill and strong text. Size is the one variable dimension and reaches the cells as theirs.
-// Selection, striped rows and per-column widths are not here yet (see AGENTS.md, Antrean: Table).
+// A click on a body row selects it (Play). Striped rows and per-column widths are not here yet (see AGENTS.md, Antrean: Table).
 
 /** @type {TemplateSchema} */
 export const TABLE_ROW = {
@@ -42,9 +42,15 @@ export const TABLE_ROW = {
     tokens: {},
     tokenKinds: {},
     tokenRoles: {},
-    persistentStates: {},
+    // Selected and Header only say an attribute on the row: its cells draw the selected fill and the header look themselves (the cell's own selection pseudo reads this root).
+    persistentStates: {
+        header: { prop: 'header', tokens: {}, marker: true },
+        selected: { prop: 'selected', tokens: {}, marker: true },
+    },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { header: '[data-header]', selected: '[data-selected]' },
+    // A click on a body row selects it or clears it in Play (the header row stands down); the canvas keeps the prop.
+    toggle: { prop: 'selected', unless: 'header', aria: 'selected' },
     parts: [],
     playOnly: [],
     display: {},

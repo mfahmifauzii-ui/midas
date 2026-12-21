@@ -235,7 +235,7 @@ export interface TemplateSchema {
     /** The template is a form control: it holds a value the user sets (Checkbox, Switch, Radio). */
     isControl?: boolean;
     /** A click in Play turns the state prop on (and off, unless `once`) and ends the state `clears` names; both are booleans a state with an attribute follows. */
-    toggle?: { prop: string, clears?: string, once?: boolean };
+    toggle?: { prop: string, clears?: string, unless?: string, once?: boolean };
     /** Pressable glyph slots: a click either flips a boolean state prop (`toggle`) or steps the control's number (`step`, 1 or -1). */
     press?: ({ slot: string, toggle: string } | { slot: string, toggleState: string } | { slot: string, step: 1 | -1 } | { slot: string, dismiss: true })[];
     sampleProps?: Record<string, string | number | boolean>;

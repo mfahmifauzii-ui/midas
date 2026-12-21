@@ -25,5 +25,5 @@ test('the export draws the selected fill under the selected marker, and a Table 
     const model = modelFor(cell);
     const css = generateComponent(cell, model.binding, model.variables, componentNameOf(cell), model.frame, id => model.created.filter(n => n.parentId === id)).files[`${componentNameOf(cell)}.css`];
     assert.match(css, /--antd-table-cell-bg-selected: /);
-    assert.match(css, /\[data-selected\] \{\n {2}--antd-table-cell-bg: #[0-9a-f]{6,8};/, 'selected swaps the fill');
+    assert.match(css, /:is\(\[data-selected\], \.antd-table-row\[data-selected\] \*\):not\(\[data-header\]\) \{\n {2}--antd-table-cell-bg: #[0-9a-f]{6,8};/, 'selected swaps the fill, on the cell or under a selected row, never on a header cell');
 });

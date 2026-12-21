@@ -921,9 +921,9 @@ function toggleProblems(schema) {
     // A slide names the anatomy frame whose bar glides between the items (a Tabs' ink bar).
     if (schema.toggle.slide !== undefined && !(typeof schema.toggle.slide === 'string' && schema.anatomy.some(a => a.id === schema.toggle.slide && a.kind === 'frame'))) out.push(`toggle slide "${schema.toggle.slide}" is not a frame of the anatomy`);
     if (schema.toggle.glideFill !== undefined && schema.toggle.glideFill !== true) out.push('toggle glideFill must be true');
-    for (const key of ['prop', 'clears']) {
+    for (const key of ['prop', 'clears', 'unless']) {
         const name = schema.toggle[key];
-        if (key === 'clears' && name === undefined) continue;
+        if ((key === 'clears' || key === 'unless') && name === undefined) continue;
         if (!(props[name]?.source === 'literal' && props[name]?.type === 'boolean' && attrs.some(a => a.prop === name))) out.push(`toggle ${key} "${name}" is not a boolean prop that a state with an attribute follows`);
     }
     if (schema.toggle.once !== undefined && typeof schema.toggle.once !== 'boolean') out.push('toggle once must be true or false');

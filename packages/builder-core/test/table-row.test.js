@@ -22,3 +22,18 @@ test('the Header and Sortable props are copied to every cell of the row', () => 
     assert.deepEqual(slot.propagate, { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected' });
     assert.equal(row.props.header.type, 'boolean');
 });
+
+test('a click selects a body row in Play and the header row stands down', async () => {
+    const { applyToggle } = await import('../src/prototype/toggle.js');
+    const { toggleOf } = await import('../src/behavior-engine/display.js');
+    assert.deepEqual(toggleOf(row), { attr: 'data-selected', clearsAttr: undefined, once: false, exclusive: false, aria: 'selected', unlessAttr: 'data-header' });
+    const el = attrs => { const a = new Map(Object.entries(attrs)); return { getAttribute: n => a.get(n) ?? null, hasAttribute: n => a.has(n), setAttribute: (n, v) => a.set(n, v), removeAttribute: n => a.delete(n), style: {}, attrs: a }; };
+    const body = el({ 'data-toggle': 'data-selected', 'data-toggle-aria': 'selected', 'data-toggle-unless': 'data-header' });
+    assert.equal(applyToggle(body), true);
+    assert.ok(body.hasAttribute('data-selected') && body.getAttribute('aria-selected') === 'true');
+    applyToggle(body);
+    assert.ok(!body.hasAttribute('data-selected'), 'a second click clears it');
+    const head = el({ 'data-toggle': 'data-selected', 'data-toggle-aria': 'selected', 'data-toggle-unless': 'data-header', 'data-header': '' });
+    assert.equal(applyToggle(head), false);
+    assert.ok(!head.hasAttribute('data-selected'), 'the header row is never selected');
+});

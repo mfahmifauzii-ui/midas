@@ -1,4 +1,5 @@
 // A selected Table Row: its Selected prop reaches every cell of the row, and in Play those cells take the selected fill while the other rows and the header keep theirs.
+// A click on a body row in Play selects it and a second click clears it; the header row stands down.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -34,10 +35,51 @@ test('a selected body row draws its cells in the selected fill in Play, and the 
     await page.locator('#play').click();
     await page.waitForSelector('.play-overlay .play-stage');
     await settle(page, 8);
-    const fills = await page.evaluate(id => [...document.querySelectorAll(`.play-overlay [data-node-id="${id}"] [role="row"]`)].map(r => ({ header: !!r.querySelector('[data-header]'), selected: [...r.querySelectorAll('[role="cell"]')].map(c => c.hasAttribute('data-selected')), fills: [...r.querySelectorAll('[role="cell"]')].map(c => getComputedStyle(c).backgroundColor) })), id);
+    const fills = await page.evaluate(id => [...document.querySelectorAll(`.play-overlay [data-node-id="${id}"] [role="row"]`)].map(r => ({ header: !!r.querySelector('[data-header]'), selected: r.hasAttribute('data-selected'), fills: [...r.querySelectorAll('[role="cell"]')].map(c => getComputedStyle(c).backgroundColor) })), id);
     const [head, first, second] = fills;
-    assert.ok(head.header && first.selected.every(Boolean) && second.selected.every(v => !v), 'only the first body row is selected');
+    assert.ok(head.header && first.selected && !second.selected, 'only the first body row is selected');
     assert.ok(first.fills.every(f => f !== second.fills[0]), `the selected cells differ from an unselected row's: ${first.fills} / ${second.fills}`);
     assert.ok(new Set(first.fills).size === 1, 'every cell of the selected row has the same fill');
     await page.locator(`.play-overlay [data-node-id="${id}"]`).first().screenshot({ path: `${ARTIFACTS}/table-play-selected.png` });
+});
+
+test('a click on a body row selects it in Play, a second click clears it, and the header row ignores clicks', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page } = await openImportedFile(browser, isolatedStage({ name: 'table-click-select.midas' }));
+
+    const id = await createFromPanel(page, 'antd-table');
+    await settle(page, 4);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await page.locator('#play').click();
+    await page.waitForSelector('.play-overlay .play-stage');
+    await settle(page, 8);
+    const rowSel = `.play-overlay [data-node-id="${id}"] [role="row"]`;
+    const state = () => page.evaluate(sel => [...document.querySelectorAll(sel)].map(r => ({ header: !!r.querySelector('[data-header]'), selected: r.hasAttribute('data-selected'), aria: r.getAttribute('aria-selected'), fills: [...r.querySelectorAll('[role="cell"]')].map(c => getComputedStyle(c).backgroundColor) })), rowSel);
+    const rest = await state();
+    assert.equal(rest.length, 3, 'a header row and two body rows');
+    // The header row first: a click changes nothing.
+    await page.locator(rowSel).nth(0).locator('[role="cell"]').first().click();
+    await settle(page, 4);
+    assert.deepEqual((await state())[0], rest[0], 'the header row is not selected by a click');
+    // A body row: its cells take the selected fill, the other row keeps its own.
+    await page.locator(rowSel).nth(1).locator('[role="cell"]').nth(1).click();
+    await page.waitForTimeout(600);
+    const on = await state();
+    assert.ok(on[1].selected && on[1].aria === 'true', 'the clicked row is selected');
+    assert.ok(!on[2].selected, 'the other row is not');
+    assert.ok(on[1].fills.every(f => f !== rest[1].fills[0]) && new Set(on[1].fills).size === 1, `its cells take one selected fill: ${rest[1].fills} -> ${on[1].fills}`);
+    assert.deepEqual(on[2].fills, rest[2].fills, 'the other row keeps its fills');
+    // A second click clears it.
+    await page.locator(rowSel).nth(1).locator('[role="cell"]').nth(1).click();
+    // The pointer leaves the row, so no hover fill is read as the resting one.
+    await page.mouse.move(2, 2);
+    // The fill is a transition (Motion): read it once it has run.
+    await page.waitForTimeout(600);
+    const off = await state();
+    assert.ok(!off[1].selected, 'a second click clears the selection');
+    assert.deepEqual(off[1].fills, rest[1].fills, 'the fills are back');
 });

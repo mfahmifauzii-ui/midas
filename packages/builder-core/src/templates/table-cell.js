@@ -91,7 +91,8 @@ export const TABLE_CELL = {
     },
     previewStates: { hover: { bg: 'bg-hover' } },
     // Hover is the ROW's: a cell is hovered while the row it sits in is (the stylesheet's :is() reads the row's class).
-    statePseudo: { ...base.statePseudo, header: '[data-header]', selected: '[data-selected]', hover: ':is(.antd-table-row:hover *)' },
+    statePseudo: { ...base.statePseudo, header: '[data-header]', // The cell's own attribute (a Selected row of the canvas passes it) or the row's (a click in Play flips the row's), never on a header cell.
+    selected: ':is([data-selected], .antd-table-row[data-selected] *):not([data-header])', hover: ':is(.antd-table-row:hover *)' },
     motion: { transitions: [{ key: 'root', props: ['background-color'], duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' }] },
     // A click on the indicator sorts the column (Play only: the canvas keeps its row order). The glyphs say which one a direction lights.
     press: [{ slot: 'sortBox', sort: { asc: 'sortUp', desc: 'sortDown' } }],

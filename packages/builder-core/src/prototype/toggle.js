@@ -30,6 +30,9 @@ function deriveStates(node) {
 export function applyToggle(root) {
     const attr = root.getAttribute('data-toggle');
     if (!attr || root.hasAttribute('disabled') || root.getAttribute('aria-disabled') === 'true') return false;
+    // A toggle that stands down while another state holds (a header row is never selected by a click).
+    const unlessAttr = root.getAttribute('data-toggle-unless');
+    if (unlessAttr && root.hasAttribute(unlessAttr)) return false;
     const clearsAttr = root.getAttribute('data-toggle-clears');
     const next = nextToggle({ checked: root.hasAttribute(attr), indeterminate: clearsAttr ? root.hasAttribute(clearsAttr) : false }, { once: root.hasAttribute('data-toggle-once'), clears: clearsAttr !== null });
     const write = (name, on) => (on ? root.setAttribute(name, '') : root.removeAttribute(name));

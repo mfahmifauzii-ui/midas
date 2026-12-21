@@ -144,12 +144,12 @@ export function dismissKeyOf(template) {
  * A template's click toggle: the root attribute of the state prop a click turns on (and off), the attribute of the state it clears, and whether the click
  * only turns it on. Null when the template declares none. Play reads it from data attributes on the root.
  * @param {any} template
- * @returns {{ attr: string, clearsAttr: string | undefined, once: boolean, exclusive: boolean, aria: 'checked' | 'selected' } | null}
+ * @returns {{ attr: string, clearsAttr: string | undefined, unlessAttr?: string, once: boolean, exclusive: boolean, aria: 'checked' | 'selected' } | null}
  */
 export function toggleOf(template) {
     if (!template.toggle) return null;
     const attrs = stateAttributesOf(template);
-    return { attr: attrs.find(a => a.prop === template.toggle.prop)?.attr, clearsAttr: attrs.find(a => a.prop === template.toggle.clears)?.attr, once: template.toggle.once === true, exclusive: template.toggle.exclusive === true, aria: template.toggle.aria ?? 'checked', ...(template.toggle.slide !== undefined ? { slide: template.toggle.slide } : {}), ...(template.toggle.glideFill === true ? { glideFill: true } : {}) };
+    return { attr: attrs.find(a => a.prop === template.toggle.prop)?.attr, clearsAttr: attrs.find(a => a.prop === template.toggle.clears)?.attr, once: template.toggle.once === true, exclusive: template.toggle.exclusive === true, aria: template.toggle.aria ?? 'checked', ...(template.toggle.unless !== undefined ? { unlessAttr: attrs.find(a => a.prop === template.toggle.unless)?.attr } : {}), ...(template.toggle.slide !== undefined ? { slide: template.toggle.slide } : {}), ...(template.toggle.glideFill === true ? { glideFill: true } : {}) };
 }
 
 /**
