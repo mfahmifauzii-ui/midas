@@ -26,6 +26,7 @@ Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di build
 | Baris selected | selesai, diuji di browser | Prop Selected di Table Row (tidak di header row) diteruskan ke sel; sel memakai `bg-selected`. Klik baris di Play memilih dan membatalkan (header row diabaikan). Test: `table-selected.browser.test.mjs`. |
 | Kolom checkbox | selesai, diuji di browser | Switch Selectable di Table: tiap baris dapat sel checkbox di depan. Di Play klik baris, klik checkbox, dan checkbox header (pilih semua, mixed saat sebagian) saling menyinkronkan lewat `link` (`prototype/link.js`). |
 | Striped | selesai, diuji di browser | Switch Striped di Table; baris body genap (kedua, keempat, ...) berfill `bg-striped` lewat `stripeBy` di slot rows. Baris selected menang atas strip. Test: `table-striped.browser.test.mjs`. |
+| Tampilan loading, kosong, error | selesai, diuji di browser | Prop View di Table: slot kondisional di bawah baris berisi Spin, Empty, atau Alert error, terpusat. Baris tidak diganti atau disembunyikan (desainer mengosongkan baris untuk tabel kosong). Overlay yang menutupi baris belum ada: butuh lapisan absolut selebar induk, yang di engine baru ada untuk tepi kanan. Test: `table-views.browser.test.mjs`. |
 | Sticky header | selesai, diuji di browser | Switch Sticky header di Table: root menggulir sendiri dan header box menempel di atas (Play dan export; kanvas menggambar semua baris). Table perlu tinggi sendiri. Test: `table-sticky.browser.test.mjs`. |
 
 ## Lebar kolom (contentShare)

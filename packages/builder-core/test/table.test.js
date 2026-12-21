@@ -42,3 +42,11 @@ test('a sticky header: the header box sticks while the prop holds, and the root 
     assert.match(css, /\.antd-table\[data-sticky-header\] \.antd-table-headBox \{\n {2}position: sticky;\n {2}top: 0;\n {2}z-index: var\(--z-dropdown\);/);
     assert.ok(!/sticky/.test(css.replace(/data-sticky-header|stickyHeader|position: sticky/g, '')), 'no other sticky rule');
 });
+
+test('a Table has a loading, an empty and an error view: one conditional slot each, centred, of its own template', () => {
+    assert.deepEqual(validateTemplateSchema(table), []);
+    assert.deepEqual(table.props.view.options, ['default', 'loading', 'empty', 'error']);
+    const views = ['loadingView', 'emptyView', 'errorView'].map(id => table.slots.find(s => s.id === id));
+    assert.deepEqual(views.map(s => [s.accepts[0], s.shownWhen.is, s.align, s.fill]), [['antd-spin', 'loading', 'center', true], ['antd-empty', 'empty', 'center', true], ['antd-alert', 'error', 'center', true]]);
+    assert.deepEqual(views[2].seed[0].modes, { type: 'error' }, 'the error view starts as an error Alert');
+});

@@ -31,6 +31,8 @@ export const TABLE = {
         striped: { source: 'literal', type: 'boolean', default: false },
         // The header row stays at the top while the body scrolls under it (Play and the export: the Table needs a height of its own).
         stickyHeader: { source: 'literal', type: 'boolean', default: false },
+        // What the table shows under its rows while it loads, has no data or failed: one view at a time. The rows stay as they are (a designer clears them for an empty table).
+        view: { source: 'literal', type: 'enum', options: ['default', 'loading', 'empty', 'error'], default: 'default' },
     },
     slots: [
         // The header: exactly one Table Row, with its Header on. Sortable reaches the header row, and through it the header cells.
@@ -46,6 +48,10 @@ export const TABLE = {
             propagate: { selectable: 'selectable' },
             stripeBy: { prop: 'striped', when: 'striped' },
         },
+        // The views under the rows, each a conditional slot of its own template, centred across the table: loading (a Spin), empty (an Empty) and error (an Alert of the error Type).
+        { id: 'loadingView', name: 'Loading view', description: 'A Spin under the rows while the table loads', holds: 'instance', accepts: ['antd-spin'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'loading' }, seed: [{ template: 'antd-spin', follow: { size: 'size' } }] },
+        { id: 'emptyView', name: 'Empty view', description: 'An Empty under the header while the table has no data', holds: 'instance', accepts: ['antd-empty'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'empty' }, seed: [{ template: 'antd-empty', follow: { size: 'size' } }] },
+        { id: 'errorView', name: 'Error view', description: 'An Alert of the error Type when the table failed to load', holds: 'instance', accepts: ['antd-alert'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'error' }, seed: [{ template: 'antd-alert', modes: { type: 'error' }, follow: { size: 'size' } }] },
     ],
     tokens: {},
     tokenKinds: {},

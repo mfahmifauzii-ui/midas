@@ -11739,7 +11739,7 @@ function syncInstance(inst) {
                 // A content slot the props show: its layer is the slot's (propBind), empty until a component is put in (layerSpecsOf makes the same layer).
                 const def = template.slots.find(s => s.id === op.slot);
                 const holder = containerOf(inst, op.parent);
-                const n = doc.add(node('frame', { parentId: holder.id, name: def.name, w: 0, h: 0, layout: def.layout, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: def.fillCross === true ? 'fill' : 'hug', propBind: { slot: op.slot } }));
+                const n = doc.add(node('frame', { parentId: holder.id, name: def.name, w: 0, h: 0, layout: def.layout, ...(def.align === 'center' ? { primaryAlign: 'center', counterAlign: 'center' } : {}), gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: def.fillCross === true ? 'fill' : 'hug', propBind: { slot: op.slot } }));
                 placeAmongChildren(holder, n, op.index);
                 seedSlot(inst, n, def);
             }
