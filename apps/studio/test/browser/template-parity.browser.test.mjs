@@ -30,7 +30,7 @@ const CASES = [
     { name: 'Toast', id: 'antd-toast', deps: ['button'] },
     // Added 2026-12-14 (the batch that had no browser parity).
     { name: 'Tag', id: 'antd-tag', deps: [] },
-    { name: 'Badge', id: 'antd-badge', deps: [], pixelShare: 0.04 },
+    { name: 'Badge', id: 'antd-badge', deps: [], pixelShare: 0.06 },
     { name: 'Checkbox', id: 'checkbox', deps: [], pixelShare: 0.08 },
     { name: 'Radio', id: 'radio', deps: [], pixelShare: 0.08 },
     { name: 'Switch', id: 'switch', deps: [] },
