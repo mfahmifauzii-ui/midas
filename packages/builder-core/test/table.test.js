@@ -79,3 +79,15 @@ test('pinned columns: the first or last cell of a row sticks to its edge, and th
     assert.match(css, /min-width: max-content/);
     assert.deepEqual(table.slots.find(s => s.id === 'rows').propagate.pinLast, 'pinLast');
 });
+
+test('Fixed layout gives every cell of a row an equal share, and Always show scrollbar scrolls the table sideways with nothing to scroll', async () => {
+    const { generateComponent, componentNameOf } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const cssOf = t => { const model = modelFor(t); return generateComponent(t, model.binding, model.variables, componentNameOf(t), model.frame, id => model.created.filter(n => n.parentId === id)).files[`${componentNameOf(t)}.css`]; };
+    const row = TEMPLATES.get('antd-table-row');
+    assert.deepEqual(validateTemplateSchema(row), []);
+    assert.deepEqual(validateTemplateSchema(table), []);
+    assert.match(cssOf(row), /\.antd-table-row\[data-fixed-layout\] \.antd-table-row-cellsBox > \* \{\n {2}flex: 1 1 0;\n {2}min-width: 0;/);
+    assert.match(cssOf(table), /\.antd-table\[data-always-show-scrollbar\] \{\n {2}overflow-x: scroll;/);
+    assert.equal(table.slots.find(s => s.id === 'rows').propagate.fixedLayout, 'fixedLayout');
+});

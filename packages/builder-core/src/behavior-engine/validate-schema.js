@@ -942,8 +942,10 @@ function pinProblems(schema) {
         if (!isPlainObject(schema.pin) || !frame(schema.pin.box) || !Array.isArray(schema.pin.edges)) out.push('pin must name a frame of the anatomy and a list of edges');
         else for (const e of schema.pin.edges) if (!isPlainObject(e) || !flag(e.when) || !['first', 'last'].includes(e.child) || !['left', 'right'].includes(e.edge)) out.push(`pin edge needs a boolean prop that a state with an attribute follows, first or last, and left or right`);
     }
+    if (schema.fixedColumns !== undefined && (!isPlainObject(schema.fixedColumns) || !frame(schema.fixedColumns.box) || !flag(schema.fixedColumns.when))) out.push('fixedColumns must name a frame of the anatomy and a boolean prop that a state with an attribute follows');
     if (schema.scrollX !== undefined) {
         const s = schema.scrollX;
+        if (s.always !== undefined && !flag(s.always)) out.push('scrollX always must name a boolean prop that a state with an attribute follows');
         if (!isPlainObject(s) || !Array.isArray(s.when) || !Array.isArray(s.boxes) || !s.when.every(flag) || !s.boxes.every(frame)) out.push('scrollX must name boolean props that a state with an attribute follows and frames of the anatomy');
     }
     return out;

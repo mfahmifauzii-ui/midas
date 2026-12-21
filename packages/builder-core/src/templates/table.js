@@ -40,6 +40,9 @@ export const TABLE = {
         // Pinned columns (Modula's actionPosition and stickyAction, for any column): the first or the last cell of every row stays at that edge while the table scrolls sideways.
         pinFirst: { source: 'literal', type: 'boolean', default: false },
         pinLast: { source: 'literal', type: 'boolean', default: false },
+        // Equal columns whatever the content (Modula's fixedLayout), and a horizontal scrollbar that shows with nothing to scroll (alwaysShowScrollbar). Play and the export only.
+        fixedLayout: { source: 'literal', type: 'boolean', default: false },
+        alwaysShowScrollbar: { source: 'literal', type: 'boolean', default: false },
         // The header row stays at the top while the body scrolls under it (Play and the export: the Table needs a height of its own).
         stickyHeader: { source: 'literal', type: 'boolean', default: false },
         // What the table shows under its rows while it loads, has no data or failed: one view at a time. The rows stay as they are (a designer clears them for an empty table).
@@ -50,13 +53,13 @@ export const TABLE = {
         {
             id: 'head', name: 'Header', description: 'The header row', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 1, max: 1, start: 1, showEmpty: true,
             layout: 'vertical', box: 'headBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: { header: true, cellValues: false }, follow: { size: 'size' } }],
-            propagate: { sortable: 'sortable', selectable: 'selectable', plainHeader: 'plainHeader', rowNumbers: 'rowNumbers', pinFirst: 'pinFirst', pinLast: 'pinLast' },
+            propagate: { sortable: 'sortable', selectable: 'selectable', plainHeader: 'plainHeader', rowNumbers: 'rowNumbers', pinFirst: 'pinFirst', pinLast: 'pinLast', fixedLayout: 'fixedLayout' },
         },
         // The body rows: Table Rows, two to start, and the Plus row adds one.
         {
             id: 'rows', name: 'Row', description: 'The body rows of the table', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 0, start: 2, showEmpty: true,
             layout: 'vertical', box: 'rowsBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: {}, follow: { size: 'size' } }],
-            propagate: { selectable: 'selectable', rowNumbers: 'rowNumbers', pinFirst: 'pinFirst', pinLast: 'pinLast' },
+            propagate: { selectable: 'selectable', rowNumbers: 'rowNumbers', pinFirst: 'pinFirst', pinLast: 'pinLast', fixedLayout: 'fixedLayout' },
             stripeBy: { prop: 'striped', when: 'striped' },
             highlightBy: { prop: 'highlighted', count: 'highlightRows' },
             numberBy: { prop: 'numberLabel', when: 'rowNumbers' },
@@ -71,14 +74,14 @@ export const TABLE = {
     tokens: {},
     tokenKinds: {},
     tokenRoles: {},
-    persistentStates: { stickyHeader: { prop: 'stickyHeader', tokens: {}, marker: true }, pinFirst: { prop: 'pinFirst', tokens: {}, marker: true }, pinLast: { prop: 'pinLast', tokens: {}, marker: true } },
+    persistentStates: { stickyHeader: { prop: 'stickyHeader', tokens: {}, marker: true }, pinFirst: { prop: 'pinFirst', tokens: {}, marker: true }, pinLast: { prop: 'pinLast', tokens: {}, marker: true }, alwaysShowScrollbar: { prop: 'alwaysShowScrollbar', tokens: {}, marker: true } },
     previewStates: {},
-    statePseudo: { stickyHeader: '[data-sticky-header]', pinFirst: '[data-pin-first]', pinLast: '[data-pin-last]' },
+    statePseudo: { stickyHeader: '[data-sticky-header]', pinFirst: '[data-pin-first]', pinLast: '[data-pin-last]', alwaysShowScrollbar: '[data-always-show-scrollbar]' },
     // A row wider than the table scrolls the table sideways under the pinned columns.
-    scrollX: { when: ['pinFirst', 'pinLast'], boxes: ['headBox', 'rowsBox'] },
+    scrollX: { when: ['pinFirst', 'pinLast'], always: 'alwaysShowScrollbar', boxes: ['headBox', 'rowsBox'] },
     sticky: { box: 'headBox', when: 'stickyHeader' },
     parts: [],
-    playOnly: [{ id: 'stickyHeader', reason: 'scrolling: the canvas draws every row, so the header is where it is' }, { id: 'pin', reason: 'scrolling: the canvas draws every column in place' }],
+    playOnly: [{ id: 'stickyHeader', reason: 'scrolling: the canvas draws every row, so the header is where it is' }, { id: 'pin', reason: 'scrolling: the canvas draws every column in place' }, { id: 'fixedLayout', reason: 'equal columns are drawn by Play and the export; the canvas keeps the content share' }],
     display: {},
     events: [],
 };
