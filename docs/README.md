@@ -64,6 +64,6 @@ Dokumen dikelompokkan menurut status. Kalau ada yang bertentangan dengan kode, k
 
 | Dokumen | Isi |
 |---|---|
-| [agents/issue-tracker.md](agents/issue-tracker.md) | Issue tracker: GitHub Issues di `alkhamil/midas` lewat `gh`. |
+| [agents/issue-tracker.md](agents/issue-tracker.md) | Issue tracker: GitHub Issues di `mfahmifauzii-ui/midas` lewat `gh`. |
 | [agents/domain.md](agents/domain.md) | Cara skill membaca dokumen domain (`GLOSSARY.md`, `docs/adr/`). |
 | [../scripts/ant-design/README.md](../scripts/ant-design/README.md) | Membangun `Ant Design.midas` sebagai design system. |

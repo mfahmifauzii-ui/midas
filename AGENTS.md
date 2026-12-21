@@ -265,7 +265,7 @@
 
 ### Issue tracker
 
-GitHub Issues in `alkhamil/midas`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+GitHub Issues in `mfahmifauzii-ui/midas`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

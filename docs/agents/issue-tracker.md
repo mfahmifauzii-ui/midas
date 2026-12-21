@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues in `alkhamil/midas`. Use the `gh` CLI for all operations.
+Issues and specs for this repo live as GitHub issues in `mfahmifauzii-ui/midas`. Use the `gh` CLI for all operations.
 
 ## Conventions
 
@@ -15,7 +15,7 @@ Issues and specs for this repo live as GitHub issues in `alkhamil/midas`. Use th
 
 Infer the repo from `git remote -v`; `gh` does this automatically inside the clone.
 
-File issues only into this repo (`alkhamil/midas`). Never file into `mattpocock/skills`.
+File issues only into this repo (`mfahmifauzii-ui/midas`). Never file into `mattpocock/skills`.
 
 ## Pull requests as a triage surface
 

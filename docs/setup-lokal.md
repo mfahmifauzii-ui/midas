@@ -23,7 +23,7 @@ Kode terbaru ada di `main`. Kerjakan perubahan di branch sendiri, jangan langsun
 Belum pernah clone:
 
 ```bash
-git clone https://github.com/alkhamil/midas.git
+git clone https://github.com/mfahmifauzii-ui/midas.git
 cd midas
 git checkout -b feat/<nama>
 ```
