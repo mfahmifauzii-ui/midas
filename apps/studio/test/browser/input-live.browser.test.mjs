@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, inkIn, openImportedFile, launchBrowser } from './harness.mjs';
-import { createFromPanel, isolatedStage, setProp } from './parity-helpers.mjs';
+import { templateAlone, isolatedStage, setProp } from './parity-helpers.mjs';
 
 /** Opens Play on the instance (selected), at actual size. Animations run. */
 async function openPlay(page, id) {
@@ -48,7 +48,7 @@ test('the Input in Play follows typing and a click on its clear; the canvas stay
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage());
-    const id = await createFromPanel(page, 'input');
+    const id = await templateAlone(page, 'input');
     await setProp(page, 'allowClear', true);
     await setProp(page, 'showCount', true);
     await setProp(page, 'placeholder', 'Search');
