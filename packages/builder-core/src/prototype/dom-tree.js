@@ -25,6 +25,7 @@ import { componentNameOf, generateComponent, loopAnimation, pulseAnimation, scal
 import { controlOf, iconDefOn, placementsOfDef, primarySlotOf, slotDefsOf, swapDefsOf } from '../behavior-engine/anatomy.js';
 import { flexOf, flowSizing, rootLayoutOf, instanceLayoutOf, labelLayoutOf, overlapMarginOf, rootClassWidth } from '../behavior-engine/layout.js';
 import { labelEntryOf } from '../behavior-engine/layers.js';
+import { isLiftedNode } from '../behavior-engine/template-master.js';
 import { attrOfProp, dismissKeyOf, elementTagOf, maskedOn, localAttrOf, maskUnlessOf, multilineOf, pressAttrsOf, groupPressAttrsOf, popupAttrsOf, popupPlacementOf, ariaCheckedOf, canvasPartsOf, conditionHolds, fieldStyleOf, fieldWritersOf, placeholderPartOf, stateAttributesOf, stateOn, toggleOf } from '../behavior-engine/display.js';
 import { arcActive, cornerRadii, hasRadii, strokeDashArray, strokeIsOn, strokeMiterLimit, strokeSideWidths, strokeSidesUniform, svgShapeEl, svgStrokeAttrs } from '../geometry/shapes.js';
 import { strokeAreaSourceOf, svgStrokeExtra } from '../geometry/stroke-area.js';
@@ -724,7 +725,9 @@ function placement(n, parent, responsive) {
         Object.assign(style, flowSizing(n, parent));
     }
     else {
-        Object.assign(style, { position: 'absolute', left: `${n.x}px`, top: `${n.y}px` });
+        // A lifted part (a dot on a ring) sits at a fractional place: a `translate`, not left and top, since Chrome rounds the box of a DOM element to whole pixels and the canvas draws it where it is.
+        if (!isLiftedNode(n) || (Number.isInteger(n.x) && Number.isInteger(n.y))) Object.assign(style, { position: 'absolute', left: `${n.x}px`, top: `${n.y}px` });
+        else Object.assign(style, { position: 'absolute', left: '0px', top: '0px', translate: `${n.x}px ${n.y}px` });
         if (ownSizingOf(n, 'h') !== 'hug') style.width = `${n.w}px`;
         if (ownSizingOf(n, 'v') !== 'hug') style.height = `${n.h}px`;
     }

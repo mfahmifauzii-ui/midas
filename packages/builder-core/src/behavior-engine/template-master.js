@@ -293,6 +293,8 @@ export const CORNER_NODE = { layoutPositioning: 'absolute', constraintH: 'right'
 
 /** A part lifted off its container's flow (`lift: { ring }`): absolutely positioned, centred on the container's width and on the ring of inner radius `ring`% (its middle). */
 export const LIFT_NODE = { layoutPositioning: 'absolute', constraintH: 'center', constraintV: 'top' };
+/** Whether a layer is a lifted part (made from LIFT_NODE): a template part placed off its container's flow. */
+export const isLiftedNode = n => n.behavior?.part !== undefined && n.layoutPositioning === LIFT_NODE.layoutPositioning && n.constraintH === LIFT_NODE.constraintH && n.constraintV === LIFT_NODE.constraintV;
 
 /** The top of a part centred on a ring of the container: the ring's middle is (1 - ring) / 4 of the container's size from its top (half the ring's thickness). */
 export const ringMiddleOffset = (ring, box) => (1 - ring / 100) * box / 4;

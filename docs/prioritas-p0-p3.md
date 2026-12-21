@@ -278,7 +278,7 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | Table Toolbar | Lulus (2026-12-18) | Frame test dilebarkan (frame 960 px dari stub 40 px memotong root xl 559 px); tepi glyph judul dikecualikan (`maskEdges`) |
 | Layout (Header, Content, Footer, Layout) | Lulus (2026-12-18) | `layout.browser.test.mjs` lulus empat kasus, termasuk Layout tanpa footer (56 px tidak lagi muncul) |
 | Paragraph | Lulus (2026-12-17) | Font Inter dimuat sebelum canvas diukur (sm 33,5% jadi lolos); sisa anti-aliasing teks md 2,6% dalam batas 4% teks |
-| Spin Types | Belum (2026-12-18) | Squares, Bars, Dots, Scale rings lulus; hanya share piksel yang gagal, kotak tetap lolos. Orbit: kanvas menggambar delapan titik penuh, Play saat diam memakai nilai opacity keyframe (lihat `pair-spin-orbit-sm-*`), jadi ini keputusan desain untuk keadaan diam, bukan pembulatan posisi. Ring Dot: share piksel sm 4,3%, md 1,6%, lg 1,7% (batas 1,5%) |
+| Spin Types | Lulus (2026-12-21) | Penyebab share piksel Orbit dan Ring Dot: kotak part `lift` sama dengan kanvas, tetapi Play menulisnya sebagai `left`/`top` pecahan yang dibulatkan Chrome ke piksel penuh, sedangkan kanvas menggambar di posisi pecahan. Play kini menulis part `lift` berposisi pecahan sebagai `translate` (`isLiftedNode`, dom-tree.js). `spin-types-parity` lulus semua Type dan Size. Mengubah semua layer absolut menjadi `translate` merusak Divider DPR 2 dan FormItem, jadi hanya part `lift` |
 | Spin, Empty, Statistic | Lulus (2026-12-18) | Tepi glyph dan tepi arc dikecualikan dari share (`maskEdges`, docs/parity.md 5.1); kotak dan inti tetap dibandingkan |
 | Switch | Lulus (2026-12-18) | `template-parity` `^Switch ` lulus di semua Size |
 | Text, Title, Link | Terbuka | Di-skip (glyph) |
