@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ensureDevServers, openImportedFile, launchBrowser } from './harness.mjs';
-import { createFromPanel, isolatedStage, setProp } from './parity-helpers.mjs';
+import { templateAlone, isolatedStage, setProp } from './parity-helpers.mjs';
 
 /** Opens Play on the instance (selected), at actual size. Animations are left running. */
 async function openPlay(page, id) {
@@ -25,7 +25,7 @@ test('a loading Button spins in Play: the spinner rotates over time', async t =>
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage());
-    const id = await createFromPanel(page, 'button');
+    const id = await templateAlone(page, 'button');
     await setProp(page, 'loading', true);
     await openPlay(page, id);
     const spinner = page.locator(`.play-overlay [data-node-id="${await spinnerId(page, id)}"]`);
@@ -44,7 +44,7 @@ test('a click on a loading Button fires nothing; the same click on a Button that
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page } = await openImportedFile(browser, isolatedStage());
-    const id = await createFromPanel(page, 'button');
+    const id = await templateAlone(page, 'button');
     const clickInPlay = async () => {
         await openPlay(page, id);
         const button = page.locator(`.play-overlay [data-node-id="${id}"]`);
