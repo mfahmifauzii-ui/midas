@@ -50,3 +50,16 @@ test('a Table has a loading, an empty and an error view: one conditional slot ea
     assert.deepEqual(views.map(s => [s.accepts[0], s.shownWhen.is, s.align, s.fill]), [['antd-spin', 'loading', 'center', true], ['antd-empty', 'empty', 'center', true], ['antd-alert', 'error', 'center', true]]);
     assert.deepEqual(views[2].seed[0].modes, { type: 'error' }, 'the error view starts as an error Alert');
 });
+
+test('Table Pagination: a conditional slot under the rows and views, off by default, holding a Pagination in the table Size', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const { templateDependencies } = await import('../src/behavior-engine/design-system.js');
+    const table = TEMPLATES.get('antd-table');
+    assert.deepEqual(validateTemplateSchema(table), []);
+    const slot = table.slots.find(s => s.id === 'pagination');
+    assert.deepEqual([slot.accepts, slot.onlyAccepts, slot.shownWhen, slot.seed[0].template, slot.seed[0].follow], [['antd-pagination'], true, { prop: 'hasPagination', is: true }, 'antd-pagination', { size: 'size' }]);
+    assert.equal(table.props.hasPagination.default, false);
+    assert.equal(table.slots.at(-1).id, 'pagination', 'the page bar is the last layer, under the views');
+    assert.ok(templateDependencies(table, [...TEMPLATES.values()]).includes('antd-pagination'));
+});

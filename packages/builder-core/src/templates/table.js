@@ -35,6 +35,8 @@ export const TABLE = {
         rowNumbers: { source: 'literal', type: 'boolean', default: false },
         // How many body rows, from the first, show the highlighted fill (Modula's highlightFirst / highlightRowCount).
         highlightRows: { source: 'literal', type: 'number', default: 0 },
+        // A Pagination under the rows (Modula's table pages; off by default: a table without one stays as it was).
+        hasPagination: { source: 'literal', type: 'boolean', default: false },
         // The header row stays at the top while the body scrolls under it (Play and the export: the Table needs a height of its own).
         stickyHeader: { source: 'literal', type: 'boolean', default: false },
         // What the table shows under its rows while it loads, has no data or failed: one view at a time. The rows stay as they are (a designer clears them for an empty table).
@@ -60,6 +62,8 @@ export const TABLE = {
         { id: 'loadingView', name: 'Loading view', description: 'A Spin under the rows while the table loads', holds: 'instance', accepts: ['antd-spin'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'loading' }, seed: [{ template: 'antd-spin', follow: { size: 'size' } }] },
         { id: 'emptyView', name: 'Empty view', description: 'An Empty under the header while the table has no data', holds: 'instance', accepts: ['antd-empty'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'empty' }, seed: [{ template: 'antd-empty', follow: { size: 'size' } }] },
         { id: 'errorView', name: 'Error view', description: 'An Alert of the error Type when the table failed to load', holds: 'instance', accepts: ['antd-alert'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'error' }, seed: [{ template: 'antd-alert', modes: { type: 'error' }, follow: { size: 'size' } }] },
+        // The page bar under the rows and views, present while Pagination is on: a Pagination in the table's Size (its own Show rows per page and page count are its props).
+        { id: 'pagination', name: 'Pagination', description: 'The page bar under the table', holds: 'instance', accepts: ['antd-pagination'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, shownWhen: { prop: 'hasPagination', is: true }, seed: [{ template: 'antd-pagination', follow: { size: 'size' } }] },
     ],
     tokens: {},
     tokenKinds: {},
