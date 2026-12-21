@@ -23,6 +23,26 @@ export function stripedByIndex(on, count) {
 }
 
 /**
+ * The highlighted flag of each item of a box whose first rows are marked (a Table's highlighted rows): the first `count` items are on. A count that is not a number marks none.
+ * @param {number} count the owner's number of rows to highlight
+ * @param {number} total how many items the box holds
+ * @returns {boolean[]}
+ */
+export function highlightedByIndex(count, total) {
+    return filledByValue(count, total);
+}
+
+/**
+ * The label of each item of a box that numbers its rows (a Table's row numbers): 1, 2, ... while the owner's switch is on, else the items' own labels stay.
+ * @param {boolean} on the owner's switch
+ * @param {string[]} own the items' present labels, in order
+ * @returns {string[]}
+ */
+export function rowNumbersByIndex(on, own) {
+    return on === true ? own.map((_, i) => String(i + 1)) : own;
+}
+
+/**
  * The filled flag of each item of a box that fills by a value (a rating's stars): the first `value` items are on, the rest off. A value that is not a number fills none; one above
  * the count fills all.
  * @param {number} value

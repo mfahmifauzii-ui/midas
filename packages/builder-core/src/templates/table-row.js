@@ -15,6 +15,8 @@ export const TABLE_ROW = {
     anatomy: [
         // The selection column: a container before the cells, there while Selectable is on.
         { id: 'selectBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'selectable', is: true } },
+        // The number column: a container after the selection column, there while Row numbers is on.
+        { id: 'numberBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'rowNumbers', is: true } },
         // The cells share the row as antd's columns do: each takes its content, and the free width is split equally (contentShare).
         { id: 'cellsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true, contentShare: true },
     ],
@@ -35,6 +37,14 @@ export const TABLE_ROW = {
         selected: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'header', is: false } },
         // Set by the Table (propagate): the row starts with the selection cell, a Table Cell holding a Checkbox (the Table's checkbox column).
         selectable: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table (propagate): the row starts with the number cell.
+        rowNumbers: { source: 'literal', type: 'boolean', default: false },
+        // The number cell's text: No on the header row, the row's place from 1 on a body row (numberBy, set by the Table).
+        numberLabel: { source: 'literal', type: 'string', default: 'No', visibleIf: { prop: 'rowNumbers', is: true } },
+        // A highlighted row: its cells take the highlighted fill. Set by the Table by place (highlightBy), never on the header row.
+        highlighted: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'header', is: false } },
+        // The row's checkbox cannot be changed (Modula's isRowSelectable off).
+        selectDisabled: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'selectable', is: true } },
         // Set by the Table by place (stripeBy): a striped row takes the subtle fill on its cells.
         striped: { source: 'literal', type: 'boolean', default: false },
     },
@@ -44,14 +54,20 @@ export const TABLE_ROW = {
             id: 'select', name: 'Selection', description: 'The cell with the checkbox', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fillCross: true, parent: 'selectBox',
             seed: [{ template: 'antd-table-cell', props: {}, follow: { size: 'size' } }],
             // Selection is the cell's own form: it is set by the row after the cell exists (a cell made already in that form would have no Checkbox seeded by the sync).
-            propagate: { header: 'header', selected: 'selected', striped: 'striped', selectable: 'selection' },
+            propagate: { header: 'header', selected: 'selected', striped: 'striped', highlighted: 'highlighted', plainHeader: 'plainHeader', selectDisabled: 'selectionDisabled', selectable: 'selection' },
+        },
+        // The number cell, after the selection cell: one Table Cell with the row's number as its label.
+        {
+            id: 'num', name: 'Number', description: 'The cell with the row number', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fillCross: true, parent: 'numberBox',
+            seed: [{ template: 'antd-table-cell', props: {}, follow: { size: 'size' } }],
+            propagate: { header: 'header', selected: 'selected', striped: 'striped', highlighted: 'highlighted', plainHeader: 'plainHeader', numberLabel: 'label' },
         },
         // The cells: only Table Cells, at least one, three to start. Each cell fills the row, so the cells share it equally.
         {
             id: 'cells', name: 'Cell', description: 'The Table Cell cells of the row', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 1, start: 3, showEmpty: true,
             layout: 'horizontal', box: 'cellsBox', fill: true, seed: [{ template: 'antd-table-cell', props: { label: 'Cell' }, follow: { size: 'size' } }],
             // The header prop is the row's own: a change here is copied to every cell in the row (and to a new one).
-            propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped', plainHeader: 'plainHeader' },
+            propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped', highlighted: 'highlighted', plainHeader: 'plainHeader' },
         },
     ],
     tokens: {},
@@ -62,9 +78,10 @@ export const TABLE_ROW = {
         header: { prop: 'header', tokens: {}, marker: true },
         selected: { prop: 'selected', tokens: {}, marker: true },
         striped: { prop: 'striped', tokens: {}, marker: true },
+        highlighted: { prop: 'highlighted', tokens: {}, marker: true },
     },
     previewStates: {},
-    statePseudo: { header: '[data-header]', selected: '[data-selected]', striped: '[data-striped]' },
+    statePseudo: { header: '[data-header]', selected: '[data-selected]', striped: '[data-striped]', highlighted: '[data-highlighted]' },
     // A click on a body row selects it or clears it in Play (the header row stands down); the canvas keeps the prop.
     toggle: { prop: 'selected', unless: 'header', aria: 'selected' },
     // The Checkbox of the selection cell follows the row's Selected, and the header row's Checkbox selects every row (prototype/link.js).

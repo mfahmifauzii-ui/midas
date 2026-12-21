@@ -19,7 +19,7 @@ test('a Table Row is a valid template: a cells box of Table Cells, at least one 
 
 test('the Header and Sortable props are copied to every cell of the row', () => {
     const slot = row.slots.find(s => s.id === 'cells');
-    assert.deepEqual(slot.propagate, { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped', plainHeader: 'plainHeader' });
+    assert.deepEqual(slot.propagate, { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped', highlighted: 'highlighted', plainHeader: 'plainHeader' });
     assert.equal(row.props.header.type, 'boolean');
 });
 
@@ -46,4 +46,24 @@ test('a striped Table marks every second body row, by place, and none while it i
     const table = TEMPLATES.get('antd-table');
     assert.deepEqual(table.slots.find(s => s.id === 'rows').stripeBy, { prop: 'striped', when: 'striped' });
     assert.equal(table.slots.find(s => s.id === 'head').stripeBy, undefined, 'the header row is never striped');
+});
+
+test('Highlighted rows, row numbers and a disabled row checkbox: the Table counts them by place, the row passes them to its cells', async () => {
+    const { highlightedByIndex, rowNumbersByIndex } = await import('../src/behavior-engine/box-status.js');
+    assert.deepEqual(highlightedByIndex(2, 4), [true, true, false, false]);
+    assert.deepEqual(highlightedByIndex(0, 2), [false, false]);
+    assert.deepEqual(rowNumbersByIndex(true, ['a', 'b', 'c']), ['1', '2', '3']);
+    assert.deepEqual(rowNumbersByIndex(false, ['x', 'y']), ['x', 'y']);
+    const table = TEMPLATES.get('antd-table'), row = TEMPLATES.get('antd-table-row'), cell = TEMPLATES.get('antd-table-cell');
+    for (const t of [table, row, cell]) assert.deepEqual(validateTemplateSchema(t), []);
+    const rows = table.slots.find(s => s.id === 'rows');
+    assert.deepEqual([rows.highlightBy, rows.numberBy], [{ prop: 'highlighted', count: 'highlightRows' }, { prop: 'numberLabel', when: 'rowNumbers' }]);
+    assert.equal(table.slots.find(s => s.id === 'head').highlightBy, undefined, 'the header row is never highlighted');
+    assert.equal(table.slots.find(s => s.id === 'head').propagate.rowNumbers, 'rowNumbers');
+    assert.equal(row.slots.find(s => s.id === 'num').propagate.numberLabel, 'label');
+    assert.equal(row.slots.find(s => s.id === 'select').propagate.selectDisabled, 'selectionDisabled');
+    assert.equal(row.slots.find(s => s.id === 'select').propagate.plainHeader, 'plainHeader', 'a plain header reaches the selection cell too');
+    assert.equal(cell.slots.find(s => s.id === 'check').propagate.selectionDisabled, 'disabled');
+    const states = Object.keys(cell.persistentStates);
+    assert.ok(states.indexOf('highlighted') > states.indexOf('striped') && states.indexOf('highlighted') < states.indexOf('selected'));
 });

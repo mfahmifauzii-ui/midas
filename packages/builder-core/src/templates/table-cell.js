@@ -38,7 +38,7 @@ export const TABLE_CELL = {
         // with a CellValue in the cell's Size; the label's text stays in its prop, and the label is not drawn while the content is.
         { id: 'content', name: 'Content', description: 'A CellValue in place of the label', holds: 'instance', accepts: ['antd-cell-value'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, shownWhen: { prop: 'hasContent', is: true }, seed: [{ template: 'antd-cell-value', follow: { size: 'size' } }] },
         // The selection cell (the Table's checkbox column): a Checkbox with no label, put in by the sync while Selection is on. Play ties its checked state to the row's selection (prototype/link.js).
-        { id: 'check', name: 'Checkbox', description: 'The checkbox of the selection column', holds: 'instance', accepts: ['checkbox'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', shownWhen: { prop: 'selection', is: true }, seed: [{ template: 'checkbox', props: { hasLabel: false }, follow: { size: 'size' } }] },
+        { id: 'check', name: 'Checkbox', description: 'The checkbox of the selection column', holds: 'instance', accepts: ['checkbox'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', shownWhen: { prop: 'selection', is: true }, seed: [{ template: 'checkbox', props: { hasLabel: false }, follow: { size: 'size' } }], propagate: { selectionDisabled: 'disabled' } },
     ],
     rootLayout: 'horizontal',
     // The label and the sort carets sit on the row's centre line, as antd's sorter does.
@@ -54,6 +54,10 @@ export const TABLE_CELL = {
         selected: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate) on the header row: the header cell takes the plain fill.
         plainHeader: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table Row (propagate): the cell of a highlighted row takes the highlighted fill.
+        highlighted: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table Row (propagate): the selection cell's Checkbox is disabled.
+        selectionDisabled: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate): the cell of a striped row takes the striped fill.
         striped: { source: 'literal', type: 'boolean', default: false },
         // The cell of the Table's selection column: it holds a Checkbox, not a label. The root says so (`data-selection`), so Play finds the checkbox that follows the row.
@@ -65,10 +69,10 @@ export const TABLE_CELL = {
     },
     tokens: {
         ...base.tokens,
-        fromType: [...base.tokens.fromType, 'bg-header', 'bg-hover', 'bg-selected', 'bg-striped', 'borderRow', 'borderWidthRow'],
+        fromType: [...base.tokens.fromType, 'bg-header', 'bg-hover', 'bg-selected', 'bg-striped', 'bg-highlight', 'borderRow', 'borderWidthRow'],
         fromSize: [...base.tokens.fromSize, 'caretWidth', 'caretHeight', 'caretGap', 'cellPaddingX', 'cellPaddingY', 'cellGap'],
     },
-    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', 'bg-striped': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length' },
+    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', 'bg-striped': 'color', 'bg-highlight': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length' },
     tokenRoles: {
         ...base.tokenRoles,
         'bg-header': 'bg-subtle',
@@ -78,6 +82,8 @@ export const TABLE_CELL = {
         'bg-selected': 'preset-primary-subtle',
         // antd's striped row: the subtle fill on every second row.
         'bg-striped': 'bg-subtle',
+        // A highlighted row: the subtle brand fill, like a selected one (its own token, so the two can differ).
+        'bg-highlight': 'preset-primary-subtle',
         // A body cell is a white container (antd's table body), so it reads on any page; the header takes the subtle fill above.
         bg: 'bg',
         // antd's row split: a 1px secondary border under every cell (the header's too).
@@ -101,6 +107,7 @@ export const TABLE_CELL = {
         plainHeader: { prop: 'plainHeader', tokens: { bg: 'bg' }, marker: true },
         // Declared before Selected: a selected row keeps the selected fill.
         striped: { prop: 'striped', tokens: { bg: 'bg-striped' }, marker: true },
+        highlighted: { prop: 'highlighted', tokens: { bg: 'bg-highlight' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected' }, marker: true },
         // Only says an attribute on the root (data-selection): Play finds the checkbox that follows the row by it.
         selection: { prop: 'selection', tokens: {}, marker: true },
@@ -110,6 +117,7 @@ export const TABLE_CELL = {
     statePseudo: { ...base.statePseudo, header: '[data-header]', plainHeader: '[data-plain-header]', // The cell's own attribute (a Selected row of the canvas passes it) or the row's (a click in Play flips the row's), never on a header cell.
     selection: '[data-selection]',
     striped: ':is([data-striped], .antd-table-row[data-striped] *):not([data-header])',
+    highlighted: ':is([data-highlighted], .antd-table-row[data-highlighted] *):not([data-header])',
     selected: ':is([data-selected], .antd-table-row[data-selected] *):not([data-header])', hover: ':is(.antd-table-row:hover *)' },
     motion: { transitions: [{ key: 'root', props: ['background-color'], duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' }] },
     // A click on the indicator sorts the column (Play only: the canvas keeps its row order). The glyphs say which one a direction lights.

@@ -31,6 +31,10 @@ export const TABLE = {
         striped: { source: 'literal', type: 'boolean', default: false },
         // The header row takes the page fill instead of the subtle grey (the header cells' own `plainHeader`, set through the header row).
         plainHeader: { source: 'literal', type: 'boolean', default: false },
+        // A "No" column: every row starts with a number cell (the header row's says No; each body row is its place from 1, set by the rows slot).
+        rowNumbers: { source: 'literal', type: 'boolean', default: false },
+        // How many body rows, from the first, show the highlighted fill (Modula's highlightFirst / highlightRowCount).
+        highlightRows: { source: 'literal', type: 'number', default: 0 },
         // The header row stays at the top while the body scrolls under it (Play and the export: the Table needs a height of its own).
         stickyHeader: { source: 'literal', type: 'boolean', default: false },
         // What the table shows under its rows while it loads, has no data or failed: one view at a time. The rows stay as they are (a designer clears them for an empty table).
@@ -41,14 +45,16 @@ export const TABLE = {
         {
             id: 'head', name: 'Header', description: 'The header row', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 1, max: 1, start: 1, showEmpty: true,
             layout: 'vertical', box: 'headBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: { header: true, cellValues: false }, follow: { size: 'size' } }],
-            propagate: { sortable: 'sortable', selectable: 'selectable', plainHeader: 'plainHeader' },
+            propagate: { sortable: 'sortable', selectable: 'selectable', plainHeader: 'plainHeader', rowNumbers: 'rowNumbers' },
         },
         // The body rows: Table Rows, two to start, and the Plus row adds one.
         {
             id: 'rows', name: 'Row', description: 'The body rows of the table', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 0, start: 2, showEmpty: true,
             layout: 'vertical', box: 'rowsBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: {}, follow: { size: 'size' } }],
-            propagate: { selectable: 'selectable' },
+            propagate: { selectable: 'selectable', rowNumbers: 'rowNumbers' },
             stripeBy: { prop: 'striped', when: 'striped' },
+            highlightBy: { prop: 'highlighted', count: 'highlightRows' },
+            numberBy: { prop: 'numberLabel', when: 'rowNumbers' },
         },
         // The views under the rows, each a conditional slot of its own template, centred across the table: loading (a Spin), empty (an Empty) and error (an Alert of the error Type).
         { id: 'loadingView', name: 'Loading view', description: 'A Spin under the rows while the table loads', holds: 'instance', accepts: ['antd-spin'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'loading' }, seed: [{ template: 'antd-spin', follow: { size: 'size' } }] },
