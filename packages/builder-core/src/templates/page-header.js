@@ -30,7 +30,7 @@ export const PAGE_HEADER = {
     },
     slots: [
         { id: 'breadcrumb', name: 'Breadcrumb', description: 'The breadcrumb under the title', holds: 'instance', accepts: ['antd-breadcrumb'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'titleBox', seed: [{ template: 'antd-breadcrumb' }], seedOnCreate: true },
-        { id: 'actions', name: 'Actions', description: 'The buttons and the Profile at the right end', holds: 'instance', accepts: ['button', 'icon-button', 'antd-profile'], onlyAccepts: true, min: 0, showEmpty: true, layout: 'horizontal', parent: 'headBox', seed: [{ template: 'button' }], seedOnCreate: true },
+        { id: 'actions', name: 'Actions', description: 'The Profile (or buttons) at the right end', holds: 'instance', accepts: ['button', 'icon-button', 'antd-profile'], onlyAccepts: true, min: 0, showEmpty: true, layout: 'horizontal', parent: 'headBox', seed: [{ template: 'antd-profile', follow: { size: 'size' } }], seedOnCreate: true },
     ],
     tokens: {
         fromSize: ['fg', 'titleTypography', 'bg', 'border', 'lineWidth', 'paddingX', 'paddingY', 'gap', 'titleGap'],

@@ -18,7 +18,7 @@ async function open(t, template) {
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${template}.midas` }));
     // The Layout seeds its header, content and footer slots with their masters, so those are built first (as Layout's seed needs them).
-    if (['antd-layout', 'antd-page-header', 'antd-section-header'].includes(template)) for (const dep of ['button', 'antd-badge', 'antd-breadcrumb-item', 'antd-breadcrumb']) await templateAlone(page, dep, { name: dep });
+    if (['antd-layout', 'antd-page-header', 'antd-section-header'].includes(template)) for (const dep of ['button', 'antd-badge', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-nav-item', 'antd-avatar', 'antd-profile']) await templateAlone(page, dep, { name: dep });
     if (template === 'antd-layout') for (const dep of ['antd-nav-item', 'antd-menu', 'antd-page-header', 'antd-content', 'antd-footer']) await templateAlone(page, dep, { name: dep });
     const id = await templateAlone(page, template);
     await frameComponent(page, id);

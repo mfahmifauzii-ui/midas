@@ -58,6 +58,7 @@ test('PageHeader holds the title over a breadcrumb slot (Breadcrumb only, seeded
     assert.deepEqual([slot('breadcrumb').accepts, slot('breadcrumb').parent, slot('breadcrumb').seedOnCreate], [['antd-breadcrumb'], 'titleBox', true]);
     assert.deepEqual([slot('actions').accepts, slot('actions').parent], [['button', 'icon-button', 'antd-profile'], 'headBox']);
     assert.equal(header.anatomy.find(a => a.id === 'titleBox').fill, true);
+    assert.deepEqual(slot('actions').seed.map(s => s.template), ['antd-profile']);
     assert.deepEqual(templateDependencies(header, [...TEMPLATES.values()]), ['antd-breadcrumb', 'button', 'icon-button', 'antd-profile']);
 });
 
