@@ -44,7 +44,7 @@ async function everySize(page, browser, id, kind, failures) {
 test('CellValue measures the same on the canvas and in Play at every Size, in every Kind', async t => {
     const { page, browser, id, errors } = await open(t);
     const failures = [];
-    for (const kind of ['text', 'badge', 'rating']) {
+    for (const kind of ['text', 'badge', 'rating', 'action']) {
         await page.evaluate(id => window.midas.select([id]), id);
         await setProp(page, 'kind', kind);
         await settle(page, 6);
