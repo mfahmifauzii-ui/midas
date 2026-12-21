@@ -63,3 +63,19 @@ test('Table Pagination: a conditional slot under the rows and views, off by defa
     assert.equal(table.slots.at(-1).id, 'pagination', 'the page bar is the last layer, under the views');
     assert.ok(templateDependencies(table, [...TEMPLATES.values()]).includes('antd-pagination'));
 });
+
+test('pinned columns: the first or last cell of a row sticks to its edge, and the table scrolls sideways while a pin is on', async () => {
+    const { generateComponent, componentNameOf } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const cssOf = t => { const model = modelFor(t); return generateComponent(t, model.binding, model.variables, componentNameOf(t), model.frame, id => model.created.filter(n => n.parentId === id)).files[`${componentNameOf(t)}.css`]; };
+    const row = TEMPLATES.get('antd-table-row');
+    assert.deepEqual(validateTemplateSchema(row), []);
+    const rowCss = cssOf(row);
+    assert.match(rowCss, /\.antd-table-row\[data-pin-first\] \.antd-table-row-cellsBox > :first-child \{\n {2}position: sticky;\n {2}left: 0;/);
+    assert.match(rowCss, /\.antd-table-row\[data-pin-last\] \.antd-table-row-cellsBox > :last-child \{\n {2}position: sticky;\n {2}right: 0;/);
+    const css = cssOf(table);
+    assert.match(css, /\.antd-table\[data-pin-first\],\n\.antd-table\[data-pin-last\] \{\n {2}overflow-x: auto;/);
+    assert.match(css, /\.antd-table\[data-pin-last\] \.antd-table-rowsBox > \* \{|\.antd-table\[data-pin-last\] \.antd-table-rowsBox > \*,?\n?/);
+    assert.match(css, /min-width: max-content/);
+    assert.deepEqual(table.slots.find(s => s.id === 'rows').propagate.pinLast, 'pinLast');
+});

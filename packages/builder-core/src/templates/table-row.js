@@ -43,6 +43,9 @@ export const TABLE_ROW = {
         numberLabel: { source: 'literal', type: 'string', default: 'No', visibleIf: { prop: 'rowNumbers', is: true } },
         // A highlighted row: its cells take the highlighted fill. Set by the Table by place (highlightBy), never on the header row.
         highlighted: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'header', is: false } },
+        // Set by the Table (propagate): the first or the last cell sticks to its edge while the table scrolls sideways (Play and the export).
+        pinFirst: { source: 'literal', type: 'boolean', default: false },
+        pinLast: { source: 'literal', type: 'boolean', default: false },
         // The row's checkbox cannot be changed (Modula's isRowSelectable off).
         selectDisabled: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'selectable', is: true } },
         // Set by the Table by place (stripeBy): a striped row takes the subtle fill on its cells.
@@ -79,15 +82,18 @@ export const TABLE_ROW = {
         selected: { prop: 'selected', tokens: {}, marker: true },
         striped: { prop: 'striped', tokens: {}, marker: true },
         highlighted: { prop: 'highlighted', tokens: {}, marker: true },
+        pinFirst: { prop: 'pinFirst', tokens: {}, marker: true },
+        pinLast: { prop: 'pinLast', tokens: {}, marker: true },
     },
     previewStates: {},
-    statePseudo: { header: '[data-header]', selected: '[data-selected]', striped: '[data-striped]', highlighted: '[data-highlighted]' },
+    statePseudo: { header: '[data-header]', selected: '[data-selected]', striped: '[data-striped]', highlighted: '[data-highlighted]', pinFirst: '[data-pin-first]', pinLast: '[data-pin-last]' },
+    pin: { box: 'cellsBox', edges: [{ when: 'pinFirst', child: 'first', edge: 'left' }, { when: 'pinLast', child: 'last', edge: 'right' }] },
     // A click on a body row selects it or clears it in Play (the header row stands down); the canvas keeps the prop.
     toggle: { prop: 'selected', unless: 'header', aria: 'selected' },
     // The Checkbox of the selection cell follows the row's Selected, and the header row's Checkbox selects every row (prototype/link.js).
     link: { prop: 'selected', within: 'selection' },
     parts: [],
-    playOnly: [],
+    playOnly: [{ id: 'pin', reason: 'scrolling: the canvas draws every column in place' }],
     display: {},
     events: [],
 };

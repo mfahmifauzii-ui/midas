@@ -1097,6 +1097,37 @@ function stickyRules(template) {
     return [`.${template.id}[${attr}] {\n  overflow-y: auto;\n  isolation: isolate;\n}\n`, `.${template.id}[${attr}] .${template.id}-${template.sticky.box} {\n  position: sticky;\n  top: 0;\n  z-index: var(--z-dropdown);\n}\n`];
 }
 
+/**
+ * Columns that stay at an edge of a scrolling table (`pin`, a Table Row's): while a boolean prop holds, the first or the last child of the row's box sticks to the left or the
+ * right edge of the scrolling root. The pinned cell keeps its own fill, so the cells that scroll under it are covered. Play and the export only.
+ * @param {any} template
+ */
+function pinRules(template) {
+    if (!template.pin) return [];
+    const attrs = stateAttributesOf(template);
+    return template.pin.edges.flatMap(e => {
+        const attr = attrs.find(a => a.prop === e.when)?.attr;
+        if (!attr) return [];
+        return [`.${template.id}[${attr}] .${template.id}-${template.pin.box} > :${e.child}-child {\n  position: sticky;\n  ${e.edge}: 0;\n}\n`];
+    });
+}
+
+/**
+ * A root that scrolls sideways while one of its pin switches holds (`scrollX`, a Table's): its rows are as wide as their content, so a row wider than the table scrolls under the
+ * pinned cells. Play and the export only.
+ * @param {any} template
+ */
+function scrollXRules(template) {
+    if (!template.scrollX) return [];
+    const attrs = stateAttributesOf(template);
+    const on = template.scrollX.when.map(w => attrs.find(a => a.prop === w)?.attr).filter(Boolean);
+    if (!on.length) return [];
+    return [
+        `${on.map(a => `.${template.id}[${a}]`).join(',\n')} {\n  overflow-x: auto;\n  isolation: isolate;\n}\n`,
+        `${on.flatMap(a => template.scrollX.boxes.map(b => `.${template.id}[${a}] .${template.id}-${b} > *`)).join(',\n')} {\n  min-width: max-content;\n}\n`,
+    ];
+}
+
 function cursorRules(template) {
     const attrOf = prop => stateAttributesOf(template).find(a => a.prop === prop)?.attr;
     return (template.cursor ?? []).flatMap(({ when, unless, value }) => {
@@ -1692,7 +1723,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...pinRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

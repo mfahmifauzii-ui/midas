@@ -254,7 +254,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...focusTargetProblems(schema));
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
-    out.push(...toggleProblems(schema), ...linkProblems(schema), ...stickyProblems(schema));
+    out.push(...toggleProblems(schema), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema));
     out.push(...ratioProblems(schema));
@@ -929,6 +929,26 @@ function revealProblems(schema) {
  * @param {any} schema
  * @returns {string[]}
  */
+/**
+ * Problems in the pinned columns of a table: a row's `pin` names a frame of its anatomy and edges (a boolean prop with an attribute, the first or last child, the left or right
+ * edge); a table's `scrollX` names the boolean props and the frames of its anatomy whose children are as wide as their content.
+ * @param {any} schema
+ */
+function pinProblems(schema) {
+    const out = [], props = isPlainObject(schema.props) ? schema.props : {};
+    const frame = id => Array.isArray(schema.anatomy) && schema.anatomy.some(a => a.id === id && a.kind === 'frame');
+    const flag = p => props[p]?.source === 'literal' && props[p]?.type === 'boolean' && stateAttributesOf(schema).some(a => a.prop === p);
+    if (schema.pin !== undefined) {
+        if (!isPlainObject(schema.pin) || !frame(schema.pin.box) || !Array.isArray(schema.pin.edges)) out.push('pin must name a frame of the anatomy and a list of edges');
+        else for (const e of schema.pin.edges) if (!isPlainObject(e) || !flag(e.when) || !['first', 'last'].includes(e.child) || !['left', 'right'].includes(e.edge)) out.push(`pin edge needs a boolean prop that a state with an attribute follows, first or last, and left or right`);
+    }
+    if (schema.scrollX !== undefined) {
+        const s = schema.scrollX;
+        if (!isPlainObject(s) || !Array.isArray(s.when) || !Array.isArray(s.boxes) || !s.when.every(flag) || !s.boxes.every(frame)) out.push('scrollX must name boolean props that a state with an attribute follows and frames of the anatomy');
+    }
+    return out;
+}
+
 function stickyProblems(schema) {
     if (schema.sticky === undefined) return [];
     if (!isPlainObject(schema.sticky)) return ['sticky must be an object'];
