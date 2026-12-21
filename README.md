@@ -179,3 +179,7 @@ Untuk memulai:
 - [GLOSSARY.md](GLOSSARY.md): istilah yang dipakai di kode dan dokumen.
 
 Aturan kerja untuk agen dan kontributor ada di [AGENTS.md](AGENTS.md).
+
+## Lisensi
+
+Dwi-lisensi, pilih salah satu: [MIT](LICENSE-MIT) atau [Apache-2.0](LICENSE-APACHE). Kode yang diadaptasi dari pihak ketiga ada di [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) dan tetap memakai lisensinya sendiri.

@@ -32,11 +32,11 @@ Sudah punya repo:
 
 ```bash
 git checkout main
-git pull origin main
+git pull fahmi main
 git checkout -b feat/<nama>
 ```
 
-Push branch pertama kali dengan `git push -u origin feat/<nama>`, lalu buka pull request ke `main` di GitHub.
+Push branch pertama kali dengan `git push -u fahmi feat/<nama>`, lalu buka pull request ke `main` di GitHub. Satu-satunya remote bernama `fahmi` (repo ini sendiri, `mfahmifauzii-ui/midas`); tidak ada `origin`.
 
 ## 3. Install dan infrastruktur
 

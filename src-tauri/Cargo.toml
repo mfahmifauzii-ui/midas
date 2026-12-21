@@ -3,6 +3,7 @@ name = "midas-desktop"
 description = "Midas desktop shell: a thin Tauri window on the Midas server."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish = false
 
 [build-dependencies]

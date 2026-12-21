@@ -3,6 +3,7 @@ name = "midas-wasm"
 description = "The WASM bindings of midas-core: JSON in, JSON out, for builder-core. No logic of its own."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish = false
 
 [lib]

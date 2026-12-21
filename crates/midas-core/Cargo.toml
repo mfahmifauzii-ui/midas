@@ -3,6 +3,7 @@ name = "midas-core"
 description = "Midas core in Rust: the paint model and the stroke geometry. Pure Rust: no wasm-bindgen, no web-sys, so the same core links natively."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish = false
 
 [dependencies]
