@@ -80,3 +80,13 @@ test('SideNavbar holds the app name over Nav Items that start in the solid Varia
     assert.equal(nav.tokenRoles.bg, 'brand-active');
     assert.deepEqual(templateDependencies(nav, [...TEMPLATES.values()]), ['antd-nav-item']);
 });
+
+test('FileUpload holds a drop area, a hint and the File Cards (File Cards only); a File Card shows a Progress while it uploads', () => {
+    const upload = get('antd-file-upload'), card = get('antd-file-card');
+    assert.deepEqual([validateTemplateSchema(upload), validateTemplateSchema(card)], [[], []]);
+    assert.deepEqual([upload.slots[0].accepts, upload.slots[0].box], [['antd-file-card'], 'cardsBox']);
+    assert.deepEqual([card.slots[0].accepts, card.slots[0].shownWhen], [['antd-progress'], { prop: 'uploading', is: true }]);
+    assert.deepEqual(templateDependencies(upload, [...TEMPLATES.values()]), ['antd-file-card']);
+    const css = exportOf(upload, 'FileUpload')['FileUpload.css'];
+    assert.match(css, /\[data-error\]/);
+});

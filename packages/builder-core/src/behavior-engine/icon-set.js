@@ -40,6 +40,8 @@ export const ICON_SET = [
     { name: 'circle', role: 'default', closed: true, points: [at(12, 2, 12 - K, 2, 12 + K, 2), at(22, 12, 22, 12 - K, 22, 12 + K), at(12, 22, 12 + K, 22, 12 - K, 22), at(2, 12, 2, 12 + K, 2, 12 - K)] },
     ...ALERT_ICONS,
     // A close cross: one closed polygon of straight edges (no handles), the close of a dismissible element (Tag).
+    { name: 'upload', role: 'upload', closed: true, points: [[12, 3], [17.5, 8.5], [16.1, 9.9], [13, 6.8], [13, 16], [11, 16], [11, 6.8], [7.9, 9.9], [6.5, 8.5]].map(([x, y]) => ({ x, y })), contours: [{ points: [[4, 14], [6, 14], [6, 19], [18, 19], [18, 14], [20, 14], [20, 21], [4, 21]].map(([x, y]) => ({ x, y })), closed: true }] },
+    { name: 'file', role: 'file', closed: true, fillRule: 'evenodd', points: [[5, 2], [14, 2], [20, 8], [20, 22], [5, 22]].map(([x, y]) => ({ x, y })), contours: [{ points: [[7, 4], [13, 4], [13, 9], [18, 9], [18, 20], [7, 20]].map(([x, y]) => ({ x, y })), closed: true }] },
     { name: 'close', role: 'close', closed: true, points: [[5.293, 6.707], [6.707, 5.293], [12, 10.586], [17.293, 5.293], [18.707, 6.707], [13.414, 12], [18.707, 17.293], [17.293, 18.707], [12, 13.414], [6.707, 18.707], [5.293, 17.293], [10.586, 12]].map(([x, y]) => ({ x, y })) },
     // The sort carets of a sortable column: a solid triangle up and one down (antd's CaretUp and CaretDown). Each fills its own 24 box, so its frame (a 12 x 6
     // token box, see Table Cell) draws the whole triangle; Play and the export stretch it to that frame. Play lights the one of the direction and dims the other.
