@@ -1085,6 +1085,18 @@ function listResetRules(template) {
     return [...root, ...(template.slots ?? []).filter(s => s.between && s.box !== undefined).flatMap(s => [reset(`.${template.id}-${s.box}`), `.${template.id}-${s.box} > li {\n  display: flex;\n}\n`])];
 }
 
+/**
+ * A box that sticks to the top of a scrolling root while a boolean prop holds (a Table's header): the root scrolls on its own axis (so it has a height of its own, the designer's) and
+ * the box stays at the top edge. Play and the export only; the canvas has no scrolling. The root is its own stacking context (isolation), and the box takes the dropdown layer inside it, so the rows that are positioned or composited do not paint over it.
+ * @param {any} template
+ */
+function stickyRules(template) {
+    if (!template.sticky) return [];
+    const attr = stateAttributesOf(template).find(a => a.prop === template.sticky.when)?.attr;
+    if (!attr) return [];
+    return [`.${template.id}[${attr}] {\n  overflow-y: auto;\n  isolation: isolate;\n}\n`, `.${template.id}[${attr}] .${template.id}-${template.sticky.box} {\n  position: sticky;\n  top: 0;\n  z-index: var(--z-dropdown);\n}\n`];
+}
+
 function cursorRules(template) {
     const attrOf = prop => stateAttributesOf(template).find(a => a.prop === prop)?.attr;
     return (template.cursor ?? []).flatMap(({ when, unless, value }) => {
@@ -1680,7 +1692,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

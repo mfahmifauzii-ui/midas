@@ -31,3 +31,14 @@ test('a Table box of rows offers Add column: the rows name the cells slot they a
     const entries = slotListOf(table, {});
     for (const id of ['head', 'rows']) assert.equal(entries.find(e => e.id === id).columns, 'cells');
 });
+
+test('a sticky header: the header box sticks while the prop holds, and the root scrolls on its own', async () => {
+    const { generateComponent, componentNameOf } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    assert.deepEqual(validateTemplateSchema(table), []);
+    const model = modelFor(table);
+    const css = generateComponent(table, model.binding, model.variables, componentNameOf(table), model.frame, id => model.created.filter(n => n.parentId === id)).files[`${componentNameOf(table)}.css`];
+    assert.match(css, /\.antd-table\[data-sticky-header\] \{\n {2}overflow-y: auto;\n {2}isolation: isolate;/);
+    assert.match(css, /\.antd-table\[data-sticky-header\] \.antd-table-headBox \{\n {2}position: sticky;\n {2}top: 0;\n {2}z-index: var\(--z-dropdown\);/);
+    assert.ok(!/sticky/.test(css.replace(/data-sticky-header|stickyHeader|position: sticky/g, '')), 'no other sticky rule');
+});

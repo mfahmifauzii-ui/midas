@@ -29,6 +29,8 @@ export const TABLE = {
         selectable: { source: 'literal', type: 'boolean', default: false },
         // Striped body rows: every second row takes the subtle fill (the rows' own `striped`, set by place).
         striped: { source: 'literal', type: 'boolean', default: false },
+        // The header row stays at the top while the body scrolls under it (Play and the export: the Table needs a height of its own).
+        stickyHeader: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
         // The header: exactly one Table Row, with its Header on. Sortable reaches the header row, and through it the header cells.
@@ -48,11 +50,12 @@ export const TABLE = {
     tokens: {},
     tokenKinds: {},
     tokenRoles: {},
-    persistentStates: {},
+    persistentStates: { stickyHeader: { prop: 'stickyHeader', tokens: {}, marker: true } },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { stickyHeader: '[data-sticky-header]' },
+    sticky: { box: 'headBox', when: 'stickyHeader' },
     parts: [],
-    playOnly: [],
+    playOnly: [{ id: 'stickyHeader', reason: 'scrolling: the canvas draws every row, so the header is where it is' }],
     display: {},
     events: [],
 };

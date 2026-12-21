@@ -254,7 +254,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...focusTargetProblems(schema));
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
-    out.push(...toggleProblems(schema), ...linkProblems(schema));
+    out.push(...toggleProblems(schema), ...linkProblems(schema), ...stickyProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema));
     out.push(...ratioProblems(schema));
@@ -909,6 +909,22 @@ function revealProblems(schema) {
     if (typeof schema.reveal.duration !== 'string' || !/^[0-9.]+m?s$/.test(schema.reveal.duration)) out.push('reveal duration must be a time such as 0.2s');
     if (typeof schema.reveal.easing !== 'string' || !/^(ease|ease-in|ease-out|ease-in-out|linear|cubic-bezier\([^)]*\))$/.test(schema.reveal.easing)) out.push('reveal easing must be a CSS easing such as ease');
     if (typeof schema.reveal.slide !== 'string' || !/^[0-9.]+(%|px)$/.test(schema.reveal.slide)) out.push('reveal slide must be the distance the column leaves from, such as 100%');
+    return out;
+}
+
+/**
+ * Problems in a sticky box (a box that stays at the top of a scrolling root while a prop holds): it names a frame of the anatomy and a boolean prop that a persistent state with an
+ * attribute follows.
+ * @param {any} schema
+ * @returns {string[]}
+ */
+function stickyProblems(schema) {
+    if (schema.sticky === undefined) return [];
+    if (!isPlainObject(schema.sticky)) return ['sticky must be an object'];
+    const props = isPlainObject(schema.props) ? schema.props : {};
+    const out = [];
+    if (!(Array.isArray(schema.anatomy) && schema.anatomy.some(a => a.id === schema.sticky.box && a.kind === 'frame'))) out.push(`sticky box "${schema.sticky.box}" is not a frame of the anatomy`);
+    if (!(props[schema.sticky.when]?.source === 'literal' && props[schema.sticky.when]?.type === 'boolean' && stateAttributesOf(schema).some(a => a.prop === schema.sticky.when))) out.push(`sticky when "${schema.sticky.when}" is not a boolean prop that a state with an attribute follows`);
     return out;
 }
 
