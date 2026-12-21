@@ -71,3 +71,12 @@ test('SectionHeader is a bar whose root draws its bottom line only: the master s
     assert.match(css, /padding-block-end: max\(0px, calc\(var\(--antd-section-header-padding-y\) - \d+px\)\);/);
     assert.doesNotMatch(css, /\n  border-width: \d+px;/);
 });
+
+test('SideNavbar holds the app name over Nav Items that start in the solid Variant, three of them, the first active, on the brand panel', () => {
+    const nav = get('antd-side-navbar');
+    assert.deepEqual(validateTemplateSchema(nav), []);
+    const items = nav.slots[0];
+    assert.deepEqual([items.accepts, items.start, items.selected, items.seed[0].modes], [['antd-nav-item'], 3, 'active', { variant: 'solid' }]);
+    assert.equal(nav.tokenRoles.bg, 'brand-active');
+    assert.deepEqual(templateDependencies(nav, [...TEMPLATES.values()]), ['antd-nav-item']);
+});

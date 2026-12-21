@@ -48,6 +48,7 @@ const MODELS = {
     'antd-page-header': generated('antd-page-header'),
     'antd-section-header': generated('antd-section-header'),
     'antd-profile': generated('antd-profile'),
+    'antd-side-navbar': generated('antd-side-navbar'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),

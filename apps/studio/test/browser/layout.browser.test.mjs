@@ -20,6 +20,7 @@ async function open(t, template) {
     // The Layout seeds its header, content and footer slots with their masters, so those are built first (as Layout's seed needs them).
     if (['antd-layout', 'antd-page-header', 'antd-section-header'].includes(template)) for (const dep of ['button', 'antd-badge', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-nav-item', 'antd-avatar', 'antd-profile']) await templateAlone(page, dep, { name: dep });
     if (template === 'antd-layout') for (const dep of ['antd-nav-item', 'antd-menu', 'antd-page-header', 'antd-content', 'antd-footer']) await templateAlone(page, dep, { name: dep });
+    if (template === 'antd-side-navbar') await templateAlone(page, 'antd-nav-item', { name: 'antd-nav-item' });
     const id = await templateAlone(page, template);
     await frameComponent(page, id);
     await page.evaluate(([id, w]) => { window.midas.select([id]); window.midas.setProperty('w', w); }, [id, WIDTH]);
@@ -27,7 +28,7 @@ async function open(t, template) {
     return { page, browser, id, errors };
 }
 
-for (const template of ['antd-page-header', 'antd-section-header', 'antd-content', 'antd-footer']) {
+for (const template of ['antd-page-header', 'antd-section-header', 'antd-side-navbar', 'antd-content', 'antd-footer']) {
     test(`a created ${template} measures the same on the canvas and in Play at every Size, within 0.5px`, async t => {
         const { page, browser, id, errors } = await open(t, template);
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
