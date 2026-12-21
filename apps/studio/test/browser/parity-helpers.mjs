@@ -89,7 +89,8 @@ export async function templateAlone(page, templateId, { name = templateId, w = 4
         await settle(page, 4);
         for (let step = 0; step < 2; step++) {
             const dialog = page.locator('.mc-btn.primary');
-            if (await dialog.count()) { await dialog.first().click(); await settle(page, 4); }
+            // A DOM click: the Auto Fix result dialog lists every derived token and can be taller than the window, which puts its button out of the viewport.
+            if (await dialog.count()) { await dialog.first().evaluate(el => el.click()); await settle(page, 4); }
         }
     }
     await page.evaluate(id => window.midas.instantiate(id), master);
