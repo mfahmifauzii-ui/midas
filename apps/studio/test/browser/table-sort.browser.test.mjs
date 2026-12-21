@@ -82,25 +82,26 @@ test('the Sortable switch adds and removes the indicator layers; Col and Plus fo
     await page.locator('#inspector-tab-behavior').click({ force: true });
 
     // Play: the indicators are there; a click on the second column sorts it asc, then desc, then back to the canvas order.
-    const bodyTexts = () => page.evaluate(() => [...document.querySelectorAll('.play-overlay [role="row"]')].filter(r => !r.querySelector('[data-header]')).map(r => [...r.querySelectorAll('[role="cell"]')].map(c => c.textContent.trim())));
+    // Within the Table alone: Play draws every frame of the file (the Design System's own Tables too).
+    const bodyTexts = () => page.evaluate(id => [...document.querySelectorAll(`.play-overlay [data-node-id="${id}"] [role="row"]`)].filter(r => !r.querySelector('[data-header]')).map(r => [...r.querySelectorAll('[role="cell"]')].map(c => c.textContent.trim())), id);
     await page.locator('#play').click();
     await page.waitForSelector('.play-overlay .play-stage');
     await settle(page, 8);
-    const headerCount = await page.evaluate(() => document.querySelectorAll('.play-overlay [role="cell"][data-header]').length);
-    assert.equal(await page.evaluate(() => document.querySelectorAll('.play-overlay .antd-table-cell-sortBox').length), headerCount, 'Play: one indicator per header cell');
+    const headerCount = await page.evaluate(id => document.querySelectorAll(`.play-overlay [data-node-id="${id}"] [role="cell"][data-header]`).length, id);
+    assert.equal(await page.evaluate(id => document.querySelectorAll(`.play-overlay [data-node-id="${id}"] .antd-table-cell-sortBox`).length, id), headerCount, 'Play: one indicator per header cell');
     const before = await bodyTexts();
     assert.deepEqual(before.map(r => r[1]), values, 'Play: the canvas order of the second column');
-    const qty = page.locator('.play-overlay [role="cell"][data-header]').nth(1).locator('.antd-table-cell-sortBox');
+    const qty = page.locator(`.play-overlay [data-node-id="${id}"] [role="cell"][data-header]`).nth(1).locator('.antd-table-cell-sortBox');
     await qty.click();
     await settle(page, 4);
     const asc = (await bodyTexts()).map(r => Number(r[1]));
     assert.deepEqual(asc, [5, 12, 20], 'Play: ascending by the second column, as numbers');
-    await page.locator('.play-overlay .antd-table').first().screenshot({ path: `${ARTIFACTS}/table-play-asc.png` });
+    await page.locator(`.play-overlay [data-node-id="${id}"]`).first().screenshot({ path: `${ARTIFACTS}/table-play-asc.png` });
     await qty.click();
     await settle(page, 4);
     const desc = (await bodyTexts()).map(r => Number(r[1]));
     assert.deepEqual(desc, [20, 12, 5], 'Play: descending by the second column');
-    await page.locator('.play-overlay .antd-table').first().screenshot({ path: `${ARTIFACTS}/table-play-desc.png` });
+    await page.locator(`.play-overlay [data-node-id="${id}"]`).first().screenshot({ path: `${ARTIFACTS}/table-play-desc.png` });
     await qty.click();
     await settle(page, 4);
     assert.deepEqual(await bodyTexts(), before, 'Play: a third click returns to the canvas order');
