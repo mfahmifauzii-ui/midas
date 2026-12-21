@@ -19,7 +19,7 @@ import { kv, settings as localStore, projectStorage, auth, getSignedInUser, libr
 import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
-import { statusesByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { statusesByIndex, stripedByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { gridColumnsOf, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11508,13 +11508,13 @@ function syncCalendar(inst, template) {
  */
 function syncStatuses(inst, template) {
     const values = resolveProps(template, inst.behavior?.props ?? {});
-    for (const def of (template.slots ?? []).filter(x => x.statusBy !== undefined || x.fillBy !== undefined)) {
+    for (const def of (template.slots ?? []).filter(x => x.statusBy !== undefined || x.fillBy !== undefined || x.stripeBy !== undefined)) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
         if (!layer || !itemMaster) continue;
         const items = doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
-        const prop = (def.statusBy ?? def.fillBy).prop;
+        const prop = (def.statusBy ?? def.fillBy ?? def.stripeBy).prop;
         const own = items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[prop]);
-        const next = def.statusBy ? statusesByIndex(values[def.statusBy.current], own) : filledByValue(values[def.fillBy.value], items.length);
+        const next = def.statusBy ? statusesByIndex(values[def.statusBy.current], own) : def.stripeBy ? stripedByIndex(values[def.stripeBy.when], items.length) : filledByValue(values[def.fillBy.value], items.length);
         items.forEach((item, i) => {
             if (own[i] === next[i]) return;
             item.behavior = setInstanceValue(item, componentById(item.sourceId), prop, next[i]);

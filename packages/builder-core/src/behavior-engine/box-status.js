@@ -13,6 +13,16 @@ export function statusesByIndex(current, own) {
 }
 
 /**
+ * The striped flag of each item of a box that alternates (a Table's body rows): every second item (the 2nd, 4th, ...) is on while the owner's switch is on, else none.
+ * @param {boolean} on the owner's switch
+ * @param {number} count how many items the box holds
+ * @returns {boolean[]}
+ */
+export function stripedByIndex(on, count) {
+    return Array.from({ length: count }, (_, i) => on === true && i % 2 === 1);
+}
+
+/**
  * The filled flag of each item of a box that fills by a value (a rating's stars): the first `value` items are on, the rest off. A value that is not a number fills none; one above
  * the count fills all.
  * @param {number} value

@@ -19,7 +19,7 @@ test('a Table Row is a valid template: a cells box of Table Cells, at least one 
 
 test('the Header and Sortable props are copied to every cell of the row', () => {
     const slot = row.slots.find(s => s.id === 'cells');
-    assert.deepEqual(slot.propagate, { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected' });
+    assert.deepEqual(slot.propagate, { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped' });
     assert.equal(row.props.header.type, 'boolean');
 });
 
@@ -36,4 +36,14 @@ test('a click selects a body row in Play and the header row stands down', async 
     const head = el({ 'data-toggle': 'data-selected', 'data-toggle-aria': 'selected', 'data-toggle-unless': 'data-header', 'data-header': '' });
     assert.equal(applyToggle(head), false);
     assert.ok(!head.hasAttribute('data-selected'), 'the header row is never selected');
+});
+
+test('a striped Table marks every second body row, by place, and none while it is off', async () => {
+    const { stripedByIndex } = await import('../src/behavior-engine/box-status.js');
+    assert.deepEqual(stripedByIndex(true, 5), [false, true, false, true, false]);
+    assert.deepEqual(stripedByIndex(false, 3), [false, false, false]);
+    assert.deepEqual(stripedByIndex(true, 0), []);
+    const table = TEMPLATES.get('antd-table');
+    assert.deepEqual(table.slots.find(s => s.id === 'rows').stripeBy, { prop: 'striped', when: 'striped' });
+    assert.equal(table.slots.find(s => s.id === 'head').stripeBy, undefined, 'the header row is never striped');
 });

@@ -27,6 +27,8 @@ export const TABLE = {
         sortable: { source: 'literal', type: 'boolean', default: false },
         // A checkbox column: every row starts with a selection cell. In Play a click on a row or its checkbox selects it, and the header's checkbox selects them all.
         selectable: { source: 'literal', type: 'boolean', default: false },
+        // Striped body rows: every second row takes the subtle fill (the rows' own `striped`, set by place).
+        striped: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
         // The header: exactly one Table Row, with its Header on. Sortable reaches the header row, and through it the header cells.
@@ -40,6 +42,7 @@ export const TABLE = {
             id: 'rows', name: 'Row', description: 'The body rows of the table', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 0, start: 2, showEmpty: true,
             layout: 'vertical', box: 'rowsBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: {}, follow: { size: 'size' } }],
             propagate: { selectable: 'selectable' },
+            stripeBy: { prop: 'striped', when: 'striped' },
         },
     ],
     tokens: {},

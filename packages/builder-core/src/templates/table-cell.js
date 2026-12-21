@@ -52,6 +52,8 @@ export const TABLE_CELL = {
         hasContent: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate): the cell of a selected row takes the selected fill.
         selected: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table Row (propagate): the cell of a striped row takes the striped fill.
+        striped: { source: 'literal', type: 'boolean', default: false },
         // The cell of the Table's selection column: it holds a Checkbox, not a label. The root says so (`data-selection`), so Play finds the checkbox that follows the row.
         selection: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table's header row (propagate); a cell in a body row is never sortable.
@@ -61,10 +63,10 @@ export const TABLE_CELL = {
     },
     tokens: {
         ...base.tokens,
-        fromType: [...base.tokens.fromType, 'bg-header', 'bg-hover', 'bg-selected', 'borderRow', 'borderWidthRow'],
+        fromType: [...base.tokens.fromType, 'bg-header', 'bg-hover', 'bg-selected', 'bg-striped', 'borderRow', 'borderWidthRow'],
         fromSize: [...base.tokens.fromSize, 'caretWidth', 'caretHeight', 'caretGap', 'cellPaddingX', 'cellPaddingY', 'cellGap'],
     },
-    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length' },
+    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', 'bg-striped': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length' },
     tokenRoles: {
         ...base.tokenRoles,
         'bg-header': 'bg-subtle',
@@ -72,6 +74,8 @@ export const TABLE_CELL = {
         'bg-hover': 'bg-subtle',
         // antd's selected row: the subtle brand fill on every cell of the row.
         'bg-selected': 'preset-primary-subtle',
+        // antd's striped row: the subtle fill on every second row.
+        'bg-striped': 'bg-subtle',
         // A body cell is a white container (antd's table body), so it reads on any page; the header takes the subtle fill above.
         bg: 'bg',
         // antd's row split: a 1px secondary border under every cell (the header's too).
@@ -91,6 +95,8 @@ export const TABLE_CELL = {
         ...base.persistentStates,
         // The header row's cells: a fill of their own, and the strong text style.
         header: { prop: 'header', tokens: { bg: 'bg-header', labelTypography: 'strongTypography' }, marker: true },
+        // Declared before Selected: a selected row keeps the selected fill.
+        striped: { prop: 'striped', tokens: { bg: 'bg-striped' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected' }, marker: true },
         // Only says an attribute on the root (data-selection): Play finds the checkbox that follows the row by it.
         selection: { prop: 'selection', tokens: {}, marker: true },
@@ -99,6 +105,7 @@ export const TABLE_CELL = {
     // Hover is the ROW's: a cell is hovered while the row it sits in is (the stylesheet's :is() reads the row's class).
     statePseudo: { ...base.statePseudo, header: '[data-header]', // The cell's own attribute (a Selected row of the canvas passes it) or the row's (a click in Play flips the row's), never on a header cell.
     selection: '[data-selection]',
+    striped: ':is([data-striped], .antd-table-row[data-striped] *):not([data-header])',
     selected: ':is([data-selected], .antd-table-row[data-selected] *):not([data-header])', hover: ':is(.antd-table-row:hover *)' },
     motion: { transitions: [{ key: 'root', props: ['background-color'], duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' }] },
     // A click on the indicator sorts the column (Play only: the canvas keeps its row order). The glyphs say which one a direction lights.

@@ -33,6 +33,8 @@ export const TABLE_ROW = {
         selected: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'header', is: false } },
         // Set by the Table (propagate): the row starts with the selection cell, a Table Cell holding a Checkbox (the Table's checkbox column).
         selectable: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table by place (stripeBy): a striped row takes the subtle fill on its cells.
+        striped: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
         // The selection cell, before the cells: one Table Cell in its selection form, present while Selectable is on. It takes the row's Header and Selected like the cells do.
@@ -40,14 +42,14 @@ export const TABLE_ROW = {
             id: 'select', name: 'Selection', description: 'The cell with the checkbox', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fillCross: true, parent: 'selectBox',
             seed: [{ template: 'antd-table-cell', props: {}, follow: { size: 'size' } }],
             // Selection is the cell's own form: it is set by the row after the cell exists (a cell made already in that form would have no Checkbox seeded by the sync).
-            propagate: { header: 'header', selected: 'selected', selectable: 'selection' },
+            propagate: { header: 'header', selected: 'selected', striped: 'striped', selectable: 'selection' },
         },
         // The cells: only Table Cells, at least one, three to start. Each cell fills the row, so the cells share it equally.
         {
             id: 'cells', name: 'Cell', description: 'The Table Cell cells of the row', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 1, start: 3, showEmpty: true,
             layout: 'horizontal', box: 'cellsBox', fill: true, seed: [{ template: 'antd-table-cell', props: { label: 'Cell' }, follow: { size: 'size' } }],
             // The header prop is the row's own: a change here is copied to every cell in the row (and to a new one).
-            propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected' },
+            propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped' },
         },
     ],
     tokens: {},
@@ -57,9 +59,10 @@ export const TABLE_ROW = {
     persistentStates: {
         header: { prop: 'header', tokens: {}, marker: true },
         selected: { prop: 'selected', tokens: {}, marker: true },
+        striped: { prop: 'striped', tokens: {}, marker: true },
     },
     previewStates: {},
-    statePseudo: { header: '[data-header]', selected: '[data-selected]' },
+    statePseudo: { header: '[data-header]', selected: '[data-selected]', striped: '[data-striped]' },
     // A click on a body row selects it or clears it in Play (the header row stands down); the canvas keeps the prop.
     toggle: { prop: 'selected', unless: 'header', aria: 'selected' },
     // The Checkbox of the selection cell follows the row's Selected, and the header row's Checkbox selects every row (prototype/link.js).

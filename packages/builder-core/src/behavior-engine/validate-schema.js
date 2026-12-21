@@ -468,7 +468,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'fillBy', 'numbered'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'fillBy', 'numbered'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -611,6 +611,12 @@ function slotProblems(schema, templateIds, schemas) {
         // its items take the page's labels, and the page is the number prop named.
         if (slot.count !== undefined && (slot.box === undefined || schema.props?.[slot.count]?.type !== 'number' || schema.props?.[slot.count]?.source !== 'literal')) out.push(`${tag} count must name a number prop, and needs a box`);
         // Status by index: the items' status prop follows a number prop of the owner (a stepper's current step), see box-status.js.
+        if (slot.stripeBy !== undefined) {
+            const sb = slot.stripeBy;
+            if (!isPlainObject(sb) || !isName(sb.prop) || !isName(sb.when)) out.push(`${tag} stripeBy must name the item's boolean prop and the owner's switch`);
+            else if (schema.props?.[sb.when]?.type !== 'boolean' || schema.props?.[sb.when]?.source !== 'literal') out.push(`${tag} stripeBy switch "${sb.when}" is not a boolean prop of the owner`);
+            if (slot.box === undefined) out.push(`${tag} stripeBy needs a box: the stripe follows the items' place`);
+        }
         if (slot.statusBy !== undefined) {
             const sb = slot.statusBy;
             if (!isPlainObject(sb) || schema.props?.[sb.current]?.type !== 'number' || schema.props?.[sb.current]?.source !== 'literal') out.push(`${tag} statusBy must name a number prop of the owner as current`);

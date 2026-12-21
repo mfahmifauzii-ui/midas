@@ -25,7 +25,8 @@ Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di build
 | Garis pemisah baris | selesai, diuji di browser | Setiap sel (header dan body) punya garis bawah 1 px `border-secondary` di Play, lewat `bottomBorder` (display frame). Test: `table-divider.browser.test.mjs`. Export belum diuji. |
 | Baris selected | selesai, diuji di browser | Prop Selected di Table Row (tidak di header row) diteruskan ke sel; sel memakai `bg-selected`. Klik baris di Play memilih dan membatalkan (header row diabaikan). Test: `table-selected.browser.test.mjs`. |
 | Kolom checkbox | selesai, diuji di browser | Switch Selectable di Table: tiap baris dapat sel checkbox di depan. Di Play klik baris, klik checkbox, dan checkbox header (pilih semua, mixed saat sebagian) saling menyinkronkan lewat `link` (`prototype/link.js`). |
-| Striped, sticky header | belum | Lihat bagian Belum. |
+| Striped | selesai, diuji di browser | Switch Striped di Table; baris body genap (kedua, keempat, ...) berfill `bg-striped` lewat `stripeBy` di slot rows. Baris selected menang atas strip. Test: `table-striped.browser.test.mjs`. |
+| Sticky header | belum | Lihat bagian Belum. |
 
 ## Lebar kolom (contentShare)
 
@@ -49,7 +50,6 @@ Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di build
 
 ## Belum
 
-2. **Striped**: baris berselang-seling, butuh state berbasis indeks baris.
 4. **Sticky header**: `position: sticky` di codegen dan Play.
 5. **Size diteruskan ke sel**: `setFollowedModes` memanggil `followNestedModes` untuk setiap baris, sehingga Size Table sampai ke sel. Test: `table-size.browser.test.mjs` (lulus, 2026-12-08).
 6. **Export sort**: tidak ada state sort di export.
