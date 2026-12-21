@@ -25,7 +25,7 @@ const CASES = [
     { name: 'Progress', id: 'antd-progress', deps: [], props: { value: 50 } },
     { name: 'Timeline', id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08 },
     { name: 'Tree', id: 'antd-tree', deps: ['antd-tree-node'] },
-    { name: 'Table', id: 'antd-table', deps: ['antd-table-cell', 'antd-table-row'] },
+    { name: 'Table', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
     { name: 'Select', id: 'antd-select', deps: ['antd-select-option'] },
     { name: 'Toast', id: 'antd-toast', deps: ['button'] },
     // Added 2026-12-14 (the batch that had no browser parity).

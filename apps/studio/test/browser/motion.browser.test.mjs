@@ -68,6 +68,8 @@ test('Segmented: the selected fill travels to the segment clicked, then rests on
 
 test('Table row: every cell of a hovered row takes the hover fill', async t => {
     const { page, errors } = await open(t, 'motion-table-row.midas');
+    // The body cells hold a CellValue (the row's Cell values), so its templates are built first.
+    for (const dep of ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value']) await templateAlone(page, dep, { name: dep });
     await templateAlone(page, 'antd-table-cell', { name: 'Table Cell' });
     const id = await templateAlone(page, 'antd-table-row', { name: 'Table Row' });
     await settle(page, 4);
