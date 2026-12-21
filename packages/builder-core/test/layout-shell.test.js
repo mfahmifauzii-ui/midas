@@ -100,3 +100,10 @@ test('ChipInput is the Input family with the chips (Tags only, two to start) bef
     assert.ok(!ids.includes('clear') && !ids.includes('count'));
     assert.deepEqual(templateDependencies(chip, [...TEMPLATES.values()]), ['antd-tag']);
 });
+
+test('CellValue shows one form by Kind: text, Tags (a box) or a Rating (one slot)', () => {
+    const cell = get('antd-cell-value');
+    assert.deepEqual(validateTemplateSchema(cell), []);
+    assert.deepEqual(cell.slots.map(s => [s.id, s.accepts, s.box ?? s.parent]), [['badges', ['antd-tag'], 'badgesBox'], ['rating', ['antd-rating'], 'ratingBox']]);
+    assert.deepEqual(templateDependencies(cell, [...TEMPLATES.values()]).sort(), ['antd-rating', 'antd-tag']);
+});

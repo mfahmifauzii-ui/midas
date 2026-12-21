@@ -52,6 +52,7 @@ const MODELS = {
     'antd-file-card': generated('antd-file-card'),
     'antd-file-upload': generated('antd-file-upload'),
     'antd-chip-input': generated('antd-chip-input'),
+    'antd-cell-value': generated('antd-cell-value'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),
