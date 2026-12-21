@@ -282,7 +282,7 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | Spin, Empty, Statistic | Lulus (2026-12-18) | Tepi glyph dan tepi arc dikecualikan dari share (`maskEdges`, docs/parity.md 5.1); kotak dan inti tetap dibandingkan |
 | Switch | Lulus (2026-12-18) | `template-parity` `^Switch ` lulus di semua Size |
 | Text, Title, Link | Terbuka | Di-skip (glyph) |
-| FormItem | Belum (2026-12-18) | Lebar root tetap per layout: 343 vertikal, 800 horizontal (`nodes` pada prop `layout`, bukan variabel); lebar root kanvas dan Play sekarang sama. Suite `formitem-parity.browser.test.mjs` masih gagal: setelah value diisi di Input dalam FormItem, kanvas tetap menampilkan placeholder berdampingan dengan value (masing-masing 155 px), Play tidak. Dugaan: sync value pada instance bersarang tidak menyembunyikan placeholder di kanvas |
+| FormItem | Lulus (2026-12-21) | Lebar root tetap per layout: 343 vertikal, 800 horizontal (`nodes` pada prop `layout`, bukan variabel). Penyebab placeholder tetap tampil: `partLayersOf`, `groupLayersOf` dan `textSlotLayersOf` (midas.js) membaca `doc.descendants(master.id)`, kosong untuk master di page Design System, jadi tulisan visibilitas part tidak sampai ke Input bersarang. Kini lewat `masterDescendantsOf`. `formitem-parity` lulus di semua Size |
 | PageHeader, SectionHeader, SideNavbar, Profile, FileUpload, ChipInput, CellValue | Belum dibuat | Lihat 4.1 Batch P1-H |
 
 ### 4.2 Kenapa Table dan Select tetap P1 walau susah

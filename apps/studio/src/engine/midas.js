@@ -11864,7 +11864,7 @@ function applyVariantStroke(inst, only) {
 function partLayersOf(inst, master) {
     const out = {};
     const copies = doc.descendants(inst.id);
-    for (const m of doc.descendants(master.id)) {
+    for (const m of masterDescendantsOf(master)) {
         if (m.behavior?.part) out[m.behavior.part] = copies.find(c => c.sourceId === m.id);
     }
     // A conditional part the instance made itself has no master layer to copy from: it is found by its own marker.
@@ -11875,7 +11875,7 @@ function partLayersOf(inst, master) {
 function groupLayersOf(inst, master) {
     const out = {};
     const copies = doc.descendants(inst.id);
-    for (const m of doc.descendants(master.id)) {
+    for (const m of masterDescendantsOf(master)) {
         if (m.behavior?.group) out[m.behavior.group] = copies.find(c => c.sourceId === m.id);
     }
     return out;
@@ -11884,7 +11884,7 @@ function groupLayersOf(inst, master) {
 function textSlotLayersOf(inst, master, template) {
     const out = {};
     const copies = doc.descendants(inst.id);
-    for (const m of doc.descendants(master.id)) {
+    for (const m of masterDescendantsOf(master)) {
         if (template.anatomy.some(s => s.kind === 'text' && s.id === m.name)) out[m.name] = copies.find(c => c.sourceId === m.id);
     }
     return out;
