@@ -20,3 +20,10 @@ test('the export draws the header fill and strong text only under the header mar
     assert.match(css, /--antd-table-cell-bg-header: /);
     assert.match(css, /\[data-header\] \{\n {2}--antd-table-cell-bg: #[0-9a-f]{6,8};\n {2}--antd-table-cell-label-typography-font-weight: 600;/, 'header swaps the fill and the text to strong');
 });
+
+test('the export draws the selected fill under the selected marker, and a Table Row passes Selected to its cells', () => {
+    const model = modelFor(cell);
+    const css = generateComponent(cell, model.binding, model.variables, componentNameOf(cell), model.frame, id => model.created.filter(n => n.parentId === id)).files[`${componentNameOf(cell)}.css`];
+    assert.match(css, /--antd-table-cell-bg-selected: /);
+    assert.match(css, /\[data-selected\] \{\n {2}--antd-table-cell-bg: #[0-9a-f]{6,8};/, 'selected swaps the fill');
+});

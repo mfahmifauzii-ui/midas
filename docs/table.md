@@ -23,6 +23,7 @@ Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di build
 | Padding dan lebar kolom | selesai | `cellPaddingX`/`cellPaddingY` per Size. Lebar: `contentShare` (lihat bagian Lebar di bawah). |
 | Body putih | selesai | Sel isi memakai `bg` agar terbaca di halaman gelap. |
 | Garis pemisah baris | selesai, diuji di browser | Setiap sel (header dan body) punya garis bawah 1 px `border-secondary` di Play, lewat `bottomBorder` (display frame). Test: `table-divider.browser.test.mjs`. Export belum diuji. |
+| Baris selected | selesai, diuji di browser | Prop Selected di Table Row (tidak di header row) diteruskan ke sel; sel memakai `bg-selected`. Test: `table-selected.browser.test.mjs`. |
 | Striped, checkbox, sticky header | belum | Lihat bagian Belum. |
 
 ## Lebar kolom (contentShare)

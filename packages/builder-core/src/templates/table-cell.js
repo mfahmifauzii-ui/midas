@@ -48,6 +48,8 @@ export const TABLE_CELL = {
         header: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate): the cell holds a CellValue instead of its label.
         hasContent: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table Row (propagate): the cell of a selected row takes the selected fill.
+        selected: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table's header row (propagate); a cell in a body row is never sortable.
         sortable: { source: 'literal', type: 'boolean', default: false },
         sortUpIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'sortable', is: true }, remembered: true },
@@ -55,15 +57,17 @@ export const TABLE_CELL = {
     },
     tokens: {
         ...base.tokens,
-        fromType: [...base.tokens.fromType, 'bg-header', 'bg-hover', 'borderRow', 'borderWidthRow'],
+        fromType: [...base.tokens.fromType, 'bg-header', 'bg-hover', 'bg-selected', 'borderRow', 'borderWidthRow'],
         fromSize: [...base.tokens.fromSize, 'caretWidth', 'caretHeight', 'caretGap', 'cellPaddingX', 'cellPaddingY', 'cellGap'],
     },
-    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length' },
+    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length' },
     tokenRoles: {
         ...base.tokenRoles,
         'bg-header': 'bg-subtle',
         // antd's row hover: every cell of the hovered row takes it (the header's cells keep their own fill).
         'bg-hover': 'bg-subtle',
+        // antd's selected row: the subtle brand fill on every cell of the row.
+        'bg-selected': 'preset-primary-subtle',
         // A body cell is a white container (antd's table body), so it reads on any page; the header takes the subtle fill above.
         bg: 'bg',
         // antd's row split: a 1px secondary border under every cell (the header's too).
@@ -83,10 +87,11 @@ export const TABLE_CELL = {
         ...base.persistentStates,
         // The header row's cells: a fill of their own, and the strong text style.
         header: { prop: 'header', tokens: { bg: 'bg-header', labelTypography: 'strongTypography' }, marker: true },
+        selected: { prop: 'selected', tokens: { bg: 'bg-selected' }, marker: true },
     },
     previewStates: { hover: { bg: 'bg-hover' } },
     // Hover is the ROW's: a cell is hovered while the row it sits in is (the stylesheet's :is() reads the row's class).
-    statePseudo: { ...base.statePseudo, header: '[data-header]', hover: ':is(.antd-table-row:hover *)' },
+    statePseudo: { ...base.statePseudo, header: '[data-header]', selected: '[data-selected]', hover: ':is(.antd-table-row:hover *)' },
     motion: { transitions: [{ key: 'root', props: ['background-color'], duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' }] },
     // A click on the indicator sorts the column (Play only: the canvas keeps its row order). The glyphs say which one a direction lights.
     press: [{ slot: 'sortBox', sort: { asc: 'sortUp', desc: 'sortDown' } }],
