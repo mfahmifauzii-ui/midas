@@ -802,6 +802,9 @@ function sideBandsOf(template, props) {
     return [`inset 0 ${v('strokeTopWidth')} 0 0 ${color}`, `inset calc(-1 * ${v('strokeRightWidth')}) 0 0 0 ${color}`, `inset 0 calc(-1 * ${v('strokeBottomWidth')}) 0 0 ${color}`, `inset ${v('strokeLeftWidth')} 0 0 0 ${color}`].join(', ');
 }
 
+/** The one side a root draws its stroke on (a bar's bottom line), or undefined for a stroke on every side. */
+const rootSideOf = master => ['left', 'top', 'right', 'bottom'].includes(master.strokeSides) ? master.strokeSides : undefined;
+
 function rootBorderWidthOf(master) {
     return typeof master.strokeWidth === 'number' && master.strokeWidth > 0 ? master.strokeWidth : 0;
 }
@@ -885,6 +888,7 @@ function displayRules(template, master, childrenOf, geometry) {
             const width = `var(${cssVarOf(template.id, template.display.root.strokeWidth)})`;
             decls.push(`  border-width: 0px;\n`, `  border-style: none;\n`, `  outline: ${width} solid var(${cssVarOf(template.id, template.display.root.stroke)});\n`, `  outline-offset: calc(-1 * ${width});\n`);
         }
+        else if (rootSideOf(master) !== undefined) decls.push('  border-style: none;\n', `  border-${rootSideOf(master)}-width: ${w}px;\n`, `  border-${rootSideOf(master)}-style: ${w === 0 ? 'none' : lineStyleOf(master)};\n`);
         else decls.push(`  border-width: ${swapped ? `var(${cssVarOf(template.id, template.display.root.strokeWidth)})` : `${w}px`};\n`, `  border-style: ${w === 0 && !swapped ? 'none' : lineStyleOf(master)};\n`);
         decls.push(`  background-clip: border-box;\n`); }
         if (key === 'root' && (template.interaction?.wave || template.anatomy.some(s => s.corner) || 'stroke' in (template.display.root ?? {}))) decls.push('  position: relative;\n');
@@ -928,7 +932,9 @@ function displayRules(template, master, childrenOf, geometry) {
             const { css, perMember } = NODE_PROPERTIES[kind][prop];
             if (!css || !tokens.includes(source)) continue;
             if (perMember) { for (const name of css) decls.push(`  ${name}: var(${cssVarOf(template.id, source)}-${name});\n`); continue; }
-            for (const name of [css].flat()) { if (key === 'root' && (prop === 'paddingX' || prop === 'paddingY' || prop === 'paddingStart' || prop === 'paddingEnd')) { const bw = rootBorderWidthOf(master); if (stateSwaps(template, 'root', 'strokeWidth')) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, template.display.root.strokeWidth)})));\n`); continue; } if (bw > 0) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${bw}px));\n`); continue; } } decls.push(`  ${name}: var(${cssVarOf(template.id, source)});\n`); }
+            for (const name of [css].flat()) { if (key === 'root' && rootSideOf(master) === undefined && (prop === 'paddingX' || prop === 'paddingY' || prop === 'paddingStart' || prop === 'paddingEnd')) { const bw = rootBorderWidthOf(master); if (stateSwaps(template, 'root', 'strokeWidth')) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, template.display.root.strokeWidth)})));\n`); continue; } if (bw > 0) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${bw}px));\n`); continue; } } decls.push(`  ${name}: var(${cssVarOf(template.id, source)});\n`); }
+            // A root stroke on one side takes its width out of that side's padding only, so the box is as big as the canvas's (its stroke takes no room).
+            if (key === 'root' && rootSideOf(master) !== undefined && (prop === 'paddingX' || prop === 'paddingY') && rootBorderWidthOf(master) > 0 && ((prop === 'paddingY') === ['top', 'bottom'].includes(rootSideOf(master)))) decls.push(`  padding-${prop === 'paddingY' ? 'block' : 'inline'}-${['top', 'left'].includes(rootSideOf(master)) ? 'start' : 'end'}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${rootBorderWidthOf(master)}px));\n`);
             // A row line (`bottomBorder`) takes its width out of the bottom padding, so the box is as high as the canvas's (its stroke takes no room).
             if (key === 'root' && prop === 'paddingY' && props.bottomBorder !== undefined) decls.push(`  padding-block-end: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, props.bottomBorder)})));\n`);
         }

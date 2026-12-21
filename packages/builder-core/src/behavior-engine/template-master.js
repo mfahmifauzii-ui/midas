@@ -93,7 +93,7 @@ function nodeOf(spec, template, binding, idOf, parentId) {
     }
     if (spec.role === 'root') {
         return { ...LAYER, id, name: template.name, type: 'frame', parentId: null, component: true, x: 0, y: 0, w: 0, h: 0, layout: template.rootLayout ?? 'horizontal', gap: 0, padding: 0,
-            layoutSizingH: 'hug', layoutSizingV: rootSizingV(template), counterAlign: template.rootAlign ?? 'start', fills: solid('#ffffff'), clip: template.clipsContent === true,
+            layoutSizingH: 'hug', layoutSizingV: rootSizingV(template), counterAlign: template.rootAlign ?? 'start', ...(template.rootStrokeSides !== undefined ? { strokeSides: template.rootStrokeSides } : {}), fills: solid('#ffffff'), clip: template.clipsContent === true,
             behavior: { version: BEHAVIOR_DATA_VERSION, templateId: template.id, variables: { ...binding.variables } } };
     }
     if (spec.type === 'text') {
@@ -159,6 +159,7 @@ export function applyTemplateToFrame(template, { frame, children, binding, varia
     if (!frame.layout || frame.layout === 'none') {
         Object.assign(frame, { layout: template.rootLayout ?? 'horizontal', gap: 0, padding: 0, counterAlign: template.rootAlign ?? 'start', layoutSizingH: 'hug' });
         if (template.rootPrimaryAlign !== undefined) frame.primaryAlign = template.rootPrimaryAlign;
+        if (template.rootStrokeSides !== undefined) frame.strokeSides = template.rootStrokeSides;
         // Canvas stacking: true is first on top (the Tabs' default), the layer order is unchanged.
         if (template.rootReverseZ !== undefined) frame.layoutReverseZ = template.rootReverseZ;
     }

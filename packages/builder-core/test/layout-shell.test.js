@@ -60,3 +60,13 @@ test('PageHeader holds the title over a breadcrumb slot (Breadcrumb only, seeded
     assert.equal(header.anatomy.find(a => a.id === 'titleBox').fill, true);
     assert.deepEqual(templateDependencies(header, [...TEMPLATES.values()]), ['antd-breadcrumb', 'button', 'icon-button']);
 });
+
+test('SectionHeader is a bar whose root draws its bottom line only: the master starts with strokeSides bottom and the export takes that side out of its padding', () => {
+    const header = get('antd-section-header');
+    assert.equal(header.rootStrokeSides, 'bottom');
+    assert.deepEqual(validateTemplateSchema(header), []);
+    const css = exportOf(header, 'SectionHeader')['SectionHeader.css'];
+    assert.match(css, /border-bottom-width: \d+px;/);
+    assert.match(css, /padding-block-end: max\(0px, calc\(var\(--antd-section-header-padding-y\) - \d+px\)\);/);
+    assert.doesNotMatch(css, /\n  border-width: \d+px;/);
+});
