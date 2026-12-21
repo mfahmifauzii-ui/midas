@@ -11692,6 +11692,8 @@ function seedSlot(owner, layer, def) {
         if ((def.box !== undefined || def.fillCounter === true) && layer.layout === 'vertical') { copies[0].layoutSizingH = 'fill'; copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }; doc.touch(copies[0]); }
         // A content-share box (a Table Row's cells) fills its items: each takes its content and the free width in equal parts (see naturalOn).
         if (layer.contentShare === true) { copies[0].layoutSizingH = 'fill'; copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }; doc.touch(copies[0]); }
+        // A slot that fills its row across (a Table's selection cell) gives its item the same: the item takes the slot's height, as an override the sync keeps.
+        if (def.fillCross === true) { copies[0].layoutSizingV = 'fill'; copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingV: 'fill' }; doc.touch(copies[0]); }
         // The instance now decides what this slot holds: a sync from the main component keeps what was put there.
         const slot = doc.get(layer.id);
         if (claimSlot(slot)) doc.touch(slot);
@@ -11714,7 +11716,7 @@ function syncInstance(inst) {
                 // A managed frame of the anatomy (a Tab's indicator box) is made as its anatomy says; its own children follow as their ops.
                 const def = template.anatomy.find(s => s.id === op.slot);
                 const holder = containerOf(inst, op.parent);
-                const n = doc.add(node('frame', { parentId: holder.id, name: op.slot, w: 0, h: 0, layout: def.layout, primaryAlign: def.primaryAlign, counterAlign: def.counterAlign, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: 'hug', behavior: managedBehavior(op.slot) }));
+                const n = doc.add(node('frame', { parentId: holder.id, name: op.slot, w: 0, h: 0, layout: def.layout, primaryAlign: def.primaryAlign, counterAlign: def.counterAlign, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: def.fillV === true ? 'fill' : 'hug', behavior: managedBehavior(op.slot) }));
                 placeAmongChildren(holder, n, op.index);
                 // The plain anatomy frames it holds (the indicator in its box) come with it: they are groups, not managed slots, so no op makes them.
                 // Each is a copy of the master's layer (its source and bindings), so the state plan binds it like the copies the instance was made with.
@@ -11737,7 +11739,7 @@ function syncInstance(inst) {
                 // A content slot the props show: its layer is the slot's (propBind), empty until a component is put in (layerSpecsOf makes the same layer).
                 const def = template.slots.find(s => s.id === op.slot);
                 const holder = containerOf(inst, op.parent);
-                const n = doc.add(node('frame', { parentId: holder.id, name: def.name, w: 0, h: 0, layout: def.layout, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: 'hug', propBind: { slot: op.slot } }));
+                const n = doc.add(node('frame', { parentId: holder.id, name: def.name, w: 0, h: 0, layout: def.layout, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: def.fillCross === true ? 'fill' : 'hug', propBind: { slot: op.slot } }));
                 placeAmongChildren(holder, n, op.index);
                 seedSlot(inst, n, def);
             }

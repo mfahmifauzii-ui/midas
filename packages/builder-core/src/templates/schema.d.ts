@@ -77,6 +77,8 @@ export interface SlotDef {
     showEmpty?: boolean;
     /** Layers put into the slot fill its counter axis. */
     fillCounter?: boolean;
+    /** The slot's layer (or the anatomy frame) fills its parent across the parent's main axis: a row of one height (the Table's selection column fills the row). */
+    fillCross?: boolean;
     /** The auto layout of the slot frame. */
     layout: 'horizontal' | 'vertical';
     /** The slot frame fills the width it is given: the cross axis of a vertical parent, what is left of the row in a horizontal one. */

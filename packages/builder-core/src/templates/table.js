@@ -25,18 +25,21 @@ export const TABLE = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         // One switch for every column: on, the header cells show a sort indicator and Play sorts the rows by the column clicked.
         sortable: { source: 'literal', type: 'boolean', default: false },
+        // A checkbox column: every row starts with a selection cell. In Play a click on a row or its checkbox selects it, and the header's checkbox selects them all.
+        selectable: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
         // The header: exactly one Table Row, with its Header on. Sortable reaches the header row, and through it the header cells.
         {
             id: 'head', name: 'Header', description: 'The header row', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 1, max: 1, start: 1, showEmpty: true,
             layout: 'vertical', box: 'headBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: { header: true, cellValues: false }, follow: { size: 'size' } }],
-            propagate: { sortable: 'sortable' },
+            propagate: { sortable: 'sortable', selectable: 'selectable' },
         },
         // The body rows: Table Rows, two to start, and the Plus row adds one.
         {
             id: 'rows', name: 'Row', description: 'The body rows of the table', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 0, start: 2, showEmpty: true,
             layout: 'vertical', box: 'rowsBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: {}, follow: { size: 'size' } }],
+            propagate: { selectable: 'selectable' },
         },
     ],
     tokens: {},

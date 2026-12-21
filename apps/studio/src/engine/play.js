@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -646,7 +646,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         // A toggle control (Checkbox, Radio, Switch) turns its state on or off; a disabled one ignores the click (see flipToggle).
         const toggle = e.target.closest?.('.play-stage [data-toggle]');
         // A press glyph inside a toggle (a Tab's close) acts on its own: it does not flip the toggle as well.
-        if (toggle && !e.target.closest?.('[data-press]')) flipToggle(toggle);
+        if (toggle && !e.target.closest?.('[data-press]') && flipToggle(toggle)) applyLink(toggle);
         // A selectable item of a mirrored box (a Select option) writes its label into the owner's text (see mirror.js).
         if (toggle && !e.target.closest?.('[data-press]')) applyMirror(toggle);
         if (toggle && !e.target.closest?.('[data-press]')) closeOnPick(toggle);

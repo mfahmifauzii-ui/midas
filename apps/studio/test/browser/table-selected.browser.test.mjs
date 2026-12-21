@@ -83,3 +83,57 @@ test('a click on a body row selects it in Play, a second click clears it, and th
     assert.ok(!off[1].selected, 'a second click clears the selection');
     assert.deepEqual(off[1].fills, rest[1].fills, 'the fills are back');
 });
+
+test('Selectable gives every row a checkbox that follows its row, and the header checkbox selects every row', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page } = await openImportedFile(browser, isolatedStage({ name: 'table-checkbox.midas' }));
+
+    const id = await createFromPanel(page, 'antd-table');
+    await settle(page, 4);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'selectable', true);
+    await settle(page, 8);
+    // A selection cell leads every row: a Table Cell in its selection form holding a Checkbox.
+    const shape = await page.evaluate(id => {
+        const d = window.midas.doc, tpl = n => window.midas.componentById(n.sourceId)?.behavior?.templateId;
+        const rows = d.descendants(id).filter(n => n.isInstance && tpl(n) === 'antd-table-row');
+        return rows.map(r => ({ cells: d.descendants(r.id).filter(n => n.isInstance && tpl(n) === 'antd-table-cell').length, boxes: d.descendants(r.id).filter(n => n.isInstance && tpl(n) === 'checkbox').length }));
+    }, id);
+    assert.equal(shape.length, 3, 'a header row and two body rows');
+    for (const row of shape) assert.deepEqual([row.cells, row.boxes], [4, 1], 'three cells and the selection cell, with one checkbox');
+
+    await page.evaluate(id => window.midas.select([id]), id);
+    await page.locator('#play').click();
+    await page.waitForSelector('.play-overlay .play-stage');
+    await settle(page, 8);
+    const rowSel = `.play-overlay [data-node-id="${id}"] [role="row"]`;
+    const state = () => page.evaluate(sel => [...document.querySelectorAll(sel)].map(r => { const box = r.querySelector('[data-selection] [data-toggle]'); return { header: r.hasAttribute('data-header'), selected: r.hasAttribute('data-selected'), checked: box?.hasAttribute('data-checked') ?? null, mixed: box?.hasAttribute('data-indeterminate') ?? null }; }), rowSel);
+    const box = n => page.locator(rowSel).nth(n).locator('[data-selection] [data-toggle]');
+    const rest = await state();
+    assert.ok(rest.every(r => r.checked === false && !r.selected), 'nothing is selected at the start');
+
+    // The checkbox of a body row selects the row; the header shows mixed.
+    await box(1).click();
+    await settle(page, 6);
+    let now = await state();
+    assert.deepEqual([now[1].selected, now[1].checked, now[2].selected, now[0].mixed, now[0].checked], [true, true, false, true, false], 'the row follows its checkbox, the header is mixed');
+    // A click on the other row selects it and checks its box; the header is checked.
+    await page.locator(rowSel).nth(2).locator('[role="cell"]').nth(2).click();
+    await settle(page, 6);
+    now = await state();
+    assert.deepEqual([now[2].selected, now[2].checked, now[0].checked, now[0].mixed], [true, true, true, false], 'the row click checks its box, the header is checked');
+    // The header checkbox clears every row, then selects every row.
+    await box(0).click();
+    await settle(page, 6);
+    now = await state();
+    assert.ok(now.slice(1).every(r => !r.selected && r.checked === false), 'the header checkbox, now on, was clicked off: every row is clear');
+    await box(0).click();
+    await settle(page, 6);
+    now = await state();
+    assert.ok(now.slice(1).every(r => r.selected && r.checked === true), 'the header checkbox selects every row');
+    await page.locator(`.play-overlay [data-node-id="${id}"]`).first().screenshot({ path: `${ARTIFACTS}/table-play-checkbox.png` });
+});

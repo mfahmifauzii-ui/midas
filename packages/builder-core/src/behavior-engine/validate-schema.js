@@ -254,7 +254,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...focusTargetProblems(schema));
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
-    out.push(...toggleProblems(schema));
+    out.push(...toggleProblems(schema), ...linkProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema));
     out.push(...ratioProblems(schema));
@@ -468,7 +468,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'fillBy', 'numbered'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'fillBy', 'numbered'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -571,7 +571,7 @@ function slotProblems(schema, templateIds, schemas) {
         }
         if (slot.onlyAccepts !== undefined && typeof slot.onlyAccepts !== 'boolean') out.push(`${tag} onlyAccepts must be a boolean`);
         else if (slot.onlyAccepts === true && !(acceptsOk && slot.accepts?.length)) out.push(`${tag} onlyAccepts needs accepts: it restricts to the templates accepts names`);
-        for (const flag of ['showEmpty', 'required', 'fillCounter', 'fill']) {
+        for (const flag of ['showEmpty', 'required', 'fillCounter', 'fillCross', 'fill']) {
             if (slot[flag] !== undefined && typeof slot[flag] !== 'boolean') out.push(`${tag} ${flag} must be a boolean`);
         }
         // A slot the props show while they hold (a layer only then): its condition is a test over the template's props.
@@ -903,6 +903,22 @@ function revealProblems(schema) {
     if (typeof schema.reveal.duration !== 'string' || !/^[0-9.]+m?s$/.test(schema.reveal.duration)) out.push('reveal duration must be a time such as 0.2s');
     if (typeof schema.reveal.easing !== 'string' || !/^(ease|ease-in|ease-out|ease-in-out|linear|cubic-bezier\([^)]*\))$/.test(schema.reveal.easing)) out.push('reveal easing must be a CSS easing such as ease');
     if (typeof schema.reveal.slide !== 'string' || !/^[0-9.]+(%|px)$/.test(schema.reveal.slide)) out.push('reveal slide must be the distance the column leaves from, such as 100%');
+    return out;
+}
+
+/**
+ * Problems in a link (a host whose state a toggle in one of its cells follows): its prop is a boolean prop that a persistent state with an attribute follows, and `within` names
+ * the prop of the cell that holds the toggle.
+ * @param {any} schema
+ * @returns {string[]}
+ */
+function linkProblems(schema) {
+    if (schema.link === undefined) return [];
+    if (!isPlainObject(schema.link)) return ['link must be an object'];
+    const props = isPlainObject(schema.props) ? schema.props : {};
+    const out = [];
+    if (!(props[schema.link.prop]?.source === 'literal' && props[schema.link.prop]?.type === 'boolean' && stateAttributesOf(schema).some(a => a.prop === schema.link.prop))) out.push(`link prop "${schema.link.prop}" is not a boolean prop that a state with an attribute follows`);
+    if (!isName(schema.link.within)) out.push('link within must name the prop of the cell that holds the toggle');
     return out;
 }
 

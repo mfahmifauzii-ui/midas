@@ -113,7 +113,7 @@ test('a Table Cell holds a CellValue instead of its label while Has content is o
     assert.deepEqual(validateTemplateSchema(cell), []);
     const slot = cell.slots.find(s => s.id === 'content');
     assert.deepEqual([slot.accepts, slot.onlyAccepts, slot.shownWhen, slot.seed[0].template], [['antd-cell-value'], true, { prop: 'hasContent', is: true }, 'antd-cell-value']);
-    assert.deepEqual(cell.anatomy.find(a => a.id === 'label').shownWhen, { all: [{ prop: 'label', empty: false }, { prop: 'hasContent', is: false }] });
+    assert.deepEqual(cell.anatomy.find(a => a.id === 'label').shownWhen, { all: [{ prop: 'label', empty: false }, { prop: 'hasContent', is: false }, { prop: 'selection', is: false }] });
     assert.equal(cell.props.hasContent.default, false);
     assert.equal(row.props.cellValues.default, true);
     assert.equal(row.slots.find(s => s.id === 'cells').propagate.cellValues, 'hasContent');

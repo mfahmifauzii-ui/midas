@@ -372,6 +372,8 @@ function renderTemplate(n, template, parent, scope) {
     // A toggle control: the root says what a click changes (Play needs no template for it) and its aria-checked.
     const toggle = toggleOf(template);
     if (toggle) Object.assign(attrs, { 'data-toggle': toggle.attr, ...(toggle.slide ? { 'data-toggle-slide': `${template.id}-${toggle.slide}` } : {}), ...(toggle.glideFill ? { 'data-toggle-glide-fill': true } : {}), ...(toggle.clearsAttr ? { 'data-toggle-clears': toggle.clearsAttr } : {}), ...(toggle.once ? { 'data-toggle-once': true } : {}), ...(toggle.unlessAttr ? { 'data-toggle-unless': toggle.unlessAttr } : {}), ...(toggle.exclusive && isBoxSlot(scope.byId.get(n.parentId)) ? { 'data-toggle-exclusive': true, 'data-toggle-group': n.sourceId } : {}),'data-toggle-aria': toggle.aria, [`aria-${toggle.aria}`]: ariaCheckedOf(template, props) });
+    // A host whose state a toggle in one of its cells follows (a table row and its checkbox): the root says which state and which cell (see link.js).
+    if (template.link) { const stateAttr = attrOfProp(template.link.prop); if (stateAttr) Object.assign(attrs, { 'data-link': stateAttr, 'data-link-within': `data-${template.link.within}` }); }
     // A template with pressable glyphs marks its root, so a click finds the control it acts on (see press.js).
     // A template with an exit motion plays it when its overlay is closed (Play's renderOverlays reads this).
     if (template.motion?.exit) attrs['data-exit'] = '';

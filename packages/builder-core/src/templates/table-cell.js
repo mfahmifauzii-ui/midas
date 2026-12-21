@@ -23,7 +23,7 @@ export const TABLE_CELL = {
     element: { tag: 'div', attrs: { role: 'cell' }, blockClickProps: [] },
     anatomy: [
         // The label fills the cell, so the sort carets sit at its right edge, as antd's sorter does (the title takes the free width).
-        { ...base.anatomy.label, fill: true, shownWhen: { all: [{ prop: 'label', empty: false }, { prop: 'hasContent', is: false }] } },
+        { ...base.anatomy.label, fill: true, shownWhen: { all: [{ prop: 'label', empty: false }, { prop: 'hasContent', is: false }, { prop: 'selection', is: false }] } },
         // The indicator is a box of its own (the press target: a click on it sorts the column) holding the two triangles. Present while Sortable is on.
         { id: 'sortBox', kind: 'frame', layout: 'vertical', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'sortable', is: true } },
         { id: 'sortUp', kind: 'icon', parent: 'sortBox', optional: true, managed: true },
@@ -37,6 +37,8 @@ export const TABLE_CELL = {
         // A CellValue in place of the label while Has content is on (the body rows of a Table: its Row turns it on). The sync makes the layer from its condition and seeds it
         // with a CellValue in the cell's Size; the label's text stays in its prop, and the label is not drawn while the content is.
         { id: 'content', name: 'Content', description: 'A CellValue in place of the label', holds: 'instance', accepts: ['antd-cell-value'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, shownWhen: { prop: 'hasContent', is: true }, seed: [{ template: 'antd-cell-value', follow: { size: 'size' } }] },
+        // The selection cell (the Table's checkbox column): a Checkbox with no label, put in by the sync while Selection is on. Play ties its checked state to the row's selection (prototype/link.js).
+        { id: 'check', name: 'Checkbox', description: 'The checkbox of the selection column', holds: 'instance', accepts: ['checkbox'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', shownWhen: { prop: 'selection', is: true }, seed: [{ template: 'checkbox', props: { hasLabel: false }, follow: { size: 'size' } }] },
     ],
     rootLayout: 'horizontal',
     // The label and the sort carets sit on the row's centre line, as antd's sorter does.
@@ -50,6 +52,8 @@ export const TABLE_CELL = {
         hasContent: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate): the cell of a selected row takes the selected fill.
         selected: { source: 'literal', type: 'boolean', default: false },
+        // The cell of the Table's selection column: it holds a Checkbox, not a label. The root says so (`data-selection`), so Play finds the checkbox that follows the row.
+        selection: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table's header row (propagate); a cell in a body row is never sortable.
         sortable: { source: 'literal', type: 'boolean', default: false },
         sortUpIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'sortable', is: true }, remembered: true },
@@ -88,10 +92,13 @@ export const TABLE_CELL = {
         // The header row's cells: a fill of their own, and the strong text style.
         header: { prop: 'header', tokens: { bg: 'bg-header', labelTypography: 'strongTypography' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected' }, marker: true },
+        // Only says an attribute on the root (data-selection): Play finds the checkbox that follows the row by it.
+        selection: { prop: 'selection', tokens: {}, marker: true },
     },
     previewStates: { hover: { bg: 'bg-hover' } },
     // Hover is the ROW's: a cell is hovered while the row it sits in is (the stylesheet's :is() reads the row's class).
     statePseudo: { ...base.statePseudo, header: '[data-header]', // The cell's own attribute (a Selected row of the canvas passes it) or the row's (a click in Play flips the row's), never on a header cell.
+    selection: '[data-selection]',
     selected: ':is([data-selected], .antd-table-row[data-selected] *):not([data-header])', hover: ':is(.antd-table-row:hover *)' },
     motion: { transitions: [{ key: 'root', props: ['background-color'], duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' }] },
     // A click on the indicator sorts the column (Play only: the canvas keeps its row order). The glyphs say which one a direction lights.
