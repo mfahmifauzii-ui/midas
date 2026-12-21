@@ -52,6 +52,8 @@ export const TABLE_CELL = {
         hasContent: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate): the cell of a selected row takes the selected fill.
         selected: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table Row (propagate) on the header row: the header cell takes the plain fill.
+        plainHeader: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate): the cell of a striped row takes the striped fill.
         striped: { source: 'literal', type: 'boolean', default: false },
         // The cell of the Table's selection column: it holds a Checkbox, not a label. The root says so (`data-selection`), so Play finds the checkbox that follows the row.
@@ -95,6 +97,8 @@ export const TABLE_CELL = {
         ...base.persistentStates,
         // The header row's cells: a fill of their own, and the strong text style.
         header: { prop: 'header', tokens: { bg: 'bg-header', labelTypography: 'strongTypography' }, marker: true },
+        // Declared after Header, so a plain header wins its fill.
+        plainHeader: { prop: 'plainHeader', tokens: { bg: 'bg' }, marker: true },
         // Declared before Selected: a selected row keeps the selected fill.
         striped: { prop: 'striped', tokens: { bg: 'bg-striped' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected' }, marker: true },
@@ -103,7 +107,7 @@ export const TABLE_CELL = {
     },
     previewStates: { hover: { bg: 'bg-hover' } },
     // Hover is the ROW's: a cell is hovered while the row it sits in is (the stylesheet's :is() reads the row's class).
-    statePseudo: { ...base.statePseudo, header: '[data-header]', // The cell's own attribute (a Selected row of the canvas passes it) or the row's (a click in Play flips the row's), never on a header cell.
+    statePseudo: { ...base.statePseudo, header: '[data-header]', plainHeader: '[data-plain-header]', // The cell's own attribute (a Selected row of the canvas passes it) or the row's (a click in Play flips the row's), never on a header cell.
     selection: '[data-selection]',
     striped: ':is([data-striped], .antd-table-row[data-striped] *):not([data-header])',
     selected: ':is([data-selected], .antd-table-row[data-selected] *):not([data-header])', hover: ':is(.antd-table-row:hover *)' },

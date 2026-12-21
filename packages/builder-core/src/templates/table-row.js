@@ -27,6 +27,8 @@ export const TABLE_ROW = {
         header: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table's header row (propagate): the header cells of the column show the sort indicator.
         sortable: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table (propagate) on the header row: its cells draw the plain fill, not the subtle grey.
+        plainHeader: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'header', is: true } },
         // On (a body row): each cell holds a CellValue. The Table's header row turns it off, so its cells keep their titles.
         cellValues: { source: 'literal', type: 'boolean', default: true },
         // A selected row: every cell takes the selected fill (propagate). The header row is never selected.
@@ -49,7 +51,7 @@ export const TABLE_ROW = {
             id: 'cells', name: 'Cell', description: 'The Table Cell cells of the row', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 1, start: 3, showEmpty: true,
             layout: 'horizontal', box: 'cellsBox', fill: true, seed: [{ template: 'antd-table-cell', props: { label: 'Cell' }, follow: { size: 'size' } }],
             // The header prop is the row's own: a change here is copied to every cell in the row (and to a new one).
-            propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped' },
+            propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped', plainHeader: 'plainHeader' },
         },
     ],
     tokens: {},

@@ -29,6 +29,8 @@ export const TABLE = {
         selectable: { source: 'literal', type: 'boolean', default: false },
         // Striped body rows: every second row takes the subtle fill (the rows' own `striped`, set by place).
         striped: { source: 'literal', type: 'boolean', default: false },
+        // The header row takes the page fill instead of the subtle grey (the header cells' own `plainHeader`, set through the header row).
+        plainHeader: { source: 'literal', type: 'boolean', default: false },
         // The header row stays at the top while the body scrolls under it (Play and the export: the Table needs a height of its own).
         stickyHeader: { source: 'literal', type: 'boolean', default: false },
         // What the table shows under its rows while it loads, has no data or failed: one view at a time. The rows stay as they are (a designer clears them for an empty table).
@@ -39,7 +41,7 @@ export const TABLE = {
         {
             id: 'head', name: 'Header', description: 'The header row', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 1, max: 1, start: 1, showEmpty: true,
             layout: 'vertical', box: 'headBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: { header: true, cellValues: false }, follow: { size: 'size' } }],
-            propagate: { sortable: 'sortable', selectable: 'selectable' },
+            propagate: { sortable: 'sortable', selectable: 'selectable', plainHeader: 'plainHeader' },
         },
         // The body rows: Table Rows, two to start, and the Plus row adds one.
         {

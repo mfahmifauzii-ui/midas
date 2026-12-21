@@ -27,3 +27,11 @@ test('the export draws the selected fill under the selected marker, and a Table 
     assert.match(css, /--antd-table-cell-bg-selected: /);
     assert.match(css, /:is\(\[data-selected\], \.antd-table-row\[data-selected\] \*\):not\(\[data-header\]\) \{\n {2}--antd-table-cell-bg: #[0-9a-f]{6,8};/, 'selected swaps the fill, on the cell or under a selected row, never on a header cell');
 });
+
+test('Plain header: the Table switch reaches the header cells, whose fill becomes the page fill after the header grey', () => {
+    const cell = TEMPLATES.get('antd-table-cell');
+    assert.equal(TEMPLATES.get('antd-table').props.plainHeader.default, false);
+    assert.deepEqual(cell.persistentStates.plainHeader.tokens, { bg: 'bg' });
+    const states = Object.keys(cell.persistentStates);
+    assert.ok(states.indexOf('plainHeader') > states.indexOf('header'));
+});
