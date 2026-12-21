@@ -289,7 +289,7 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | SideNavbar | Lulus (2026-12-21) | `layout.browser.test.mjs` lulus di semua Size |
 | FileUpload dan File Card | Lulus (2026-12-21) | `file-upload.browser.test.mjs`: di semua Size, diam, dengan hint dan Error, kartu diam dan uploading |
 | ChipInput | Lulus sm sampai xl (2026-12-21) | `chip-input.browser.test.mjs`; xs dikecualikan: chip 20 px setinggi field 20 px, border Play menambah 2 px |
-| CellValue | Template dan tes unit lulus (2026-12-21); tes parity `cell-value.browser.test.mjs` ditulis, belum dijalankan | `antd-cell-value`: Kind text | badge | rating (Tag dalam kotak, Rating dalam satu slot). Table Cell punya slot `content` untuk CellValue. Format data (tanggal, currency, percent, yes/no) tidak dibuat: itu pemformat data Modula, nilainya diketik sebagai teks |
+| CellValue | Template dan tes unit lulus (2026-12-21); tes parity `cell-value.browser.test.mjs` ditulis, belum dijalankan | `antd-cell-value`: Kind text | badge | rating (Tag dalam kotak, Rating dalam satu slot). Sel body Table (Row `cellValues`, Cell `hasContent`) berisi CellValue; sel header tetap judul. Format data (tanggal, currency, percent, yes/no) tidak dibuat: itu pemformat data Modula, nilainya diketik sebagai teks |
 
 ### 4.2 Kenapa Table dan Select tetap P1 walau susah
 

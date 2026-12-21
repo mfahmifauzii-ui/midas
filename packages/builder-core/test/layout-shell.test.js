@@ -108,10 +108,16 @@ test('CellValue shows one form by Kind: text, Tags (a box) or a Rating (one slot
     assert.deepEqual(templateDependencies(cell, [...TEMPLATES.values()]).sort(), ['antd-rating', 'antd-tag']);
 });
 
-test('a Table Cell takes a CellValue in its content slot, empty and not drawn until one is placed', () => {
-    const cell = get('antd-table-cell');
+test('a Table Cell holds a CellValue instead of its label while Has content is on, and its Row turns that on for body cells only', () => {
+    const cell = get('antd-table-cell'), row = get('antd-table-row'), table = get('antd-table');
     assert.deepEqual(validateTemplateSchema(cell), []);
     const slot = cell.slots.find(s => s.id === 'content');
-    assert.deepEqual([slot.accepts, slot.onlyAccepts, slot.showEmpty, slot.max], [['antd-cell-value'], true, false, 1]);
+    assert.deepEqual([slot.accepts, slot.onlyAccepts, slot.shownWhen, slot.seed[0].template], [['antd-cell-value'], true, { prop: 'hasContent', is: true }, 'antd-cell-value']);
+    assert.deepEqual(cell.anatomy.find(a => a.id === 'label').shownWhen, { all: [{ prop: 'label', empty: false }, { prop: 'hasContent', is: false }] });
+    assert.equal(cell.props.hasContent.default, false);
+    assert.equal(row.props.cellValues.default, true);
+    assert.equal(row.slots.find(s => s.id === 'cells').propagate.cellValues, 'hasContent');
+    assert.equal(table.slots.find(s => s.id === 'head').seed[0].props.cellValues, false);
+    assert.equal(table.slots.find(s => s.id === 'rows').seed[0].props.cellValues, undefined);
     assert.ok(templateDependencies(cell, [...TEMPLATES.values()]).includes('antd-cell-value'));
 });

@@ -20,7 +20,7 @@ test('Sortable is a Table switch that reaches the header row, and the header row
     assert.deepEqual(validateTemplateSchema(cell), []);
     assert.equal(table.props.sortable.type, 'boolean');
     assert.deepEqual(table.slots.find(s => s.id === 'head').propagate, { sortable: 'sortable' });
-    assert.deepEqual(row.slots.find(s => s.id === 'cells').propagate, { header: 'header', sortable: 'sortable' });
+    assert.deepEqual(row.slots.find(s => s.id === 'cells').propagate, { header: 'header', sortable: 'sortable', cellValues: 'hasContent' });
 });
 
 test('a Table Cell shows its sort indicator while Sortable is on, and a click on the indicator box sorts', () => {

@@ -16,7 +16,7 @@ test('a Table is a valid template: a head box with one header row, and a rows bo
     assert.equal(head.min, 1);
     assert.equal(head.max, 1);
     assert.equal(head.start, 1);
-    assert.deepEqual(head.seed, [{ template: 'antd-table-row', props: { header: true }, follow: { size: 'size' } }]);
+    assert.deepEqual(head.seed, [{ template: 'antd-table-row', props: { header: true, cellValues: false }, follow: { size: 'size' } }]);
 });
 
 test('the body rows take Table Rows, two to start, and the Plus row adds one', () => {

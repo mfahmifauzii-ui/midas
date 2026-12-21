@@ -23,7 +23,7 @@ export const TABLE_CELL = {
     element: { tag: 'div', attrs: { role: 'cell' }, blockClickProps: [] },
     anatomy: [
         // The label fills the cell, so the sort carets sit at its right edge, as antd's sorter does (the title takes the free width).
-        { ...base.anatomy.label, fill: true },
+        { ...base.anatomy.label, fill: true, shownWhen: { all: [{ prop: 'label', empty: false }, { prop: 'hasContent', is: false }] } },
         // The indicator is a box of its own (the press target: a click on it sorts the column) holding the two triangles. Present while Sortable is on.
         { id: 'sortBox', kind: 'frame', layout: 'vertical', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'sortable', is: true } },
         { id: 'sortUp', kind: 'icon', parent: 'sortBox', optional: true, managed: true },
@@ -34,9 +34,9 @@ export const TABLE_CELL = {
         { show: 'sortable', slot: 'sortDown', component: 'sortDownIcon', role: 'sortDown', tokens: CARET_TOKENS },
     ],
     slots: [
-        // A CellValue in place of the label (Modula's cell content: text, Tags or a Rating). The slot is empty and not drawn until one is placed; the label is a managed
-        // text shown while it is not empty, so a cell that holds a CellValue clears its label.
-        { id: 'content', name: 'Content', description: 'A CellValue in place of the label', holds: 'instance', accepts: ['antd-cell-value'], onlyAccepts: true, min: 0, max: 1, showEmpty: false, layout: 'horizontal', fill: true },
+        // A CellValue in place of the label while Has content is on (the body rows of a Table: its Row turns it on). The sync makes the layer from its condition and seeds it
+        // with a CellValue in the cell's Size; the label's text stays in its prop, and the label is not drawn while the content is.
+        { id: 'content', name: 'Content', description: 'A CellValue in place of the label', holds: 'instance', accepts: ['antd-cell-value'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, shownWhen: { prop: 'hasContent', is: true }, seed: [{ template: 'antd-cell-value', follow: { size: 'size' } }] },
     ],
     rootLayout: 'horizontal',
     // The label and the sort carets sit on the row's centre line, as antd's sorter does.
@@ -46,6 +46,8 @@ export const TABLE_CELL = {
         ...base.props,
         ...base.literal,
         header: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table Row (propagate): the cell holds a CellValue instead of its label.
+        hasContent: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table's header row (propagate); a cell in a body row is never sortable.
         sortable: { source: 'literal', type: 'boolean', default: false },
         sortUpIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'sortable', is: true }, remembered: true },
