@@ -107,3 +107,11 @@ test('CellValue shows one form by Kind: text, Tags (a box) or a Rating (one slot
     assert.deepEqual(cell.slots.map(s => [s.id, s.accepts, s.box ?? s.parent]), [['badges', ['antd-tag'], 'badgesBox'], ['rating', ['antd-rating'], 'ratingBox']]);
     assert.deepEqual(templateDependencies(cell, [...TEMPLATES.values()]).sort(), ['antd-rating', 'antd-tag']);
 });
+
+test('a Table Cell takes a CellValue in its content slot, empty and not drawn until one is placed', () => {
+    const cell = get('antd-table-cell');
+    assert.deepEqual(validateTemplateSchema(cell), []);
+    const slot = cell.slots.find(s => s.id === 'content');
+    assert.deepEqual([slot.accepts, slot.onlyAccepts, slot.showEmpty, slot.max], [['antd-cell-value'], true, false, 1]);
+    assert.ok(templateDependencies(cell, [...TEMPLATES.values()]).includes('antd-cell-value'));
+});

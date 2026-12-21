@@ -33,6 +33,11 @@ export const TABLE_CELL = {
         { show: 'sortable', slot: 'sortUp', component: 'sortUpIcon', role: 'sortUp', tokens: CARET_TOKENS },
         { show: 'sortable', slot: 'sortDown', component: 'sortDownIcon', role: 'sortDown', tokens: CARET_TOKENS },
     ],
+    slots: [
+        // A CellValue in place of the label (Modula's cell content: text, Tags or a Rating). The slot is empty and not drawn until one is placed; the label is a managed
+        // text shown while it is not empty, so a cell that holds a CellValue clears its label.
+        { id: 'content', name: 'Content', description: 'A CellValue in place of the label', holds: 'instance', accepts: ['antd-cell-value'], onlyAccepts: true, min: 0, max: 1, showEmpty: false, layout: 'horizontal', fill: true },
+    ],
     rootLayout: 'horizontal',
     // The label and the sort carets sit on the row's centre line, as antd's sorter does.
     rootAlign: 'center',
