@@ -38,3 +38,15 @@ test('the search holds only a Search Field and the actions only Buttons or Icon 
     assert.equal(search.onlyAccepts, true);
     assert.equal(actions.onlyAccepts, true);
 });
+
+test('Table Toolbar has a filter (a Popover) and, while a filter is applied, a Reset filter button', () => {
+    assert.deepEqual(validateTemplateSchema(toolbar, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    const ids = toolbar.slots.map(s => s.id);
+    assert.deepEqual(ids, ['search', 'filter', 'reset', 'actions'], 'search, filter, reset, then the actions');
+    const filter = toolbar.slots.find(s => s.id === 'filter'), reset = toolbar.slots.find(s => s.id === 'reset');
+    assert.deepEqual([filter.accepts, filter.shownWhen, filter.seed[0].template], [['antd-popover'], { prop: 'hasFilter', is: true }, 'antd-popover']);
+    assert.deepEqual([reset.accepts, reset.seed[0].props, reset.seed[0].modes], [['button'], { label: 'Reset filter' }, { variant: 'text' }]);
+    assert.deepEqual(reset.shownWhen.all, [{ prop: 'hasFilter', is: true }, { prop: 'filtered', is: true }]);
+    assert.equal(toolbar.props.hasFilter.default, false);
+    assert.equal(toolbar.props.filtered.default, false);
+});

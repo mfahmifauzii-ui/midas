@@ -29,10 +29,17 @@ export const TABLE_TOOLBAR = {
         selectedText: { source: 'literal', type: 'string', default: '', node: { key: 'selectedText', field: 'text' } },
         hasSearch: { source: 'literal', type: 'boolean', default: false },
         hasActions: { source: 'literal', type: 'boolean', default: false },
+        // The filter (Modula's withFilterButton): a Popover whose trigger is the Filter button and whose panel holds the filter fields. Filtered says a filter is applied: the Reset filter button shows.
+        hasFilter: { source: 'literal', type: 'boolean', default: false },
+        filtered: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'hasFilter', is: true } },
     },
     slots: [
         // The search field: a Search Field instance (the Input family with the search glyph), fills the row.
         { id: 'search', name: 'Search', description: 'A Search Field', holds: 'content', accepts: ['antd-search'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, shownWhen: { prop: 'hasSearch', is: true }, seed: [{ template: 'antd-search', props: {}, follow: { size: 'size' } }] },
+        // The filter: a Popover (its trigger Button opens the panel of filter fields), after the search.
+        { id: 'filter', name: 'Filter', description: 'A Popover: the Filter button and its panel', holds: 'instance', accepts: ['antd-popover'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', shownWhen: { prop: 'hasFilter', is: true }, seed: [{ template: 'antd-popover', props: {}, follow: { size: 'size' } }] },
+        // Reset filter: a text Button, there while a filter is applied.
+        { id: 'reset', name: 'Reset filter', description: 'A Button that clears the filter', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', shownWhen: { all: [{ prop: 'hasFilter', is: true }, { prop: 'filtered', is: true }] }, seed: [{ template: 'button', props: { label: 'Reset filter' }, modes: { variant: 'text' }, follow: { size: 'size' } }] },
         // The actions: Buttons or Icon Buttons, at the end of the row.
         { id: 'actions', name: 'Actions', description: 'Buttons or Icon Buttons at the end of the row', holds: 'content', accepts: ['button', 'icon-button'], onlyAccepts: true, min: 0, showEmpty: true, layout: 'horizontal', shownWhen: { prop: 'hasActions', is: true }, seed: [{ template: 'button', props: { label: 'Export' }, follow: { size: 'size' } }] },
     ],
