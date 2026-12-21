@@ -36,10 +36,10 @@ const CASES = [
     { name: 'Switch', id: 'switch', deps: [] },
     // The stepper shows on hover only (antd), so Play is measured hovered and its border takes the hover colour: a looser share for that outline.
     { name: 'Input Number', id: 'inputnumber', deps: [], open: 'hover', pixelShare: 0.3 },
-    // Open (2026-12-14): the canvas draws the text about a pixel off the DOM's and, for Title, 2px higher on the baseline (ink boxes 2px apart at 38px), and a Link's hug width is 1.7px narrower at xs; each box row passes, the glyphs do not.
-    { name: 'Text', id: 'antd-text', deps: [], skip: 'open: canvas text sits about a pixel off Play (4-10% of pixels)' },
-    { name: 'Title', id: 'antd-title', deps: [], skip: 'open: canvas baseline 2px lower than Play at 38px (52% of pixels)' },
-    { name: 'Link', id: 'antd-link', deps: [], skip: 'open: hug width 17.76 on the canvas, 19.48 in Play at xs' },
+    // Text, Title and Link (2026-12-21): the boxes and the ink extents agree within a pixel; what is left is the rasterizer's (DOM text has LCD sub-pixel fringes and hinting, canvas text is grey-scale), larger on a text-only component than on a label.
+    { name: 'Text', id: 'antd-text', deps: [], pixelShare: 0.08 },
+    { name: 'Title', id: 'antd-title', deps: [] },
+    { name: 'Link', id: 'antd-link', deps: [] },
     { name: 'Icon Button', id: 'icon-button', deps: [] },
     { name: 'Radio Group', id: 'antd-radio-group', deps: ['radio'], pixelShare: 0.12 },
     { name: 'Breadcrumb', id: 'antd-breadcrumb', deps: ['antd-breadcrumb-item'] },
