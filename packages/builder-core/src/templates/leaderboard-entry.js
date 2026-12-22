@@ -37,7 +37,7 @@ export const LEADERBOARD_ENTRY = {
         highlighted: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
-        { id: 'avatar', name: 'Avatar', description: 'The person', holds: 'instance', accepts: ['antd-avatar'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'lead', seed: [{ template: 'antd-avatar', follow: { size: 'size' } }] },
+        { id: 'avatar', name: 'Avatar', description: 'The person', holds: 'instance', accepts: ['antd-avatar'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'lead', seedOnCreate: true, seed: [{ template: 'antd-avatar', follow: { size: 'size' } }] },
     ],
     tokens: {
         fromSize: ['gap', 'paddingX', 'paddingY', 'radius', 'rankTypography', 'nameTypography', 'noteTypography', 'fgName', 'fgNote', 'fgRank', 'bg', 'bg-highlight'],

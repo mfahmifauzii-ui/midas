@@ -518,7 +518,8 @@ export function instanceOf(template, master, subtree, props, { id, varModes = {}
             return holder ? [{ ...nodeOf({ key: slot.id, role: 'content', type: 'frame', content: slot }, template, null, () => id(`slot-${slot.id}`), holder.id), sourceId: undefined, isInstance: false, component: false, overrides: {} }] : [];
         });
     // A slot in a container goes among its siblings in anatomy order: before the first sibling the anatomy ranks after it (a prefix before the value text), else last.
-    const anatomyIndexOf = node => template.anatomy.findIndex(s => s.id === (node.behavior?.slot ?? node.behavior?.group ?? node.name));
+    // A content slot's layer ranks after every part of the anatomy (as Play and the export draw it).
+    const anatomyIndexOf = node => (node.propBind?.slot !== undefined ? template.anatomy.length : template.anatomy.findIndex(s => s.id === (node.behavior?.slot ?? node.behavior?.group ?? node.name)));
     const inside = [...layers];
     for (const s of inContainer.sort((a, b) => a.anatomy - b.anatomy)) {
         const at = inside.findIndex(n => n.parentId === s.node.parentId && anatomyIndexOf(n) > s.anatomy);

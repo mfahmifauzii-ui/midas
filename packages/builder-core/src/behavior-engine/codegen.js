@@ -1171,9 +1171,11 @@ function scrollXRules(template) {
     const alwaysRule = always ? [`.${template.id}[${always}] {\n  overflow-x: scroll;\n}\n`] : [];
     const on = template.scrollX.when.map(w => attrs.find(a => a.prop === w)?.attr).filter(Boolean);
     if (!on.length) return alwaysRule;
-    return [...alwaysRule,
+    return [
         `${on.map(a => `.${template.id}[${a}]`).join(',\n')} {\n  overflow-x: auto;\n  isolation: isolate;\n}\n`,
         `${on.flatMap(a => template.scrollX.boxes.map(b => `.${template.id}[${a}] .${template.id}-${b} > *`)).join(',\n')} {\n  min-width: max-content;\n}\n`,
+        // After the pin rule, which has the same weight: a table that always shows its scrollbar keeps it while pinned.
+        ...alwaysRule,
     ];
 }
 

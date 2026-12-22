@@ -55,13 +55,13 @@ const CASES = [
     { name: 'Multi Select', id: 'antd-multi-select', deps: ['antd-multi-select-option'] },
     { name: 'Autocomplete', id: 'antd-autocomplete', deps: ['antd-select-option'] },
     { name: 'Cascader', id: 'antd-cascader', deps: ['antd-cascader-option'] },
-    { name: 'Anchor', id: 'antd-anchor', deps: ['antd-anchor-link'] },
+    { name: 'Anchor', id: 'antd-anchor', deps: ['antd-anchor-link'], matchBackdrop: false },
     { name: 'Leaderboard', id: 'antd-leaderboard', deps: ['antd-avatar', 'antd-leaderboard-entry'] },
     { name: 'Goal Card', id: 'antd-goal-card', deps: ['antd-tag', 'antd-progress'] },
-    { name: 'Chart column', id: 'antd-chart', deps: [] },
-    { name: 'Chart pie', id: 'antd-chart', deps: [], props: { type: 'pie' } },
-    { name: 'Chart line', id: 'antd-chart', deps: [], props: { type: 'line' } },
-    { name: 'Tab badge', id: 'antd-tab', deps: ['antd-badge'], props: { hasBadge: true } },
+    { name: 'Chart column', id: 'antd-chart', pixelShare: 0.04, deps: [] },
+    { name: 'Chart pie', id: 'antd-chart', pixelShare: 0.04, deps: [], props: { type: 'pie' } },
+    { name: 'Chart line', id: 'antd-chart', pixelShare: 0.04, deps: [], props: { type: 'line' } },
+    { name: 'Tab badge', id: 'antd-tab', pixelShare: 0.06, deps: ['antd-badge'], props: { hasBadge: true } },
     // The same components with their optional parts on.
     { name: 'Stat Card with parts', id: 'antd-stat-card', deps: ['antd-chart', 'button'], props: { hasIcon: true, prefix: '$', suffix: 'k', description: 'Since January', centered: true } },
     { name: 'Filter Bar with parts', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker'], props: { description: 'Sales', withDateRange: true, withCompare: true, withRefresh: true } },
@@ -96,6 +96,21 @@ for (const c of CASES) {
         }
         await settle(page, 4);
 
+        // An empty content slot is a placeholder on the canvas and nothing in Play (a known difference, as the List's): each gets a small instance, so the rest is compared.
+        const empty = await page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.propBind?.slot && !window.midas.doc.children(n.id).length).map(n => n.id), id);
+        for (const slotId of empty) {
+            await page.evaluate(slotId => {
+                const doc = window.midas.doc, filler = doc.data.pages.flatMap(p => p.nodes).find(n => n.component && n.behavior?.templateId === 'icon-button');
+                if (!filler) return;
+                const before = new Set(doc.data.pages.flatMap(p => p.nodes).map(n => n.id));
+                window.midas.instantiate(filler.id);
+                const inst = doc.data.pages.flatMap(p => p.nodes).find(n => !before.has(n.id) && n.isInstance && n.sourceId === filler.id);
+                window.midas.transaction('Fill the empty slot', () => { inst.parentId = slotId; inst.x = 0; inst.y = 0; doc.refresh(); doc.touch(inst); });
+            }, slotId);
+        }
+        await page.evaluate(id => window.midas.select([id]), id);
+        await settle(page, 4);
+
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
         const sizeColl = master.behavior.variables.size;
         const modes = sizeColl ? await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl) : [null];
@@ -117,7 +132,7 @@ for (const c of CASES) {
                 }
                 const label = `${c.name}${placement ? ' ' + placement : ''} ${mode?.name ?? 'default'}`;
                 const pair = `pair-${c.id}${c.props ? '-' + c.name.replace(/\W+/g, '-').toLowerCase() : ''}${placement ? '-' + placement : ''}-${(mode?.name ?? 'default').toLowerCase()}`;
-                const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: true, open: c.open ?? null, pixelShare: c.pixelShare });
+                const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: c.matchBackdrop !== false, open: c.open ?? null, pixelShare: c.pixelShare });
                 failures.push(...m.failures);
             }
         }

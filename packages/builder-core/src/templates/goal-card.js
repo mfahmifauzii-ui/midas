@@ -43,7 +43,7 @@ export const GOAL_CARD = {
     share: { from: 'current', of: 'target', text: 'percent', slot: 'progress', prop: 'value', when: 'autoShare' },
     slots: [
         { id: 'status', name: 'Status', description: 'A Tag at the end of the head', holds: 'instance', accepts: ['antd-tag'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'headRow', shownWhen: { prop: 'withStatus', is: true }, seed: [{ template: 'antd-tag', props: { label: 'On track' }, follow: { size: 'size' } }] },
-        { id: 'progress', name: 'Progress', description: 'The share of the goal', holds: 'instance', accepts: ['antd-progress'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, parent: 'progressBox', seed: [{ template: 'antd-progress', props: { value: 40 }, follow: { size: 'size' } }] },
+        { id: 'progress', name: 'Progress', description: 'The share of the goal', holds: 'instance', accepts: ['antd-progress'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, parent: 'progressBox', seedOnCreate: true, seed: [{ template: 'antd-progress', props: { value: 40 }, follow: { size: 'size' } }] },
     ],
     tokens: {
         fromSize: ['padding', 'gap', 'radius', 'borderWidth', 'titleTypography', 'valueTypography', 'noteTypography', 'strongTypography', 'bg', 'border', 'fg', 'fg-secondary'],

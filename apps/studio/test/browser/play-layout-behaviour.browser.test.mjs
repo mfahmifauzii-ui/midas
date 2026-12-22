@@ -58,10 +58,9 @@ const boxes = (root, selector) => root.evaluate((el, selector) => {
 
 inStudio('Table: pinned columns stay while the rows scroll, and Fixed layout makes the columns equal', 'antd-table', TABLE_DEPS, async (page, id) => {
     for (const name of ['pinFirst', 'pinLast', 'alwaysShowScrollbar', 'fixedLayout']) await setOn(page, id, name, true);
-    // Long titles, and a table narrower than they are: the rows scroll sideways.
+    // Titles longer than the table is wide: the rows scroll sideways.
     const cells = await partsOf(page, id, 'antd-table-cell');
-    for (const cell of cells.slice(0, 3)) await setOn(page, cell, 'label', 'A rather long column title');
-    await page.evaluate(id => window.midas.transaction('Narrow the table', () => { const doc = window.midas.doc, n = doc.get(id); n.w = 320; n.layoutSizingH = 'fixed'; doc.touch(n); }), id);
+    for (const cell of cells.slice(0, 3)) await setOn(page, cell, 'label', 'A rather long column title that goes on and on past its share');
     await settle(page, 4);
     const root = await play(page, id, 'table-pinned');
     const widths = (await boxes(root, '.antd-table-headBox .antd-table-row-cellsBox > *')).map(b => b.w);

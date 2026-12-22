@@ -11368,6 +11368,8 @@ function slotLayerOf(inst, slotId) {
  */
 function syncSeparators(inst, template) {
     syncCount(inst, template);
+    // The items take the owner's switches first: a prop written by place may only show while one holds (a row's number).
+    syncPropagated(inst, template);
     syncStatuses(inst, template);
     syncShare(inst, template);
     const values = resolveProps(template, inst.behavior?.props ?? {});
@@ -11603,19 +11605,30 @@ function syncShare(inst, template) {
 function syncStatuses(inst, template) {
     syncSorted(inst, template);
     const values = resolveProps(template, inst.behavior?.props ?? {});
-    for (const def of (template.slots ?? []).filter(x => x.statusBy !== undefined || x.fillBy !== undefined || x.stripeBy !== undefined || x.highlightBy !== undefined || x.numberBy !== undefined || x.charBy !== undefined)) {
-        const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
-        if (!layer || !itemMaster) continue;
-        const items = doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
-        const prop = (def.statusBy ?? def.fillBy ?? def.stripeBy ?? def.highlightBy ?? def.numberBy ?? def.charBy).prop;
-        const own = items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[prop]);
-        const next = def.statusBy ? statusesByIndex(values[def.statusBy.current], own) : def.stripeBy ? stripedByIndex(values[def.stripeBy.when], items.length) : def.highlightBy ? highlightedByIndex(values[def.highlightBy.count], items.length) : def.numberBy ? rowNumbersByIndex(values[def.numberBy.when], own) : def.charBy ? charsByIndex(values[def.charBy.value], def.charBy.mask ? values[def.charBy.mask] : false, items.length) : filledByValue(values[def.fillBy.value], items.length);
-        items.forEach((item, i) => {
-            if (own[i] === next[i]) return;
-            item.behavior = setInstanceValue(item, componentById(item.sourceId), prop, next[i]);
-            doc.touch(item);
-            syncInstance(item);
-        });
+    // What a slot writes into its items by their place; one slot may write several (a Leaderboard highlights and numbers its entries).
+    const writers = {
+        statusBy: (by, own) => statusesByIndex(values[by.current], own),
+        stripeBy: (by, own) => stripedByIndex(values[by.when], own.length),
+        highlightBy: (by, own) => highlightedByIndex(values[by.count], own.length),
+        numberBy: (by, own) => rowNumbersByIndex(values[by.when], own),
+        charBy: (by, own) => charsByIndex(values[by.value], by.mask ? values[by.mask] : false, own.length),
+        fillBy: (by, own) => filledByValue(values[by.value], own.length),
+    };
+    for (const def of template.slots ?? []) {
+        for (const [kind, write] of Object.entries(writers).filter(([kind]) => def[kind] !== undefined)) {
+            const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
+            if (!layer || !itemMaster) continue;
+            const items = doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
+            const { prop } = def[kind];
+            const own = items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[prop]);
+            const next = write(def[kind], own);
+            items.forEach((item, i) => {
+                if (own[i] === next[i]) return;
+                item.behavior = setInstanceValue(item, componentById(item.sourceId), prop, next[i]);
+                doc.touch(item);
+                syncInstance(item);
+            });
+        }
     }
 }
 /** A slot's `propagate` map (owner prop -> item prop): each item of the box takes the owner's value, so the items follow one prop of the owner. Runs inside the edit. */
