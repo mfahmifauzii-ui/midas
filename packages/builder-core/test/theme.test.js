@@ -20,12 +20,30 @@ test('a token reads the theme mode named by the collection id, else the collecti
     assert.deepEqual(resolveTokens(item, model.binding, { ...modes, [theme.id]: theme.modes.find(m => m.name === 'Light').id }, model.variables).vars, light);
 });
 
-test('Play\'s stylesheet adds the Dark values on [data-theme]; the export\'s has none', () => {
+test('a themed stylesheet adds the Dark values on [data-theme]; an unthemed one has none', () => {
     const model = modelFor(item);
     const dark = model.variables.collections.find(c => c.name === THEME_COLLECTION).modes.find(m => m.name === 'Dark').id;
     const css = cssOf(model, { themes: true });
     const rule = new RegExp(`\\.antd-nav-item\\[data-variant="[^"]+"\\]\\[data-size="[^"]+"\\]\\[data-theme="${dark}"\\] \\{\\n(  --[a-z-]+: [^;]+;\\n)+\\}`);
     assert.match(css, rule, 'a base rule with only the values that differ');
-    assert.doesNotMatch(cssOf(model, {}), /data-theme/, 'the export is not themed');
+    assert.doesNotMatch(cssOf(model, {}), /data-theme/, 'an unthemed stylesheet has none');
     assert.doesNotMatch(cssOf(model), /data-theme/);
+});
+
+const codeOf = (model, options) => generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.tsx'] ?? generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.jsx'];
+
+test('a themed export takes the mode as a theme prop and writes it on the root; an unthemed one has no such prop', () => {
+    const model = modelFor(item);
+    const themed = codeOf(model, { themes: true });
+    assert.match(themed, /\btheme\b[,\s}]/);
+    assert.match(themed, /data-theme=\{theme\}/);
+    const plain = codeOf(model, {});
+    assert.doesNotMatch(plain, /data-theme|\btheme\b/);
+});
+
+test('a file whose theme collection has one mode exports no theme prop, even when asked', () => {
+    const model = modelFor(item);
+    const single = { ...model.variables, collections: model.variables.collections.map(c => (c.name === THEME_COLLECTION ? { ...c, modes: c.modes.slice(0, 1) } : c)) };
+    const code = generateComponent(item, model.binding, single, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), { themes: true }).files;
+    assert.doesNotMatch(Object.values(code).join('\n'), /data-theme/);
 });

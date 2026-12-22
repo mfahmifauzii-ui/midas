@@ -11047,7 +11047,7 @@ function onBehaviorClick(e) {
     const n = activeNode(), binding = n?.behavior;
     if (!n?.component || !binding || !('templateId' in binding)) return;
     const template = BEHAVIOR_TEMPLATES.get(binding.templateId);
-    const result = generateComponent(template, binding, varStore(), componentNameOf(template), n, id => doc.children(id));
+    const result = generateComponent(template, binding, varStore(), componentNameOf(template), n, id => doc.children(id), { themes: true });
     for (const file of codeDownloads(result)) download(new Blob([file.text], { type: 'text/plain' }), file.name);
 }
 /** Waits until every page of the file is here. False when a page did not come, or another file was opened meanwhile. */

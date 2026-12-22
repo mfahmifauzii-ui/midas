@@ -346,9 +346,10 @@ function popupLinesOf(template) {
     return lines;
 }
 
-function propsTypeOf(template, name, elementType, attrType) {
+function propsTypeOf(template, name, elementType, attrType, themed = false) {
     const lines = [];
     for (const [prop, def] of Object.entries(template.props)) lines.push(`  ${prop}?: ${typeOfProp(def)};`);
+    if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop } of slotPropsOf(template)) lines.push(`  ${prop}?: ReactNode;`);
     // The calendar's arrows and title report their action to the host.
@@ -448,8 +449,10 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = []) {
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false) {
     const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined).map(([prop, def]) => (def.source === 'variable' ? prop : `${prop} = ${JSON.stringify(def.default)}`));
+    // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
+    if (themed) params.push('theme');
     for (const prop of imageFitPropsOf(template)) params.push(`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`);
     for (const key of fillSurfaceKeys(template)) params.push(`${key}Fill`, `${key}Gradient`, `${key}Pattern`);
     for (const event of template.events) {
@@ -661,6 +664,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.interaction?.wave && !template.events.some(event => event.name === 'onClick') ? ['onClick={(e) => { if (blocked) return; waveDown(e.currentTarget); }}'] : []),
         ...(template.interaction?.wave ? [`onAnimationEnd={(e) => { if (e.animationName === '${WAVE_KEYFRAMES}') e.currentTarget.removeAttribute('data-wave-on'); }}`] : []),
         ...dims.map(dim => `data-${dim}={${dim}}`),
+        ...(themed ? ['data-theme={theme}'] : []),
         // A persistent state the stylesheet selects as an attribute (`[data-checked]`) is written from its prop.
         ...stateAttributesOf(template).map(({ attr, prop }) => `${attr}={${prop} || undefined}`),
         // A local interaction state is the root's own: written from the local, absent while false, so the stylesheet can follow it.
@@ -699,7 +703,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const slotParams = [...params, ...slotPropsOf(template).map(s => s.prop), 'className', 'style', '...rest'];
         const needsFilled = template.slots.some(slot => slot.showEmpty !== true);
         return [
-            ...propsTypeOf(template, name, elementType, attrType),
+            ...propsTypeOf(template, name, elementType, attrType, themed),
             `export const ${name} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${slotParams.join(', ')} }, ref) {`,
             `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
             ...derivedLines,
@@ -1823,7 +1827,7 @@ function tagMapOf(template, binding, variables) {
  * @param {string} name the component name, e.g. `Button`
  * @param {any} master the master's node: the root's layout comes from its fields
  * @param {(id: string) => any[]} childrenOf how to reach the master's subtree, for the label layer
- * @param {{ themes?: boolean }} [options] `themes`: the stylesheet also carries the rules of every theme mode but the first (Play); the export is not themed
+ * @param {{ themes?: boolean }} [options] `themes`: the stylesheet also carries the rules of every theme mode but the first, and the component takes a `theme` prop (the mode's id) that writes `data-theme` on its root
  * @returns {{ files: Record<string, string> | null, problems: Record<string, unknown>[] }}
  */
 export function generateComponent(template, binding, variables, name, master, childrenOf, options = {}) {
@@ -1832,7 +1836,8 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (typeof childrenOf !== 'function') throw new Error('generateComponent needs a childrenOf lookup');
     /** @type {any[]} */
     const problems = [];
-    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf));
+    const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
+    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
     return { files: { [`${name}.${template.slots?.length ? 'tsx' : 'jsx'}`]: jsx, [`${name}.css`]: css }, problems: [] };
