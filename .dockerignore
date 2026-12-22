@@ -6,3 +6,5 @@ contoh_base_code
 .env
 **/.env
 .DS_Store
+**/target
+packages/builder-core/src/core/pkg
