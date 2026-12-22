@@ -22,6 +22,9 @@ export const GLYPHS = {
     eyeOff: fromPath(SOLAR.eyeOff),
     chevronUp: fromPath(SOLAR.chevronUp),
     chevronDown: fromPath(SOLAR.chevronDown),
+    // The buttons of a quantity selector: a minus bar and a plus cross.
+    minus: fromPath('M5 11H19V13H5Z'),
+    plus: fromPath('M11 5H13V11H19V13H13V19H11V13H5V11H11Z'),
     // The grip of a resizable text area: two short diagonal bars in the bottom right corner.
     resizeHandle: fromPath('M20.6 9.4L9.4 20.6L8 19.2L19.2 8L20.6 9.4ZM20.6 15.4L15.4 20.6L14 19.2L19.2 14L20.6 15.4Z'),
 };

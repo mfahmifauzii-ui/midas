@@ -56,6 +56,7 @@ const MODELS = {
     'antd-code-cell': generated('antd-code-cell'),
     'antd-otp-input': generated('antd-otp-input'),
     'antd-pin-input': generated('antd-pin-input'),
+    'antd-quantity-selector': generated('antd-quantity-selector'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),

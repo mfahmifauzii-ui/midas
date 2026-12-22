@@ -51,3 +51,21 @@ test('OTP Input and PIN Input: a row of Code Cells that spell the value, the PIN
     assert.deepEqual(cell.props.appearance.modes, ['box', 'underline']);
     assert.equal(cell.props.filled.derived.when.prop, 'char');
 });
+
+test('Quantity Selector: a number between a minus and a plus button, Appearance outlined | filled | ghost, the buttons muted at their limit', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const { generateComponent, componentNameOf } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const qs = TEMPLATES.get('antd-quantity-selector');
+    assert.deepEqual(validateTemplateSchema(qs, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    assert.deepEqual(qs.props.appearance.modes, ['outlined', 'filled', 'ghost']);
+    assert.deepEqual(qs.anatomy.map(a => a.id), ['minusBox', 'minus', 'value', 'plusBox', 'plus']);
+    assert.deepEqual(qs.press.map(p => [p.slot, p.step, p.blockedBy]), [['minusBox', -1, 'atMin'], ['plusBox', 1, 'atMax']]);
+    assert.equal(qs.props.min.default, 0);
+    assert.equal(qs.props.max.default, null);
+    const model = modelFor(qs);
+    const css = generateComponent(qs, model.binding, model.variables, componentNameOf(qs), model.frame, id => model.created.filter(n => n.parentId === id)).files[`${componentNameOf(qs)}.css`];
+    assert.match(css, /\[data-at-min\]/);
+    assert.match(css, /\[data-at-max\]/);
+});
