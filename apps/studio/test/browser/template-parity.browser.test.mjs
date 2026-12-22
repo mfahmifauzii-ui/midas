@@ -96,21 +96,6 @@ for (const c of CASES) {
         }
         await settle(page, 4);
 
-        // An empty content slot is a placeholder on the canvas and nothing in Play (a known difference, as the List's): each gets a small instance, so the rest is compared.
-        const empty = await page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.propBind?.slot && !window.midas.doc.children(n.id).length).map(n => n.id), id);
-        for (const slotId of empty) {
-            await page.evaluate(slotId => {
-                const doc = window.midas.doc, filler = doc.data.pages.flatMap(p => p.nodes).find(n => n.component && n.behavior?.templateId === 'icon-button');
-                if (!filler) return;
-                const before = new Set(doc.data.pages.flatMap(p => p.nodes).map(n => n.id));
-                window.midas.instantiate(filler.id);
-                const inst = doc.data.pages.flatMap(p => p.nodes).find(n => !before.has(n.id) && n.isInstance && n.sourceId === filler.id);
-                window.midas.transaction('Fill the empty slot', () => { inst.parentId = slotId; inst.x = 0; inst.y = 0; doc.refresh(); doc.touch(inst); });
-            }, slotId);
-        }
-        await page.evaluate(id => window.midas.select([id]), id);
-        await settle(page, 4);
-
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
         const sizeColl = master.behavior.variables.size;
         const modes = sizeColl ? await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl) : [null];

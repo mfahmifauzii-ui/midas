@@ -3,8 +3,8 @@
 // and anatomy.js): an icon slot belongs to the engine, a content slot to the instance, and neither borrows the other's rules.
 // The studio used to decide all of this inline; it calls these, so the rules can be tested and the generator and the export read the same ones.
 
-/** The room an empty content slot that hugs keeps so its "+" can be seen and clicked: width and height, in px. */
-const EMPTY_SLOT_FLOOR = { w: 120, h: 56 };
+/** The height an empty content slot keeps under a vertical holder, in px: the canvas, Play and the export alike. */
+const EMPTY_SLOT_FLOOR = 56;
 
 /**
  * Whether a layer holds a slot property: it is the slot's frame in a main component, or the instance's copy of it.
@@ -65,15 +65,6 @@ export function selectableThroughSlot(chain, instanceAt) {
 }
 
 /**
- * The least size an empty content slot keeps on one axis, or null when it keeps none: only a slot that hugs and holds nothing, so its "+"
- * placeholder stays big enough to see and click.
- * @param {any} n
- * @param {'w' | 'h'} dim
- * @param {'hug' | 'fill' | 'fixed'} sizing the slot's sizing on that axis
- * @param {number} childCount
- * @returns {number | null}
- */
-/**
  * The layout of the frame a content slot sits in: its container's, or the root's.
  * @param {any} template
  * @param {any} slot
@@ -83,8 +74,18 @@ export function slotHolderLayout(template, slot) {
     return slot.parent === undefined ? template.rootLayout : template.anatomy.find(a => a.id === slot.parent)?.layout;
 }
 
-export function emptySlotFloor(n, dim, sizing, childCount) {
-    return isContentSlot(n) && sizing === 'hug' && childCount === 0 ? EMPTY_SLOT_FLOOR[dim] : null;
+/**
+ * The least height an empty content slot keeps, or null when it keeps none: only a slot that hugs, holds nothing and sits in a vertical
+ * holder. A slot in a row takes no room, and no slot has a width floor.
+ * @param {any} n
+ * @param {'w' | 'h'} dim
+ * @param {'hug' | 'fill' | 'fixed'} sizing the slot's sizing on that axis
+ * @param {number} childCount
+ * @param {string | undefined} holderLayout
+ * @returns {number | null}
+ */
+export function emptySlotFloor(n, dim, sizing, childCount, holderLayout) {
+    return dim === 'h' && holderLayout === 'vertical' && isContentSlot(n) && sizing === 'hug' && childCount === 0 ? EMPTY_SLOT_FLOOR : null;
 }
 
 /**

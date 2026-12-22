@@ -1622,9 +1622,7 @@ function slotRules(template, master, childrenOf) {
         // A slot the master holds no layer for (a conditional one, off at the sample props) is styled as the layer an instance makes of it (no gap, no padding, hugging).
         const node = childrenOf(master.id).find(c => c.propBind?.slot === slot.id) ?? { type: 'frame', layout: slot.layout, ...(slot.align === 'center' ? { primaryAlign: 'center', counterAlign: 'center' } : {}), w: 0, h: 0, gap: 0, padding: 0, layoutSizingH: slot.fill === true ? 'fill' : 'hug', layoutSizingV: slot.fillCross === true ? 'fill' : 'hug' };
         // An empty hug slot keeps the canvas's floor (emptySlotFloor): `:empty` is the canvas's childCount 0.
-        const floorOf = dim => emptySlotFloor({ propBind: { slot: slot.id }, sourceId: slot.id }, dim, (dim === 'w' ? node.layoutSizingH : node.layoutSizingV) ?? 'hug', 0);
-        // The canvas gives an empty slot its floor height only under a vertical holder (its main axis): a slot in a row takes none.
-        const floorH = (slotHolderLayout(template, slot) === 'vertical') ? floorOf('h') : null;
+        const floorH = emptySlotFloor({ propBind: { slot: slot.id }, sourceId: slot.id }, 'h', node.layoutSizingV ?? 'hug', 0, slotHolderLayout(template, slot));
         const floor = floorH === null ? '' : `.${template.id}-${slot.id}:empty {
   min-height: ${floorH}px;
 }

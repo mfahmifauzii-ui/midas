@@ -442,7 +442,7 @@ function renderTemplate(n, template, parent, scope) {
         const kids = [];
         if (held) kids.push(...renderChildren(layer, scope));
         // An empty hug slot keeps the canvas's floor (emptySlotFloor), as the export's :empty rule does.
-        const floorH = kids.length || slotHolderLayout(template, slot) !== 'vertical' ? null : emptySlotFloor(layer, 'h', layer.layoutSizingV ?? 'hug', 0);
+        const floorH = emptySlotFloor(layer, 'h', layer.layoutSizingV ?? 'hug', kids.length, slotHolderLayout(template, slot));
         const style = floorH === null ? {} : { minHeight: `${floorH}px` };
         return { tag: 'div', nodeId: layer.id, attrs: { class: `${template.id}-${slot.id}` }, style, children: kids };
     }

@@ -57,14 +57,15 @@ test('a click reaches into an instance only through a slot: no instance above, o
     assert.equal(selectableThroughSlot([plain, plain], 0), false, 'the layer is the instance itself');
 });
 
-test('an empty slot that hugs stays big enough to see and click: 120 by 56', () => {
+test('an empty slot keeps a floor only where Play and the export do: its height, under a vertical holder', () => {
     const slot = { propBind: { slot: 'p' }, sourceId: 's' };
-    assert.equal(emptySlotFloor(slot, 'w', 'hug', 0), 120);
-    assert.equal(emptySlotFloor(slot, 'h', 'hug', 0), 56);
-    assert.equal(emptySlotFloor(slot, 'w', 'hug', 1), null, 'with content it hugs the content');
-    assert.equal(emptySlotFloor(slot, 'w', 'fixed', 0), null, 'a sized slot keeps its size');
-    assert.equal(emptySlotFloor(slot, 'w', 'fill', 0), null);
-    assert.equal(emptySlotFloor({ propBind: { slot: 'p' } }, 'w', 'hug', 0), null, 'the main component\'s frame is not a content slot');
+    assert.equal(emptySlotFloor(slot, 'h', 'hug', 0, 'vertical'), 56);
+    assert.equal(emptySlotFloor(slot, 'w', 'hug', 0, 'vertical'), null, 'no width floor');
+    assert.equal(emptySlotFloor(slot, 'h', 'hug', 0, 'horizontal'), null, 'a slot in a row takes no room');
+    assert.equal(emptySlotFloor(slot, 'h', 'hug', 1, 'vertical'), null, 'with content it hugs the content');
+    assert.equal(emptySlotFloor(slot, 'h', 'fixed', 0, 'vertical'), null, 'a sized slot keeps its size');
+    assert.equal(emptySlotFloor(slot, 'h', 'fill', 0, 'vertical'), null);
+    assert.equal(emptySlotFloor({ propBind: { slot: 'p' } }, 'h', 'hug', 0, 'vertical'), null, 'the main component\'s frame is not a content slot');
 });
 
 test('the instance owns a slot once it edits it, and an owned slot keeps exactly what the instance put there', () => {
