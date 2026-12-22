@@ -18,6 +18,7 @@ export * from './behavior-engine/slot-list.js';
 export * from './behavior-engine/box-between.js';
 export * from './behavior-engine/box-count.js';
 export * from './behavior-engine/box-status.js';
+export * from './charts/chart-geometry.js';
 export * from './behavior-engine/ratio.js';
 export * from './behavior-engine/calendar-grid.js';
 export * from './behavior-engine/box-window.js';
