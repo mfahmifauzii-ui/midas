@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, cascadePick, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -650,6 +650,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         // A press glyph inside a toggle (a Tab's close) acts on its own: it does not flip the toggle as well.
         if (toggle && !e.target.closest?.('[data-press]') && flipToggle(toggle)) applyLink(toggle);
         // A selectable item of a mirrored box (a Select option) writes its label into the owner's text (see mirror.js).
+        // A cascading list keeps one chosen item per parent and shows the next column (see cascade.js); the trigger's text follows.
+        if (toggle && !e.target.closest?.('[data-press]')) cascadePick(toggle);
         if (toggle && !e.target.closest?.('[data-press]')) applyMirror(toggle);
         // A suggestion that was picked goes into its field and closes the list (see suggest.js).
         if (toggle && !e.target.closest?.('[data-press]')) suggestPick(toggle);

@@ -1,0 +1,85 @@
+// Cascader: a flat list of options with a level; Play shows one column per level and the children of the chosen path.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TEMPLATES } from '../src/behavior-engine/registry.js';
+import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
+import { cascadeLayout, cascadePick } from '../src/prototype/cascade.js';
+import { applyMirror } from '../src/prototype/mirror.js';
+
+test('the Cascader and its option validate; the popup is columns, the path is joined by a slash', async () => {
+    const t = TEMPLATES.get('antd-cascader'), option = TEMPLATES.get('antd-cascader-option');
+    for (const x of [t, option]) assert.deepEqual(validateTemplateSchema(x, { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), [], x.id);
+    assert.equal(t.popups[0].columns, 3);
+    assert.equal(t.popups[0].closeOnPick, false);
+    assert.deepEqual(t.slots[0].multiple, { separator: ' / ', empty: 'Select' });
+    assert.equal(option.props.level.dataAttr, true);
+    const { modelFor } = await import('./helpers/box-template.js');
+    const { generateComponent, componentNameOf } = await import('../src/behavior-engine/codegen.js');
+    const model = modelFor(t);
+    const out = generateComponent(t, model.binding, model.variables, componentNameOf(t), model.frame, id => model.created.filter(n => n.parentId === id));
+    assert.deepEqual(out.problems, []);
+    const css = out.files[Object.keys(out.files).find(n => n.endsWith('.css'))];
+    assert.match(css, /\.antd-cascader\[data-open\] [^{]+ \{ display: grid; grid-auto-flow: dense;/);
+    assert.match(css, /> \[data-level="3"\] \{ grid-column: 3; \}/);
+});
+
+function option(text, level, on = false) {
+    const attrs = new Map([['data-level', String(level)]]);
+    if (on) attrs.set('data-active', '');
+    const label = { textContent: text };
+    const style = new Map();
+    return {
+        text, parentElement: null,
+        hasAttribute: n => attrs.has(n), getAttribute: n => (n === 'data-toggle' ? 'data-active' : attrs.get(n) ?? null),
+        setAttribute: (n, v) => attrs.set(n, v), removeAttribute: n => attrs.delete(n), querySelector: () => label,
+        style: { set display(v) { style.set('display', v); }, get display() { return style.get('display') ?? ''; }, removeProperty: n => style.delete(n) },
+    };
+}
+function list(spec) {
+    const items = spec.map(([text, level, on]) => option(text, level, on));
+    const rootAttrs = new Map([['data-open', '']]);
+    const target = { textContent: '' };
+    const boxAttrs = new Map([['data-cascade', ''], ['data-popup', 'data-open'], ['data-mirror-label', 'label'], ['data-mirror-join', ' / '], ['data-mirror-empty', 'Select']]);
+    const root = { removeAttribute: n => rootAttrs.delete(n), hasAttribute: n => rootAttrs.has(n) };
+    const box = { children: items, hasAttribute: n => boxAttrs.has(n), getAttribute: n => boxAttrs.get(n) ?? null, closest: () => root, parentElement: { querySelector: () => target } };
+    for (const i of items) i.parentElement = box;
+    return { items, box, root, target, shown: () => items.filter(i => i.style.display !== 'none').map(i => i.text) };
+}
+// Asia > (China, Japan > (Tokyo)), Europe > (France)
+const SPEC = [['Asia', 1], ['China', 2], ['Japan', 2], ['Tokyo', 3], ['Europe', 1], ['France', 2]];
+
+test('only the first level shows until a path is chosen; a choice shows its children', () => {
+    const f = list(SPEC);
+    cascadeLayout(f.box);
+    assert.deepEqual(f.shown(), ['Asia', 'Europe']);
+    f.items[0].setAttribute('data-active', '');
+    cascadePick(f.items[0]);
+    assert.deepEqual(f.shown(), ['Asia', 'China', 'Japan', 'Europe']);
+    assert.equal(f.root.hasAttribute('data-open'), true);
+});
+
+test('choosing a sibling clears the other and what was under it; a leaf closes the popup and the trigger shows the path', () => {
+    const f = list(SPEC);
+    for (const i of [0, 2]) { f.items[i].setAttribute('data-active', ''); cascadePick(f.items[i]); }
+    assert.deepEqual(f.shown(), ['Asia', 'China', 'Japan', 'Tokyo', 'Europe']);
+    f.items[4].setAttribute('data-active', '');
+    cascadePick(f.items[4]);
+    assert.equal(f.items[0].hasAttribute('data-active'), false);
+    assert.equal(f.items[2].hasAttribute('data-active'), false);
+    assert.deepEqual(f.shown(), ['Asia', 'Europe', 'France']);
+    f.items[5].setAttribute('data-active', '');
+    assert.equal(cascadePick(f.items[5]), true);
+    assert.equal(f.root.hasAttribute('data-open'), false);
+    applyMirror(f.items[5]);
+    assert.equal(f.target.textContent, 'Europe / France');
+});
+
+test('a second click on the chosen option keeps it chosen', () => {
+    const f = list(SPEC);
+    f.items[0].setAttribute('data-active', '');
+    cascadePick(f.items[0]);
+    f.items[0].removeAttribute('data-active');
+    cascadePick(f.items[0]);
+    assert.equal(f.items[0].hasAttribute('data-active'), true);
+    assert.equal(cascadePick({ parentElement: { hasAttribute: () => false } }), false);
+});

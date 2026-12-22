@@ -68,6 +68,7 @@ export * from './prototype/play.js';
 export * from './prototype/conditional.js';
 export * from './prototype/events.js';
 export * from './prototype/toggle.js';
+export * from './prototype/cascade.js';
 export * from './prototype/chips.js';
 export * from './prototype/suggest.js';
 export * from './prototype/fold.js';

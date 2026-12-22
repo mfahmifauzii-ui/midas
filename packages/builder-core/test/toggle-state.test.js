@@ -85,7 +85,7 @@ test('the stylesheet hides the swap icon until the local state holds, and hides 
 
 test('Play: a click flips the local attribute and retypes a masked input; the canvas holds no swap layer', () => {
     const fakeInput = () => ({ type: 'password', hasAttribute: () => false, getAttribute: n => (n === 'data-mask-unless' ? 'data-revealed' : null) });
-    const root = (attrs = {}, inputs = []) => ({ attrs, hasAttribute(n) { return n in this.attrs; }, setAttribute(n, v) { this.attrs[n] = v; }, removeAttribute(n) { delete this.attrs[n]; }, querySelector: () => inputs[0] ?? null, querySelectorAll: () => inputs });
+    const root = (attrs = {}, inputs = []) => ({ attrs, hasAttribute(n) { return n in this.attrs; }, setAttribute(n, v) { this.attrs[n] = v; }, removeAttribute(n) { delete this.attrs[n]; }, querySelector: () => inputs[0] ?? null, querySelectorAll: sel => (sel === '[data-cascade]' ? [] : inputs) });
     const glyph = r => ({ getAttribute: n => (n === 'data-press' ? 'toggle' : n === 'data-press-attr' ? 'data-revealed' : null), closest: sel => (sel === '[data-press-root]' ? r : null) });
     const input = fakeInput();
     const r = root({ 'data-press-root': '' }, [input]);

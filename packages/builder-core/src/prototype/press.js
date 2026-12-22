@@ -1,4 +1,5 @@
 import { applyFold } from './fold.js';
+import { cascadeLayout } from './cascade.js';
 import { focusOnOpen, placePopup } from './popup.js';
 import { scrollTimePanel } from './time-play.js';
 
@@ -139,6 +140,8 @@ export function applyPress(target) {
         if (on && root.hasAttribute('data-press-exclusive') && root.getAttribute('data-press-exclusive') === attr) for (const sibling of root.parentElement?.children ?? []) if (sibling !== root && sibling.getAttribute?.('data-press-exclusive') === attr) sibling.removeAttribute(attr);
         // A popup the state shows is placed once it is laid out (see popup.js).
         if (on) for (const box of root.querySelectorAll('[data-popup]')) if (box.getAttribute('data-popup') === attr && !box.hasAttribute('data-popup-flow')) { placePopup(root, box); focusOnOpen(box); }
+        // A cascading list that opens shows the columns of its chosen path.
+        if (on) for (const box of root.querySelectorAll('[data-cascade]')) cascadeLayout(box);
         // A time panel that opens scrolls its columns to their choice.
         if (on) for (const panel of root.querySelectorAll('[data-time-panel]')) scrollTimePanel(panel);
         // A masked input shows its text while the state is on.

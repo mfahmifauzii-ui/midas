@@ -1280,6 +1280,11 @@ function popupRules(template) {
             }
             return out;
         }
+        // A popup of columns (a Cascader): while shown the box is a grid, an item in the column of its level (`data-level`), each column packed from the top.
+        if (popup.columns !== undefined) {
+            rules.push(`.${template.id}[${attr}] ${box} { display: grid; grid-auto-flow: dense; grid-auto-columns: max-content; align-items: start; }`);
+            for (let level = 1; level <= popup.columns; level++) rules.push(`.${template.id}[${attr}] ${box} > [data-level="${level}"] { grid-column: ${level}; }`);
+        }
         return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); left: 0; ${popup.matchTrigger ? 'right: 0;' : 'min-width: 100%; width: max-content;'} }`];
     });
 }

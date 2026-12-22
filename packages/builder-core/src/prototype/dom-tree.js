@@ -610,6 +610,8 @@ function renderTemplate(n, template, parent, scope) {
         // A suggestion box (an autocomplete's list): it names the class of its items' labels, so Play can match them against the typed text and write a pick into the field (suggest.js).
         const suggestSlot = (template.slots ?? []).find(s => s.suggest === true && s.box === slot.id);
         if (suggestSlot) { const item = TEMPLATES.get(suggestSlot.seed?.[0]?.template); popupAttrs['data-suggest-label'] = `${item.id}-${item.primarySlot}`; }
+        // A cascading box (a Cascader's options): Play keeps the children of the chosen options only and one chosen option per parent (cascade.js).
+        if ((template.slots ?? []).some(s => s.cascade === true && s.box === slot.id)) popupAttrs['data-cascade'] = '';
         // A chips box (a chip field's chips): it says the limit and whether a word may repeat, and Play makes a chip of a typed word (chips.js).
         const chipsSlot = (template.slots ?? []).find(s => s.chips !== undefined && s.box === slot.id);
         if (chipsSlot) {

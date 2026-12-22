@@ -319,7 +319,7 @@ P2 semua nungguin P1. Jangan bikin P2 sebelum P1 lolos parity.
 | Komponen | Kenapa P2, bukan P1 | Tergantung ke |
 |---|---|---|
 | Toast / Message / Notification | Feedback setelah aksi, tidak tiap halaman | P0, Button, Motion P0 |
-| Dropdown lanjutan: Cascader | Form khusus, tidak tiap form | P0, Select, Input |
+| Dropdown lanjutan: Cascader | Form khusus, tidak tiap form. Dibangun 2026-12-22 (`antd-cascader`: satu daftar datar dengan Level, di Play satu kolom per level dan anak dari pilihan; belum pencarian, sumber data, lazy load, pilih induk, kolom di export; tes unit saja) | P0, Select, Input |
 
 **Form lanjutan**
 
