@@ -49,10 +49,20 @@ export const STUDIO_MODE = process.env.MIDAS_STUDIO === 'preview' ? 'preview' : 
 const started = [];
 let exitHook = false;
 
+/** Ends a spawned server with its children: `taskkill /T` on Windows, the process group elsewhere (the server is spawned as its leader). */
+const killTree = (p, run) => {
+    if (process.platform === 'win32') return run('taskkill', ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore' });
+    try { process.kill(-p.pid, 'SIGTERM'); } catch (e) { if (e.code !== 'ESRCH') throw e; }
+    return null;
+};
+
 /** Stops what this process started and waits until each port is closed (the next start checks the ports at once). */
 export async function stopServers() {
     const list = started.splice(0);
-    for (const p of list) await new Promise(done => spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore' }).on('exit', done));
+    for (const p of list) {
+        const killer = killTree(p, spawn);
+        if (killer) await new Promise(done => killer.on('exit', done));
+    }
     for (const url of [API_URL + '/api/auth/me', STUDIO_URL]) {
         if (!list.length) break;
         const end = Date.now() + 15_000;
@@ -72,7 +82,7 @@ export function buildStudio() {
  * starts them first and stops them at the end, so the files find them up).
  */
 export async function ensureDevServers() {
-    const spawnServer = args => { const p = spawn('npm', args, { cwd: ROOT, shell: true, stdio: 'ignore' }); p.unref(); started.push(p); };
+    const spawnServer = args => { const p = spawn('npm', args, { cwd: ROOT, shell: true, stdio: 'ignore', detached: process.platform !== 'win32' }); p.unref(); started.push(p); };
     if (!(await isUp(API_URL + '/api/auth/me'))) {
         spawnServer(['run', 'dev', '--workspace', '@midas/server']);
         await waitUp(API_URL + '/api/auth/me');
@@ -88,7 +98,7 @@ export async function ensureDevServers() {
     await waitProxied();
     if (started.length && !exitHook) {
         exitHook = true;
-        process.on('exit', () => { for (const p of started) spawnSync('taskkill', ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); });
+        process.on('exit', () => { for (const p of started) killTree(p, spawnSync); });
     }
     return async () => {};
 }

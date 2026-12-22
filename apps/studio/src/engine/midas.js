@@ -11639,6 +11639,8 @@ function syncPropagated(inst, template) {
             // The item passes its own values on to its items (a Table's header row to its cells), whether or not this edit changed it.
             const itemTemplate = templateOfInstance(item);
             if (itemTemplate) syncPropagated(item, itemTemplate);
+            // A calendar that took its owner's limits (a Date Picker's Min and Max) draws its cells again.
+            if (itemTemplate) syncCalendar(item, itemTemplate);
         }
     }
 }

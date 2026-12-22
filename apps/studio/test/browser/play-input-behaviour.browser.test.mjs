@@ -1,0 +1,245 @@
+// What a user does in Play with the components that pick, type, fold or draw: each one is built alone (its dependencies first), framed, and used with real
+// clicks and keys. Read from the Play DOM.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
+import { frameComponent, isolatedStage, setProp, templateAlone } from './parity-helpers.mjs';
+
+/** A test on a fresh file: `deps` are built first, then `templateId`, whose instance `run` gets. */
+function inStudio(title, templateId, deps, run) {
+    test(title, async t => {
+        const stop = await ensureDevServers();
+        t.after(stop);
+        mkdirSync(ARTIFACTS, { recursive: true });
+        const browser = await launchBrowser();
+        t.after(() => browser.close());
+        const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `play-${templateId}.midas`, allIcons: true }));
+        for (const [dep, name] of deps) await templateAlone(page, dep, { name });
+        const id = await templateAlone(page, templateId);
+        await settle(page, 4);
+        await run(page, id);
+        assert.deepEqual(errors, [], 'console errors');
+    });
+}
+
+/** The instances directly or deeply under an instance whose master has the template. */
+const partsOf = (page, id, templateId) => page.evaluate(([id, templateId]) => {
+    const doc = window.midas.doc, all = doc.data.pages.flatMap(p => p.nodes);
+    return doc.descendants(id).filter(n => n.isInstance && all.find(m => m.id === n.sourceId)?.behavior?.templateId === templateId).map(n => n.id);
+}, [id, templateId]);
+
+async function setOn(page, nodeId, name, value) {
+    await page.evaluate(id => window.midas.select([id]), nodeId);
+    await setProp(page, name, value);
+}
+
+async function play(page, id, shot) {
+    await frameComponent(page, id, { fill: '#ffffff' });
+    await page.evaluate(id => window.midas.select([id]), id);
+    await page.locator('#play').click();
+    const root = `.play-overlay [data-node-id="${id}"]`;
+    await page.waitForSelector(root, { state: 'attached' });
+    await settle(page, 6);
+    await page.screenshot({ path: resolve(ARTIFACTS, `play-${shot}.png`) });
+    return page.locator(root);
+}
+
+/** Whether the box ends up closed: a popup eases out, so it stays drawn for a moment. */
+const closes = box => box.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false);
+
+/** The text of every item of `selector` that is drawn. */
+const shownTexts = locator => locator.evaluateAll(els => els.filter(e => e.getClientRects().length).map(e => e.textContent.trim()));
+
+inStudio('ChipInput: Enter and a comma add a chip, Backspace removes the last, limits hold', 'antd-chip-input', [['antd-tag', 'Tag']], async (page, id) => {
+    await setOn(page, id, 'maxChips', 4);
+    const root = await play(page, id, 'chip-input');
+    const chips = () => shownTexts(root.locator('[data-chips] > *'));
+    const input = root.locator('input');
+    assert.equal((await chips()).length, 2);
+    await input.click();
+    await input.pressSequentially('alpha');
+    await input.press('Enter');
+    assert.deepEqual((await chips()).slice(2), ['alpha']);
+    assert.equal(await input.inputValue(), '');
+    await input.pressSequentially('alpha,');
+    assert.equal((await chips()).length, 3, 'a word already there is not added');
+    await input.fill('');
+    await input.pressSequentially('beta,');
+    await input.pressSequentially('gamma,');
+    assert.equal((await chips()).length, 4, 'max 4 chips');
+    await input.fill('');
+    await input.press('Backspace');
+    assert.deepEqual((await chips()).slice(2), ['alpha']);
+});
+
+inStudio('Autocomplete: typing opens and filters the list, a pick writes the label, Escape closes', 'antd-autocomplete', [['antd-select-option', 'Select Option']], async (page, id) => {
+    const options = await partsOf(page, id, 'antd-select-option');
+    for (const [i, label] of ['Apple', 'Banana', 'Apricot'].entries()) await setOn(page, options[i], 'label', label);
+    const root = await play(page, id, 'autocomplete');
+    const box = root.locator('[data-popup-input]');
+    const items = () => shownTexts(box.locator(':scope > *'));
+    const input = root.locator('input');
+    assert.equal(await box.isVisible(), false, 'closed at first');
+    await input.click();
+    await input.pressSequentially('ap');
+    await settle(page, 4);
+    assert.deepEqual(await items(), ['Apple', 'Apricot']);
+    await box.locator(':scope > *').filter({ hasText: 'Apricot' }).click();
+    await settle(page, 4);
+    assert.equal(await input.inputValue(), 'Apricot');
+    assert.equal(await closes(box), true, 'a pick closes the list');
+    await input.fill('ban');
+    assert.equal(await box.isVisible(), true);
+    await page.keyboard.press('Escape');
+    await settle(page, 4);
+    assert.equal(await closes(box), true, 'Escape closes the list');
+    assert.equal(await page.locator('.play-overlay').count(), 1, 'Play stays open');
+});
+
+inStudio('Multi Select: several options stay active, the trigger joins their labels, the list stays open', 'antd-multi-select', [['antd-multi-select-option', 'Multi Select Option']], async (page, id) => {
+    const options = await partsOf(page, id, 'antd-multi-select-option');
+    assert.ok(options.length >= 2, `options: ${options.length}`);
+    await setOn(page, options[0], 'label', 'One');
+    await setOn(page, options[1], 'label', 'Two');
+    const root = await play(page, id, 'multi-select');
+    const box = root.locator('[data-popup]');
+    const text = root.locator('[data-mirror-to]');
+    await root.locator('[data-press="toggle"]').first().click();
+    const item = n => box.locator(':scope > [data-toggle]').nth(n);
+    await item(0).click();
+    await item(1).click();
+    assert.equal(await text.textContent(), 'One, Two');
+    assert.equal(await box.isVisible(), true, 'a pick leaves the list open');
+    await item(0).click();
+    assert.equal(await text.textContent(), 'Two');
+    await item(1).click();
+    assert.equal(await text.textContent(), 'Select options');
+});
+
+inStudio('Cascader: a choice opens the next column and a leaf closes the list with the path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {
+    const options = await partsOf(page, id, 'antd-cascader-option');
+    assert.equal(options.length, 3);
+    for (const [i, [label, level]] of [['Asia', 1], ['Japan', 2], ['Europe', 1]].entries()) {
+        await setOn(page, options[i], 'label', label);
+        await setOn(page, options[i], 'level', level);
+    }
+    const root = await play(page, id, 'cascader');
+    const box = root.locator('[data-cascade]');
+    const items = () => shownTexts(box.locator(':scope > [data-level]'));
+    const item = label => box.locator(':scope > [data-level]').filter({ hasText: label });
+    await root.locator('[data-press="toggle"]').first().click();
+    await settle(page, 4);
+    assert.deepEqual(await items(), ['Asia', 'Europe']);
+    await item('Asia').click();
+    await settle(page, 4);
+    assert.deepEqual(await items(), ['Asia', 'Japan', 'Europe']);
+    const [a, j] = [await item('Asia').boundingBox(), await item('Japan').boundingBox()];
+    assert.ok(j.x >= a.x + a.width - 1, `level 2 is in the next column (${j.x} vs ${a.x + a.width})`);
+    assert.equal(await box.isVisible(), true, 'a parent keeps the list open');
+    await item('Japan').click();
+    await settle(page, 4);
+    assert.equal(await closes(box), true, 'a leaf closes the list');
+    assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Asia / Japan');
+});
+
+inStudio('Tree: a chevron folds the rows under its node and unfolds them', 'antd-tree', [['checkbox', 'Checkbox'], ['antd-tree-node', 'Tree Node']], async (page, id) => {
+    const nodes = await partsOf(page, id, 'antd-tree-node');
+    assert.equal(nodes.length, 4);
+    for (const [i, label] of ['Root', 'Child', 'Grandchild', 'Sibling'].entries()) await setOn(page, nodes[i], 'label', label);
+    await setOn(page, nodes[0], 'hasChildren', true);
+    await setOn(page, nodes[1], 'hasChildren', true);
+    await setOn(page, nodes[1], 'level', 'l2');
+    await setOn(page, nodes[2], 'level', 'l3');
+    const root = await play(page, id, 'tree');
+    const rows = root.locator('[data-fold-level]');
+    const shown = () => shownTexts(rows);
+    const chevron = n => rows.nth(n).locator('[data-press-attr="data-collapsed"]');
+    assert.deepEqual(await shown(), ['Root', 'Child', 'Grandchild', 'Sibling']);
+    await chevron(1).click();
+    await settle(page, 4);
+    assert.deepEqual(await shown(), ['Root', 'Child', 'Sibling']);
+    await chevron(0).click();
+    await settle(page, 4);
+    assert.deepEqual(await shown(), ['Root', 'Sibling']);
+    await chevron(0).click();
+    await settle(page, 4);
+    assert.deepEqual(await shown(), ['Root', 'Child', 'Sibling'], 'the inner fold is remembered');
+});
+
+inStudio('Quantity Selector: buttons step inside min and max, a typed number is committed on blur', 'antd-quantity-selector', [], async (page, id) => {
+    await setOn(page, id, 'max', 3);
+    const root = await play(page, id, 'quantity');
+    const input = root.locator('input');
+    const buttons = root.locator('[data-press]');
+    assert.equal(await buttons.count(), 2);
+    const [minus, plus] = [buttons.nth(0), buttons.nth(1)];
+    assert.equal(await input.inputValue(), '1');
+    for (let i = 0; i < 4; i++) await plus.click({ force: true });
+    assert.equal(await input.inputValue(), '3');
+    for (let i = 0; i < 5; i++) await minus.click({ force: true });
+    assert.equal(await input.inputValue(), '0');
+    await input.fill('99');
+    await input.blur();
+    await settle(page, 4);
+    assert.equal(await input.inputValue(), '3');
+});
+
+inStudio('Date Picker: days outside Min and Max cannot be picked', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar']], async (page, id) => {
+    const [calendar] = await partsOf(page, id, 'antd-calendar');
+    assert.ok(calendar, 'the popup holds a Calendar');
+    const month = await page.evaluate(id => window.midas.doc.get(id).behavior.props, calendar);
+    const value = month?.value || new Date().toISOString().slice(0, 10);
+    const ym = value.slice(0, 7);
+    await setOn(page, id, 'minDate', `${ym}-10`);
+    await setOn(page, id, 'maxDate', `${ym}-20`);
+    const root = await play(page, id, 'date-picker');
+    const trigger = root.locator('[data-press="toggle"]').first();
+    const day = d => root.locator(`[data-cal-cell][data-value="${ym}-${d}"]`);
+    await trigger.click();
+    await settle(page, 4);
+    await page.screenshot({ path: resolve(ARTIFACTS, 'play-date-picker-open.png') });
+    const written = () => trigger.textContent();
+    const before = await written();
+    assert.equal(await day('05').getAttribute('aria-disabled'), 'true', 'a day before Min is disabled');
+    assert.equal(await day('15').getAttribute('aria-disabled'), null, 'a day inside the range is not');
+    await day('05').click({ force: true });
+    await settle(page, 4);
+    assert.equal(await written(), before, 'a day before Min writes nothing');
+    await day('15').click();
+    await settle(page, 4);
+    assert.match(await written(), /-15/, 'a day inside the range is written');
+});
+
+inStudio('Chart: every type draws marks on the canvas and in Play', 'antd-chart', [], async (page, id) => {
+    const types = ['line', 'spline', 'area', 'areaspline', 'column', 'bar', 'scatter', 'bubble', 'waterfall', 'pie', 'donut', 'funnel', 'radar', 'gauge'];
+    for (const type of types) {
+        await setOn(page, id, 'type', type);
+        const marks = await page.evaluate(id => { const doc = window.midas.doc; const plot = doc.descendants(id).find(n => n.behavior?.group === 'plotBox' || n.behavior?.slot === 'plotBox'); return doc.children(plot.id).length; }, id);
+        assert.ok(marks > 0, `${type}: ${marks} layers in the plot`);
+        await page.screenshot({ path: resolve(ARTIFACTS, `chart-${type}.png`) });
+    }
+    await setOn(page, id, 'type', 'column');
+    // Where the canvas has the parts, and the marks inside the plot, from the root.
+    const canvas = await page.evaluate(id => {
+        const doc = window.midas.doc;
+        const at = n => (n.id === id ? [0, 0] : at(doc.get(n.parentId)).map((v, i) => v + [n.x, n.y][i]));
+        const held = k => doc.descendants(id).find(y => y.behavior?.group === k || y.behavior?.slot === k);
+        const box = n => [...at(n), n.w, n.h].map(Math.round);
+        return { parts: ['titleBox', 'plotBox', 'legendBottom'].map(k => box(held(k))), marks: doc.children(held('plotBox').id).filter(c => c.type === 'frame').map(box) };
+    }, id);
+    assert.ok(canvas.marks.length > 0, 'the columns are on the canvas');
+    const root = await play(page, id, 'chart');
+    const drawnAt = await root.evaluate(el => {
+        const o = el.getBoundingClientRect(), s = o.width / el.offsetWidth;
+        const box = e => { const r = e.getBoundingClientRect(); return [r.x - o.x, r.y - o.y, r.width, r.height].map(v => Math.round(v / s)); };
+        const plot = el.querySelector('.antd-chart-plotBox');
+        const nodes = [...plot.children].filter(c => c.tagName === 'DIV' && !c.querySelector('svg') && !c.textContent);
+        return { parts: ['titleBox', 'plotBox', 'legendBottom'].map(k => box(el.querySelector(`.antd-chart-${k}`))), marks: nodes.map(box) };
+    });
+    assert.deepEqual(drawnAt, canvas, 'the chart is laid out in Play as on the canvas');
+    const drawn = await root.locator('.antd-chart-plotBox > *').count();
+    assert.ok(drawn > 0, 'Play draws the marks');
+    assert.ok(await root.locator('.antd-chart-legendBottom > *').count() > 0, 'Play draws the legend');
+});

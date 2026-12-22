@@ -273,6 +273,8 @@
 
 - AI write path (option A, slices 1 and 2, 2026-12-04): an agent's `apply_changes` (write token) queues a batch in `file_ops`; the open Studio tab applies it in `applyAgentOps` (midas.js) as one undo step and acks it with `created`, `saved` and a picture of the frame; a batch acked unsaved is marked saved by the next save of its file. Eight ops (move, resize and delete in slice 3); the agent guide is `docs/ai-design-guide.md`; status and open items in `docs/ai-plan.md`.
 
+- Play behaviour (2026-12-22, `play-input-behaviour.browser.test.mjs`, passes): ChipInput, Autocomplete, Multi Select, Cascader, Tree fold, Quantity Selector, Date Picker Min/Max and Chart are used with real clicks and keys. Play draws a chart's plot and legend layers; a picker's static trigger text carries the class in `data-date-text`; a propagated Calendar prop redraws its cells (`syncCalendar` in `syncPropagated`). Browser tests need Node 24 (`--test-global-setup`), Docker (`infra:up`); the harness stops its servers on Linux too. Not run: the chart and these behaviours in the export.
+
 ## Maintenance
 
 - Before finishing any change, if it introduced or confirmed a rule, a file location, or a known issue, update this file with 1 to 3 lines. Replace outdated lines instead of appending. Do not log the bug itself.

@@ -127,7 +127,10 @@ function renderNode(n, parent, scope, icon = false) {
         const element = textElement(n, style);
         // The text a box's selection writes (a Select's trigger): Play finds it by this attribute (mirror.js).
         const mirrored = owningTemplateOf(n, scope)?.slots?.some(s => s.mirror === n.name);
-        const attrs = { ...(mirrored ? { 'data-mirror-to': '' } : {}), ...(slotClass ? { class: slotClass } : {}) };
+        // So does a picker's trigger text: Play writes the chosen date and time into the class the root names (date-field.js).
+        const host = owningTemplateOf(n, scope);
+        const textClass = slotClass ?? (host?.dateField?.text === n.name ? `${host.id}-${n.name}` : null);
+        const attrs = { ...(mirrored ? { 'data-mirror-to': '' } : {}), ...(textClass ? { class: textClass } : {}) };
         return Object.keys(attrs).length ? { ...element, attrs: { ...element.attrs, ...attrs } } : element;
     }
     if (VECTOR.includes(n.type) || arcActive(n)) {
@@ -578,7 +581,9 @@ function renderTemplate(n, template, parent, scope) {
             if (node) inner.push(node);
         }
         // A container that is a content slot draws the layers the instance holds in it, whatever they are (its starting layers are among them).
-        if (group && (template.slots ?? []).some(s => [s.box ?? []].flat().includes(slot.id))) inner.splice(0, inner.length, ...renderChildren(group, scope));
+        // So are a chart's plot and legends: the layers in them are drawn from its data by the studio's chart sync.
+        const chartBoxes = template.chart ? [template.chart.plot, ...Object.values(template.chart.legends)] : [];
+        if (group && (chartBoxes.includes(slot.id) || (template.slots ?? []).some(s => [s.box ?? []].flat().includes(slot.id)))) inner.splice(0, inner.length, ...renderChildren(group, scope));
         // A box of separators is a list (as the export writes it): each item, separator and ellipsis is an li.
         const listBox = (template.slots ?? []).some(s => s.between && [s.box ?? []].flat().includes(slot.id));
         if (listBox) inner.splice(0, inner.length, ...inner.map(child => ({ tag: 'li', attrs: {}, style: {}, children: [child] })));
@@ -628,7 +633,9 @@ function renderTemplate(n, template, parent, scope) {
         // An upload's card list: Play adds a copy of a card for each file (upload.js).
         if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';
         if (Object.keys(popupAttrs).length) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
-        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored) : {}), ...popupAttrs }, style: pic, children: windowed ? indexed(inner) : inner };
+        // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
+        const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
+        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored) : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
         // The drop area of an upload: a click picks files, a drop brings them (upload.js).
         if ((template.slots ?? []).some(s => s.upload?.area === slot.id)) {
             el.attrs['data-upload-area'] = '';
