@@ -363,7 +363,7 @@ Jangan masukin P3 ke Generate awal. Generate awal yang kebanyakan P3 akan lama, 
 | Watermark | Proteksi dokumen, kasus khusus | P0 |
 | Tour / Onboarding | Walkthrough produk, jarang dipakai setelah onboarding | P0, Popover, Button |
 | Splitter | Layout 2 panel yang bisa di-resize, kasus khusus | P0 |
-| Anchor | Navigasi dalam halaman panjang, kasus khusus | P0 |
+| Anchor | Navigasi dalam halaman panjang, kasus khusus. Dibangun 2026-12-22 (`antd-anchor` + `antd-anchor-link`: garis tinta di sisi kiri tiap link, link aktif eksklusif; belum scroll ke target atau mengikuti gulir halaman; tes unit saja) | P0 |
 | API design system untuk Modula | Modula membaca komponen DS Midas lewat API untuk membuat modul CMS (keputusan 2026-12-13: P3, bukan P1). Bentuknya belum didesain; dikerjakan setelah komponen yang dibutuhkan CMS ada | P0, P1, P2 |
 
 ### 6.2 Aturan P3

@@ -1,0 +1,38 @@
+import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
+
+/** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
+
+// Anchor (antd Anchor): a column of Anchor Link instances, the navigation of a long page. A new Anchor starts with three links, the first active; the Plus row adds one. Selecting is exclusive in
+// the box and the first link stays active when none is. Size is the links' (a new link takes it). Not built: following the page's scroll, scrolling to the target. Ant Design structure only.
+
+/** @type {TemplateSchema} */
+export const ANCHOR = {
+    id: 'antd-anchor',
+    name: 'Anchor',
+    element: { tag: 'nav', attrs: {}, blockClickProps: [] },
+    anatomy: [{ id: 'linksBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true }],
+    icons: [],
+    rootLayout: 'vertical',
+    rootAlign: 'start',
+    rootPrimaryAlign: 'start',
+    rootWidth: 200,
+    props: {
+        size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
+    },
+    slots: [
+        {
+            id: 'links', name: 'Link', description: 'The links of the anchor', holds: 'instance', accepts: ['antd-anchor-link'], onlyAccepts: true, min: 1, start: 3, showEmpty: true,
+            layout: 'vertical', box: 'linksBox', seed: [{ template: 'antd-anchor-link', props: { label: 'Section' }, follow: { size: 'size' } }], selected: 'active',
+        },
+    ],
+    tokens: {},
+    tokenKinds: {},
+    tokenRoles: {},
+    persistentStates: {},
+    previewStates: {},
+    statePseudo: {},
+    parts: [],
+    playOnly: [],
+    display: {},
+    events: [],
+};
