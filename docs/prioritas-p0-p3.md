@@ -359,8 +359,6 @@ Jangan masukin P3 ke Generate awal. Generate awal yang kebanyakan P3 akan lama, 
 | Transfer | Pindah item 2 kolom, kasus khusus | P0, Button, Checkbox, Input |
 | Command Palette | Search global, fitur power user | P0, Input, ListItem, Dialog |
 | Mentions | Komentar, editor, kasus khusus | P0, Input |
-| QRCode | Share, auth, kasus khusus | P0 |
-| Watermark | Proteksi dokumen, kasus khusus. Dibangun 2026-12-22 (`antd-watermark`: latar yang mengulang ubin teks dari props; tanda berada DI BAWAH konten, bukan di atasnya; tes unit saja) | P0 |
 | Tour / Onboarding | Walkthrough produk, jarang dipakai setelah onboarding | P0, Popover, Button |
 | Splitter | Layout 2 panel yang bisa di-resize, kasus khusus | P0 |
 | Anchor | Navigasi dalam halaman panjang, kasus khusus. Dibangun 2026-12-22 (`antd-anchor` + `antd-anchor-link`: garis tinta di sisi kiri tiap link, link aktif eksklusif; belum scroll ke target atau mengikuti gulir halaman; tes unit saja) | P0 |

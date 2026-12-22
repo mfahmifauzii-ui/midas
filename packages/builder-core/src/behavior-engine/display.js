@@ -1,6 +1,5 @@
 // Display mapping. A template's `display` says which token drives which property of which node. A literal prop writes its node field
 // (`node` in the prop's schema). The code generator and the diagnostics both read these tables.
-import { textTileOf } from './text-tile.js';
 
 /**
  * What each node kind takes from the token mapping: `kind` is the value format a token must hold, `css` the CSS properties it is
@@ -673,11 +672,6 @@ export function fieldStyleOf(template, props, assets = {}) {
         // above about 2 MB (a picture is a data URL of any size here). The export carries a short URL as a custom property the stylesheet reads.
         // The picture of the root is the root's background; a picture on another layer is that layer's own (Play draws it from the layer's fill, the export from its rule).
         else if (field === 'imageFill' && writer.key === 'root' && props[prop] != null && assets[String(props[prop])]) { attrs[`data-${prop}`] = ''; style.backgroundImage = `url("${assets[String(props[prop])]}")`; }
-    }
-    // A text tile (a Watermark): the tile of the root's text props, the same one the canvas and the export draw (text-tile.js).
-    if (template.textTile) {
-        const t = template.textTile, tile = textTileOf(props[t.text], props[t.size], props[t.rotate], props[t.opacity], props[t.gapX], props[t.gapY], props[t.color]);
-        if (tile) { vars[`--${template.id}-tile`] = `url("${tile.url}")`; vars[`--${template.id}-tile-size`] = `${tile.w}px ${tile.h}px`; }
     }
     const multiline = multilineStyleOf(template, props);
     return { attrs: { ...attrs, ...multiline.attrs }, vars: { ...vars, ...multiline.vars }, style };

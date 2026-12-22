@@ -46,7 +46,6 @@ const MODELS = {
     'antd-cascader': generated('antd-cascader'),
     'antd-anchor-link': generated('antd-anchor-link'),
     'antd-anchor': generated('antd-anchor'),
-    'antd-watermark': generated('antd-watermark'),
     'antd-breadcrumb-item': generated('antd-breadcrumb-item'),
     'antd-breadcrumb': generated('antd-breadcrumb'),
     'antd-tab': generated('antd-tab'),

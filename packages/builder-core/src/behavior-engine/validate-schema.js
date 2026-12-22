@@ -255,7 +255,6 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...textTileProblems(schema));
     out.push(...toggleProblems(schema), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema));
@@ -1006,21 +1005,6 @@ function shareProblems(schema) {
     if (props[sh.when]?.type !== 'boolean' || props[sh.when]?.source !== 'literal') out.push(`share when "${sh.when}" is not a boolean prop`);
     if (!(Array.isArray(schema.slots) && schema.slots.some(sl => isPlainObject(sl) && sl.id === sh.slot))) out.push(`share slot "${sh.slot}" is not a slot of the template`);
     if (!isName(sh.prop)) out.push('share prop must name the number prop of the item in the slot');
-    return out;
-}
-
-/**
- * Problems in a text tile (a Watermark): `text` and `color` name text props, the other five name number props.
- * @param {any} schema
- * @returns {string[]}
- */
-function textTileProblems(schema) {
-    if (schema.textTile === undefined) return [];
-    const t = schema.textTile, props = isPlainObject(schema.props) ? schema.props : {};
-    if (!isPlainObject(t)) return ['textTile must be an object'];
-    const out = [];
-    for (const key of ['text', 'color']) if (!(props[t[key]]?.source === 'literal' && props[t[key]]?.type === 'string')) out.push(`textTile ${key} "${t[key]}" is not a text prop`);
-    for (const key of ['size', 'rotate', 'opacity', 'gapX', 'gapY']) if (!(props[t[key]]?.source === 'literal' && props[t[key]]?.type === 'number')) out.push(`textTile ${key} "${t[key]}" is not a number prop`);
     return out;
 }
 
