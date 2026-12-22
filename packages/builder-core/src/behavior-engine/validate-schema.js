@@ -468,7 +468,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'suggest'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -867,7 +867,7 @@ function popupProblems(schema) {
     const states = (Array.isArray(schema.press) ? schema.press : []).filter(p => isPlainObject(p) && p.toggleState !== undefined).map(p => p.toggleState);
     for (const popup of schema.popups) {
         if (!isPlainObject(popup) || !(Array.isArray(schema.slots) ? schema.slots : []).some(s => isPlainObject(s) && s.id === popup.slot && s.box !== undefined)) { out.push(`popup "${popup?.slot}" is not a box slot`); continue; }
-        if (popup.openOn !== undefined && popup.openOn !== 'hover') out.push(`popup on "${popup.slot}" openOn must be "hover"`);
+        if (popup.openOn !== undefined && !['hover', 'input'].includes(popup.openOn)) out.push(`popup on "${popup.slot}" openOn must be "hover" or "input"`);
         // A hover popup opens by pointer or focus on its root, so it needs no press; any other popup is opened by a toggleState press.
         else if (popup.openOn === undefined && !states.includes(popup.state)) out.push(`popup on "${popup.slot}" needs a toggleState press for "${popup.state}"`);
         if (popup.placement !== undefined && (schema.props?.[popup.placement]?.type !== 'enum' || !schema.props[popup.placement].options.includes('auto'))) out.push(`popup on "${popup.slot}" placement must be an enum prop with an "auto" option`);

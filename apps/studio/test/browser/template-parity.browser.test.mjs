@@ -53,6 +53,7 @@ const CASES = [
     { name: 'Mini Table', id: 'antd-mini-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
     { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
     { name: 'Multi Select', id: 'antd-multi-select', deps: ['antd-multi-select-option'] },
+    { name: 'Autocomplete', id: 'antd-autocomplete', deps: ['antd-select-option'] },
     { name: 'Leaderboard', id: 'antd-leaderboard', deps: ['antd-avatar', 'antd-leaderboard-entry'] },
     { name: 'Goal Card', id: 'antd-goal-card', deps: ['antd-tag', 'antd-progress'] },
     { name: 'Chart column', id: 'antd-chart', deps: [] },

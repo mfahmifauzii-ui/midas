@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -651,6 +651,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         if (toggle && !e.target.closest?.('[data-press]') && flipToggle(toggle)) applyLink(toggle);
         // A selectable item of a mirrored box (a Select option) writes its label into the owner's text (see mirror.js).
         if (toggle && !e.target.closest?.('[data-press]')) applyMirror(toggle);
+        // A suggestion that was picked goes into its field and closes the list (see suggest.js).
+        if (toggle && !e.target.closest?.('[data-press]')) suggestPick(toggle);
         if (toggle && !e.target.closest?.('[data-press]')) closeOnPick(toggle);
         // A pressable glyph (a password's eye, a number input's arrows) acts on its control (see applyPress).
         closeOutsidePopups(overlay, e.target);
@@ -689,6 +691,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     });
     overlay.addEventListener('input', e => {
         if (e.target.matches('input[data-role="value"],textarea[data-role="value"]')) syncValueParts(e.target);
+        // A field with suggestions opens its list and keeps the matching items (see suggest.js).
+        suggestInput(e.target);
     });
     // A number input losing focus commits the typed number, or restores the last committed value when the text is not a number (see blurNumber).
     overlay.addEventListener('focusout', e => {

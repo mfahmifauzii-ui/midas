@@ -327,7 +327,7 @@ P2 semua nungguin P1. Jangan bikin P2 sebelum P1 lolos parity.
 |---|---|---|
 | MultiSelect | Perluasan Select, frekuensi lebih rendah dari Select. Dibangun 2026-12-22 (`antd-multi-select`: opsi bebas aktif, teks trigger menggabungkan label, daftar tetap terbuka; belum chip di trigger; tes unit saja) | P1 Select, Badge, Input |
 | Upload | Form file, perlu drag, preview, progress | P1 Button, Progress P2 |
-| Autocomplete / Combobox | Input + Dropdown, perilaku keyboard berat | P1 Input, DropdownMenu |
+| Autocomplete / Combobox | Input + Dropdown, perilaku keyboard berat. Dibangun 2026-12-22 (`antd-autocomplete`: mengetik membuka daftar dan menyaring opsi, memilih menulis label ke field; belum sumber data, opsi teks bebas, sorot kecocokan, dan saran di export; tes unit saja) | P1 Input, DropdownMenu |
 | Tree | Navigasi hirarki, file tree, org tree | P0, Checkbox |
 
 **Lainnya**

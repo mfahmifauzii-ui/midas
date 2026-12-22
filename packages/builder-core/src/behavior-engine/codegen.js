@@ -268,7 +268,7 @@ const popupRef = p => !p.flow && (!p.openOn || p.placement !== undefined);
 function reactHooksOf(template) {
     const hooks = [];
     if ((template.press ?? []).some(p => p.dismiss || p.toggleState) || toggleStatesOf(template).length || dismissKeyOf(template)) hooks.push('useState');
-    if (dismissKeyOf(template) || (template.popups ?? []).some(p => !p.flow)) hooks.push('useEffect');
+    if (dismissKeyOf(template) || (template.popups ?? []).some(p => !p.flow && p.openOn !== 'input')) hooks.push('useEffect');
     if ((template.popups ?? []).some(popupRef)) hooks.push('useRef');
     return hooks;
 }
@@ -302,7 +302,7 @@ function popupLinesOf(template) {
     if (!popups.length) return [];
     const lines = popups.some(popupRef) ? ['  const rootRef = useRef(null);'] : [];
     for (const popup of popups) {
-        if (popup.flow) continue;
+        if (popup.flow || popup.openOn === 'input') continue;
         const state = popup.state;
         const setter = `set${state[0].toUpperCase()}${state.slice(1)}`;
         // A hover popup (a Tooltip's bubble) is shown by the root's pointer and focus handlers; only Escape closes it here.
@@ -667,7 +667,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...toggleStatesOf(template).map(state => `${localAttrOf(state)}={${state} || undefined}`),
         ...((template.popups ?? []).some(popupRef) ? ['ref={rootRef}'] : []),
         // A hover popup opens on the pointer or the focus inside its root and closes when both leave.
-        ...(template.popups ?? []).filter(p => p.openOn).flatMap(p => { const set = `set${p.state[0].toUpperCase()}${p.state.slice(1)}`; return [`onMouseEnter={() => ${set}(true)}`, `onMouseLeave={() => ${set}(false)}`, `onFocus={() => ${set}(true)}`, `onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); }}`]; }),
+        ...(template.popups ?? []).filter(p => p.openOn === 'hover').flatMap(p => { const set = `set${p.state[0].toUpperCase()}${p.state.slice(1)}`; return [`onMouseEnter={() => ${set}(true)}`, `onMouseLeave={() => ${set}(false)}`, `onFocus={() => ${set}(true)}`, `onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); }}`]; }),
         ...(popupPlacementOf(template) ? [`data-popup-placement={${popupPlacementOf(template).prop}}`] : []),
         // A toggle control says its state to assistive technology: true, false, or mixed while the state it clears holds.
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
