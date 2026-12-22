@@ -61,6 +61,7 @@ test('an empty slot keeps a floor only where Play and the export do: its height,
     const slot = { propBind: { slot: 'p' }, sourceId: 's' };
     assert.equal(emptySlotFloor(slot, 'h', 'hug', 0, 'vertical'), 56);
     assert.equal(emptySlotFloor(slot, 'w', 'hug', 0, 'vertical'), null, 'no width floor');
+    assert.equal(emptySlotFloor({ ...slot, behavior: { group: 'bodyBox' } }, 'h', 'hug', 0, 'vertical'), null, 'a box slot is an anatomy frame: Play gives it no floor');
     assert.equal(emptySlotFloor(slot, 'h', 'hug', 0, 'horizontal'), null, 'a slot in a row takes no room');
     assert.equal(emptySlotFloor(slot, 'h', 'hug', 1, 'vertical'), null, 'with content it hugs the content');
     assert.equal(emptySlotFloor(slot, 'h', 'fixed', 0, 'vertical'), null, 'a sized slot keeps its size');

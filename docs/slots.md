@@ -29,7 +29,7 @@ The plan keeps both and never merges them: the icon rules (fixed, `iconSize`, `f
 | Fill container by default (counter axis) | `fillCounter` stored | **No effect**: nothing reads it |
 | Cross-axis fill for a horizontal slot | not implemented | Gap |
 | Clear / reset slot | no control; `slotOwned` has no reset | Gap |
-| Pink box, "+" on the auto layout axis side (vertical: bottom, horizontal: right), empty placeholder | `drawSlots` (midas.js ~10924): outline when selected or hovered, placeholder and "+" when empty | Exists, matches the wanted behaviour |
+| Pink box, "+" on the auto layout axis side (vertical: bottom, horizontal: right), empty placeholder | `drawSlots` (midas.js ~10924): outline when selected or hovered, "+" when empty (placeholder area only where the slot takes room) | Exists, matches the wanted behaviour |
 | Add instances picker (file and libraries) | `openAddInstances`, `addInstanceToSlot` | Exists |
 | Instance keeps what it put in the slot | `slotOwned`, skipped in the sync copy loop | Exists |
 | Instance row in the Design panel ("Add instances") | `instancePropsHtml` `data-slot-add` | Exists |
@@ -83,6 +83,7 @@ Move into `packages/builder-core` as pure functions with tests, then call them f
 - `slotAccepts(slot, candidate)`: preferred and `accepts` rules, for **every** way content enters (picker, paste, drag, duplicate, import).
 - `slotCounts(slot, n)`: below min, above max.
 - Diagnostics `slot-below-min`, `slot-above-max`, `slot-not-accepted` (warnings: the designer can still do it, the file says so).
+- Empty slot size (2026-12-22): the canvas takes the room Play and the export give it (`emptySlotFloor`): 56 px high for a hugging slot in a vertical holder, none in a row, no width floor, none for a box slot. A slot with no room shows its "+" badge only while the slot or a layer that holds it is selected.
 - `showEmpty`: the empty placeholder shows only when set; `fillCounter`: new content in the slot takes `fill` on the slot's counter axis (an explicit, one-time write at insertion, not a standing rule, as Figma).
 - Reset slot: drop the instance's override (`slotOwned` off) and re-copy the master's default content, one undo step.
 
@@ -162,7 +163,7 @@ Both belong to `play-from-tsx.md` (the screen emitter, step 5 there); they are n
 - **Slot content has no display mapping or token binding.** A slot frame's gap, padding and alignment are the master node's own values, not tokens. This is why the List item gap is node-owned (decision 7): the spacing between copies is the item frame's auto layout gap. Binding it to a variable needs a display mapping for content slots (an engine change, not List code).
 - **FormItem is schema only.** It has no validation, rules, status (`validateStatus`), help text or required mark; those are the validation work in `play-from-tsx.md` section 6. Its `disabled` only changes the label colour.
 - **List** is built (2026-11-25): a box slot of List Items, seeded with one, Plus adds one, and a separator option puts Dividers between them. The Item count and `repeat` are gone.
-- **FormItem `required`, `layout`, `labelWidth` and `labelGap` are built** (a label box holding the mark and the label; the gap is the `labelGap` prop alone). Still open: an empty control slot is drawn at the canvas floor's height and has none in Play and the export (as every empty slot); the required mark text is a prop (`requiredMark`, default `*`). The rules, status and triggers are designed, not built, in `form-validation.md`. The Input's managed text layers (a fresh Input showing one text node) are designed in `input-managed-text.md`, awaiting a decision.
+- **FormItem `required`, `layout`, `labelWidth` and `labelGap` are built** (a label box holding the mark and the label; the gap is the `labelGap` prop alone). An empty control slot takes the same room on the canvas, in Play and in the export (below); the required mark text is a prop (`requiredMark`, default `*`). The rules, status and triggers are designed, not built, in `form-validation.md`. The Input's managed text layers (a fresh Input showing one text node) are designed in `input-managed-text.md`, awaiting a decision.
 - **There is no Select template.** The registry refuses an `accepts` id it does not hold, so FormItem's control slot accepts `['input']` only; `select` joins it when the template exists.
 - **List `disabled` is aria-only.** The element needs a disabled state, so the root says `aria-disabled`; nothing about the List looks different.
 - **Typed output exists only for templates with `slots`.** Button and Input keep their untyped `.jsx` until Phase 3 (`play-from-tsx.md` step 2); variable props are typed `string` until mode names replace ids in the selectors (its step 3).

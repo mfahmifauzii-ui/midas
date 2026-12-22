@@ -13784,7 +13784,9 @@ function drawSlots(c) {
             continue;
         const empty = !doc.children(n.id).length;
         const active = state.selection.has(n.id) || state.hover === n.id || selNodes.some(x => doc.ancestors(x).some(a => a.id === n.id));
-        if (!empty && !active)
+        // An empty slot with no room of its own (emptySlotFloor) would put its badge over its neighbours: it shows only while what holds it is selected.
+        const flat = empty && (s.box.w < 1 || s.box.h < 1);
+        if (!active && (flat ? !doc.ancestors(n).some(a => state.selection.has(a.id)) : !empty))
             continue;
         const a = worldToScreen(s.box.x, s.box.y), b = worldToScreen(s.box.x + s.box.w, s.box.y + s.box.h), x = a.x, y = a.y, w = b.x - a.x, h = b.y - a.y;
         c.save();
