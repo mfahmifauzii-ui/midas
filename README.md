@@ -164,7 +164,7 @@ Daftar tool dan alur tulis: [docs/mcp.md](docs/mcp.md). Panduan membuat desain l
 | Render (free) + Neon + Cloudflare R2 | [docs/deploy-gratis.md](docs/deploy-gratis.md), `render.yaml` | Satu service Docker, data di Neon dan R2 |
 | Coolify (self-hosted) | [docs/deploy-coolify.md](docs/deploy-coolify.md), `docker-compose.coolify.yml` | Satu stack: app, Postgres, SeaweedFS |
 
-**Blocker saat ini:** `Dockerfile` dan `Dockerfile.coolify` belum memasang toolchain Rust. Karena `prebuild` memanggil `scripts/build-core.mjs`, `npm run build` di image akan gagal sebelum build selesai. Perbaikan yang diperlukan: menambah tahap Rust (atau menyediakan `packages/builder-core/src/core/pkg` yang sudah dibangun) pada Dockerfile.
+Tahap `core` pada `Dockerfile` dan `Dockerfile.coolify` membangun core Rust ke WASM, jadi host yang membangun image tidak perlu toolchain Rust.
 
 ## Dokumentasi
 
