@@ -62,6 +62,7 @@ const MODELS = {
     'antd-activity-feed': generated('antd-activity-feed'),
     'antd-mini-table': generated('antd-mini-table'),
     'antd-filter-bar': generated('antd-filter-bar'),
+    'antd-chart': generated('antd-chart'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),

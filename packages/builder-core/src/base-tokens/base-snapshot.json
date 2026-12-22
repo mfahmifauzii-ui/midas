@@ -1311,6 +1311,46 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/320",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 320
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/400",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 400
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/480",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 480
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/560",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 560
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/5.5",
       "type": "number",
       "values": {
@@ -4752,6 +4792,10 @@
       "Primitives/size/140",
       "Primitives/size/160",
       "Primitives/size/260",
+      "Primitives/size/320",
+      "Primitives/size/400",
+      "Primitives/size/480",
+      "Primitives/size/560",
       "Primitives/size/5.5",
       "Primitives/spacing/0",
       "Primitives/spacing/2",

@@ -19,6 +19,7 @@ import { kv, settings as localStore, projectStorage, auth, getSignedInUser, libr
 import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
+import { planChart, tokenItemOf } from '@midas/builder-core';
 import { statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { gridColumnsOf, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
@@ -11391,6 +11392,7 @@ function syncSeparators(inst, template) {
     syncSelected(inst, template);
     syncPropagated(inst, template);
     syncCalendar(inst, template);
+    syncChart(inst, template);
 }
 /** A box whose items select one of them (a Tabs' tabs): the first item is selected when none is; the others stay as the designer set them. */
 function syncSelected(inst, template) {
@@ -11499,6 +11501,55 @@ function syncCalendar(inst, template) {
         for (const item of doc.children(cellsLayer.id).filter(c => c.sourceId === cellMaster.id)) {
             const c = cells[k++];
             if (c) write(item, { label: c.label, value: c.value, selected: c.selected, today: c.today, outside: c.outside, disabled: c.disabled, inRange: c.inRange });
+        }
+    }
+}
+/**
+ * The marks and the legend of a chart (`chart`): the plot frame and the legend that shows hold what the plan of the chart's props draws, made again at every sync (a chart's plot is
+ * drawn data, so the layers in it are the sync's and are replaced as a whole). Each layer is painted by the variable of the token the plan names and the texts take the label style; the
+ * lengths the plan needs are the resolved sizes of the chart's length tokens. Runs inside the edit.
+ */
+function syncChart(inst, template) {
+    const chart = template.chart;
+    if (!chart) return;
+    const binding = componentById(inst.sourceId)?.behavior;
+    if (!binding) return;
+    const holder = id => doc.descendants(inst.id).find(y => y.behavior?.group === id || y.behavior?.slot === id);
+    const plot = holder(chart.plot);
+    if (!plot) return;
+    const items = varStore().items, values = resolveProps(template, inst.behavior?.props ?? {});
+    const itemOf = token => tokenItemOf(template, binding, items, token);
+    const lengths = Object.fromEntries(Object.entries(chart.lengths).map(([role, token]) => [role, Number(varValue(doc, itemOf(token) ?? { type: 'number', values: {} }, inst)) || 0]));
+    // The sizes are not bound yet (a master the base has not reached): there is nothing to draw.
+    if (!(lengths.plotW > 0 && lengths.plotH > 0)) return;
+    const { nodes, legend } = planChart({ chart, values, plot: { w: lengths.plotW, h: lengths.plotH }, lengths });
+    const typography = itemOf(chart.labelTypography);
+    const varsOf = spec => {
+        const item = itemOf(spec.token);
+        if (!item) return undefined;
+        return { ...(spec.paint === 'fill' || spec.paint === 'both' || spec.paint === 'text' ? { 'fills.0': item.id } : {}), ...(spec.paint === 'stroke' || spec.paint === 'both' ? { stroke: item.id } : {}), ...(spec.type === 'text' && typography ? { typography: typography.id } : {}) };
+    };
+    const made = (parentId, spec) => {
+        const vars = varsOf(spec), common = { parentId, name: spec.name, x: spec.x, y: spec.y, w: spec.w, h: spec.h, ...(vars ? { vars } : {}) };
+        if (spec.type === 'frame') return node('frame', { ...common, fills: paintOf('#000000'), layout: 'none', clip: false, layoutSizingH: 'fixed', layoutSizingV: 'fixed' });
+        if (spec.type === 'ellipse') return node('ellipse', { ...common, fills: paintOf('#000000'), ...(spec.arcSweep !== undefined ? { arcStart: spec.arcStart, arcSweep: spec.arcSweep, arcRatio: spec.arcRatio } : {}) });
+        if (spec.type === 'path') return node('path', { ...common, points: spec.points, closed: spec.closed, pathW: spec.pathW, pathH: spec.pathH, fills: spec.paint === 'stroke' ? [] : paintOf('#000000'), stroke: '#000000', strokeWidth: spec.paint === 'fill' ? 0 : spec.strokeWidth, strokeAlign: 'center' });
+        return node('text', { ...common, text: spec.text, textAlign: spec.textAlign, autoW: false, fontSize: 12 });
+    };
+    const clear = frame => { const old = doc.children(frame.id); if (old.length) doc.remove(old.map(c => c.id)); };
+    clear(plot);
+    for (const spec of nodes) doc.add(made(plot.id, spec));
+    // The legend: an entry is a dot of the colour and the name, in the legend frame the Legend prop shows (the others, hidden by their condition, hold none).
+    for (const frame of Object.values(chart.legends).map(holder)) {
+        if (!frame) continue;
+        clear(frame);
+        if (values[chart.legend] !== Object.entries(chart.legends).find(([, id]) => id === (frame.behavior?.group ?? frame.behavior?.slot))?.[0]) continue;
+        const dot = lengths.legendDot;
+        for (const entry of legend) {
+            const row = doc.add(node('frame', { parentId: frame.id, name: entry.name, w: 0, h: 0, layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', gap: lengths.legendDot / 2, padding: 0, fills: [], clip: false, layoutSizingH: 'hug', layoutSizingV: 'hug' }));
+            const item = itemOf(entry.token);
+            doc.add(node('ellipse', { parentId: row.id, name: 'dot', w: dot, h: dot, fills: paintOf('#000000'), layoutSizingH: 'fixed', layoutSizingV: 'fixed', ...(item ? { vars: { 'fills.0': item.id } } : {}) }));
+            doc.add(node('text', { parentId: row.id, name: 'name', text: entry.name, fontSize: 12, w: 0, h: 0, autoW: true, layoutSizingH: 'hug', layoutSizingV: 'hug', ...(typography ? { vars: { typography: typography.id, ...(itemOf('fg-secondary') ? { 'fills.0': itemOf('fg-secondary').id } : {}) } } : {}) }));
         }
     }
 }
