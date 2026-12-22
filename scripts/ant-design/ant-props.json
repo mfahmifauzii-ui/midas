@@ -2673,60 +2673,6 @@
   ]
  },
  {
-  "name": "QRCode",
-  "category": "Data Display",
-  "props": [
-   {
-    "name": "value",
-    "type": "string",
-    "default": "-",
-    "desc": "Nilai QR code"
-   },
-   {
-    "name": "type",
-    "type": "'canvas' | 'svg'",
-    "default": "'canvas'",
-    "desc": "Tipe render"
-   },
-   {
-    "name": "size",
-    "type": "number",
-    "default": "160",
-    "desc": "Ukuran QR"
-   },
-   {
-    "name": "icon",
-    "type": "string",
-    "default": "-",
-    "desc": "Ikon di tengah QR"
-   },
-   {
-    "name": "iconSize",
-    "type": "number | { width, height }",
-    "default": "40",
-    "desc": "Ukuran ikon"
-   },
-   {
-    "name": "color",
-    "type": "string",
-    "default": "'#000'",
-    "desc": "Warna QR"
-   },
-   {
-    "name": "status",
-    "type": "'active' | 'expired' | 'loading' | 'scanned'",
-    "default": "'active'",
-    "desc": "Status QR"
-   },
-   {
-    "name": "errorLevel",
-    "type": "'L' | 'M' | 'Q' | 'H'",
-    "default": "'M'",
-    "desc": "Level koreksi error"
-   }
-  ]
- },
- {
   "name": "Segmented",
   "category": "Data Display",
   "props": [
@@ -3599,66 +3545,6 @@
     "type": "boolean",
     "default": "false",
     "desc": "Fullscreen spin"
-   }
-  ]
- },
- {
-  "name": "Watermark",
-  "category": "Feedback",
-  "props": [
-   {
-    "name": "content",
-    "type": "string | string[]",
-    "default": "-",
-    "desc": "Teks watermark"
-   },
-   {
-    "name": "image",
-    "type": "string",
-    "default": "-",
-    "desc": "URL gambar watermark"
-   },
-   {
-    "name": "width",
-    "type": "number",
-    "default": "120",
-    "desc": "Lebar watermark"
-   },
-   {
-    "name": "height",
-    "type": "number",
-    "default": "64",
-    "desc": "Tinggi watermark"
-   },
-   {
-    "name": "rotate",
-    "type": "number",
-    "default": "-22",
-    "desc": "Rotasi watermark"
-   },
-   {
-    "name": "zIndex",
-    "type": "number",
-    "default": "9",
-    "desc": "Z-index watermark"
-   },
-   {
-    "name": "gap",
-    "type": "[number, number]",
-    "default": "[100, 100]",
-    "desc": "Gap antar watermark"
-   },
-   {
-    "name": "font",
-    "type": "{ color, fontSize, fontWeight, fontFamily }",
-    "default": "-",
-    "desc": "Konfigurasi font"
-   },
-   {
-    "name": "offset",
-    "type": "[number, number]",
-    "default": "-",
-    "desc": "Offset posisi"
    }
   ]
  },

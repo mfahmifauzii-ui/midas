@@ -124,7 +124,7 @@ defineComponent({
     ]),
 });
 
-// ---------------------------------------------------------------- Image / QRCode / Tour / Watermark
+// ---------------------------------------------------------------- Image / Tour
 defineComponent({
     key: 'image', name: 'Image', category: 'Data Display', description: 'Previewable image.',
     axis: { coll: 'Image styles', modes: ['default'] }, states: { coll: 'Image states', modes: ['default', 'hover'] },
@@ -135,17 +135,6 @@ defineComponent({
         frame('Mask', { pos: 'abs', x: 0, y: 0, w: 'fill', h: 'fill', fill: sem('colorBgMask'), visible: sf('mask/visible') }, [text('Preview', { fs: 14, fill: sem('colorTextLightSolid'), pos: 'abs', x: 54, y: 50 })]),
     ]),
 });
-{
-    // a fixed 9×9 pattern; a QR code is data, so this only shows the component's frame and colours
-    const cells = [];
-    for (let i = 0; i < 81; i++) { const x = i % 9, y = Math.floor(i / 9); if (((x * 7 + y * 13 + x * y) % 5) < 2 || (x < 3 && y < 3) || (x > 5 && y < 3) || (x < 3 && y > 5)) cells.push([x, y]); }
-    defineComponent({
-        key: 'qrcode', name: 'QRCode', category: 'Data Display', description: 'Components that can convert text into QR codes.',
-        axis: { coll: 'QRCode styles', modes: ['default'] }, props: { bg: 'color/background', fg: 'color/foreground', line: 'color/border' },
-        tokens: { default: { bg: S('colorBgContainer'), fg: S('colorText'), line: S('colorBorderSecondary') } },
-        tree: ({ st }) => frame('QRCode', { w: 120, h: 120, radius: 8, fill: st('bg'), stroke: st('line'), sw: 1 }, cells.map(([x, y]) => frame('Module', { pos: 'abs', x: 12 + x * 10, y: 12 + y * 10, w: 10, h: 10, fill: st('fg') }))),
-    });
-}
 defineComponent({
     key: 'tour', name: 'Tour', category: 'Data Display', description: 'A popup component for guiding users through a product.',
     axis: { coll: 'Tour styles', modes: ['default'] }, props: { bg: 'color/background', title: 'color/title', body: 'color/body' },
@@ -154,13 +143,5 @@ defineComponent({
     tree: ({ st, label }) => frame('Tour', { dir: 'v', gap: 8, w: 260, pad: [16, 16, 16, 16], radius: 8, fill: st('bg'), effects: sem('elevation/popup') }, [
         text(label, { name: 'Title', fs: 16, fw: 600, fill: st('title'), cprop: 'Title' }), text('Put your files here.', { fs: 14, fill: st('body') }),
         frame('Footer', { dir: 'h', alignC: 'center', alignP: 'between', w: 'fill', pad: [8, 0, 0, 0] }, [text('1 / 3', { fs: 12, fill: sem('colorTextTertiary') }), frame('Actions', { dir: 'h', gap: 8 }, [btn('Prev', 'default', 'small'), btn('Next', 'primary', 'small')])]),
-    ]),
-});
-defineComponent({
-    key: 'watermark', name: 'Watermark', category: 'Feedback', description: 'Add specific text or patterns to the page.',
-    axis: { coll: 'Watermark styles', modes: ['default'] }, props: { mark: 'color/mark' }, tokens: { default: { mark: S('colorTextDisabled') } },
-    tree: ({ st }) => frame('Watermark', { w: 300, h: 160, radius: 8, clip: true, fill: sem('colorBgContainer'), stroke: sem('colorBorderSecondary'), sw: 1 }, [
-        text('Content area', { fs: 14, fill: sem('colorText'), pos: 'abs', x: 108, y: 70 }),
-        ...[[16, 24], [160, 20], [40, 96], [180, 100], [100, 130]].map(([x, y], i) => text('Ant Design', { name: `Mark ${i + 1}`, fs: 16, fill: st('mark'), pos: 'abs', x, y, extra: { rotation: -22 } })),
     ]),
 });
