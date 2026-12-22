@@ -115,3 +115,15 @@ test('Mini Table: a header row over plain text rows in Table Rows, the compact S
     assert.deepEqual(mini.slots[0].seed[0].props, { header: true, cellValues: false });
     assert.deepEqual(mini.slots[1].seed[0].props, { cellValues: false });
 });
+
+test('Filter Bar: a title over a description, then the controls row of presets, an optional date range, compare, refresh and the actions', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const bar = TEMPLATES.get('antd-filter-bar');
+    assert.deepEqual(validateTemplateSchema(bar, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    assert.equal(bar.props.size.defaultMode, 'sm');
+    assert.deepEqual(bar.slots.map(s => [s.id, s.accepts[0], s.shownWhen?.prop]), [['presets', 'antd-segmented', undefined], ['dateRange', 'antd-date-picker', 'withDateRange'], ['compare', 'checkbox', 'withCompare'], ['refresh', 'icon-button', 'withRefresh'], ['actions', 'button', undefined]]);
+    for (const flag of ['withDateRange', 'withCompare', 'withRefresh', 'alignStart']) assert.equal(bar.props[flag].default, false, flag);
+    assert.deepEqual(bar.props.alignStart.node, { key: 'titleBox', field: 'widthSizing', values: { true: 'hug', false: 'fill' } });
+    assert.equal(bar.slots.find(s => s.id === 'compare').seed[0].props.label, 'Compare');
+});
