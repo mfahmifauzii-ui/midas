@@ -1,8 +1,4 @@
-import { chartDataRuntime } from './chart-data.js';
-import { chartGeometryRuntime } from './chart-geometry.js';
-import { chartNodesRuntime } from './chart-nodes.js';
-import { chartPlanRuntime } from './chart-plan.js';
-import { chartSvgRuntime } from './chart-svg.js';
+import { EXPORT_SOURCES } from '../behavior-engine/export-sources.js';
 
 // The code a chart's React export carries: the same pure chart functions the studio's sync uses, the template's `chart` field, the sizes of its length tokens per Size mode, and two
 // small components that draw the plot (an SVG of the layer specs) and the legend. Colours and text styles are the stylesheet's variables, so they follow the modes and the theme.
@@ -30,16 +26,15 @@ export const chartEntriesJsx = '<ChartEntries entries={drawing.legend} dot={leng
  * @param {string} id the template id, the class prefix
  * @param {Record<string, any>} chart the template's `chart`
  * @param {Record<string, Record<string, number>>} lengths the sizes by mode id
- * @param {(fn: Function) => string} sourceOf
  */
-export function chartModuleLines(id, chart, lengths, sourceOf) {
+export function chartModuleLines(id, chart, lengths) {
     const color = 'const color = `var(--' + id + '-${n.token})`;';
     return [
-        `const chartData = (${sourceOf(chartDataRuntime)})();`,
-        `const chartGeometry = (${sourceOf(chartGeometryRuntime)})();`,
-        `const chartNodesOf = (${sourceOf(chartNodesRuntime)})();`,
-        `const chartPlan = (${sourceOf(chartPlanRuntime)})(chartData, chartGeometry, chartNodesOf);`,
-        `const chartSvg = (${sourceOf(chartSvgRuntime)})();`,
+        `const chartData = (${EXPORT_SOURCES.chartDataRuntime})();`,
+        `const chartGeometry = (${EXPORT_SOURCES.chartGeometryRuntime})();`,
+        `const chartNodesOf = (${EXPORT_SOURCES.chartNodesRuntime})();`,
+        `const chartPlan = (${EXPORT_SOURCES.chartPlanRuntime})(chartData, chartGeometry, chartNodesOf);`,
+        `const chartSvg = (${EXPORT_SOURCES.chartSvgRuntime})();`,
         `const CHART = ${JSON.stringify(chart)};`,
         `const CHART_LENGTHS = ${JSON.stringify(lengths)};`,
         '',

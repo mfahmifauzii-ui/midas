@@ -4,6 +4,7 @@
 import { previewOf } from './preview.js';
 import { getFills, gradientCss, imageAdjustFilter, imageFillLayout, imageRotationOf, isGradientFill, patternLayout, topFillOf, videoObjectFit, videoObjectPosition } from '../geometry/fills.js';
 import { variableProps } from './registry.js';
+export { gradientLayerOf, patternLayerOf } from './export-fill.js';
 import { dimensionOfGroup } from './validate-schema.js';
 import { chartBodyLines, chartEntriesJsx, chartMarksJsx, chartModuleLines, chartRules } from '../charts/chart-export.js';
 import { emptySlotFloor, slotHolderLayout } from './content-slots.js';
@@ -13,9 +14,7 @@ import { pathCommands, svgPathD } from '../geometry/shapes.js';
 import { boxesOf, controlOf, iconDefsOf, placementsOfDef, slotDefsOf, swapDefsOf } from './anatomy.js';
 import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf } from './tokens.js';
 import { glyphFillRuleAttr, glyphPathD } from './glyphs.js';
-import { commitNumber, resizeHeight, resizeLimits, startResizeDrag } from '../prototype/press.js';
-import { nextOption } from '../prototype/popup.js';
-import { accepts } from '../prototype/upload.js';
+import { EXPORT_SOURCES } from './export-sources.js';
 import { glyphTests } from './validate-schema.js';
 import { stateSwaps } from './state-bindings.js';
 
@@ -172,25 +171,17 @@ const GRADIENT_STRUCT = `{ type?: 'linear' | 'radial' | 'angular' | 'diamond'; a
 const PATTERN_STRUCT = `{ source?: string; tileType?: 'RECTANGULAR' | 'HORIZONTAL_HEXAGONAL' | 'VERTICAL_HEXAGONAL'; scale?: number; spacingX?: number; spacingY?: number; align?: string; iw?: number; ih?: number }`;
 
 /**
- * The source text of a function the export embeds. Function.prototype.toString returns the text with the line endings of the file
- * it was read from, so a Windows checkout (CRLF) would write a different export than a Linux one: the text is always LF.
- * @param {Function} fn
- * @returns {string}
- */
-const sourceOf = fn => fn.toString().replace(/\r\n/g, '\n');
-
-/**
  * The standalone serializers the component carries. A template without slots is an untyped .jsx, so its copy is the plain JavaScript;
  * a typed .tsx gets the same functions with the params annotated (strict), the struct types, and the alignment lookup through a string record.
  * @param {boolean} typed
  * @returns {string[]}
  */
 function fillHelpers(typed) {
-    if (!typed) return [sourceOf(gradientLayerOf), '', sourceOf(patternLayerOf), ''];
-    const gradient = sourceOf(gradientLayerOf)
+    if (!typed) return [EXPORT_SOURCES.gradientLayerOf, '', EXPORT_SOURCES.patternLayerOf, ''];
+    const gradient = EXPORT_SOURCES.gradientLayerOf
         .replace('function gradientLayerOf(g) {', 'function gradientLayerOf(g: GradientFill | undefined): string | undefined {')
         .replace('(c, a) =>', '(c: string, a: number | undefined) =>');
-    const pattern = sourceOf(patternLayerOf)
+    const pattern = EXPORT_SOURCES.patternLayerOf
         .replace('function patternLayerOf(p) {', 'function patternLayerOf(p: PatternFill | undefined): string | undefined {')
         .replace('(x, y) =>', '(x: number, y: number) =>')
         .replace("= { 'top-left'", "= ({ 'top-left'")
@@ -199,62 +190,6 @@ function fillHelpers(typed) {
 }
 function fillSurfaceKeys(template) {
     return ['root', ...template.anatomy.filter(s => s.kind === 'frame').map(s => s.id)];
-}
-
-/**
- * A per-instance gradient struct as one CSS background layer: the same shapes the one pure gradient function draws (a plain linear gradient is CSS;
- * angular is conic from its axis; a handled or many-stop linear, radial or diamond is an SVG gradient in the layer's unit space), so the export draws
- * what the canvas holds. Emitted into the component source (the export is standalone); unit tests call it directly against the canvas strings.
- * @param {{ type?: string, angle?: number, stops?: { pos: number, color: string, alpha?: number }[], handles?: { a?: { x: number, y: number }, b?: { x: number, y: number }, c?: { x: number, y: number } } } | undefined} g
- * @returns {string | undefined}
- */
-export function gradientLayerOf(g) {
-    if (!g) return undefined;
-    const stops = [...(g.stops || [])].sort((a, b) => a.pos - b.pos);
-    const list = stops.length >= 2 ? stops : [{ pos: 0, color: '#d9d9d9' }, { pos: 1, color: '#ffffff' }];
-    const alpha = (c, a) => (a === undefined || a >= 1 ? c : /^#[0-9a-f]{6}$/i.test(c) ? `${c}${Math.round(a * 255).toString(16).padStart(2, '0')}` : `color-mix(in srgb, ${c} ${Math.round(a * 100)}%, transparent)`);
-    const css = list.map(s => `${alpha(s.color, s.alpha)} ${Math.round(s.pos * 10000) / 100}%`).join(', ');
-    const plain = list.map(s => alpha(s.color, s.alpha)).join(', ');
-    const type = g.type || 'linear';
-    if (type === 'linear' && list.length <= 2 && !g.handles && !list.some(s => (s.alpha ?? 1) < 1)) return `linear-gradient(${(g.angle ?? 90) + 90}deg, ${plain})`;
-    if (type === 'angular') {
-        const a = g.handles?.a ?? { x: 0.5, y: 0.5 }, b = g.handles?.b ?? { x: 1, y: 0.5 };
-        const from = Math.round((Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + 90) * 100) / 100;
-        return `conic-gradient(from ${from}deg at ${Math.round(a.x * 10000) / 100}% ${Math.round(a.y * 10000) / 100}%, ${css})`;
-    }
-    const svgStops = list.map(s => `<stop offset="${s.pos}" stop-color="${s.color}"${(s.alpha ?? 1) < 1 ? ` stop-opacity="${s.alpha}"` : ''}/>`).join('');
-    const a = type === 'linear' ? g.handles?.a ?? { x: 0, y: 0.5 } : g.handles?.a ?? { x: 0.5, y: 0.5 };
-    const b = type === 'linear' ? g.handles?.b ?? { x: 1, y: 0.5 } : g.handles?.b ?? { x: 1, y: 0.5 };
-    const c = g.handles?.c ?? { x: 0.5, y: 1 };
-    const gradient = type === 'linear'
-        ? `<linearGradient id="g" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}">${svgStops}</linearGradient>`
-        : `<radialGradient id="g" cx="0" cy="0" r="${type === 'diamond' ? 1.2 : 1}" gradientTransform="matrix(${b.x - a.x} ${b.y - a.y} ${c.x - a.x} ${c.y - a.y} ${a.x} ${a.y})">${svgStops}</radialGradient>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none"><defs>${gradient}</defs><rect x="-1000" y="-1000" width="2001" height="2001" fill="url(#g)"/></svg>`;
-    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / 100% 100% no-repeat`;
-}
-
-/**
- * A per-instance pattern struct as one CSS background layer: one SVG tile repeated at its tile size (the recorded natural size times the scale,
- * stepped by the spacing percentages, a doubled row or column for the hexagonal types), positioned by the 9-point alignment; without a natural size the raw picture repeats at the
- * scale. The same numbers the canvas tile loop and the one pure pattern function read. Emitted into the component source; unit tests call it directly.
- * @param {{ source?: string, tileType?: string, scale?: number, spacingX?: number, spacingY?: number, align?: string, iw?: number, ih?: number } | undefined} p
- * @returns {string | undefined}
- */
-export function patternLayerOf(p) {
-    if (!p || !p.source) return undefined;
-    const scale = p.scale || 1;
-    const position = { 'top-left': '0% 0%', top: '50% 0%', 'top-right': '100% 0%', left: '0% 50%', center: '50% 50%', right: '100% 50%', 'bottom-left': '0% 100%', bottom: '50% 100%', 'bottom-right': '100% 100%' }[p.align || ''] || '0 0';
-    const src = String(p.source).replace(/"/g, '%22');
-    if (p.iw && p.ih) {
-        const tileW = Math.round(p.iw * scale * 100) / 100, tileH = Math.round(p.ih * scale * 100) / 100;
-        const stepX = Math.round(tileW * (1 + (p.spacingX || 0) / 100) * 100) / 100, stepY = Math.round(tileH * (1 + (p.spacingY || 0) / 100) * 100) / 100;
-        const hex = p.tileType === 'HORIZONTAL_HEXAGONAL', vex = p.tileType === 'VERTICAL_HEXAGONAL', W = vex ? stepX * 2 : stepX, H = hex ? stepY * 2 : stepY;
-        const img = (x, y) => `<image href="${src}" x="${x}" y="${y}" width="${tileW}" height="${tileH}"/>`;
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${hex ? img(0, 0) + img(stepX / 2, stepY) : vex ? img(0, 0) + img(stepX, stepY / 2) : img(0, 0)}</svg>`;
-        return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${position} / ${Math.round(W * 100) / 100}px ${Math.round(H * 100) / 100}px repeat`;
-    }
-    const size = scale !== 1 ? ` / ${Math.round(scale * 10000) / 100}%` : '';
-    return `url("${src}") ${position}${size} repeat`;
 }
 
 /** The TypeScript type of a schema prop: a variable prop is the mode id string, a literal its type, an enum its union, an icon a ReactNode. */
@@ -755,11 +690,11 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             `    </${tag}>`,
             '  );',
             '});',
-            ...(uploadOf(template) ? ['', sourceOf(accepts).replace('function accepts(file, accept) {', 'function accepts(file: File, accept: string): boolean {')] : []),
+            ...(uploadOf(template) ? ['', EXPORT_SOURCES.accepts.replace('function accepts(file, accept) {', 'function accepts(file: File, accept: string): boolean {')] : []),
             ...(template.interaction?.wave ? ['', 'function waveDown(el: (HTMLElement & { disabled?: boolean }) | null) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
             ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
             ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
-            ...(template.popups ?? []).some(popupKeys) ? ['', sourceOf(nextOption).replace('function nextOption(current, key, enabled) {', 'function nextOption(current: number, key: string, enabled: boolean[]): number {')] : [],
+            ...(template.popups ?? []).some(popupKeys) ? ['', EXPORT_SOURCES.nextOption.replace('function nextOption(current, key, enabled) {', 'function nextOption(current: number, key: string, enabled: boolean[]): number {')] : [],
             '',
             ...fillHelpers(true),
         ].join('\n');
@@ -785,11 +720,11 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         `    </${tag}>`,
         '  );',
         '}',
-        ...(chartSizes ? ['', ...chartModuleLines(template.id, template.chart, chartSizes.lengths, sourceOf)] : []),
+        ...(chartSizes ? ['', ...chartModuleLines(template.id, template.chart, chartSizes.lengths)] : []),
         ...subcomponentLines(template, name),
-        ...controlOf(template)?.number ? ['', `const commitNumber = ${sourceOf(commitNumber)};`] : [],
+        ...controlOf(template)?.number ? ['', `const commitNumber = ${EXPORT_SOURCES.commitNumber};`] : [],
         ...(template.ratio ? ['', 'function ratioShare(from, to, min, max) {', '  const at = (v) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
-        ...(template.press ?? []).some(p => p.resize) ? ['', `const resizeLimits = ${sourceOf(resizeLimits)};`, `const resizeHeight = ${sourceOf(resizeHeight)};`, `const startResizeDrag = ${sourceOf(startResizeDrag)};`] : [],
+        ...(template.press ?? []).some(p => p.resize) ? ['', `const resizeLimits = ${EXPORT_SOURCES.resizeLimits};`, `const resizeHeight = ${EXPORT_SOURCES.resizeHeight};`, `const startResizeDrag = ${EXPORT_SOURCES.startResizeDrag};`] : [],
         ...(template.interaction?.wave ? ['', 'function waveDown(el) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
         '',
         ...fillHelpers(false),

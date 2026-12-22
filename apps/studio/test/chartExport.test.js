@@ -3,23 +3,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as core from '@midas/builder-core';
 import { modelFor } from '../../../packages/builder-core/test/helpers/box-template.js';
+import { minifiedCore } from './helpers/minifiedCore.js';
 
 const require = createRequire(import.meta.url);
-const { transformSync, build } = require('esbuild');
+const { transformSync } = require('esbuild');
 const { createElement } = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
 const loadCommonJs = code => { const module = { exports: {} }; new Function('require', 'module', 'exports', code)(require, module, module.exports); return module.exports; };
-
-// The wasm core stays the real module (it cannot be bundled); everything that generates the export is minified.
-const coreAsIs = { name: 'core-as-is', setup: b => b.onResolve({ filter: /core\/index\.js$/ }, args => ({ path: new URL(args.path, pathToFileURL(args.resolveDir + '/')).href, external: true })) };
-const minified = async () => {
-    const out = await build({ entryPoints: [fileURLToPath(import.meta.resolve('@midas/builder-core'))], bundle: true, minify: true, write: false, format: 'esm', platform: 'node', plugins: [coreAsIs], logLevel: 'silent' });
-    return import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].contents).toString('base64')}`);
-};
 
 function chartFrom(lib) {
     const template = core.TEMPLATES.get('antd-chart');
@@ -33,7 +26,7 @@ function chartFrom(lib) {
 
 const count = (markup, pattern) => [...markup.matchAll(pattern)].length;
 
-for (const [label, lib] of [['source', () => core], ['minified', minified]]) {
+for (const [label, lib] of [['source', () => core], ['minified', minifiedCore]]) {
     test(`the exported chart draws its marks and legend from its props (${label})`, async () => {
         const { Chart, size } = chartFrom(await lib());
         const html = props => renderToStaticMarkup(createElement(Chart, { size, ...props }));
