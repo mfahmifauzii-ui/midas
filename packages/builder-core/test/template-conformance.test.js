@@ -63,6 +63,8 @@ const MODELS = {
     'antd-mini-table': generated('antd-mini-table'),
     'antd-filter-bar': generated('antd-filter-bar'),
     'antd-chart': generated('antd-chart'),
+    'antd-leaderboard-entry': generated('antd-leaderboard-entry'),
+    'antd-leaderboard': generated('antd-leaderboard'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),

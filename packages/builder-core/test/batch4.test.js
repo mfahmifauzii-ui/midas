@@ -127,3 +127,16 @@ test('Filter Bar: a title over a description, then the controls row of presets, 
     assert.deepEqual(bar.props.alignStart.node, { key: 'titleBox', field: 'widthSizing', values: { true: 'hug', false: 'fill' } });
     assert.equal(bar.slots.find(s => s.id === 'compare').seed[0].props.label, 'Compare');
 });
+
+test('Leaderboard: a column of entries numbered by place, the top places highlighted; an entry carries the highlighted marker', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const board = TEMPLATES.get('antd-leaderboard'), entry = TEMPLATES.get('antd-leaderboard-entry');
+    for (const t of [board, entry]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    const items = board.slots[0];
+    assert.deepEqual([items.accepts, items.start, items.propagate, items.highlightBy, items.numberBy], [['antd-leaderboard-entry'], 5, { showRank: 'showRank' }, { prop: 'highlighted', count: 'highlightTop' }, { prop: 'rank', when: 'showRank' }]);
+    assert.equal(board.props.highlightTop.default, 3);
+    assert.deepEqual(entry.slots.map(s => [s.id, s.accepts[0]]), [['avatar', 'antd-avatar']]);
+    assert.deepEqual(entry.persistentStates.highlighted.tokens, { bg: 'bg-highlight' });
+    assert.deepEqual(entry.anatomy.find(a => a.id === 'rank').shownWhen, { prop: 'showRank', is: true });
+});
