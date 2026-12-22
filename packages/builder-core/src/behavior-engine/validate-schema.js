@@ -468,7 +468,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'fillBy', 'numbered'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -627,6 +627,12 @@ function slotProblems(schema, templateIds, schemas) {
             const nb = slot.numberBy;
             if (!isPlainObject(nb) || !isName(nb.prop) || schema.props?.[nb.when]?.type !== 'boolean' || schema.props?.[nb.when]?.source !== 'literal') out.push(`${tag} numberBy must name the item's text prop and a boolean prop of the owner as when`);
             if (slot.box === undefined) out.push(`${tag} numberBy needs a box: the number follows the items' place`);
+        }
+        if (slot.charBy !== undefined) {
+            const cb = slot.charBy;
+            const stringProp = p => schema.props?.[p]?.type === 'string' && schema.props?.[p]?.source === 'literal';
+            if (!isPlainObject(cb) || !isName(cb.prop) || !stringProp(cb.value) || (cb.mask !== undefined && !(schema.props?.[cb.mask]?.type === 'boolean' && schema.props?.[cb.mask]?.source === 'literal'))) out.push(`${tag} charBy must name the item's text prop, a text prop of the owner as value and, optionally, a boolean prop as mask`);
+            if (slot.box === undefined) out.push(`${tag} charBy needs a box: the character follows the items' place`);
         }
         if (slot.statusBy !== undefined) {
             const sb = slot.statusBy;

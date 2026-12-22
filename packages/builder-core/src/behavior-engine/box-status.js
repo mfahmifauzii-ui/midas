@@ -43,6 +43,18 @@ export function rowNumbersByIndex(on, own) {
 }
 
 /**
+ * The character each item of a box that spells a code shows (an OTP or PIN cell): the character of its place in the owner's value, a dot while masked, empty past the end of the value.
+ * @param {string} value the owner's value
+ * @param {boolean} masked whether the characters are hidden
+ * @param {number} count how many items the box holds
+ * @returns {string[]}
+ */
+export function charsByIndex(value, masked, count) {
+    const chars = Array.from(String(value ?? ''));
+    return Array.from({ length: count }, (_, i) => (i < chars.length ? (masked === true ? '\u2022' : chars[i]) : ''));
+}
+
+/**
  * The filled flag of each item of a box that fills by a value (a rating's stars): the first `value` items are on, the rest off. A value that is not a number fills none; one above
  * the count fills all.
  * @param {number} value
