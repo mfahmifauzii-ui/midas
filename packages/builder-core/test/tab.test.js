@@ -52,7 +52,17 @@ test('the row draws its four sides from their width tokens, and the card active 
 
 test('the export gives a tab aria-selected, from its active prop', () => {
     const model = modelFor(tab);
-    const jsx = generateComponent(tab, model.binding, model.variables, tab.name, model.frame, id => model.created.filter(n => n.parentId === id)).files[`${tab.name}.jsx`];
+    const jsx = generateComponent(tab, model.binding, model.variables, tab.name, model.frame, id => model.created.filter(n => n.parentId === id)).files[`${tab.name}.tsx`];
     assert.match(jsx, /aria-selected=\{active \? "true" : "false"\}/);
     assert.doesNotMatch(jsx, /aria-checked/);
+});
+
+test('a Tab can show a Badge after the label: a conditional slot in its own box, a count Badge in the tab Size', () => {
+    assert.deepEqual(validateTemplateSchema(tab), []);
+    const slot = tab.slots.find(s => s.id === 'badge');
+    assert.deepEqual([slot.accepts, slot.onlyAccepts, slot.parent, slot.seed[0].template, slot.seed[0].props, slot.seed[0].follow], [['antd-badge'], true, 'badgeBox', 'antd-badge', { type: 'count', count: 3 }, { size: 'size' }]);
+    assert.equal(tab.props.hasBadge.default, false);
+    const ids = tab.anatomy.map(a => a.id);
+    assert.ok(ids.indexOf('label') < ids.indexOf('badgeBox') && ids.indexOf('badgeBox') < ids.indexOf('closer'), 'icon, label, badge, close');
+    assert.deepEqual(tab.anatomy.find(a => a.id === 'badgeBox').shownWhen, { prop: 'hasBadge', is: true });
 });

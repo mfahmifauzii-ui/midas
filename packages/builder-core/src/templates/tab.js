@@ -23,6 +23,8 @@ export const TAB = {
         { id: 'row', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },
         { ...ICON_START, parent: 'row' },
         { id: 'label', kind: 'text', optional: true, managed: true, parent: 'row', typography: 'text', shownWhen: { prop: 'label', empty: false } },
+        // The badge (a Badge instance) follows the label, in a box of its own.
+        { id: 'badgeBox', kind: 'frame', parent: 'row', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasBadge', is: true } },
         { ...ICON_END, parent: 'row' },
         // The close is an icon in a box of its own, after the label: the dismiss press takes the tab's box out (Play).
         { id: 'closer', kind: 'frame', parent: 'row', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'closable', is: true } },
@@ -44,6 +46,8 @@ export const TAB = {
         type: { source: 'variable', collection: 'Type', modes: ['normal', 'card'], defaultMode: 'normal' },
         label: { source: 'literal', type: 'string', default: 'Tab', node: { key: 'label', field: 'text' } },
         ...ICON_PROPS,
+        // A Badge after the label (Modula's Tab: icon, label, badge).
+        hasBadge: { source: 'literal', type: 'boolean', default: false },
         closable: { source: 'literal', type: 'boolean', default: false },
         closeIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'closable', is: true }, remembered: true },
         // The indicator's width (px, used while Fixed is on) and its align: the Tabs sets them and its tabs follow.
@@ -61,6 +65,8 @@ export const TAB = {
         card: { source: 'literal', type: 'boolean', default: false, node: { key: 'row', field: 'primaryAlign', values: { true: 'center', false: 'start' } } },
         cardActive: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'card', is: true }, { prop: 'active', is: true }] } } },
     },
+    // The badge: a count Badge in the tab's Size, there while Has badge is on.
+    slots: [{ id: 'badge', name: 'Badge', description: 'A Badge after the label', holds: 'instance', min: 0, max: 1, accepts: ['antd-badge'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', parent: 'badgeBox', seed: [{ template: 'antd-badge', props: { type: 'count', count: 3 }, follow: { size: 'size' } }] }],
     tokens: {
         fromSize: ['textTypography', 'paddingX', 'paddingXCard', 'paddingY', 'paddingYCard', 'gap', 'gapRoot', 'iconSize', 'borderWidth'],
         fromVariant: ['bg-hover', 'fg', 'fg-hover', 'fg-active', 'fg-disabled', 'indicator', 'indicator-active'],
