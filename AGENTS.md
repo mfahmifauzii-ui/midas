@@ -275,6 +275,8 @@
 
 - Play behaviour (2026-12-22, `play-input-behaviour.browser.test.mjs`, passes): ChipInput, Autocomplete, Multi Select, Cascader, Tree fold, Quantity Selector, Date Picker Min/Max and Chart are used with real clicks and keys. Play draws a chart's plot and legend layers; a picker's static trigger text carries the class in `data-date-text`; a propagated Calendar prop redraws its cells (`syncCalendar` in `syncPropagated`). Browser tests need Node 24 (`--test-global-setup`), Docker (`infra:up`); the harness stops its servers on Linux too. Not run: the chart and these behaviours in the export.
 
+- Layout behaviour and parity (2026-12-22, `play-layout-behaviour.browser.test.mjs` and the `template-parity` batch, pass): a seed runs only for a `box`, `seedOnCreate` or conditional slot (`seeded-slots.test.js`); one slot may have several by-place writers (highlight and number), after `syncPropagated`; a content slot comes after a container's anatomy parts and a sync-made one keeps its place (`syncInstanceStructure`). An empty `showEmpty` slot stays a 120 x 56 placeholder on the canvas and nothing in Play (parity fills it). Not built: the export draws no chart marks.
+
 ## Maintenance
 
 - Before finishing any change, if it introduced or confirmed a rule, a file location, or a known issue, update this file with 1 to 3 lines. Replace outdated lines instead of appending. Do not log the bug itself.

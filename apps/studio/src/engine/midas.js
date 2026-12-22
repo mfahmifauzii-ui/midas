@@ -16646,7 +16646,8 @@ function syncInstanceStructure(activeOnly = true, only = null) {
                 if (kids.length < 2)
                     continue;
                 const rank = x => slotKey(x) && srcOrder.includes(slotKey(x)) ? srcOrder.indexOf(slotKey(x)) : 1e9;
-                const sorted = orderChildren(kids, rank, isManagedLayer);
+                // A content slot the instance's own sync made (the master has no layer for it) keeps the place that sync gave it, as a managed layer does.
+                const sorted = orderChildren(kids, rank, x => isManagedLayer(x) || (!x.sourceId && x.propBind?.slot !== undefined));
                 if (sorted.some((x, i) => x !== kids[i])) {
                     idxs.forEach((idx, i) => { page.nodes[idx] = sorted[i]; });
                     dirty = true;

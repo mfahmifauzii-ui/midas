@@ -348,7 +348,9 @@ export function planAnatomy(template, values, children, flip = false) {
             const siblings = inside.get(parent) ?? [];
             // The index counts the container's children that the anatomy ranks before this slot: the managed ones held, and the plain ones always there (a text
             // the anatomy names in the container, before or after it), so a suffix after a value lands after the value.
-            const index = template.anatomy.filter(e => e.id !== w.slot && e.parent === parent && slotIndex(e.id) < slotIndex(w.slot) && (!(e.managed || e.optional) || siblings.includes(e.id))).length;
+            // So are the content slots it ranks before this one: a conditional one while held, any other always.
+            const index = template.anatomy.filter(e => e.id !== w.slot && e.parent === parent && slotIndex(e.id) < slotIndex(w.slot) && (!(e.managed || e.optional) || siblings.includes(e.id))).length
+                + (template.slots ?? []).filter(e => e.id !== w.slot && e.parent === parent && !boxesOf(e).length && slotIndex(e.id) < slotIndex(w.slot) && (!isConditionalSlot(template, e) || siblings.includes(e.id))).length;
             if (!held) { inside.set(parent, [...siblings, w.slot]); ops.push(w.component ? { op: 'insert', slot: w.slot, index, parent, component: w.component } : { op: 'insert', slot: w.slot, index, parent }); }
             else if ((held.component ?? null) !== w.component) ops.push({ op: 'swap', id: held.id, component: w.component });
             continue;
