@@ -377,6 +377,7 @@ function renderTemplate(n, template, parent, scope) {
     // A template with pressable glyphs marks its root, so a click finds the control it acts on (see press.js).
     // A template with an exit motion plays it when its overlay is closed (Play's renderOverlays reads this).
     if (template.motion?.exit) attrs['data-exit'] = '';
+    if ((template.slots ?? []).some(s => s.chips !== undefined)) attrs['data-chips-root'] = '';
     if (template.press?.length || template.popups?.length || (template.slots ?? []).some(s => s.overflow)) attrs['data-press-root'] = '';
     // A prop flagged `dataAttr` is the root's own data attribute in Play (the date a calendar cell stands for, the number of a time option), while it holds something.
     for (const [name, def] of Object.entries(template.props)) if (def.dataAttr === true && props[name] !== '' && props[name] != null) attrs[`data-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`] = String(props[name]);
@@ -606,6 +607,13 @@ function renderTemplate(n, template, parent, scope) {
         // A fill box (a rating's stars) says the attribute of its items' filled state while it is not read only: a click fills up to the item (fill-play.js).
         const fillSlot = (template.slots ?? []).find(s => s.fillBy !== undefined && s.box === slot.id);
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true) popupAttrs['data-fill-by'] = `data-${fillSlot.fillBy.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
+        // A chips box (a chip field's chips): it says the limit and whether a word may repeat, and Play makes a chip of a typed word (chips.js).
+        const chipsSlot = (template.slots ?? []).find(s => s.chips !== undefined && s.box === slot.id);
+        if (chipsSlot) {
+            popupAttrs['data-chips'] = '';
+            if (Number(props[chipsSlot.chips.max]) > 0) popupAttrs['data-chips-max'] = String(props[chipsSlot.chips.max]);
+            if (props[chipsSlot.chips.duplicates] === true) popupAttrs['data-chips-duplicates'] = '';
+        }
         if (Object.keys(popupAttrs).length) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
         const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored) : {}), ...popupAttrs }, style: pic, children: windowed ? indexed(inner) : inner };
         // A column of a time panel scrolls (its frame is clipped to a few options): the stylesheet of the export says the same (codegen timePanelRules).
