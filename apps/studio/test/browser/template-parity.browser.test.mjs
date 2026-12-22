@@ -43,6 +43,23 @@ const CASES = [
     { name: 'Icon Button', id: 'icon-button', deps: [] },
     { name: 'Radio Group', id: 'antd-radio-group', deps: ['radio'], pixelShare: 0.12 },
     { name: 'Breadcrumb', id: 'antd-breadcrumb', deps: ['antd-breadcrumb-item'] },
+    // Batch of 2026-12-22 (tests written, not yet run in a browser; unit tests only before). Pixel shares start at the text default: raise one only for text anti-aliasing, as the cases above.
+    // Pinned columns, Fixed layout and Always show scrollbar of the Table are Play and export only (the canvas draws every column in place), so they are not compared here.
+    { name: 'OTP Input', id: 'antd-otp-input', deps: ['antd-code-cell'] },
+    { name: 'PIN Input', id: 'antd-pin-input', deps: ['antd-code-cell'] },
+    { name: 'Quantity Selector', id: 'antd-quantity-selector', deps: [] },
+    { name: 'Stat Card', id: 'antd-stat-card', deps: [] },
+    { name: 'Activity Feed', id: 'antd-activity-feed', deps: ['antd-avatar', 'icon-button', 'antd-badge', 'antd-activity-item'] },
+    { name: 'Mini Table', id: 'antd-mini-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
+    { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
+    { name: 'Leaderboard', id: 'antd-leaderboard', deps: ['antd-avatar', 'antd-leaderboard-entry'] },
+    { name: 'Goal Card', id: 'antd-goal-card', deps: ['antd-tag', 'antd-progress'] },
+    { name: 'Chart column', id: 'antd-chart', deps: [] },
+    { name: 'Chart pie', id: 'antd-chart', deps: [], props: { type: 'pie' } },
+    { name: 'Chart line', id: 'antd-chart', deps: [], props: { type: 'line' } },
+    { name: 'Tab badge', id: 'antd-tab', deps: ['antd-badge'], props: { hasBadge: true } },
+    { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
+    { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true } },
 ];
 
 for (const c of CASES) {
@@ -52,7 +69,7 @@ for (const c of CASES) {
         mkdirSync(ARTIFACTS, { recursive: true });
         const browser = await launchBrowser();
         t.after(() => browser.close());
-        const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `parity-${c.id}.midas`, allIcons: true }));
+        const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `parity-${c.name.replace(/\W+/g, '-').toLowerCase()}.midas`, allIcons: true }));
 
         for (const dep of c.deps) await templateAlone(page, dep, { name: dep });
         const id = await templateAlone(page, c.id, { name: c.name });
@@ -90,8 +107,8 @@ for (const c of CASES) {
                     await page.evaluate(() => document.fonts.ready);
                     await settle(page, 6);
                 }
-                const label = `${c.id}${placement ? ' ' + placement : ''} ${mode?.name ?? 'default'}`;
-                const pair = `pair-${c.id}${placement ? '-' + placement : ''}-${(mode?.name ?? 'default').toLowerCase()}`;
+                const label = `${c.name}${placement ? ' ' + placement : ''} ${mode?.name ?? 'default'}`;
+                const pair = `pair-${c.id}${c.props ? '-' + c.name.replace(/\W+/g, '-').toLowerCase() : ''}${placement ? '-' + placement : ''}-${(mode?.name ?? 'default').toLowerCase()}`;
                 const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: true, open: c.open ?? null, pixelShare: c.pixelShare });
                 failures.push(...m.failures);
             }
