@@ -86,3 +86,20 @@ test('Stat Card: the change is green when it is good and red when it is bad, Inv
     assert.equal(card.props.withTrend.default, false);
     assert.equal(card.props.withFooter.default, false);
 });
+
+test('Activity Feed: a column of Activity Items that follow its flags and avatar shape; an item shows the block of its Type', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const feed = TEMPLATES.get('antd-activity-feed'), item = TEMPLATES.get('antd-activity-item');
+    for (const t of [feed, item]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    const items = feed.slots[0];
+    assert.deepEqual([items.accepts, items.start, items.propagate], [['antd-activity-item'], 3, { showConnector: 'showConnector', showDot: 'showDot', showAction: 'showAction' }]);
+    assert.deepEqual(items.seed[0].follow, { size: 'size', avatarShape: 'avatarShape' });
+    assert.deepEqual(item.props.type.options, ['default', 'text', 'file', 'labels', 'chat']);
+    assert.deepEqual(item.slots.map(s => [s.id, s.accepts[0]]), [['avatar', 'antd-avatar'], ['onlineDot', 'antd-badge'], ['action', 'icon-button'], ['file', 'antd-file-card'], ['labels', 'antd-tag']]);
+    assert.deepEqual(item.slots.find(s => s.id === 'file').shownWhen, { prop: 'isFile', is: true });
+    assert.deepEqual(item.slots.find(s => s.id === 'labels').shownWhen, { prop: 'isLabels', is: true });
+    assert.deepEqual(item.slots.find(s => s.id === 'onlineDot').shownWhen, { prop: 'dotShown', is: true });
+    assert.deepEqual(item.anatomy.find(a => a.id === 'quote').shownWhen.all[0], { prop: 'isText', is: true });
+    assert.deepEqual(item.anatomy.find(a => a.id === 'bubble').shownWhen, { prop: 'isChat', is: true });
+});
