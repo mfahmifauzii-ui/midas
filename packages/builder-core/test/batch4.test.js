@@ -140,3 +140,13 @@ test('Leaderboard: a column of entries numbered by place, the top places highlig
     assert.deepEqual(entry.persistentStates.highlighted.tokens, { bg: 'bg-highlight' });
     assert.deepEqual(entry.anatomy.find(a => a.id === 'rank').shownWhen, { prop: 'showRank', is: true });
 });
+
+test('Goal Card: a head with an optional status Tag, the figures, a seeded Progress and a foot; the Progress and the Tag follow its Size', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const card = TEMPLATES.get('antd-goal-card');
+    assert.deepEqual(validateTemplateSchema(card, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    assert.deepEqual(card.slots.map(s => [s.id, s.accepts[0], s.seed[0].follow]), [['status', 'antd-tag', { size: 'size' }], ['progress', 'antd-progress', { size: 'size' }]]);
+    assert.deepEqual(card.slots[0].shownWhen, { prop: 'withStatus', is: true });
+    assert.equal(card.props.withStatus.default, false);
+});
