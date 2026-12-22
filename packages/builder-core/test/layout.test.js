@@ -76,3 +76,17 @@ test('a label without a layer or alignment renders no layout of its own', () => 
     assert.deepEqual(labelLayoutOf(null, master({})), {});
     assert.deepEqual(labelLayoutOf(label({ layoutSizingH: 'hug' }), master({})), { flexShrink: '0' });
 });
+
+test('PageHeader: Menu button puts an Icon Button before the title and Truncate clamps the title to one line', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const header = TEMPLATES.get('antd-page-header');
+    const ids = header.anatomy.map(a => a.id);
+    assert.ok(ids.indexOf('menuBox') < ids.indexOf('titleBox'));
+    const slot = header.slots.find(s => s.id === 'menuButton');
+    assert.equal(slot.parent, 'menuBox');
+    assert.deepEqual(slot.accepts, ['icon-button']);
+    assert.deepEqual(header.props.truncate.node, { key: 'title', field: 'textTruncate' });
+    assert.equal(header.props.hasMenuButton.default, false);
+    assert.deepEqual(validateTemplateSchema(header, { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
+});

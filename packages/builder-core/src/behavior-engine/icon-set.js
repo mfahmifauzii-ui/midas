@@ -53,6 +53,8 @@ export const ICON_SET = [
     { name: 'setting', role: 'setting', closed: true, fillRule: 'evenodd', points: GEAR_POINTS, contours: [dot(12, 12, 3.5)] },
     { name: 'edit', role: 'edit', closed: true, points: [{ x: 3, y: 21 }, { x: 3, y: 16.2 }, { x: 15.6, y: 3.6 }, { x: 20.4, y: 8.4 }, { x: 7.8, y: 21 }] },
     { name: 'ellipsis', role: 'ellipsis', closed: true, points: dot(5, 12, 2).points, contours: [dot(12, 12, 2), dot(19, 12, 2)] },
+    // The menu glyph: three bars, the mobile menu button of a page header.
+    { name: 'menu', role: 'menu', closed: true, points: rect(4, 6, 20, 8).points, contours: [rect(4, 11, 20, 13), rect(4, 16, 20, 18)] },
     // The magnifier: a ring (outer radius 7, the hole 5 about the centre) and its handle, which starts clear of the ring's outer edge.
     // The picture glyph of an Image placeholder: a frame with a mountain in it (the mountain fills the hole, so the even-odd count holds).
     { name: 'image', role: 'skeletonImage', closed: true, fillRule: 'evenodd', points: rect(3, 4, 21, 20).points, contours: [rect(5, 6, 19, 18), { points: [{ x: 6, y: 17 }, { x: 10, y: 12 }, { x: 13, y: 15 }, { x: 15, y: 13 }, { x: 18, y: 17 }], closed: true }] },
