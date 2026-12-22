@@ -254,6 +254,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...focusTargetProblems(schema));
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
+    out.push(...shareProblems(schema));
     out.push(...toggleProblems(schema), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema));
@@ -468,7 +469,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'suggest', 'cascade'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'suggest', 'cascade', 'sortBy'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -627,6 +628,12 @@ function slotProblems(schema, templateIds, schemas) {
             const nb = slot.numberBy;
             if (!isPlainObject(nb) || !isName(nb.prop) || schema.props?.[nb.when]?.type !== 'boolean' || schema.props?.[nb.when]?.source !== 'literal') out.push(`${tag} numberBy must name the item's text prop and a boolean prop of the owner as when`);
             if (slot.box === undefined) out.push(`${tag} numberBy needs a box: the number follows the items' place`);
+        }
+        // sortBy: the items are kept in order of a score text prop, highest first, while a boolean prop of the owner holds (a Leaderboard's entries).
+        if (slot.sortBy !== undefined) {
+            const sb = slot.sortBy;
+            if (!isPlainObject(sb) || !isName(sb.prop) || schema.props?.[sb.when]?.type !== 'boolean' || schema.props?.[sb.when]?.source !== 'literal') out.push(`${tag} sortBy must name the item's score text prop and a boolean prop of the owner as when`);
+            if (slot.box === undefined) out.push(`${tag} sortBy needs a box: the order is the items' place`);
         }
         if (slot.charBy !== undefined) {
             const cb = slot.charBy;
@@ -984,6 +991,23 @@ function stickyProblems(schema) {
  * @param {any} schema
  * @returns {string[]}
  */
+/**
+ * Problems in a share (a goal card): two text props whose numbers give the share, the text prop that shows it, the slot of the Progress that takes it and its number prop, and a boolean owner prop that turns it on.
+ * @param {any} schema
+ * @returns {string[]}
+ */
+function shareProblems(schema) {
+    if (schema.share === undefined) return [];
+    const sh = schema.share, props = isPlainObject(schema.props) ? schema.props : {};
+    if (!isPlainObject(sh)) return ['share must be an object'];
+    const out = [];
+    for (const key of ['from', 'of', 'text']) if (!(props[sh[key]]?.source === 'literal' && props[sh[key]]?.type === 'string')) out.push(`share ${key} "${sh[key]}" is not a text prop`);
+    if (props[sh.when]?.type !== 'boolean' || props[sh.when]?.source !== 'literal') out.push(`share when "${sh.when}" is not a boolean prop`);
+    if (!(Array.isArray(schema.slots) && schema.slots.some(sl => isPlainObject(sl) && sl.id === sh.slot))) out.push(`share slot "${sh.slot}" is not a slot of the template`);
+    if (!isName(sh.prop)) out.push('share prop must name the number prop of the item in the slot');
+    return out;
+}
+
 function linkProblems(schema) {
     if (schema.link === undefined) return [];
     if (!isPlainObject(schema.link)) return ['link must be an object'];

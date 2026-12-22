@@ -3,8 +3,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Goal Card (Modula WDS GoalCard, a P3 card): a goal and how far it is. A head row has the title and, while Show status is on, a Tag slot at its end; the figures row is the current value over
-// "of target"; a Progress instance shows the share (set its value to match: the card does not derive it from the figures); the foot row has the deadline and the share as text. Size is the five
-// Midas steps and the Progress follows it. Not built: the share computed from the figures, an achieved state. Ant Design structure only.
+// "of target"; a Progress instance shows the share (Auto share, on, writes it from the numbers in the figures); the foot row has the deadline and the share as text. Size is the five
+// Midas steps and the Progress follows it. Not built: an achieved state. Ant Design structure only.
 
 /** @type {TemplateSchema} */
 export const GOAL_CARD = {
@@ -32,12 +32,15 @@ export const GOAL_CARD = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         title: { source: 'literal', type: 'string', default: 'Quarterly sales', node: { key: 'title', field: 'text' } },
+        // Auto share (on) writes the share from the numbers in Current and Target, as the percent text and the Progress's value.
+        autoShare: { source: 'literal', type: 'boolean', default: true },
         current: { source: 'literal', type: 'string', default: '48', node: { key: 'current', field: 'text' } },
         target: { source: 'literal', type: 'string', default: 'of 120', node: { key: 'target', field: 'text' } },
         deadline: { source: 'literal', type: 'string', default: 'Due 31 Dec', node: { key: 'deadline', field: 'text' } },
         percent: { source: 'literal', type: 'string', default: '40%', node: { key: 'percent', field: 'text' } },
         withStatus: { source: 'literal', type: 'boolean', default: false },
     },
+    share: { from: 'current', of: 'target', text: 'percent', slot: 'progress', prop: 'value', when: 'autoShare' },
     slots: [
         { id: 'status', name: 'Status', description: 'A Tag at the end of the head', holds: 'instance', accepts: ['antd-tag'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'headRow', shownWhen: { prop: 'withStatus', is: true }, seed: [{ template: 'antd-tag', props: { label: 'On track' }, follow: { size: 'size' } }] },
         { id: 'progress', name: 'Progress', description: 'The share of the goal', holds: 'instance', accepts: ['antd-progress'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, parent: 'progressBox', seed: [{ template: 'antd-progress', props: { value: 40 }, follow: { size: 'size' } }] },

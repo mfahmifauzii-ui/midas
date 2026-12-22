@@ -65,3 +65,32 @@ export function filledByValue(value, count) {
     const n = Number.isFinite(value) ? Math.floor(value) : 0;
     return Array.from({ length: count }, (_, i) => i < n);
 }
+
+/** The first number in a text ("1,240 pts" is 1240, "of 120" is 120), or null when it holds none. */
+export function numberIn(text) {
+    const found = /-?\d[\d,]*(?:\.\d+)?/.exec(String(text ?? ''));
+    return found ? Number(found[0].replace(/,/g, '')) : null;
+}
+
+/**
+ * The order of a box that ranks its items by a score (a Leaderboard's entries): the indexes of the items, the highest score first. Equal scores and texts with no number keep their place.
+ * @param {string[]} scores the items' score texts, in their present order
+ * @returns {number[]}
+ */
+export function orderByScore(scores) {
+    const value = scores.map(text => numberIn(text) ?? -Infinity);
+    return value.map((_, i) => i).sort((a, b) => value[b] - value[a] || a - b);
+}
+
+/**
+ * The share a goal has reached: the number in `current` over the number in `target`, as a whole percent. Null when either holds no number or the target is not above zero.
+ * @param {string} current the current value's text
+ * @param {string} target the target's text
+ * @returns {{ percent: number, text: string } | null}
+ */
+export function shareOfText(current, target) {
+    const now = numberIn(current), goal = numberIn(target);
+    if (now === null || goal === null || !(goal > 0)) return null;
+    const percent = Math.max(0, Math.round((now / goal) * 100));
+    return { percent, text: `${percent}%` };
+}

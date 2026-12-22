@@ -5,7 +5,7 @@ import { presetRole } from './color-presets.js';
 
 // Stat Card (Modula WDS StatCard, a P2 card of the charts group): a label over a value (with a text prefix and suffix), an optional icon in a toned box, the change under it (an arrow
 // that follows its direction, the delta and a note: green when the change is good and red when it is bad, Inverse flips which direction is good), a description, and two slots the designer
-// fills: a trend (a chart goes there when Chart exists) and a footer. Size is the five Midas steps, Centred centres the content, Bordered draws the card's border. Tone colours the icon box.
+// fills: a trend (seeded with a Chart: an area spline, no legend) and a footer. Size is the five Midas steps, Centred centres the content, Bordered draws the card's border. Tone colours the icon box.
 // Not built: loading (a skeleton), the trend on the right and Modula's data props (the trend values); the delta's sign is typed, not parsed. Ant Design structure only.
 
 /** The tones of the icon box: the presets Modula names. */
@@ -71,7 +71,7 @@ export const STAT_CARD = {
         deltaBad: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ all: [{ prop: 'deltaDirection', is: 'up' }, { prop: 'deltaInverse', is: true }] }, { all: [{ prop: 'deltaDirection', is: 'down' }, { prop: 'deltaInverse', is: false }] }] } } },
     },
     slots: [
-        { id: 'trend', name: 'Trend', description: 'The trend: a chart goes here', holds: 'content', min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, parent: 'trendBox' },
+        { id: 'trend', name: 'Trend', description: 'The trend: a chart goes here', holds: 'content', min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, parent: 'trendBox', seed: [{ template: 'antd-chart', props: { type: 'areaspline', legend: 'none', title: '' }, follow: { size: 'size' } }] },
         { id: 'footer', name: 'Footer', description: 'The footer of the card', holds: 'content', min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, parent: 'footerBox' },
     ],
     tokens: {

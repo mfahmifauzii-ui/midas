@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf } from '@midas/builder-core';
-import { statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { gridColumnsOf, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11369,6 +11369,7 @@ function slotLayerOf(inst, slotId) {
 function syncSeparators(inst, template) {
     syncCount(inst, template);
     syncStatuses(inst, template);
+    syncShare(inst, template);
     const values = resolveProps(template, inst.behavior?.props ?? {});
     for (const def of (template.slots ?? []).filter(s => s.separator)) {
         const layer = slotLayerOf(inst, def.id), master = templateMasterOf(def.separator.template);
@@ -11560,7 +11561,47 @@ function syncChart(inst, template) {
  * A status-driven box (`statusBy`): each item's status prop follows the owner's current index by the item's place (box-status.js): before it completed, at it current, after it
  * upcoming; an item set to error keeps it. A fill-driven box (`fillBy`): the first `value` items have their boolean prop on (a rating's stars). Runs inside the edit.
  */
+/**
+ * A box that ranks its items (a slot's `sortBy`): while the owner's switch is on, the items sit in order of the number in their score, the highest first; equal scores keep their place.
+ * Runs inside the edit, before the statuses, so a number written by place (the ranks) follows the order.
+ */
+function syncSorted(inst, template) {
+    const values = resolveProps(template, inst.behavior?.props ?? {});
+    for (const def of (template.slots ?? []).filter(x => x.sortBy !== undefined && values[x.sortBy.when] === true)) {
+        const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
+        if (!layer || !itemMaster) continue;
+        const items = doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
+        const order = orderByScore(items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[def.sortBy.prop]));
+        if (order.every((from, to) => from === to)) continue;
+        // The items sit among the box's other children (separators): each goes to the place its rank has among the items.
+        const slots = doc.children(layer.id).map((c, i) => (c.sourceId === itemMaster.id ? i : -1)).filter(i => i >= 0);
+        order.forEach((from, to) => placeAmongChildren(layer, items[from], slots[to]));
+        doc.touch(layer);
+    }
+}
+/**
+ * A goal's share (a template's `share`): while its switch is on, the number in the current text over the number in the target text is written as the percent text and as the number prop of the
+ * Progress in the slot (0 to 100). Runs inside the edit.
+ */
+function syncShare(inst, template) {
+    const sh = template.share;
+    if (!sh) return;
+    const values = resolveProps(template, inst.behavior?.props ?? {});
+    if (values[sh.when] !== true) return;
+    const share = shareOfText(values[sh.from], values[sh.of]);
+    if (!share) return;
+    const master = componentById(inst.sourceId);
+    if (values[sh.text] !== share.text) { inst.behavior = setInstanceValue(inst, master, sh.text, share.text); doc.touch(inst); }
+    const layer = slotLayerOf(inst, sh.slot);
+    for (const item of layer ? doc.children(layer.id).filter(c => c.isInstance) : []) {
+        const value = Math.min(100, share.percent);
+        if (resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[sh.prop] === value) continue;
+        item.behavior = setInstanceValue(item, componentById(item.sourceId), sh.prop, value);
+        doc.touch(item); syncInstance(item);
+    }
+}
 function syncStatuses(inst, template) {
+    syncSorted(inst, template);
     const values = resolveProps(template, inst.behavior?.props ?? {});
     for (const def of (template.slots ?? []).filter(x => x.statusBy !== undefined || x.fillBy !== undefined || x.stripeBy !== undefined || x.highlightBy !== undefined || x.numberBy !== undefined || x.charBy !== undefined)) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
