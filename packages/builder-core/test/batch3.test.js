@@ -629,3 +629,13 @@ test('the pointer over a star previews the rating up to it, and leaving the box 
     previewFill(fakeEl('div'), true);
     assert.equal(get('antd-rating-star').persistentStates.preview.tokens.fg, 'fg-filled');
 });
+
+test('Date Picker Min and Max pass to the Calendar of its popup', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const picker = TEMPLATES.get('antd-date-picker');
+    assert.deepEqual(picker.slots.find(s => s.id === 'popupContent').propagate, { minDate: 'minDate', maxDate: 'maxDate' });
+    assert.equal(picker.props.minDate.default, '');
+    assert.equal(TEMPLATES.get('antd-time-picker').props.minDate, undefined);
+    assert.deepEqual(validateTemplateSchema(picker, { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
+});
