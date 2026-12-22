@@ -14,7 +14,7 @@ function sizeText(bytes) {
 const textsOf = card => Array.from(card.querySelectorAll('*')).filter(el => el.children.length === 0 && (el.textContent ?? '').trim() !== '');
 
 /** Whether a file is one the `accept` list names: `.ext`, a MIME type or a `type/*` family. An empty list takes every file. */
-function accepts(file, accept) {
+export function accepts(file, accept) {
     const list = accept.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
     const name = String(file.name).toLowerCase();
     const type = String(file.type ?? '').toLowerCase();

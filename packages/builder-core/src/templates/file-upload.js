@@ -6,7 +6,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // FileUpload (WDS FileUpload, structure from Modula): a drop area (a featured upload icon, the main text and the supporting text under it), a hint under it (the error
 // takes the hint's place: Error turns the area border and the hint to the danger colour) and the File Cards of the selected files below. Size sets the area's padding and
 // gaps; Disabled draws the disabled look. The area takes the brand tint and border on hover (Play and the export). In Play a click on the area picks files and a drop brings
-// them (upload.js): Multiple and Accept apply. Not built: picking files in the export, the label (FormItem's).
+// them (upload.js): Multiple and Accept apply. The export hands the files to
+// `onFiles`; the host uploads them and renders the cards. Not built: the label (FormItem's).
 
 /** @type {TemplateSchema} */
 export const FILE_UPLOAD = {

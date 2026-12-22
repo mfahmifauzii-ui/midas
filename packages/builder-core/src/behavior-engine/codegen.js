@@ -13,6 +13,7 @@ import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf } from './tokens.j
 import { glyphFillRuleAttr, glyphPathD } from './glyphs.js';
 import { commitNumber, resizeHeight, resizeLimits, startResizeDrag } from '../prototype/press.js';
 import { nextOption } from '../prototype/popup.js';
+import { accepts } from '../prototype/upload.js';
 import { glyphTests } from './validate-schema.js';
 import { stateSwaps } from './state-bindings.js';
 
@@ -346,6 +347,32 @@ function popupLinesOf(template) {
     return lines;
 }
 
+/** The upload a template's card box declares (FileUpload), or undefined. */
+const uploadOf = template => (template.slots ?? []).find(s => s.upload !== undefined)?.upload;
+
+/** The handlers of an upload's drop area: the host gets the files (onFiles), by the rule of Play's upload.js. */
+function uploadLines({ multiple, accept }, disabled) {
+    const off = disabled ?? 'false';
+    return [
+        '  const takeFiles = (list: Iterable<File>) => {',
+        `    const files = Array.from(list).filter(f => accepts(f, ${accept})).slice(0, ${multiple} ? undefined : 1);`,
+        `    if (!(${off}) && files.length > 0) onFiles?.(files);`,
+        '  };',
+        '  const pickFiles = () => {',
+        `    if (${off}) return;`,
+        `    const input = Object.assign(document.createElement('input'), { type: 'file', multiple: ${multiple}, accept: ${accept} });`,
+        '    input.onchange = () => takeFiles(input.files ?? []);',
+        '    input.click();',
+        '  };',
+    ];
+}
+
+/** The attributes of the drop area: a button for the pointer and the keyboard, and a drop target. */
+function uploadAreaJsx(disabled) {
+    const off = disabled ?? 'false';
+    return ` role="button" tabIndex={${off} ? -1 : 0} style={{ cursor: ${off} ? undefined : 'pointer' }} onClick={pickFiles} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); } }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeFiles(e.dataTransfer.files); }}`;
+}
+
 function propsTypeOf(template, name, elementType, attrType, themed = false) {
     const lines = [];
     for (const [prop, def] of Object.entries(template.props)) lines.push(`  ${prop}?: ${typeOfProp(def)};`);
@@ -355,6 +382,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false) {
     // The calendar's arrows and title report their action to the host.
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
+    if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Fit?: 'fill' | 'fit' | 'crop' | 'tile';`);
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Scale?: number;`);
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Rotate?: number;`);
@@ -464,6 +492,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     for (const entry of (template.press ?? []).filter(p => !p.resize && p.toggleState === undefined && p.calendar === undefined && !p.clear)) { const name = entry.toggle !== undefined ? toggleCallback(entry.toggle) : entry.dismiss ? 'onClose' : entry.copy !== undefined ? 'onCopy' : 'onStep'; if (!params.includes(name)) params.push(name); }
     if ((template.press ?? []).some(p => p.calendar !== undefined)) params.push('onCalendar');
     if ((template.press ?? []).some(p => p.clear)) params.push('onClear');
+    if (uploadOf(template)) params.push('onFiles');
     if (dismissKeyOf(template) && !params.includes('onClose')) params.push('onClose');
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
@@ -638,7 +667,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const tagName = boxSlot?.slot.between ? 'ol' : 'div';
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
         const focusable = !boxSlot && (template.press ?? []).some(p => p.slot === slot.id && p.toggleState !== undefined) ? ' tabIndex={0} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}' : '';
-        const div = `<${tagName} className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}${focusable}>\n${indented}\n</${tagName}>`;
+        const div = `<${tagName} className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}${focusable}${uploadOf(template)?.area === slot.id ? uploadAreaJsx(disabledAttr) : ''}>\n${indented}\n</${tagName}>`;
         out.push(slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${div}}` : div);
     }
     for (const slot of template.anatomy.filter(s => !s.parent)) {
@@ -712,6 +741,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             ...keyLines,
             ...localLines,
             ...dismissExitLines,
+            ...(uploadOf(template) ? uploadLines(uploadOf(template), disabledAttr) : []),
             '  return (',
             `    <${tag}`,
             ...attrs.map(attr => `      ${attr}`),
@@ -720,6 +750,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             `    </${tag}>`,
             '  );',
             '});',
+            ...(uploadOf(template) ? ['', sourceOf(accepts).replace('function accepts(file, accept) {', 'function accepts(file: File, accept: string): boolean {')] : []),
             ...(template.interaction?.wave ? ['', 'function waveDown(el: (HTMLElement & { disabled?: boolean }) | null) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
             ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
             ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
