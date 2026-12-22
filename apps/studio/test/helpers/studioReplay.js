@@ -24,7 +24,7 @@ function sliceFunction(name) {
  */
 export class FakeDoc {
     constructor() {
-        this.data = { name: 'file', pageId: 'p1', variables: { collections: [], items: [] }, pages: [{ id: 'p1', name: 'Page 1', nodes: [] }] };
+        this.data = { name: 'file', pageId: 'p1', assets: {}, variables: { collections: [], items: [] }, pages: [{ id: 'p1', name: 'Page 1', nodes: [] }] };
         this.revision = 0;
         this.structure = 0;
         this.refresh();
@@ -101,7 +101,7 @@ const FUNCTIONS = [
     // What a commit runs after an edit: the component sync (changed({ commit: true }) -> syncComponents).
     'rolledBackForBehavior', 'syncComponents', 'detachOrphans', 'syncInstanceStructure', 'syncPropagated', 'cpropOf', 'seedSlotPreferred', 'labelIdsOfComponents', 'ownedVarsOf', 'ownedFieldsOf', 'ownedTemplateOf', 'propControlled', 'iconLayerOf',
     'pageTree', 'instanceTree', 'constrainInstanceLayers', 'nodeMode', 'varValue', 'varItem', 'cpropById',
-    'seedSlot', 'seedBoxes', 'syncSeparators', 'syncStatuses', 'syncSorted', 'syncShare', 'syncCalendar', 'syncChart', 'applyRatioWidths', 'matchColumns', 'syncCount', 'syncBetween', 'syncSelected', 'syncMirror', 'syncMirrorOwner', 'boxLayerKeyOf', 'makeSeparator', 'ellipsisLayer', 'applyManagedTextBindings', 'managedTextLayersOf', 'templateMasterOf', 'templateOfInstance', 'slotLayerOf', 'writeBound', 'pictureTarget', 'fillsOfPicker', 'chooseFillImage', 'noteNaturalSize', 'recordNaturalSizes',
+    'seedSlot', 'seedBoxes', 'syncSeparators', 'syncStatuses', 'syncSorted', 'syncShare', 'syncTextTile', 'syncCalendar', 'syncChart', 'applyRatioWidths', 'matchColumns', 'syncCount', 'syncBetween', 'syncSelected', 'syncMirror', 'syncMirrorOwner', 'boxLayerKeyOf', 'makeSeparator', 'ellipsisLayer', 'applyManagedTextBindings', 'managedTextLayersOf', 'templateMasterOf', 'templateOfInstance', 'slotLayerOf', 'writeBound', 'pictureTarget', 'fillsOfPicker', 'chooseFillImage', 'noteNaturalSize', 'recordNaturalSizes',
     'bindType', 'exportSVG', 'needsRasterFill', 'isRichGradient', 'getEffects',
 ];
 

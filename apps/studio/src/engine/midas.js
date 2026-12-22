@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { textTileOf, orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { gridColumnsOf, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11855,6 +11855,7 @@ function syncInstance(inst) {
         if (partTemplate && partMaster && syncParts(inst)) doc.touch(inst);
         applyManagedTextBindings(inst);
         applyLiteralFields(inst);
+        syncTextTile(inst);
         const missingIconVars = applyIconSlotBindings(inst);
         if (missingIconVars.length) toast(`The icon needs ${missingIconVars.join(' and ')}.`);
         // The state plan runs after the icon pass: a managed icon rests on its base size, and a state swaps it from there.
@@ -12056,6 +12057,28 @@ function applyRatioWidths(inst, template, target, props) {
             doc.touch(layer);
         }
     }
+}
+/**
+ * A text tile (a Watermark's `textTile`): the instance's top fill is the image of the tile its text props make, repeated at the tile's own size, so the canvas shows the same mark as Play and the
+ * export. The tile is an asset named by its content, so equal tiles share one; an empty text takes the fill away. The other fills stay. Runs inside the edit.
+ */
+function syncTextTile(inst) {
+    const template = templateOfInstance(inst);
+    if (!template?.textTile) return;
+    const t = template.textTile, values = resolveProps(template, inst.behavior?.props ?? {});
+    const tile = textTileOf(values[t.text], values[t.size], values[t.rotate], values[t.opacity], values[t.gapX], values[t.gapY], values[t.color]);
+    const others = (inst.fills ?? []).filter(fill => !fill.textTile);
+    let next = others;
+    if (tile) {
+        let hash = 2166136261;
+        for (let i = 0; i < tile.url.length; i++) hash = Math.imul(hash ^ tile.url.charCodeAt(i), 16777619) >>> 0;
+        const id = `tile-${hash.toString(16)}`;
+        doc.data.assets[id] = tile.url;
+        next = [{ type: 'image', image: id, mode: 'tile', scale: 1, opacity: 1, visible: true, iw: tile.w, ih: tile.h, textTile: true }, ...others];
+    }
+    if (JSON.stringify(next) === JSON.stringify(inst.fills ?? [])) return;
+    inst.fills = next;
+    doc.touch(inst);
 }
 function applyLiteralFields(inst) {
     const master = componentById(inst.sourceId), binding = master?.behavior;

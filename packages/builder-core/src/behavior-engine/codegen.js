@@ -36,6 +36,7 @@ import { labelEntryOf } from './layers.js';
 import { managedContainerLayer, managedTextLayer, orbitCentre } from './template-master.js';
 import { modeOfStyleKey } from './variant-style.js';
 import { boxLayerIdsOf } from './box-between.js';
+import { textTileOf } from './text-tile.js';
 
 // Motion (P0, docs/prioritas-p0-p3.md §3.2): the global Motion Duration and Motion Easing variables, written once per stylesheet
 // that reads them as :root custom properties (motionRootCss). The click wave keeps its own antd timing: it is not a P0 variable.
@@ -467,6 +468,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (dismissKeyOf(template) && !params.includes('onClose')) params.push('onClose');
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
+    // A text tile (a Watermark's repeated text) is made from the props in the component: the standalone helper is embedded, and the tile's URL and size reach the stylesheet as custom properties.
+    const tileLines = template.textTile ? [`  const tile = textTileOf(${['text', 'size', 'rotate', 'opacity', 'gapX', 'gapY', 'color'].map(k => template.textTile[k]).join(', ')});`] : [];
     const derivedLines = Object.entries(template.props).filter(([, def]) => def.derived !== undefined).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`);
     // A control that is a textarea for one kind and an input for the others is one element chosen by the props.
     // A dismiss press keeps the element in local state: it is drawn until the click, then not at all (the export has no exit motion).
@@ -506,6 +509,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         varPairs.push(`'--${template.id}-${kebabCase(ml.rows)}': ${ml.rows}`);
         for (const key of [ml.minRows, ml.maxRows]) varPairs.push(`'--${template.id}-${kebabCase(key)}': ${ml.autoSize} && ${key} != null ? ${key} : undefined`);
     }
+    if (template.textTile) varPairs.push(`'--${template.id}-tile': tile ? 'url("' + tile.url + '")' : undefined`, `'--${template.id}-tile-size': tile ? tile.w + 'px ' + tile.h + 'px' : undefined`);
     // A line clamp reaches the stylesheet as its count (no count is no clamp).
     for (const w of fieldWritersOf(template).filter(w => w.field === 'maxLines')) varPairs.push(`'--${template.id}-${kebabCase(w.prop)}': ${w.prop} ?? undefined`);
     const varsExpr = varPairs.length ?`{ ${varPairs.join(', ')} }` : null;
@@ -707,6 +711,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             `export const ${name} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${slotParams.join(', ')} }, ref) {`,
             `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
             ...derivedLines,
+            ...tileLines,
             ...controlLines,
             ...dismissLines,
             ...keyLines,
@@ -725,6 +730,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
             ...(template.popups ?? []).some(popupKeys) ? ['', sourceOf(nextOption).replace('function nextOption(current, key, enabled) {', 'function nextOption(current: number, key: string, enabled: boolean[]): number {')] : [],
             '',
+            ...(template.textTile ? ['', sourceOf(textTileOf).replace('function textTileOf(text, size, tilt, opacity, gapX, gapY, color) {', 'function textTileOf(text: string, size: number, tilt: number, opacity: number, gapX: number, gapY: number, color: string): { url: string, w: number, h: number } | null {').replace('const esc = line =>', 'const esc = (line: string) =>')] : []),
             ...fillHelpers(true),
         ].join('\n');
     }
@@ -735,6 +741,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
         ...(tagMap ? [`  const Tag = TAGS[${template.element.tagBy.prop}] ?? ${JSON.stringify(template.element.tag)};`] : []),
         ...derivedLines,
+        ...tileLines,
         ...controlLines,
         ...dismissLines,
         ...keyLines,
@@ -754,6 +761,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.press ?? []).some(p => p.resize) ? ['', `const resizeLimits = ${sourceOf(resizeLimits)};`, `const resizeHeight = ${sourceOf(resizeHeight)};`, `const startResizeDrag = ${sourceOf(startResizeDrag)};`] : [],
         ...(template.interaction?.wave ? ['', 'function waveDown(el) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
         '',
+        ...(template.textTile ? ['', sourceOf(textTileOf)] : []),
         ...fillHelpers(false),
     ].join('\n');
 }
@@ -1746,6 +1754,8 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
+    // A text tile is the root's repeated background, read from the custom properties the component (Play and the export) writes.
+    if (template.textTile) blocks.push(`.${template.id} {\n  background-image: var(--${template.id}-tile);\n  background-repeat: repeat;\n  background-size: var(--${template.id}-tile-size);\n}\n`);
     blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
