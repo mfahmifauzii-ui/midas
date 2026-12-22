@@ -380,6 +380,12 @@ function renderTemplate(n, template, parent, scope) {
     if (template.press?.length || template.popups?.length || (template.slots ?? []).some(s => s.overflow)) attrs['data-press-root'] = '';
     // A prop flagged `dataAttr` is the root's own data attribute in Play (the date a calendar cell stands for, the number of a time option), while it holds something.
     for (const [name, def] of Object.entries(template.props)) if (def.dataAttr === true && props[name] !== '' && props[name] != null) attrs[`data-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`] = String(props[name]);
+    // A fold row (a flat tree's node) says its depth: the 1-based place of its `fold.level` mode (see fold.js).
+    if (template.fold) {
+        const collection = (scope.variables.collections || []).find(c => c.id === binding.variables[template.fold.level]);
+        const place = collection ? collection.modes.findIndex(m => m.id === attrs[`data-${template.fold.level}`]) : -1;
+        if (place >= 0) attrs['data-fold-level'] = String(place + 1);
+    }
     // A toggleState press may start on (a prop) and may turn its siblings' state off (a prop): the root says both (see applyPress).
     for (const entry of template.press ?? []) {
         if (entry.toggleState === undefined) continue;

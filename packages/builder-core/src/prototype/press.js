@@ -1,3 +1,4 @@
+import { applyFold } from './fold.js';
 import { focusOnOpen, placePopup } from './popup.js';
 import { scrollTimePanel } from './time-play.js';
 
@@ -142,6 +143,7 @@ export function applyPress(target) {
         if (on) for (const panel of root.querySelectorAll('[data-time-panel]')) scrollTimePanel(panel);
         // A masked input shows its text while the state is on.
         for (const el of root.querySelectorAll('[data-mask-unless]')) el.type = root.hasAttribute(el.getAttribute('data-mask-unless')) ? 'text' : 'password';
+        applyFold(root);
         return true;
     }
     // The resize grip drags (see startResizeDrag); only an arrow steps.

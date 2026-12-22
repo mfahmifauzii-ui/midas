@@ -66,6 +66,9 @@ export const TREE_NODE = {
     },
     previewStates: {},
     statePseudo: { hasChildren: '[data-has-children]', selected: '[data-selected]', disabled: ':disabled' },
+    // Folding: the chevron's press flips the local state `collapsed`; Play hides the rows under a folded row by their depth (the Level mode, prototype/fold.js).
+    fold: { level: 'level' },
+    press: [{ slot: 'chevron', toggleState: 'collapsed' }],
     toggle: { prop: 'selected', once: true, exclusive: true },
     cursor: [{ value: 'pointer' }],
     parts: [],
