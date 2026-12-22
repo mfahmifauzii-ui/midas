@@ -4,6 +4,8 @@
 import { previewOf } from './preview.js';
 import { getFills, gradientCss, imageAdjustFilter, imageFillLayout, imageRotationOf, isGradientFill, patternLayout, topFillOf, videoObjectFit, videoObjectPosition } from '../geometry/fills.js';
 import { variableProps } from './registry.js';
+import { dimensionOfGroup } from './validate-schema.js';
+import { chartBodyLines, chartEntriesJsx, chartMarksJsx, chartModuleLines, chartRules } from '../charts/chart-export.js';
 import { emptySlotFloor, slotHolderLayout } from './content-slots.js';
 import { resolveProps } from './instance-props.js';
 import { popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
@@ -477,7 +479,7 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false) {
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null) {
     const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined).map(([prop, def]) => (def.source === 'variable' ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
@@ -661,6 +663,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         }
         // A container that is a content slot holds what its prop is given; with nothing given it draws its starting layers.
         for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill' && w.key === slot.id)) inner.unshift(`{${w.prop}Video && ${videoJsx(w.prop)}}`);
+        // A chart's plot and legend frames hold what the chart draws from its props (charts/chart-export.js).
+        if (template.chart && slot.id === template.chart.plot) inner.push(chartMarksJsx);
+        if (template.chart && Object.values(template.chart.legends).includes(slot.id)) inner.push(chartEntriesJsx);
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
         const body = boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? [`{${boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
@@ -771,6 +776,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...keyLines,
         ...localLines,
         ...dismissExitLines,
+        ...(chartSizes ? chartBodyLines(template.chart, chartSizes.dimension, chartSizes.fallback) : []),
         '  return (',
         `    <${tag}`,
         ...attrs.map(attr => `      ${attr}`),
@@ -779,6 +785,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         `    </${tag}>`,
         '  );',
         '}',
+        ...(chartSizes ? ['', ...chartModuleLines(template.id, template.chart, chartSizes.lengths, sourceOf)] : []),
         ...subcomponentLines(template, name),
         ...controlOf(template)?.number ? ['', `const commitNumber = ${sourceOf(commitNumber)};`] : [],
         ...(template.ratio ? ['', 'function ratioShare(from, to, min, max) {', '  const at = (v) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
@@ -787,6 +794,26 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         '',
         ...fillHelpers(false),
     ].join('\n');
+}
+
+/**
+ * The sizes a chart's export draws with: the number of each length token (template.chart.lengths, by role) in every mode of the dimension they follow. Null for a template
+ * that is no chart, or while that dimension is unbound (the stylesheet reports it).
+ */
+function chartSizesOf(template, binding, variables) {
+    if (!template.chart) return null;
+    const token = template.chart.lengths.plotW;
+    const dimension = dimensionOfGroup(Object.keys(template.tokens).find(g => template.tokens[g].includes(token)), template.props);
+    const modes = (variables.collections || []).find(c => c.id === binding.variables[dimension])?.modes ?? [];
+    if (!modes.length) return null;
+    const props = resolveProps(template, {});
+    const lengthsIn = mode => {
+        const vars = previewOf(template, binding, { [dimension]: mode }, variables, props, 'default').vars;
+        return Object.fromEntries(Object.entries(template.chart.lengths).map(([role, name]) => [role, parseFloat(vars[cssVarOf(template.id, name)]) || 0]));
+    };
+    const named = template.props[dimension].defaultMode;
+    const fallback = modes.find(m => m.name.toLowerCase() === String(named).toLowerCase()) ?? modes[0];
+    return { dimension, fallback: fallback.id, lengths: Object.fromEntries(modes.map(m => [m.id, lengthsIn(m.id)])) };
 }
 
 /**
@@ -1696,6 +1723,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
             blocks.push(`${selectors.join(',\n')} {\n  border-style: ${rule.borderStyle};\n}\n`);
         }
     }
+    if (template.chart) blocks.push(...chartRules(template.id, property => `var(${cssVarOf(template.id, template.chart.labelTypography)}-${property})`));
     const { disabledState } = template.element;
     // A derived boolean (page 1 is the start) is the root's attribute, never a default: the base rule is drawn with it off, and its state rule carries what it changes.
     const defaults = Object.fromEntries(Object.entries(resolveProps(template, {})).map(([name, value]) => [name, template.props[name]?.derived?.limit !== undefined ? false : value]));
@@ -1868,7 +1896,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     /** @type {any[]} */
     const problems = [];
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
-    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed);
+    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables));
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
     return { files: { [`${name}.${template.slots?.length ? 'tsx' : 'jsx'}`]: jsx, [`${name}.css`]: css }, problems: [] };
