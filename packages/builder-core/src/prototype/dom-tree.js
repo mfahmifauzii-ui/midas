@@ -190,7 +190,7 @@ function windowAttrsOf(slot, props) {
 /** A mirrored box (a Select's options): the class of the label each item shows, which mirror.js reads on a click. */
 function mirrorAttrsOf(slot) {
     const item = TEMPLATES.get(slot.seed?.[0]?.template);
-    return { 'data-mirror-label': `${item.id}-${item.primarySlot}` };
+    return { 'data-mirror-label': `${item.id}-${item.primarySlot}`, ...(slot.multiple ? { 'data-mirror-join': slot.multiple.separator, 'data-mirror-empty': slot.multiple.empty } : {}) };
 }
 /** The items of a windowed box, each with its index in the box. */
 const indexed = kids => kids.map((k, i) => (k?.attrs ? { ...k, attrs: { ...k.attrs, 'data-window-index': i } } : k));

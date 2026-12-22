@@ -11400,7 +11400,7 @@ function syncSelected(inst, template) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
         if (!layer || !itemMaster) continue;
         const items = doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
-        const first = items.find(i => i.id === selectedAtStart(items, def.selected));
+        const first = def.multiple ? undefined : items.find(i => i.id === selectedAtStart(items, def.selected));
         if (first) { first.behavior = setInstanceValue(first, componentById(first.sourceId), def.selected, true); doc.touch(first); syncInstance(first); }
     }
     syncMirror(inst, template);
@@ -11414,9 +11414,12 @@ function syncMirror(inst, template) {
         const layer = slotLayerOf(inst, def.id), text = doc.descendants(inst.id).find(c => c.type === 'text' && c.name === def.mirror);
         if (!layer || !text) continue;
         const items = doc.children(layer.id);
-        const picked = items.find(i => i.behavior?.props?.[def.selected] === true) ?? items[0];
-        const label = picked && doc.descendants(picked.id).find(c => c.type === 'text' && c.behavior?.slot === 'label');
-        const next = label ? label.text ?? '' : text.text;
+        const labelOf = item => doc.descendants(item.id).find(c => c.type === 'text' && c.behavior?.slot === 'label');
+        // Several selected: every selected item's label joined, or the empty text while none is.
+        const chosen = def.multiple ? items.filter(i => i.behavior?.props?.[def.selected] === true).map(i => labelOf(i)?.text ?? '').filter(t => t !== '') : [];
+        const picked = def.multiple ? undefined : items.find(i => i.behavior?.props?.[def.selected] === true) ?? items[0];
+        const label = picked && labelOf(picked);
+        const next = def.multiple ? (chosen.length ? chosen.join(def.multiple.separator) : def.multiple.empty) : label ? label.text ?? '' : text.text;
         if (text.text !== next) { text.text = next; doc.touch(text); doc.refresh(); }
     }
 }

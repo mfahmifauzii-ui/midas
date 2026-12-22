@@ -325,7 +325,7 @@ P2 semua nungguin P1. Jangan bikin P2 sebelum P1 lolos parity.
 
 | Komponen | Kenapa P2 | Tergantung ke |
 |---|---|---|
-| MultiSelect | Perluasan Select, frekuensi lebih rendah dari Select | P1 Select, Badge, Input |
+| MultiSelect | Perluasan Select, frekuensi lebih rendah dari Select. Dibangun 2026-12-22 (`antd-multi-select`: opsi bebas aktif, teks trigger menggabungkan label, daftar tetap terbuka; belum chip di trigger; tes unit saja) | P1 Select, Badge, Input |
 | Upload | Form file, perlu drag, preview, progress | P1 Button, Progress P2 |
 | Autocomplete / Combobox | Input + Dropdown, perilaku keyboard berat | P1 Input, DropdownMenu |
 | Tree | Navigasi hirarki, file tree, org tree | P0, Checkbox |

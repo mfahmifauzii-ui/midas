@@ -39,6 +39,8 @@ const MODELS = {
     'antd-pagination-item': generated('antd-pagination-item'),
     'antd-select-option': generated('antd-select-option'),
     'antd-select': generated('antd-select'),
+    'antd-multi-select-option': generated('antd-multi-select-option'),
+    'antd-multi-select': generated('antd-multi-select'),
     'antd-breadcrumb-item': generated('antd-breadcrumb-item'),
     'antd-breadcrumb': generated('antd-breadcrumb'),
     'antd-tab': generated('antd-tab'),
