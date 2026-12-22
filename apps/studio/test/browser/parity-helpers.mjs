@@ -248,6 +248,25 @@ export function compare(canvas, play) {
  * pair passes); the pair images are written under the pair name.
  */
 /**
+ * Waits for the web fonts of the canvas. The studio adds a family's Google Fonts stylesheet after the first draw and redraws its text when the
+ * faces arrive; a shot taken before that shows a locally installed font of the same name, whose baseline can sit a pixel off the one Play loads
+ * (`document.fonts.ready` alone does not cover a stylesheet still on its way). Offline there is no web font: the wait then ends on its timeout.
+ */
+const fontsSettled = async page => {
+    await page.waitForFunction(() => {
+        const links = [...document.querySelectorAll('link[href*="fonts.googleapis.com"]')];
+        if (!links.length || links.some(l => !l.sheet)) return false;
+        const specs = window.midas.doc.nodes.filter(n => n.type === 'text' && n.fontFamily === 'Inter').map(n => `${n.fontStyle || 'normal'} ${n.fontWeight || 400} 16px Inter`);
+        const missing = specs.filter(spec => !document.fonts.check(spec));
+        for (const spec of missing) document.fonts.load(spec);
+        return !missing.length;
+    }, null, { timeout: 10_000 }).catch(() => {});
+    // The redraw follows a face by 50ms (gfRefresh).
+    await page.waitForTimeout(100);
+    await settle(page, 3);
+};
+
+/**
  * The canvas-shot rects (device px) of the empty content slots: the canvas draws each as an editor placeholder, which Play does not draw. The rects
  * are for the pixel diff only; the geometry rows still compare each slot's box. Two device px of margin cover a fractional clip origin.
  */
@@ -274,6 +293,7 @@ export async function measurePair(page, browser, id, label, pair, { outline = tr
     await page.evaluate(() => window.midas.select([]));
     await page.mouse.move(2, 2);
     await settle(page, 3);
+    await fontsSettled(page);
     const canvasShot = await shotNode(page, id, pair + '-canvas', CROP_PAD, 1);
     const canvas = await canvasTree(page, id);
     // A root with no fill shows the canvas stage behind it, so Play's viewport takes the same colour when `matchBackdrop` is set: the diff then compares the
