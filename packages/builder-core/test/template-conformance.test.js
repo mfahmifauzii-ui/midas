@@ -57,6 +57,7 @@ const MODELS = {
     'antd-otp-input': generated('antd-otp-input'),
     'antd-pin-input': generated('antd-pin-input'),
     'antd-quantity-selector': generated('antd-quantity-selector'),
+    'antd-stat-card': generated('antd-stat-card'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),

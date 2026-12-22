@@ -69,3 +69,20 @@ test('Quantity Selector: a number between a minus and a plus button, Appearance 
     assert.match(css, /\[data-at-min\]/);
     assert.match(css, /\[data-at-max\]/);
 });
+
+test('Stat Card: the change is green when it is good and red when it is bad, Inverse flips the direction, Bordered draws the border, the trend and the footer are slots', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const card = TEMPLATES.get('antd-stat-card');
+    assert.deepEqual(validateTemplateSchema(card, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    assert.deepEqual(card.props.tone.modes, ['neutral', 'primary', 'success', 'warning', 'danger', 'info']);
+    assert.deepEqual(card.props.deltaDirection.options, ['up', 'down', 'neutral']);
+    assert.deepEqual(Object.keys(card.persistentStates), ['deltaUp', 'deltaDown', 'deltaGood', 'deltaBad', 'bordered']);
+    assert.equal(card.persistentStates.deltaGood.tokens['delta-fg'], 'delta-fg-good');
+    assert.equal(card.persistentStates.deltaBad.tokens['delta-fg'], 'delta-fg-bad');
+    assert.equal(card.persistentStates.bordered.tokens.borderWidth, 'borderWidthOn');
+    assert.deepEqual(card.slots.map(s => [s.id, s.parent, s.holds]), [['trend', 'trendBox', 'content'], ['footer', 'footerBox', 'content']]);
+    assert.equal(card.props.bordered.default, false);
+    assert.equal(card.props.withTrend.default, false);
+    assert.equal(card.props.withFooter.default, false);
+});
