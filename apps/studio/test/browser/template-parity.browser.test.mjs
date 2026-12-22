@@ -62,6 +62,10 @@ const CASES = [
     { name: 'Chart pie', id: 'antd-chart', deps: [], props: { type: 'pie' } },
     { name: 'Chart line', id: 'antd-chart', deps: [], props: { type: 'line' } },
     { name: 'Tab badge', id: 'antd-tab', deps: ['antd-badge'], props: { hasBadge: true } },
+    // The same components with their optional parts on.
+    { name: 'Stat Card with parts', id: 'antd-stat-card', deps: ['antd-chart', 'button'], props: { hasIcon: true, prefix: '$', suffix: 'k', description: 'Since January', centered: true } },
+    { name: 'Filter Bar with parts', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker'], props: { description: 'Sales', withDateRange: true, withCompare: true, withRefresh: true } },
+    ...['text', 'file', 'labels', 'chat'].map(type => ({ name: `Activity Item ${type}`, id: 'antd-activity-item', deps: ['antd-avatar', 'icon-button', 'antd-badge', 'button', 'antd-progress', 'antd-file-card', 'antd-tag'], props: { type } })),
     { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
     { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true } },
 ];
