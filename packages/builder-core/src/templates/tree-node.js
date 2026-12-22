@@ -3,7 +3,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Tree Node (Modula WDS tree): one row of a flat tree, a chevron (while it has children) and a label. Level (l1 to l4) indents the row. Selected is exclusive in its box
-// (a click in Play, or the Behavior tab's Selected). Size is the five Midas steps. Rows do not fold: a node's descendants are the rows under it. Ant Design structure only.
+// (a click in Play, or the Behavior tab's Selected). Size is the five Midas steps. Folding is the Tree's Expanded state (a click on the chevron); a node's descendants are the rows under it. Ant Design structure only.
 
 const LEVELS = ['l1', 'l2', 'l3', 'l4'];
 
@@ -19,6 +19,10 @@ export const TREE_NODE = {
         { id: 'label', kind: 'text', optional: true, managed: true, typography: 'text', shownWhen: { prop: 'label', empty: false } },
     ],
     icons: [],
+    slots: [
+        // The node's checkbox (Tree Checkable): a label-less Checkbox between the chevron and the label, put in by the sync while the prop holds. It is its own state: checking it does not select the row.
+        { id: 'check', name: 'Checkbox', description: 'The checkbox of a checkable tree', holds: 'instance', accepts: ['checkbox'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', shownWhen: { prop: 'checkable', is: true }, seed: [{ template: 'checkbox', props: { hasLabel: false }, follow: { size: 'size' } }] },
+    ],
     rootLayout: 'horizontal',
     rootAlign: 'center',
     rootPrimaryAlign: 'start',
@@ -27,6 +31,8 @@ export const TREE_NODE = {
         level: { source: 'variable', collection: 'Level', modes: LEVELS, defaultMode: 'l1' },
         label: { source: 'literal', type: 'string', default: 'Node', node: { key: 'label', field: 'text' } },
         hasChildren: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Tree (propagate): a Checkbox before the label.
+        checkable: { source: 'literal', type: 'boolean', default: false },
         selected: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },

@@ -150,3 +150,12 @@ test('Goal Card: a head with an optional status Tag, the figures, a seeded Progr
     assert.deepEqual(card.slots[0].shownWhen, { prop: 'withStatus', is: true });
     assert.equal(card.props.withStatus.default, false);
 });
+
+test('Tree Checkable: the Tree propagates it to its nodes, which hold a label-less Checkbox slot while it holds', () => {
+    const [items] = get('antd-tree').slots;
+    assert.deepEqual(items.propagate, { checkable: 'checkable' });
+    const check = get('antd-tree-node').slots.find(sl => sl.id === 'check');
+    assert.deepEqual(check.accepts, ['checkbox']);
+    assert.deepEqual(check.shownWhen, { prop: 'checkable', is: true });
+    assert.deepEqual(check.seed[0].props, { hasLabel: false });
+});

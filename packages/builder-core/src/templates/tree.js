@@ -19,9 +19,11 @@ export const TREE = {
     rootPrimaryAlign: 'start',
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
+        // Checkable puts a Checkbox in every node (propagated to the nodes).
+        checkable: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
-        { id: 'items', name: 'Node', description: 'The rows of the tree', holds: 'instance', accepts: ['antd-tree-node'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-tree-node', props: { label: 'Node' }, follow: { size: 'size' } }], start: 4, selected: 'selected' },
+        { id: 'items', name: 'Node', description: 'The rows of the tree', holds: 'instance', accepts: ['antd-tree-node'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-tree-node', props: { label: 'Node' }, follow: { size: 'size' } }], start: 4, selected: 'selected', propagate: { checkable: 'checkable' } },
     ],
     tokens: {},
     tokenKinds: {},
