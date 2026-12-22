@@ -378,6 +378,12 @@ function renderTemplate(n, template, parent, scope) {
     // A template with an exit motion plays it when its overlay is closed (Play's renderOverlays reads this).
     if (template.motion?.exit) attrs['data-exit'] = '';
     if ((template.slots ?? []).some(s => s.chips !== undefined)) attrs['data-chips-root'] = '';
+    const upload = (template.slots ?? []).find(s => s.upload !== undefined)?.upload;
+    if (upload) {
+        attrs['data-upload-root'] = '';
+        if (props[upload.multiple] === true) attrs['data-upload-multiple'] = '';
+        if (props[upload.accept]) attrs['data-upload-accept'] = String(props[upload.accept]);
+    }
     if (template.press?.length || template.popups?.length || (template.slots ?? []).some(s => s.overflow)) attrs['data-press-root'] = '';
     // A prop flagged `dataAttr` is the root's own data attribute in Play (the date a calendar cell stands for, the number of a time option), while it holds something.
     for (const [name, def] of Object.entries(template.props)) if (def.dataAttr === true && props[name] !== '' && props[name] != null) attrs[`data-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`] = String(props[name]);
@@ -619,8 +625,15 @@ function renderTemplate(n, template, parent, scope) {
             if (Number(props[chipsSlot.chips.max]) > 0) popupAttrs['data-chips-max'] = String(props[chipsSlot.chips.max]);
             if (props[chipsSlot.chips.duplicates] === true) popupAttrs['data-chips-duplicates'] = '';
         }
+        // An upload's card list: Play adds a copy of a card for each file (upload.js).
+        if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';
         if (Object.keys(popupAttrs).length) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
         const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored) : {}), ...popupAttrs }, style: pic, children: windowed ? indexed(inner) : inner };
+        // The drop area of an upload: a click picks files, a drop brings them (upload.js).
+        if ((template.slots ?? []).some(s => s.upload?.area === slot.id)) {
+            el.attrs['data-upload-area'] = '';
+            if (!(template.element.disabledState !== undefined && stateOn(template, template.element.disabledState, props))) el.style.cursor = 'pointer';
+        }
         // A column of a time panel scrolls (its frame is clipped to a few options): the stylesheet of the export says the same (codegen timePanelRules).
         if (template.timePanel?.columns.includes(slot.id)) el.style.overflowY = 'auto';
         // A container that turns (the Spin's dot holder) turns as a whole in Play: its own spin, so its dots keep their place.

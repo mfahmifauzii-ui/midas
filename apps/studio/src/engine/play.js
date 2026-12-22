@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, cascadePick, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, cascadePick, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -590,6 +590,14 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
 
     /** @param {KeyboardEvent} e */
+    function pickFiles(target) {
+        const pick = uploadPicker(target);
+        if (!pick) return;
+        const input = Object.assign(document.createElement('input'), { type: 'file', multiple: pick.multiple, accept: pick.accept });
+        input.onchange = () => uploadFiles(target, [...input.files]);
+        input.click();
+    }
+
     function onKey(e) {
         // The editor's own shortcuts (Delete, arrows, ...) must not act on the document while Play is open.
         e.stopPropagation();
@@ -632,6 +640,12 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     // The pointer over a star previews the rating a click would give (see fill-play.js).
     overlay.addEventListener('pointerover', e => previewFill(e.target, true));
     overlay.addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('[data-fill-by]')) previewFill(e.target, false); });
+    // Files dragged over Play must not make the browser open them; a drop on an upload's area adds them (see upload.js).
+    overlay.addEventListener('dragover', e => e.preventDefault());
+    overlay.addEventListener('drop', e => {
+        e.preventDefault();
+        uploadFiles(e.target, [...(e.dataTransfer?.files ?? [])]);
+    });
     overlay.addEventListener('pointerdown', onPointerDown, true);
     overlay.addEventListener('pointerup', onPointerUp);
     overlay.addEventListener('click', e => {
@@ -665,6 +679,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         applyTime(e.target);
         // A rating's stars fill up to the one clicked (see fill-play.js).
         applyFill(e.target);
+        // An upload's drop area opens the file dialog; the picked files become cards (see upload.js).
+        pickFiles(e.target);
         // A picker's clear button empties it (see picker-play.js).
         applyClear(e.target);
         // A number of a windowed page list sets the page and re-labels the list (see window.js).

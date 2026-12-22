@@ -5,8 +5,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 
 // FileUpload (WDS FileUpload, structure from Modula): a drop area (a featured upload icon, the main text and the supporting text under it), a hint under it (the error
 // takes the hint's place: Error turns the area border and the hint to the danger colour) and the File Cards of the selected files below. Size sets the area's padding and
-// gaps; Disabled draws the disabled look. The area takes the brand tint and border on hover (Play and the export). Not built: picking or dropping files (a file input needs
-// the host: the export reports nothing yet), the label (FormItem's), and Multiple and Accept (they only act on a real picker).
+// gaps; Disabled draws the disabled look. The area takes the brand tint and border on hover (Play and the export). In Play a click on the area picks files and a drop brings
+// them (upload.js): Multiple and Accept apply. Not built: picking files in the export, the label (FormItem's).
 
 /** @type {TemplateSchema} */
 export const FILE_UPLOAD = {
@@ -38,11 +38,14 @@ export const FILE_UPLOAD = {
         hint: { source: 'literal', type: 'string', default: '', node: { key: 'hintText', field: 'text' } },
         error: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
+        multiple: { source: 'literal', type: 'boolean', default: false },
+        // The files the picker and a drop take: `.ext`, MIME types or `type/*`, comma separated; empty takes every file.
+        accept: { source: 'literal', type: 'string', default: '' },
         uploadIconComponent: { source: 'literal', type: 'iconComponent', default: null },
     },
     slots: [
         // The selected files: File Card instances only; a new FileUpload has none, the Plus row adds one.
-        { id: 'files', name: 'File', description: 'The File Cards of the selected files', holds: 'instance', accepts: ['antd-file-card'], onlyAccepts: true, min: 0, showEmpty: false, layout: 'vertical', box: 'cardsBox', seed: [{ template: 'antd-file-card', follow: { size: 'size' } }] },
+        { id: 'files', name: 'File', description: 'The File Cards of the selected files', holds: 'instance', accepts: ['antd-file-card'], onlyAccepts: true, min: 0, showEmpty: false, layout: 'vertical', box: 'cardsBox', seed: [{ template: 'antd-file-card', follow: { size: 'size' } }], upload: { area: 'areaBox', multiple: 'multiple', accept: 'accept' } },
     ],
     tokens: {
         fromSize: ['paddingX', 'paddingY', 'gap', 'rootGap', 'cardGap', 'radius', 'borderWidth', 'iconSize', 'iconBoxSize', 'iconRadius', 'titleTypography', 'supportingTypography', 'hintTypography',

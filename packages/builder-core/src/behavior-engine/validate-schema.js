@@ -469,7 +469,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'suggest', 'cascade', 'sortBy'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'suggest', 'cascade', 'sortBy', 'upload'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -655,6 +655,12 @@ function slotProblems(schema, templateIds, schemas) {
             const c = slot.chips;
             if (slot.box === undefined) out.push(`${tag} chips needs a box`);
             else if (!isPlainObject(c) || schema.props?.[c.max]?.type !== 'number' || schema.props?.[c.max]?.source !== 'literal' || schema.props?.[c.duplicates]?.type !== 'boolean') out.push(`${tag} chips must name a number prop (max) and a boolean prop (duplicates) of the owner`);
+        }
+        // upload: a box of file cards Play adds to from picked or dropped files (upload.js); the area takes them.
+        if (slot.upload !== undefined) {
+            const u = slot.upload;
+            if (slot.box === undefined) out.push(`${tag} upload needs a box`);
+            else if (!isPlainObject(u) || !(Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === u.area && s.kind === 'frame')) || schema.props?.[u.multiple]?.type !== 'boolean' || schema.props?.[u.accept]?.type !== 'string') out.push(`${tag} upload must name an anatomy frame as area, a boolean prop (multiple) and a text prop (accept)`);
         }
         if (slot.fillBy !== undefined) {
             const fb = slot.fillBy;
