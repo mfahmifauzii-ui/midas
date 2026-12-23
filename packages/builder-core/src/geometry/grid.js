@@ -77,7 +77,7 @@ export const colShift = (col, inner, gutter) => ((inner + gutter) * ((col.colPus
 export const orderedCols = (cols, at = col => col) => [...cols].sort((a, b) => (at(a).colOrder ?? 0) - (at(b).colOrder ?? 0));
 
 /** antd's breakpoints: each applies from its width up, over the ones before it. xs has no lower bound. */
-export const BREAKPOINTS = [['Xs', 0], ['Sm', 576], ['Md', 768], ['Lg', 992], ['Xl', 1200], ['Xxl', 1600]];
+export const BREAKPOINTS = [['Xs', 0], ['Sm', 576], ['Md', 768], ['Lg', 992], ['Xl', 1200], ['Xxl', 1600], ['Xxxl', 1920]];
 /** What a column may say per breakpoint: `colSpanMd`, `colFlexLg`. */
 const AT_BREAKPOINT = ['colSpan', 'colOffset', 'colOrder', 'colPush', 'colPull', 'colFlex'];
 export const BREAKPOINT_FIELDS = BREAKPOINTS.flatMap(([name]) => AT_BREAKPOINT.map(field => field + name));

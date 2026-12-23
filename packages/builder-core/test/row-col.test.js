@@ -20,7 +20,7 @@ const files = (t, m) => generateComponent(t, m.binding, m.variables, componentNa
 test('Row and Col are registered and valid, with the antd props and no Size', () => {
     for (const t of [row, col]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
     assert.deepEqual(Object.keys(row.props).sort(), ['align', 'gutter', 'justify', 'rowGutter', 'wrap']);
-    assert.deepEqual(Object.keys(col.props).sort(), ['flex', 'flexLg', 'flexMd', 'flexSm', 'flexXl', 'flexXs', 'flexXxl', 'offset', 'offsetLg', 'offsetMd', 'offsetSm', 'offsetXl', 'offsetXs', 'offsetXxl', 'order', 'orderLg', 'orderMd', 'orderSm', 'orderXl', 'orderXs', 'orderXxl', 'pull', 'pullLg', 'pullMd', 'pullSm', 'pullXl', 'pullXs', 'pullXxl', 'push', 'pushLg', 'pushMd', 'pushSm', 'pushXl', 'pushXs', 'pushXxl', 'span', 'spanLg', 'spanMd', 'spanSm', 'spanXl', 'spanXs', 'spanXxl']);
+    assert.deepEqual(Object.keys(col.props).sort(), ['flex', 'flexLg', 'flexMd', 'flexSm', 'flexXl', 'flexXs', 'flexXxl', 'flexXxxl', 'offset', 'offsetLg', 'offsetMd', 'offsetSm', 'offsetXl', 'offsetXs', 'offsetXxl', 'offsetXxxl', 'order', 'orderLg', 'orderMd', 'orderSm', 'orderXl', 'orderXs', 'orderXxl', 'orderXxxl', 'pull', 'pullLg', 'pullMd', 'pullSm', 'pullXl', 'pullXs', 'pullXxl', 'pullXxxl', 'push', 'pushLg', 'pushMd', 'pushSm', 'pushXl', 'pushXs', 'pushXxl', 'pushXxxl', 'span', 'spanLg', 'spanMd', 'spanSm', 'spanXl', 'spanXs', 'spanXxl', 'spanXxxl']);
     assert.deepEqual(row.slots[0].accepts, ['antd-col']);
 });
 
@@ -121,7 +121,7 @@ test('a flex length takes its gutter out, as antd\'s padded column does', () => 
 
 test('the Col groups its breakpoint props, and the panel says which of them are set', () => {
     const rows = instancePanel(colRoot({ spanMd: 8 }), colModel.frame, colModel.variables, {}).rows;
-    assert.deepEqual([...new Set(rows.map(r => r.group).filter(Boolean))], ['xs', 'sm · ≥ 576px', 'md · ≥ 768px', 'lg · ≥ 992px', 'xl · ≥ 1200px', 'xxl · ≥ 1600px']);
+    assert.deepEqual([...new Set(rows.map(r => r.group).filter(Boolean))], ['xs', 'sm · ≥ 576px', 'md · ≥ 768px', 'lg · ≥ 992px', 'xl · ≥ 1200px', 'xxl · ≥ 1600px', 'xxxl · ≥ 1920px']);
     const md = rows.filter(r => r.group === 'md · ≥ 768px');
     assert.deepEqual(md.map(r => r.label), ['Span', 'Flex', 'Offset', 'Order', 'Push', 'Pull']);
     assert.deepEqual(md.filter(r => r.set).map(r => r.prop), ['spanMd']);

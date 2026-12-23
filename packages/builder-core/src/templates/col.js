@@ -4,7 +4,7 @@ import { BREAKPOINTS } from '../geometry/grid.js';
 
 // Col (antd Col): a column of a Row, `span` of its 24 columns wide (0 hides it), holding anything. Offset leaves room before it, Order moves
 // its place in the row, Push and Pull move it without moving the others, `flex` (a number, auto, none, a px or % length, or grow shrink basis)
-// takes over from the span. Each also takes over from a breakpoint's width up (antd's xs to xxl, `spanMd`; geometry/grid.js). It has no Size.
+// takes over from the span. Each also takes over from a breakpoint's width up (antd's xs to xxxl, `spanMd`; geometry/grid.js). It has no Size.
 
 const columnProp = (field, value) => ({ source: 'literal', type: 'number', default: value, node: { key: 'root', field } });
 

@@ -7,7 +7,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 // Not built: a Compact inside a Compact.
 
 const INNER_BOXES = ['antd-select-trigger', 'antd-date-picker-trigger', 'antd-time-picker-trigger', 'antd-cascader-trigger'];
-const ITEMS = ['button', 'icon-button', 'input', 'inputnumber', 'antd-select', 'antd-cascader', 'antd-autocomplete', 'antd-date-picker', 'antd-time-picker', 'antd-space-addon'];
+const ITEMS = ['button', 'icon-button', 'input', 'inputnumber', 'antd-search', 'antd-select', 'antd-cascader', 'antd-autocomplete', 'antd-date-picker', 'antd-time-picker', 'antd-space-addon'];
 
 /** @type {TemplateSchema} */
 export const SPACE_COMPACT = {
