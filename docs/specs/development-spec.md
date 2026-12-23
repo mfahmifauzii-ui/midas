@@ -1,6 +1,6 @@
 # Spesifikasi pengembangan Midas (kondisi saat ini)
 
-Dokumen ini menjelaskan produk Midas seperti yang dibangun sekarang: arsitektur, model data, API server, dan aturan library. Sumber kebenaran untuk perilaku engine tetap [behavior-spec.md](../behavior-spec.md). Alur pemakaian ada di [workflow.md](workflow.md) dan [../workflow.md](../workflow.md). Status fase ada di [../roadmap.md](../roadmap.md).
+Dokumen ini menjelaskan produk Midas seperti yang dibangun sekarang: arsitektur, model data, API server, dan aturan library. Sumber kebenaran untuk perilaku engine tetap [behavior-spec.md](../behavior-spec.md). Alur pemakaian ada di [workflow.md](workflow.md) dan [../workflow.md](../workflow.md). Urutan pengerjaan ada di [../roadmap.md](../roadmap.md).
 
 Spesifikasi awal yang membahas Code Builder, CLI, registry Verdaccio, dan base code sudah tidak berlaku dan dihapus dari dokumen ini.
 
@@ -221,4 +221,4 @@ Aturan parity:
 
 ## 10. Status
 
-Status fase, item yang sudah diuji unit, dan item yang belum diverifikasi di browser ada di [roadmap.md](../roadmap.md). Catatan known issues dan keputusan kode ada di [AGENTS.md](../../AGENTS.md).
+Urutan pengerjaan ada di [roadmap.md](../roadmap.md); status per komponen dan verifikasi browser di [prioritas-p0-p3.md](../prioritas-p0-p3.md). Catatan known issues dan keputusan kode ada di [AGENTS.md](../../AGENTS.md).

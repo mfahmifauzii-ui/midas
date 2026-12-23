@@ -191,7 +191,7 @@ Props: `label`, `icon`, `active`, `badge`, `disabled`, `level`. Events: `onClick
 Props: `title`, `breadcrumbs`, `actions` (slot), `userMenu` (slot). Events: `onMenuToggle`.
 
 ### Tabs (P1)
-Dibangun sebagai dua template: `antd-tabs` (container) dan `antd-tab` (item). Status dan bug terbaru ada di `docs/roadmap.md` (5d) dan catatan di `AGENTS.md`.
+Dibangun sebagai dua template: `antd-tabs` (container) dan `antd-tab` (item). Status dan bug terbaru ada di `docs/prioritas-p0-p3.md` dan catatan di `AGENTS.md`.
 
 - **Tabs** (container): Size xs sampai xl; Type `normal` (gap 32) atau `card` (gap 2, bar gap -1); Show Indicator; Indicator Size `Fill` atau `Custom` (dengan Indicator Width dan Align); Centred (menulis `counterAlign` root, bar yang menentukan pemusatan). Isi tab di slot `items` (box `itemsBox`, `start: 2`, Plus menambah satu tab, hanya menerima `antd-tab`).
 - **Tab** (item): Active (toggle `exclusive`, `aria-selected`); Type `normal` atau `card` (border, fill, radius per sisi, dan padding card lewat state); Size; Variant underline; Has Icon, Icon, dan Placement (start atau end); Closable (ikon tutup, tab hilang di Play saja, kanvas tetap menyimpannya).

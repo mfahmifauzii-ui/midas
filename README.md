@@ -175,7 +175,7 @@ Untuk memulai:
 - [docs/setup-lokal.md](docs/setup-lokal.md): setup dari nol dan masalah umum.
 - [docs/workflow.md](docs/workflow.md): library dan alur pemakaian.
 - [docs/behavior-spec.md](docs/behavior-spec.md): spesifikasi engine (sumber kebenaran keputusan).
-- [docs/roadmap.md](docs/roadmap.md): rencana dan status fase.
+- [docs/roadmap.md](docs/roadmap.md): urutan pengerjaan.
 - [GLOSSARY.md](GLOSSARY.md): istilah yang dipakai di kode dan dokumen.
 
 Aturan kerja untuk agen dan kontributor ada di [AGENTS.md](AGENTS.md).
