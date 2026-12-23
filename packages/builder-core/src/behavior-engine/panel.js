@@ -188,6 +188,7 @@ export function instancePanel(instance, master, collections, modes) {
             kind: 'literal',
             slot: slotEntryOf(name)?.kind === 'text',
             ...(slotEntryOf(name)?.kind === 'text' ? { label: slotEntryOf(name).name } : {}),
+            ...(def.group ? { group: def.group, label: def.label, set: values[name] != null && values[name] !== '' && values[name] !== def.default } : {}),
             type: def.type,
             value: values[name],
             options: def.type === 'enum' ? def.options.map(o => ({ id: o, name: def.labels?.[o] ?? o })) : [],

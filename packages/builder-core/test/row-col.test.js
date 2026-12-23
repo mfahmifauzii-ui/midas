@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
 import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
+import { instancePanel } from '../src/behavior-engine/panel.js';
 import { fieldStyleOf } from '../src/behavior-engine/display.js';
 import { flowSizing } from '../src/behavior-engine/layout.js';
 import { colWidth, colLead, colShift, orderedCols, colAt, colWidths, parseColFlex, colFlexCss } from '../src/geometry/grid.js';
@@ -116,4 +117,13 @@ test('a flex length takes its gutter out, as antd\'s padded column does', () => 
     assert.equal(colFlexCss('1 1 200px', '0px'), '1 1 calc(200px - 0px)');
     assert.equal(colFlexCss('2'), '2 2 auto');
     assert.deepEqual(colWidths([{ col: { colFlex: '25%' }, natural: 0 }, { col: { colFlex: '1 1 100px' }, natural: 0 }], 400, 16, true), [88, 296]);
+});
+
+test('the Col groups its breakpoint props, and the panel says which of them are set', () => {
+    const rows = instancePanel(colRoot({ spanMd: 8 }), colModel.frame, colModel.variables, {}).rows;
+    assert.deepEqual([...new Set(rows.map(r => r.group).filter(Boolean))], ['xs', 'sm · ≥ 576px', 'md · ≥ 768px', 'lg · ≥ 992px', 'xl · ≥ 1200px', 'xxl · ≥ 1600px']);
+    const md = rows.filter(r => r.group === 'md · ≥ 768px');
+    assert.deepEqual(md.map(r => r.label), ['Span', 'Flex', 'Offset', 'Order', 'Push', 'Pull']);
+    assert.deepEqual(md.filter(r => r.set).map(r => r.prop), ['spanMd']);
+    assert.equal(rows.find(r => r.prop === 'span').group, undefined);
 });

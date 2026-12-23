@@ -30,10 +30,15 @@ export const COL = {
         order: columnProp('colOrder', 0),
         push: columnProp('colPush', 0),
         pull: columnProp('colPull', 0),
-        ...Object.fromEntries(BREAKPOINTS.flatMap(([name]) => [
-            ...['span', 'offset', 'order', 'push', 'pull'].map(prop => [prop + name, columnProp(`col${prop[0].toUpperCase()}${prop.slice(1)}${name}`, null)]),
-            [`flex${name}`, flexProp(`colFlex${name}`)],
-        ])),
+        ...Object.fromEntries(BREAKPOINTS.flatMap(([name, min]) => {
+            const group = min ? `${name.toLowerCase()} · ≥ ${min}px` : name.toLowerCase();
+            const grouped = (prop, def) => [prop + name, { ...def, group, label: prop[0].toUpperCase() + prop.slice(1) }];
+            return [
+                grouped('span', columnProp(`colSpan${name}`, null)),
+                grouped('flex', flexProp(`colFlex${name}`)),
+                ...['offset', 'order', 'push', 'pull'].map(prop => grouped(prop, columnProp(`col${prop[0].toUpperCase()}${prop.slice(1)}${name}`, null))),
+            ];
+        })),
     },
     slots: [
         { id: 'content', name: 'Content', description: 'The content of the column: anything', holds: 'content', min: 0, showEmpty: true, seedOnCreate: true, layout: 'vertical', box: 'body', seed: [{ template: 'antd-text', props: { label: 'Col' } }] },

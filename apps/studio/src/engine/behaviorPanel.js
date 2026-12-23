@@ -3,6 +3,8 @@
 // caller from the data-bp attributes written here. Markup uses the Design panel's classes (section-heading, cmp-props,
 // cmp-prop2, cmp-ctl, cmp-input, vsw, empty-state, small-label, badge), so both tabs look the same.
 
+import { icon } from './uiIcons.js';
+
 /** The preview-only states the instance can be shown in, as [state, label]. Preview only; it never changes the document.
  * Disabled is a persistent state (a prop), so it is not listed here: it is shown on the canvas and wins over these. */
 export const PREVIEW_STATES = [['default', 'Default'], ['hover', 'Hover'], ['active', 'Active'], ['focus', 'Focus']];
@@ -15,11 +17,11 @@ const labelOfState = state => PREVIEW_STATES.find(([id]) => id === state)?.[1] ?
  * `findings` are the diagnostics of the node, or null while pages are still loading. `preview` (instance) is the resolved
  * preview with the tokens its state overrides. `code` (bound master) is the generator's problems, if any.
  */
-export function behaviorPanelHtml({ kind, panel, esc, findings = [], preview, code, autoFix = null, expanded = false, templates = [], custom }) {
+export function behaviorPanelHtml({ kind, panel, esc, findings = [], preview, code, autoFix = null, expanded = false, templates = [], custom, groups }) {
     if (kind === 'none') return empty('Select a component or one of its instances to set its behavior.');
     if (kind === 'frame') return frameHtml(templates, esc, custom);
     if (kind === 'master') return masterHtml(panel, esc, findings, code, autoFix, expanded, custom);
-    return instanceHtml(panel, esc, findings, preview, expanded);
+    return instanceHtml(panel, esc, findings, preview, expanded, groups);
 }
 
 /** A Design section: the section header (with an optional right-aligned heading action), then rows in the Design grid. */
@@ -115,7 +117,7 @@ function addableRows(e, esc) {
     return head + rows;
 }
 
-function instanceHtml(panel, esc, findings, preview, expanded = false) {
+function instanceHtml(panel, esc, findings, preview, expanded = false, groups) {
     if (!panel.templateId) {
         // A component with no template has no props to set, but its content slots can still break their own rules: those findings show.
         const notice = empty('This component has no template. Bind the main component first.');
@@ -142,7 +144,8 @@ function instanceHtml(panel, esc, findings, preview, expanded = false) {
         : e.kind === 'instance' && e.addable ? addableRows(e, esc)
         : e.kind === 'instance' ? row(e.name, `<button class="cmp-input" data-bp-action="slot-fill" data-bp-slot="${esc(e.id)}" aria-label="${esc(e.name)}">Insert instance</button>`, esc, e.id)
         : row(e.name, '<span class="small-label">Edit in the Design tab</span>', esc, e.id);
-    const props = segmentedModes + literal.filter(r => !r.slot).map(r => literalRow(r, esc)).join('');
+    const shown = literal.filter(r => !r.slot);
+    const props = segmentedModes + shown.filter(r => !r.group).map(r => literalRow(r, esc)).join('') + groupRows(panel.templateId, shown.filter(r => r.group), esc, groups);
     const slots = (panel.slots ?? []).map(slotRow).join('');
     const state = preview ? `<select data-bp="preview" aria-label="Preview state">${PREVIEW_STATES.filter(([id]) => id === 'default' || (preview.available ?? PREVIEW_STATES.map(([s]) => s)).includes(id)).map(([id, label]) => `<option value="${id}" ${id === preview.state ? 'selected' : ''}>${label}</option>`).join('')}</select>` : '';
     const theme = panel.theme ? row('Mode', `<select data-bp="theme" data-bp-collection="${esc(panel.theme.collectionId)}" aria-label="Mode">${panel.theme.options.map(o => `<option value="${esc(o.id)}" ${o.id === panel.theme.value ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>`, esc, 'theme') : '';
@@ -151,6 +154,20 @@ function instanceHtml(panel, esc, findings, preview, expanded = false) {
         + block('Slots', slots, esc)
         + (preview ? section('Preview', row('State', state, esc) + (preview.state === 'default' ? '' : `<div class="badge">Previewing: ${esc(labelOfState(preview.state))}</div>`), esc) : '')
         + diagnosticsSection(findings, [], esc, preview, null, expanded);
+}
+
+/**
+ * Grouped props, one folding block per group in template order. A heading says what the group holds, so a folded one hides nothing; a group
+ * with a value starts open. `groups` keeps what the user folded or unfolded, by `<templateId>/<group>` (the panel is redrawn on every edit).
+ */
+function groupRows(templateId, rows, esc, groups) {
+    return [...new Set(rows.map(r => r.group))].map(group => {
+        const own = rows.filter(r => r.group === group), set = own.filter(r => r.set);
+        const key = `${templateId}/${group}`, open = groups?.get(key) ?? set.length > 0;
+        const summary = set.map(r => `${r.label.toLowerCase()} ${r.value}`).join(' · ');
+        return `<div class="bp-group"><button type="button" class="bp-group-head" data-bp-action="group" data-bp-group="${esc(key)}" aria-expanded="${open}">${icon(open ? 'chevronDown' : 'chevronRight', 10)}<span>${esc(group)}</span><small title="${esc(summary)}">${esc(summary)}</small></button>`
+            + (open ? `<div class="cmp-props">${own.map(r => literalRow(r, esc)).join('')}</div>` : '') + '</div>';
+    }).join('');
 }
 
 /**
@@ -211,9 +228,9 @@ function literalRow(r, esc) {
                 ${r.options.map(o => `<option value="${esc(o.id)}" ${o.id === r.value ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}
             </select>`, esc, r.prop) + hint;
     if (r.type === 'number')
-        return row(label, `<input class="cmp-input" type="number" min="0" step="1" data-bp="value" data-bp-kind="literal" data-bp-type="number" data-bp-prop="${name}" value="${r.value ?? ''}" aria-label="${name}"${r.disabled ? ' disabled' : ''}>`, esc, r.prop) + hint;
+        return row(label, `<input class="cmp-input" type="number" min="0" step="1" data-bp="value" data-bp-kind="literal" data-bp-type="number" data-bp-prop="${name}" value="${r.value ?? ''}"${r.group ? ' placeholder="Inherit"' : ''} aria-label="${name}"${r.disabled ? ' disabled' : ''}>`, esc, r.prop) + hint;
     if (r.type === 'string')
-        return row(label, `<input class="cmp-input" type="text" data-bp="value" data-bp-kind="literal" data-bp-type="string" data-bp-prop="${name}" value="${esc(r.value)}"${r.disabled ? ' disabled' : ''}>`, esc, r.prop) + hint;
+        return row(label, `<input class="cmp-input" type="text" data-bp="value" data-bp-kind="literal" data-bp-type="string" data-bp-prop="${name}" value="${esc(r.value ?? '')}"${r.group ? ' placeholder="Inherit"' : ''}${r.disabled ? ' disabled' : ''}>`, esc, r.prop) + hint;
     return '';
 }
 

@@ -3877,3 +3877,10 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
 .pt-dragging { opacity: .4 }
 .pt-drop-before { box-shadow: inset 0 2px 0 var(--accent) }
 .pt-drop-after { box-shadow: inset 0 -2px 0 var(--accent) }
+
+/* Grouped props of the Behavior tab (a Col's breakpoints): a heading that folds its rows, with what is set beside it. */
+.bp-group-head { display: flex; align-items: center; gap: 6px; width: 100%; height: 24px; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 12px; text-align: left; cursor: pointer }
+.bp-group-head svg { flex: none; width: 10px; height: 10px }
+.bp-group-head span { flex: none }
+.bp-group-head small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--muted); font-size: 11px }
+.bp-group > .cmp-props { padding: 4px 0 8px 16px }

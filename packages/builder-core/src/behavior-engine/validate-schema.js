@@ -61,6 +61,8 @@ function propProblems(name, def, props) {
         }
     }
     if (def.visibleIf !== undefined) out.push(...conditionProblems(def.visibleIf, props, `prop "${name}" visibleIf`));
+    // Props the panel folds under one heading (a Col's breakpoint).
+    if (def.group !== undefined && !(typeof def.group === 'string' && def.group && typeof def.label === 'string')) out.push(`prop "${name}" group must be a name, on a prop with a label`);
     if (def.control !== undefined) {
         const count = def.source === 'variable' ? def.modes?.length : def.options?.length;
         if (def.control !== 'segmented') out.push(`prop "${name}" control "${def.control}" is not segmented`);
