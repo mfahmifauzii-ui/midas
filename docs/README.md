@@ -8,7 +8,7 @@ Dokumen dikelompokkan menurut status. Kalau ada yang bertentangan dengan kode, k
 |---|---|
 | [../AGENTS.md](../AGENTS.md) | Aturan kerja untuk agen dan kontributor: prinsip, aturan permanen, keputusan, catatan kode, known issues. |
 | [behavior-spec.md](behavior-spec.md) | Spesifikasi Behavior engine. Sumber kebenaran keputusan. Dibaca sebelum setiap tugas engine. |
-| [roadmap.md](roadmap.md) | Rencana fase 0 sampai 4 dan status tiap item, termasuk audit P0 sampai P3 (diperbarui 2026-12-11). |
+| [roadmap.md](roadmap.md) | Rencana fase 0 sampai 4 dan status tiap item, termasuk audit P0 sampai P3 (diperbarui 2026-12-23). |
 | [prioritas-p0-p3.md](prioritas-p0-p3.md) | Urutan bangun komponen dan variabel: P0 Foundations, P1 inti, P2 umum, P3 nanti. Aturan naik level. |
 | [parity.md](parity.md) | Aturan parity canvas, Play, dan export: toleransi, fixture, dan aturan Generate tanpa duplikat. |
 | [../GLOSSARY.md](../GLOSSARY.md) | Istilah domain: template, slot, variant, instance, library, dan lainnya. |
@@ -21,8 +21,8 @@ Dokumen dikelompokkan menurut status. Kalau ada yang bertentangan dengan kode, k
 | [workflow.md](workflow.md) | Alur library: publish, pakai di file lain, Update, Remove, dan tempat data disimpan. |
 | [mcp.md](mcp.md) | Server MCP untuk asisten AI: token, tool baca dan tulis, op `apply_changes`. |
 | [ai-design-guide.md](ai-design-guide.md) | Panduan agen AI untuk membuat desain lewat `apply_changes`. |
-| [deploy-gratis.md](deploy-gratis.md) | Deploy Render + Neon + Cloudflare R2 (ada blocker Rust pada Dockerfile). |
-| [deploy-coolify.md](deploy-coolify.md) | Deploy di Coolify, satu stack (ada blocker Rust pada Dockerfile). |
+| [deploy-gratis.md](deploy-gratis.md) | Deploy Render + Neon + Cloudflare R2. |
+| [deploy-coolify.md](deploy-coolify.md) | Deploy di Coolify, satu stack. |
 | [manual-test.md](manual-test.md) | Checklist uji manual Behavior, dijalankan dari risiko tertinggi. |
 | [component-recipe.md](component-recipe.md) | Ringkasan kontrak visibilitas dan parity untuk template baru. |
 
@@ -33,7 +33,7 @@ Dokumen dikelompokkan menurut status. Kalau ada yang bertentangan dengan kode, k
 | [slots.md](slots.md) | Slot konten: box, plus, seed, accepts, preferred. | Dibangun; sisa dan gap di bagian 5. |
 | [input-managed-text.md](input-managed-text.md) | Teks yang dikelola pada Input (value, prefix, suffix, counter). | Dibangun. |
 | [list-pattern.md](list-pattern.md) | Pola daftar (box dengan count dan window, Pagination). | Dibangun sebagian (langkah 2). |
-| [table.md](table.md) | Table: sel, baris, sort, kolom, dan langkah berikutnya. | Dibangun sebagian; belum di browser. |
+| [table.md](table.md) | Table: sel, baris, sort, kolom, dan langkah berikutnya. | Dibangun; sebagian besar diuji di browser. |
 | [prototype-spec.md](prototype-spec.md) | Tab Prototype: interaksi, aksi, overlay, variabel. | Dibangun sebagian (lihat Status di dokumen). |
 | [react-package.md](react-package.md) | Paket React dari library, registry npm, dan situs dokumentasi. | Ada di server. |
 

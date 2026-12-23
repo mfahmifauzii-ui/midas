@@ -1,6 +1,6 @@
 # Table: status and next steps
 
-Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di builder-core yang menjalankannya. Status terakhir: 2026-12-08.
+Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di builder-core yang menjalankannya. Status terakhir: 2026-12-08. Tambahan sesudahnya (Plain header, Row numbers, Highlight, Pagination, Pinned columns, Fixed layout, CellValue) ada di `AGENTS.md`.
 
 ## Keputusan user
 

@@ -1,6 +1,6 @@
 # Deploy Midas di Coolify
 
-> **Blocker:** `Dockerfile.coolify` belum memasang toolchain Rust, sehingga `npm run build` berhenti di pre-hook `scripts/build-core.mjs` sebelum build selesai. Lihat [deploy-gratis.md](deploy-gratis.md) untuk detail dan perbaikan yang diperlukan.
+> Tahap `core` pada `Dockerfile.coolify` membangun core Rust ke WASM, jadi host tidak perlu toolchain Rust. Build pertama butuh beberapa menit lebih lama.
 
 Stack produksi ada di [`docker-compose.coolify.yml`](../docker-compose.coolify.yml): satu container aplikasi
 (Fastify yang juga menyajikan hasil build React Studio), Postgres, dan SeaweedFS sebagai S3 internal. Image
