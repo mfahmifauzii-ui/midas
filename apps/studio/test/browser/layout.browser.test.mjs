@@ -54,7 +54,8 @@ test('a PageHeader with a menu button and a truncated long title measures the sa
     await setProp(page, 'hasMenuButton', true);
     await setProp(page, 'title', 'A very long page name that cannot fit on one line of a narrow header '.repeat(4));
     await setProp(page, 'truncate', true);
-    await page.evaluate(([id, w]) => { window.midas.select([id]); window.midas.setProperty('w', w); }, [id, 480]);
+    assert.match(await page.evaluate(id => window.midas.doc.descendants(id).find(n => n.type === 'text' && n.name === 'title').text, id), /very long page name/, 'the long title is on the canvas');
+    await page.evaluate(([id, w]) => { window.midas.select([id]); window.midas.setProperty('w', w); }, [id, 360]);
     await settle(page, 6);
     const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
     const sizeColl = master.behavior.variables.size;

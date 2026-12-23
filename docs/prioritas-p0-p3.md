@@ -305,7 +305,7 @@ Ditambahkan 2026-12-23:
 | Multi Select, Autocomplete, Cascader, Anchor, Leaderboard, Goal Card, Chart (column, pie, line) | Lulus | `template-parity` dan tes perilaku Play; Chart tipe lain hanya digambar (`play-input-behaviour`) |
 | Tab badge, Table plain header/Row numbers/Highlight, Table Pagination | Lulus | `template-parity.browser.test.mjs` |
 | Table Pinned dan Fixed layout, Table Toolbar filter | Perilaku Play lulus | `play-layout-behaviour`; canvas tidak menggambar pin |
-| CellValue Kind action, PageHeader tombol menu dan Truncate, Tree Checkable | Lulus (2026-12-23) | `cell-value` (Icon Button di slot aksi), `layout` (lebar 480: di 360 px xl, judul canvas 107 px vs Play 90 px, canvas tidak menyusutkan judul sampai selebar itu; belum diperiksa) dan `template-parity` |
+| CellValue Kind action, PageHeader tombol menu dan Truncate, Tree Checkable | Lulus (2026-12-23) | `cell-value` (Icon Button di slot aksi), `layout` (judul panjang di 360 px; dua bug diperbaiki: judul dua tingkat di dalam kontainer tertimpa teks master, dan canvas tidak memotong teks hug ber-Truncate) dan `template-parity` |
 
 Yang ditemukan halaman penuh dan sudah diperbaiki: margin bawaan browser pada Title, lebar class master pada anak grid di Play, dan klik pada label yang tidak menjalankan interaksi Button.
 

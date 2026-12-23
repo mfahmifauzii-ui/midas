@@ -323,6 +323,9 @@ function runLayout(d) {
                     for (const c of line)
                         if (sizingOf(c, axis) === 'fill')
                             assign(c, axis, lineCross);
+                        // A truncated text that hugs is cut at its column's width, as Play's box is.
+                        else if (!horiz && c.type === 'text' && c.textTruncate && c.layoutSizingH === 'hug' && c.w > lineCross)
+                            assign(c, axis, lineCross);
                 }
             }
         }
@@ -11921,7 +11924,7 @@ function ownedFieldsOf(n, getNode, components, labels) {
 function ownedTemplateOf(n, getNode, components, labels) {
     let inst = n.isInstance ? n : getNode(n.parentId);
     // A layer inside a container of the anatomy (the label box) belongs to the instance the container hangs under.
-    if (inst && !inst.isInstance && getNode(inst.sourceId)?.behavior?.group !== undefined) inst = getNode(inst.parentId);
+    while (inst && !inst.isInstance && getNode(inst.sourceId)?.behavior?.group !== undefined) inst = getNode(inst.parentId);
     if (!inst?.isInstance) return null;
     const binding = components.get(inst.sourceId)?.behavior;
     const template = binding && 'templateId' in binding ? BEHAVIOR_TEMPLATES.get(binding.templateId) : null;
