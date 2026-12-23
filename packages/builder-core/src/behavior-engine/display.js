@@ -102,7 +102,7 @@ export const NODE_PROPERTIES = {
 export const LOADING_OPACITY = 0.65;
 
 export const NODE_FIELDS = {
-    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
+    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
     // fontStyle: a boolean writes italic or normal. textDecoration: flags, each boolean prop that names one adds it to the one value (underline and line-through compose
     // as `underline line-through`, none is `none`).
     text: {
@@ -601,7 +601,7 @@ export function literalFieldNames(template) {
 }
 
 /** The node fields a prop's field writes: `width` is a fixed width (or hug), so it owns the width, its sizing and, for a text, whether it measures itself. */
-const OWNED_NODE_FIELDS = { counterAlign: ['counterAlign', 'alignBaseline'], width: ['w', 'layoutSizingH', 'autoW'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'] };
+const OWNED_NODE_FIELDS = { justify: ['primaryAlign', 'gapAuto', 'gapKeep', 'gapMode'], counterAlign: ['counterAlign', 'alignBaseline'], width: ['w', 'layoutSizingH', 'autoW'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'] };
 
 /** An image fill without the natural size of its old picture. */
 function withoutNaturalSize({ iw, ih, ...rest }) {
@@ -641,6 +641,11 @@ export function nodeFieldPatch(field, value, type, node, assets) {
         if (value == null) return type === 'text' ? { layoutSizingH: 'hug', autoW: true } : { layoutSizingH: 'hug' };
         return type === 'text' ? { w: value, layoutSizingH: 'fixed', autoW: false } : { w: value, layoutSizingH: 'fixed' };
     }
+    // Justify packs the items at one side, or spreads them over the free space (the canvas's auto gap). As CSS, the gap stays the least space between two items.
+    if (field === 'justify') {
+        const spread = String(value).startsWith('space-');
+        return { primaryAlign: spread ? 'start' : value, gapAuto: spread, gapKeep: spread, gapMode: spread ? String(value).slice('space-'.length) : 'between' };
+    }
     if (field === 'heightSizing') return { layoutSizingV: value };
     if (field === 'widthSizing') return { layoutSizingH: value };
     if (field === 'gap') return { gap: value == null ? 0 : value };
@@ -665,7 +670,7 @@ export function fieldStyleOf(template, props, assets = {}) {
     const attrs = {}, vars = {}, style = {};
     for (const writer of nodeWritersOf(template)) {
         const { prop, field } = writer;
-        if (field === 'layout') attrs[`data-${prop}`] = String(props[prop]);
+        if (field === 'layout' || field === 'justify') attrs[`data-${prop}`] = String(props[prop]);
         else if (field === 'primaryAlign') attrs[`data-${prop}-align`] = alignValueOf(writer, props[prop], props);
         else if (field === 'counterAlign') attrs[`data-${prop}-cross`] = alignValueOf(writer, props[prop], props);
         // A text style the stylesheet draws from a data attribute on the root (italic, an underline or a strike line), and a line clamp from its count.
@@ -690,7 +695,7 @@ export function fieldStyleOf(template, props, assets = {}) {
  */
 export function fieldWritersOf(template) {
     // A nested layer's Fixed sizing is a data attribute too (its width is the layer's own `width` writer); a root's sizing is the instance's own.
-    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutWrap', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
+    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutWrap', 'justify', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
 }
 
 /**

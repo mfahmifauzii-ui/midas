@@ -656,7 +656,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A toggle control says its state to assistive technology: true, false, or mixed while the state it clears holds.
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
-        ...fieldWritersOf(template).filter(w => w.field === 'layout').map(w => `data-${w.prop}={${w.prop}}`),
+        ...fieldWritersOf(template).filter(w => w.field === 'layout' || w.field === 'justify').map(w => `data-${w.prop}={${w.prop}}`),
         ...imageFitPropsOf(template).map(prop => `data-${prop}={${prop} ? "" : undefined}`),
         ...imageFitPropsOf(template).flatMap(prop => [`data-${prop}-fit={${prop}Fit}`, `data-${prop}-scale={${prop}Scale}`, `data-${prop}-rotate={${prop}Rotate}`, `data-${prop}-filter={${prop}Filter}`, `data-${prop}-video={${prop}Video}`, `data-${prop}-crop={${prop}Crop ? "" : undefined}`]),
         ...fillSurfaceKeys(template).map(key => `data-${key}Fill={${key}Fill}`),
@@ -1477,6 +1477,7 @@ function fieldRules(template, master, childrenOf) {
             const rules = alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-cross="${side}"]${target} {\n  align-items: ${['center', 'baseline', 'stretch'].includes(side) ? side : `flex-${side}`};\n}\n`);
             return rules;
         }
+        if (field === 'justify') return template.props[prop].options.map(side => `.${template.id}[data-${prop}="${side}"]${target} {\n  justify-content: ${side.startsWith('space-') ? side : justifyOf(side)};\n}\n`);
         if (field === 'primaryAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-align="${side}"]${target} {\n  justify-content: ${justifyOf(side)};\n}\n`);
         // A picture is drawn on the layer's own box, which clips it, over the box's own flat colour (the fallback until the picture loads, or if it fails). Its fit comes from the
         // fill the main component's layer holds (the same props the canvas reads).

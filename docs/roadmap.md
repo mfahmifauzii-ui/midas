@@ -32,7 +32,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 
 ### Tahap 1: Layout dasar
 1. Space: selesai 2026-12-23 (separator, stretch, size berpasangan, `Space.Addon`, `Space.Compact`). Sisa kecil: Compact di dalam Compact
-2. Flex
+2. Flex: selesai 2026-12-23 (`justify`, `align`, `wrap`, `gap`, `vertical`). Tidak dibuat: shorthand `flex` (pakai Hug/Fill/Fixed) dan `component`
 3. Grid `Row`/`Col`: `gutter` sebagai padding, `justify`, `align`, `wrap`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxl`
 
 ### Tahap 2: Komponen antd baru yang prioritas

@@ -54,6 +54,12 @@ const CASES = [
     { name: 'Space Addon filled error', id: 'antd-space-addon', deps: [], pixelShare: 0.08, props: { variant: 'filled', status: 'error' } },
     { name: 'Space Compact', id: 'antd-space-compact', deps: ['antd-space-addon', 'input', 'button'], pixelShare: 0.08 },
     { name: 'Space Compact vertical', id: 'antd-space-compact', deps: ['antd-space-addon', 'input', 'button'], pixelShare: 0.08, props: { orientation: 'vertical' } },
+    { name: 'Flex', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { gap: 'medium' } },
+    { name: 'Flex space between', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { justify: 'space-between' } },
+    { name: 'Flex space evenly', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { justify: 'space-evenly', align: 'center' } },
+    { name: 'Flex space around wrap', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { justify: 'space-around', wrap: true, gap: 'small' } },
+    { name: 'Flex end vertical', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { orientation: 'vertical', align: 'end', gap: 'large' } },
+    { name: 'Flex stretch vertical', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { orientation: 'vertical', gap: 'small' } },
     { name: 'Space wrap', id: 'antd-space', deps: ['button'], pixelShare: 0.08, width: 200, props: { wrap: true, rowSize: 'lg' } },
     { name: 'Breadcrumb', id: 'antd-breadcrumb', deps: ['antd-breadcrumb-item'] },
     // Batch of 2026-12-22 (tests written, not yet run in a browser; unit tests only before). Pixel shares start at the text default: raise one only for text anti-aliasing, as the cases above.

@@ -99,7 +99,7 @@ export function flexOf(n, flowCount) {
     if (n.layout === 'grid') return gridOf(n);
     const vertical = n.layout === 'vertical';
     // A negative gap is never a flex gap (CSS refuses it): the flow's children take it as a negative margin instead (overlapMarginOf).
-    const P = layoutPads(n), gap = layoutGap(n), mainGap = n.gapAuto ? 0 : Math.max(0, gap), crossGap = Math.max(0, layoutGapCross(n, gap));
+    const P = layoutPads(n), gap = layoutGap(n), mainGap = n.gapAuto && !n.gapKeep ? 0 : Math.max(0, gap), crossGap = Math.max(0, layoutGapCross(n, gap));
     const edge = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
     const mode = n.gapMode || 'between';
     let justify = edge[n.primaryAlign ?? 'start'] ?? 'flex-start';
@@ -165,7 +165,7 @@ export function rootLayoutOf(master, flowCount) {
 }
 
 /** The fields of an auto layout frame that place its children: an instance's own value wins, as it does on the canvas. */
-const LAYOUT_FIELDS = ['layout', 'layoutWrap', 'primaryAlign', 'counterAlign', 'layoutAlign', 'alignBaseline', 'gapAuto', 'gapMode'];
+const LAYOUT_FIELDS = ['layout', 'layoutWrap', 'primaryAlign', 'counterAlign', 'layoutAlign', 'alignBaseline', 'gapAuto', 'gapKeep', 'gapMode'];
 
 /**
  * The auto layout of a template instance: its master's, with each field the instance sets itself.

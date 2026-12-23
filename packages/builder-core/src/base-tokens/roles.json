@@ -192,6 +192,7 @@
   "space-4": { "base": "Semantic/space4", "derive": { "from": "Primitives/size/4" } },
   "space-6": { "base": "Semantic/space6", "derive": { "from": "Primitives/size/6" } },
   "space-8": { "base": "Semantic/space8", "derive": { "from": "Primitives/size/8" } },
+  "space-0": { "base": "Semantic/space0", "derive": { "from": "Primitives/size/0" } },
   "space-2": { "base": "Semantic/space2", "derive": { "from": "Primitives/size/2" } },
   "gap-overlap": { "base": "Semantic/gapOverlap", "derive": { "from": "Primitives/size/neg1" } },
   "gap-overlap-tab": { "base": "Semantic/gapOverlapTab", "derive": { "from": "Primitives/size/neg2" } },

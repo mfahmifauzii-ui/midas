@@ -26,7 +26,7 @@ Urut pengerjaan:
 | 3 | Descriptions | halaman detail |
 | 4 | Form | wadah FormItem dan validasi (`docs/form-validation.md`) |
 | 5 | Result | halaman sukses atau gagal |
-| 6 | TreeSelect, Image (+ preview), Notification, Message, Flex | |
+| 6 | TreeSelect, Image (+ preview), Notification, Message, Flex (selesai 2026-12-23) | |
 | 7 | ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry, Calendar jadwal | |
 
 QRCode dan Watermark tetap di luar plan (keputusan 2026-12-22).

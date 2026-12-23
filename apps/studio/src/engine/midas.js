@@ -320,7 +320,7 @@ function runLayout(d) {
             if (prim && !wrap) {
                 const fills = fl.filter(c => sizingOf(c, axis) === 'fill');
                 if (fills.length) {
-                    const gapUse = n.gapAuto ? 0 : gap, fixedTot = fl.reduce((s, c) => s + (sizingOf(c, axis) === 'fill' ? 0 : sizeOn(c, axis)), 0);
+                    const gapUse = n.gapAuto && !n.gapKeep ? 0 : gap, fixedTot = fl.reduce((s, c) => s + (sizingOf(c, axis) === 'fill' ? 0 : sizeOn(c, axis)), 0);
                     // A content-share box gives each fill child its content, and the free space in equal parts (see naturalOn).
                     if (n.contentShare === true) {
                         const natural = new Map(fills.map(c => [c, naturalOn(c, axis)]));
@@ -388,19 +388,19 @@ function runLayout(d) {
         const pAlign = n.primaryAlign || 'start', cAlign = n.counterAlign || n.layoutAlign || 'start', between = !!n.gapAuto;
         let crossAt = 0;
         for (const line of lines) {
-            const k = line.length, gapUse = between ? 0 : gap, lineCross = wrap ? Math.max(0, ...line.map(crossOf)) : innerC;
+            const k = line.length, gapUse = between && !n.gapKeep ? 0 : gap, lineCross = wrap ? Math.max(0, ...line.map(crossOf)) : innerC;
             const used = line.reduce((s, c) => s + prim(c), 0);
             let g = gapUse, off = 0;
             // Auto gap: Between (edges flush), Evenly (equal space everywhere), Around (half space at the edges).
-            const mode = n.gapMode || 'between', free = Math.max(0, innerP - used);
+            const mode = n.gapMode || 'between', free = Math.max(0, innerP - used - (between && n.gapKeep ? gapUse * Math.max(0, k - 1) : 0));
             if (between && mode === 'evenly' && k)
-                off = g = free / (k + 1);
+                off = free / (k + 1), g = (n.gapKeep ? gapUse : 0) + off;
             else if (between && mode === 'around' && k) {
-                g = free / k;
-                off = g / 2;
+                off = free / k / 2;
+                g = (n.gapKeep ? gapUse : 0) + off * 2;
             }
             else if (between && k > 1)
-                g = Math.max(0, free / (k - 1));
+                g = (n.gapKeep ? gapUse : 0) + Math.max(0, free / (k - 1));
             else {
                 const total = used + gapUse * Math.max(0, k - 1);
                 off = pAlign === 'center' ? (innerP - total) / 2 : pAlign === 'end' ? innerP - total : 0;
@@ -21477,7 +21477,7 @@ async function figToMidas(file, onProgress, abortSignal) {
         }
         // How the instance itself sits in its parent and lays out its content (Fill / Hug, gap, padding, min / max, ratio) is its own:
         // keep every difference from the main component as an override, otherwise syncing with it resets e.g. Fill back to Hug.
-        for (const key of ['layoutSizingH', 'layoutSizingV', 'layoutPositioning', 'gap', 'gapAuto', 'gapMode', 'gapCross', 'padding', 'padL', 'padT', 'padR', 'padB', 'primaryAlign', 'counterAlign', 'layoutWrap', 'minW', 'minH', 'maxW', 'maxH', 'lockRatio', 'aspect', 'clip'])
+        for (const key of ['layoutSizingH', 'layoutSizingV', 'layoutPositioning', 'gap', 'gapAuto', 'gapKeep', 'gapMode', 'gapCross', 'padding', 'padL', 'padT', 'padR', 'padB', 'primaryAlign', 'counterAlign', 'layoutWrap', 'minW', 'minH', 'maxW', 'maxH', 'lockRatio', 'aspect', 'clip'])
             if (n[key] !== undefined && JSON.stringify(n[key]) !== JSON.stringify(src[key]))
                 n.overrides[key] = structuredClone(n[key]);
         // The variable modes and bindings the instance itself carries (its Appearance in Figma) differ from the main component:
