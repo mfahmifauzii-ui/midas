@@ -263,6 +263,8 @@ Status (2026-12-13): template dan tes unit ada (`batch4.test.js`), parity lulus 
 
 2026-12-23: `template-parity`, `play-layout-behaviour` dan `play-input-behaviour` lulus 67 dari 67, dan satu halaman penuh P1 lulus (`p1-page.browser.test.mjs`).
 
+Run panjang sesudah perbaikan grid, Pagination dan FormItem: 87 lulus, 10 gagal. Sembilan tes Table habis waktu menunggu `#play` karena halaman sibuk (lulus saat diulang tanpa beban lain), dan `canvas-text-edit` juga gagal di commit sebelum perubahan ini (penyebab belum ditelusuri). Sesudah perubahan Tabs hanya `p1-page` yang diulang (lulus); unit test builder-core 4249/4249 dan studio 381/381; server 53/54 (`list_components` gagal juga tanpa perubahan ini).
+
 Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test/browser/<file>`; port 5174 dipakai proses VibeDesign), komponen dibangun lewat `templateAlone` dengan frame sendiri (`frameComponent`), bukan Generate Design System (AGENTS.md).
 
 | Komponen | Status | Catatan |
