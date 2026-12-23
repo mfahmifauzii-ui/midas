@@ -98,14 +98,13 @@ Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-genera
 |---|---|
 | Icon di server: simpan, API, picker, slot referensi, ikut library | Belum mulai |
 | Play dari TSX ([play-from-tsx.md](play-from-tsx.md)) | Belum mulai |
-| Rust: shell Tauri | Sedang berjalan |
+| Rust: shell Tauri (desktop) | Tidak aktif: kode ada, sudah lama tidak dijalankan |
 | Rust: model dokumen, auto design system, compiler Play | Belum mulai |
 | Rust: canvas renderer, keputusan UI | Gated ([rust-plan.md](rust-plan.md)) |
 
-## 5. Perlu keputusan
+## 5. Keputusan (user, 2026-12-23)
 
-1. Filter Bar, Profile, Section Header, Page Header, Goal Card, Leaderboard, Cell Value, Chart: tidak ada padanan antd. Sementara tetap ada.
-2. Command Palette (ada di daftar P3, tidak ada di antd): dibangun atau tidak.
-3. Tempat contoh antd: usulan halaman komponen di situs docs.
-
-QRCode dan Watermark di luar plan.
+- Filter Bar, Profile, Section Header, Page Header, Goal Card, Leaderboard, Cell Value, Chart: tetap ada (tidak punya padanan antd), disusun dari komponen antd dengan hover, fokus, dan animasi antd.
+- Command Palette: nanti, di luar Tahap 1 sampai 9.
+- Contoh antd: di halaman komponen situs docs.
+- QRCode dan Watermark di luar plan.

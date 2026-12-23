@@ -24,7 +24,7 @@ Goal: Midas becomes a fast native desktop app with the same capabilities as toda
 |---|---|---|---|
 | 0 | Rust workspace, WASM bridge, build scripts wired into dev/build/test | JS can call Rust | Done |
 | 1 | Paint model + stroke pipeline (`stroke_area`: inside/center/outside, open paths, dashes, joins, caps, per-side) in `midas-core`; canvas, Play and SVG export use it | One stroke implementation, one picture extent | Done (2026-11-13) |
-| 2 | Wrap current Midas in Tauri: native open/save, window, shortcuts, Play in its own window | Real desktop app | In progress (shell on `feat/desktop-shell`) |
+| 2 | Wrap current Midas in Tauri: native open/save, window, shortcuts, Play in its own window | Real desktop app | Not active: the shell code exists but has not been run for a long time (2026-12-23) |
 | 3 | Document model, commands, undo/redo in Rust; JS becomes a thin client | Single source of truth | Not started |
 | 4 | Auto design system and auto variable engines in Rust (token extraction, component detection, binding) | Heavy logic native | Not started |
 | 5 | Canvas renderer in Rust (wgpu or vello), shared scene for canvas | Editor-grade canvas speed | Gated |

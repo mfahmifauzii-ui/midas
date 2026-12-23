@@ -13,7 +13,7 @@ Keputusan user. Bagian ini menang atas bagian lain di dokumen ini (termasuk atur
 - **Komponen Modula** yang punya padanan antd diganti dengan yang mirip antd (strict: tanpa shim, master dan fixture di-generate ulang).
 - **Prop dan contoh:** selesai berarti setiap prop antd ada di Midas (kecuali yang khusus React: `className`, `style`, `prefixCls`, `classNames`, `styles`, `rootClassName`) dan setiap contoh di `demo/` antd punya contoh setara (kecuali demo `debug`, `_semantic`, `component-token`, `style-class`).
 - **Semua daftar di bawah harus selesai.** Status tiap komponen ditulis di tabelnya.
-- **Tempat contoh antd:** usulan, belum dikonfirmasi: halaman komponen di situs docs.
+- **Tempat contoh antd:** halaman komponen di situs docs (dikonfirmasi).
 
 ### 0.1 Component antd yang belum ada
 
@@ -66,7 +66,7 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 | Accordion, Stepper, Rating, Segmented | Collapse, Steps, Rate, Segmented |
 | Tooltip, Popover, Drawer, Slider, Calendar, pickers, Progress, Timeline, Tree, Table | komponen antd bernama sama |
 
-**Belum diputuskan:** Filter Bar, Profile, Section Header, Page Header, Goal Card, Leaderboard, Cell Value dan Chart tidak punya padanan langsung di antd. Sementara: tetap ada, isinya disusun dari komponen antd dengan hover, fokus dan animasi antd.
+**Diputuskan (2026-12-23):** Filter Bar, Profile, Section Header, Page Header, Goal Card, Leaderboard, Cell Value dan Chart tidak punya padanan langsung di antd. Tetap ada, isinya disusun dari komponen antd dengan hover, fokus dan animasi antd.
 
 ## 1. Cara nilai: 4 sumbu
 
@@ -441,7 +441,7 @@ Jangan masukin P3 ke Generate awal. Generate awal yang kebanyakan P3 akan lama, 
 | Carousel | Landing, promo, bukan inti admin | P0, Button |
 | Calendar jadwal | Jadwal penuh dengan acara, bukan panel pemilih tanggal (itu P1-F) | P0, Badge |
 | Transfer | Pindah item 2 kolom, kasus khusus | P0, Button, Checkbox, Input |
-| Command Palette | Search global, fitur power user | P0, Input, ListItem, Dialog |
+| Command Palette | Ditunda (user, 2026-12-23). Search global, fitur power user | P0, Input, ListItem, Dialog |
 | Mentions | Komentar, editor, kasus khusus | P0, Input |
 | Tour / Onboarding | Walkthrough produk, jarang dipakai setelah onboarding | P0, Popover, Button |
 | Splitter | Layout 2 panel yang bisa di-resize, kasus khusus | P0 |
