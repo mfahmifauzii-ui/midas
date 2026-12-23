@@ -11,7 +11,7 @@ export const SPACE = {
     name: 'Space',
     element: { tag: 'div', attrs: {}, blockClickProps: [] },
     anatomy: [
-        { id: 'items', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },
+        { id: 'items', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
     ],
     icons: [],
     rootLayout: 'vertical',
