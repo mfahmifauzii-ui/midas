@@ -2,12 +2,13 @@ import { BREAKPOINTS } from '../geometry/grid.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Col (antd Col): a column of a Row, `span` of its 24 columns wide, holding anything. Offset leaves room before it, Order moves its place in the
-// row, Push and Pull move it without moving the others. It has no Size. `spanMd` and the like take over from their
-// breakpoint's width up (antd's xs to xxl; geometry/grid.js). `flex` (a number, auto, none or a px length) takes
-// over from the span. Not built: other CSS flex strings and units, and order, push, pull and flex per breakpoint.
+// Col (antd Col): a column of a Row, `span` of its 24 columns wide (0 hides it), holding anything. Offset leaves room before it, Order moves
+// its place in the row, Push and Pull move it without moving the others, `flex` (a number, auto, none, a px or % length, or grow shrink basis)
+// takes over from the span. Each also takes over from a breakpoint's width up (antd's xs to xxl, `spanMd`; geometry/grid.js). It has no Size.
 
 const columnProp = (field, value) => ({ source: 'literal', type: 'number', default: value, node: { key: 'root', field } });
+
+const flexProp = field => ({ source: 'literal', type: 'string', default: '', node: { key: 'root', field } });
 
 /** @type {TemplateSchema} */
 export const COL = {
@@ -24,12 +25,15 @@ export const COL = {
     rootWidth: 200,
     props: {
         span: columnProp('colSpan', 24),
-        flex: { source: 'literal', type: 'string', default: '', node: { key: 'root', field: 'colFlex' } },
+        flex: flexProp('colFlex'),
         offset: columnProp('colOffset', 0),
         order: columnProp('colOrder', 0),
         push: columnProp('colPush', 0),
         pull: columnProp('colPull', 0),
-        ...Object.fromEntries(BREAKPOINTS.flatMap(([name]) => [[`span${name}`, columnProp(`colSpan${name}`, null)], [`offset${name}`, columnProp(`colOffset${name}`, null)]])),
+        ...Object.fromEntries(BREAKPOINTS.flatMap(([name]) => [
+            ...['span', 'offset', 'order', 'push', 'pull'].map(prop => [prop + name, columnProp(`col${prop[0].toUpperCase()}${prop.slice(1)}${name}`, null)]),
+            [`flex${name}`, flexProp(`colFlex${name}`)],
+        ])),
     },
     slots: [
         { id: 'content', name: 'Content', description: 'The content of the column: anything', holds: 'content', min: 0, showEmpty: true, seedOnCreate: true, layout: 'vertical', box: 'body', seed: [{ template: 'antd-text', props: { label: 'Col' } }] },

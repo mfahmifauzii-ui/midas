@@ -7,7 +7,7 @@ import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.j
 import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
 import { fieldStyleOf } from '../src/behavior-engine/display.js';
 import { flowSizing } from '../src/behavior-engine/layout.js';
-import { colWidth, colLead, colShift, orderedCols, colAt, colWidths, parseColFlex } from '../src/geometry/grid.js';
+import { colWidth, colLead, colShift, orderedCols, colAt, colWidths, parseColFlex, colFlexCss } from '../src/geometry/grid.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 
 const row = TEMPLATES.get('antd-row'), col = TEMPLATES.get('antd-col');
@@ -19,7 +19,7 @@ const files = (t, m) => generateComponent(t, m.binding, m.variables, componentNa
 test('Row and Col are registered and valid, with the antd props and no Size', () => {
     for (const t of [row, col]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
     assert.deepEqual(Object.keys(row.props).sort(), ['align', 'gutter', 'justify', 'rowGutter', 'wrap']);
-    assert.deepEqual(Object.keys(col.props).sort(), ['flex', 'offset', 'offsetLg', 'offsetMd', 'offsetSm', 'offsetXl', 'offsetXs', 'offsetXxl', 'order', 'pull', 'push', 'span', 'spanLg', 'spanMd', 'spanSm', 'spanXl', 'spanXs', 'spanXxl']);
+    assert.deepEqual(Object.keys(col.props).sort(), ['flex', 'flexLg', 'flexMd', 'flexSm', 'flexXl', 'flexXs', 'flexXxl', 'offset', 'offsetLg', 'offsetMd', 'offsetSm', 'offsetXl', 'offsetXs', 'offsetXxl', 'order', 'orderLg', 'orderMd', 'orderSm', 'orderXl', 'orderXs', 'orderXxl', 'pull', 'pullLg', 'pullMd', 'pullSm', 'pullXl', 'pullXs', 'pullXxl', 'push', 'pushLg', 'pushMd', 'pushSm', 'pushXl', 'pushXs', 'pushXxl', 'span', 'spanLg', 'spanMd', 'spanSm', 'spanXl', 'spanXs', 'spanXxl']);
     assert.deepEqual(row.slots[0].accepts, ['antd-col']);
 });
 
@@ -60,7 +60,7 @@ test('the export: the Col says its numbers and the Row sizes its children by the
     assert.match(files(col, colModel)['Col.tsx'], /'--col-span': span/);
     const css = files(row, rowModel)['Row.css'];
     assert.match(css, /\.antd-row-cols > \* \{[^}]*--col-gutter: var\(--antd-row-gutter\)/);
-    assert.match(css, /flex: var\(--col-flex, 0 0 calc\(\(100% \+ var\(--col-gutter\)\) \* var\(--col-span-now\) \/ 24 - var\(--col-gutter\)\)/);
+    assert.match(css, /flex: var\(--col-flex-now, 0 0 calc\(\(100% \+ var\(--col-gutter\)\) \* var\(--col-span-now\) \/ 24 - var\(--col-gutter\)\)/);
 });
 
 test('breakpoints take over from their width up, the smaller ones first', () => {
@@ -80,7 +80,7 @@ test('a Col writes its breakpoints, and the stylesheet applies them by window wi
 });
 
 test('a Col flex is read as antd reads it', () => {
-    assert.deepEqual(['', '2', 'auto', 'none', '100px'].map(parseColFlex), [null, { grow: 2, shrink: 2, basis: null }, { grow: 1, shrink: 1, basis: null }, { grow: 0, shrink: 0, basis: null }, { grow: 0, shrink: 0, basis: 100 }]);
+    assert.deepEqual(['', '2', 'auto', 'none', '100px'].map(parseColFlex), [null, { grow: 2, shrink: 2, basis: null, percent: false }, { grow: 1, shrink: 1, basis: null, percent: false }, { grow: 0, shrink: 0, basis: null, percent: false }, { grow: 0, shrink: 0, basis: 100, percent: false }]);
 });
 
 test('flex columns share what a line has left over, as CSS does', () => {
@@ -95,6 +95,25 @@ test('flex columns share what a line has left over, as CSS does', () => {
 test('Play and the export say the flex of a Col', () => {
     assert.equal(flowSizing({ colFlex: '2', colSpan: 24, w: 100, h: 20 }, { columnRow: true, layout: 'horizontal', gap: 0 }).flex, '2 2 auto');
     const vars = fieldStyleOf(col, { span: 24, flex: '100px' }).vars;
-    assert.deepEqual([vars['--col-flex'], vars['--col-max']], ['0 0 100px', 'none']);
-    assert.match(files(row, rowModel)['Row.css'], /flex: var\(--col-flex, 0 0 calc/);
+    assert.deepEqual([vars['--col-flex'], vars['--col-max']], ['0 0 calc(100px - var(--col-gutter))', 'none']);
+    assert.match(files(row, rowModel)['Row.css'], /flex: var\(--col-flex-now, 0 0 calc/);
+});
+
+test('a breakpoint says order, push, pull and flex too, and span 0 hides the column', () => {
+    const at = colAt({ colSpan: 0, colSpanMd: 6, colOrderMd: 2, colPushSm: 3, colPullLg: 1, colFlexLg: 'auto' }, 1000);
+    assert.deepEqual([at.colSpan, at.colOrder, at.colPush, at.colPull, at.colFlex], [6, 2, 3, 1, 'auto']);
+    const { vars, attrs } = fieldStyleOf(col, { span: 24, spanSm: 0, spanLg: 12, orderMd: 1, flexMd: '2' });
+    assert.deepEqual([vars['--col-order-md'], vars['--col-flex-md'], vars['--col-max-md'], vars['--col-flex-sm']], ['1', '2 2 auto', 'none', 'initial']);
+    assert.deepEqual(Object.keys(attrs).filter(k => k.startsWith('data-hide')), ['data-hide-sm', 'data-hide-md']);
+    const css = files(row, rowModel)['Row.css'];
+    assert.match(css, /@media \(min-width: 576px\) and \(max-width: 767\.98px\) \{\n\.antd-row-cols > \[data-hide-sm\] \{\n  display: none !important;/);
+    assert.match(files(col, colModel)['Col.tsx'], /data-hide-md=\{\(spanMd \?\? spanSm \?\? spanXs \?\? span\) === 0 \? '' : undefined\}/);
+});
+
+test('a flex length takes its gutter out, as antd\'s padded column does', () => {
+    assert.equal(colFlexCss('100px', '16px'), '0 0 calc(100px - 16px)');
+    assert.equal(colFlexCss('25%', '16px'), '0 0 calc((100% + 16px) * 0.25 - 16px)');
+    assert.equal(colFlexCss('1 1 200px', '0px'), '1 1 calc(200px - 0px)');
+    assert.equal(colFlexCss('2'), '2 2 auto');
+    assert.deepEqual(colWidths([{ col: { colFlex: '25%' }, natural: 0 }, { col: { colFlex: '1 1 100px' }, natural: 0 }], 400, 16, true), [88, 296]);
 });

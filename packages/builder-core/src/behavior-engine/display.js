@@ -1,4 +1,4 @@
-import { BREAKPOINT_FIELDS, GRID_COLUMNS, colFlexCss, colSpanPatch } from '../geometry/grid.js';
+import { BREAKPOINTS, BREAKPOINT_FIELDS, GRID_COLUMNS, colAt, colFlexCss, colSpanPatch } from '../geometry/grid.js';
 // Display mapping. A template's `display` says which token drives which property of which node. A literal prop writes its node field
 // (`node` in the prop's schema). The code generator and the diagnostics both read these tables.
 
@@ -103,7 +103,7 @@ export const NODE_PROPERTIES = {
 export const LOADING_OPACITY = 0.65;
 
 export const NODE_FIELDS = {
-    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
+    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
     // fontStyle: a boolean writes italic or normal. textDecoration: flags, each boolean prop that names one adds it to the one value (underline and line-through compose
     // as `underline line-through`, none is `none`).
     text: {
@@ -651,10 +651,11 @@ export function nodeFieldPatch(field, value, type, node, assets) {
         return { primaryAlign: spread ? 'start' : value, gapAuto: spread, gapKeep: spread, gapMode: spread ? String(value).slice('space-'.length) : 'between' };
     }
     // A column of a Row: a whole row of 24, and no offset, order, push or pull, are no key on the node.
-    if (field === 'colSpan') return { colSpan: value == null ? undefined : colSpanPatch(value) };
+    // A span of 0 hides the column (antd), so it is kept.
+    if (field === 'colSpan') return { colSpan: value == null ? undefined : value === 0 ? 0 : colSpanPatch(value) };
     if (field === 'colFlex') return { colFlex: value || undefined };
     // A breakpoint left empty says nothing; an offset of 0 there takes the smaller one's offset away.
-    if (BREAKPOINT_FIELDS.includes(field)) return { [field]: value ?? undefined };
+    if (BREAKPOINT_FIELDS.includes(field)) return { [field]: value === '' ? undefined : value ?? undefined };
     if (COLUMN_MOVES.includes(field)) return { [field]: value || undefined };
     if (field === 'heightSizing') return { layoutSizingV: value };
     if (field === 'widthSizing') return { layoutSizingH: value };
@@ -689,9 +690,12 @@ export function fieldStyleOf(template, props, assets = {}) {
         else if (field === 'layoutWrap') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'colSpan' || COLUMN_MOVES.includes(field)) vars[`--${kebabOf(field)}`] = String(props[prop] ?? (field === 'colSpan' ? GRID_COLUMNS : 0));
         // `initial` when a breakpoint says nothing, so the rule falls back and a nested Row takes nothing from the outer one.
+        else if (field.startsWith('colFlex')) {
+            // A flex also lifts the span's max width.
+            const css = colFlexCss(props[prop]), at = field.slice('colFlex'.length).toLowerCase(), end = at ? `-${at}` : '';
+            Object.assign(vars, { [`--col-flex${end}`]: css ?? 'initial', [`--col-max${end}`]: css ? 'none' : 'initial' });
+        }
         else if (BREAKPOINT_FIELDS.includes(field)) vars[`--${kebabOf(field)}`] = String(props[prop] ?? 'initial');
-        // A flex also lifts the span's max width.
-        else if (field === 'colFlex') { const css = colFlexCss(props[prop]); Object.assign(vars, { '--col-flex': css ?? 'initial', '--col-max': css ? 'none' : 'initial' }); }
         else if (field === 'maxLines') { if (props[prop] != null) vars[`--${template.id}-${kebabOf(prop)}`] = String(props[prop]); }
         else if (field === 'widthSizing' && writer.key !== 'root') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if ((field === 'gap' || field === 'width') && props[prop] != null) vars[`--${template.id}-${prop}`] = `${props[prop]}px`;
@@ -699,6 +703,12 @@ export function fieldStyleOf(template, props, assets = {}) {
         // above about 2 MB (a picture is a data URL of any size here). The export carries a short URL as a custom property the stylesheet reads.
         // The picture of the root is the root's background; a picture on another layer is that layer's own (Play draws it from the layer's fill, the export from its rule).
         else if (field === 'imageFill' && writer.key === 'root' && props[prop] != null && assets[String(props[prop])]) { attrs[`data-${prop}`] = ''; style.backgroundImage = `url("${assets[String(props[prop])]}")`; }
+    }
+    // A span of 0 hides the column in the windows where it holds (codegen columnRules).
+    const spans = nodeWritersOf(template).filter(w => w.field.startsWith('colSpan'));
+    if (spans.length) {
+        const col = Object.fromEntries(spans.map(w => [w.field, props[w.prop]]));
+        for (const [name, min] of BREAKPOINTS) if (colAt(col, min).colSpan === 0) attrs[`data-hide-${name.toLowerCase()}`] = '';
     }
     const multiline = multilineStyleOf(template, props);
     return { attrs: { ...attrs, ...multiline.attrs }, vars: { ...vars, ...multiline.vars }, style };

@@ -73,42 +73,49 @@ export const colLead = (col, inner, gutter) => ((inner + gutter) * (col.colOffse
 /** How far a column is moved from its place (`colPush` right, `colPull` left); its neighbours stay. */
 export const colShift = (col, inner, gutter) => ((inner + gutter) * ((col.colPush ?? 0) - (col.colPull ?? 0))) / GRID_COLUMNS;
 
-/** The columns as they are laid out: by `colOrder`, equal ones as they are. @param {any[]} cols */
-export const orderedCols = cols => [...cols].sort((a, b) => (a.colOrder ?? 0) - (b.colOrder ?? 0));
+/** The columns as they are laid out: by `colOrder`, equal ones as they are. `at` gives a column as it is at the width. @param {any[]} cols */
+export const orderedCols = (cols, at = col => col) => [...cols].sort((a, b) => (at(a).colOrder ?? 0) - (at(b).colOrder ?? 0));
 
 /** antd's breakpoints: each applies from its width up, over the ones before it. xs has no lower bound. */
 export const BREAKPOINTS = [['Xs', 0], ['Sm', 576], ['Md', 768], ['Lg', 992], ['Xl', 1200], ['Xxl', 1600]];
-/** The node fields a column may say per breakpoint: `colSpanMd`, `colOffsetLg`. */
-export const BREAKPOINT_FIELDS = BREAKPOINTS.flatMap(([name]) => [`colSpan${name}`, `colOffset${name}`]);
+/** What a column may say per breakpoint: `colSpanMd`, `colFlexLg`. */
+const AT_BREAKPOINT = ['colSpan', 'colOffset', 'colOrder', 'colPush', 'colPull', 'colFlex'];
+export const BREAKPOINT_FIELDS = BREAKPOINTS.flatMap(([name]) => AT_BREAKPOINT.map(field => field + name));
 
 /** The column as it is in a window (on the canvas, a top-level frame) `width` wide. */
 export function colAt(col, width) {
     const at = { ...col };
     for (const [name, min] of BREAKPOINTS) {
         if (width < min) continue;
-        for (const field of ['colSpan', 'colOffset']) if (col[field + name] != null) at[field] = col[field + name];
+        for (const field of AT_BREAKPOINT) if (col[field + name] != null) at[field] = col[field + name];
     }
     return at;
 }
 
 /**
- * A column's `flex` as antd reads it: a number grows and shrinks from its content, `auto` is 1, `none` neither, a length is a fixed width (px
- * only here). Null for none said (or one not read), so the span rules.
- * @returns {{ grow: number, shrink: number, basis: number | null } | null}
+ * A column's `flex` as antd reads it: a number grows and shrinks from its content, `auto` is 1, `none` neither, a px or % length is a fixed
+ * width, and `grow shrink basis` is CSS's own. Null for none said (or one not read), so the span rules.
+ * @returns {{ grow: number, shrink: number, basis: number | null, percent: boolean } | null}
  */
 export function parseColFlex(flex) {
     const text = String(flex ?? '').trim();
-    if (text === 'auto') return { grow: 1, shrink: 1, basis: null };
-    if (text === 'none') return { grow: 0, shrink: 0, basis: null };
-    if (/^\d+(\.\d+)?$/.test(text)) return { grow: Number(text), shrink: Number(text), basis: null };
-    const px = /^(\d+(?:\.\d+)?)px$/.exec(text);
-    return px ? { grow: 0, shrink: 0, basis: Number(px[1]) } : null;
+    const of = (grow, shrink, length = 'auto') => ({ grow, shrink, basis: length === 'auto' ? null : parseFloat(length), percent: length.endsWith('%') });
+    if (text === 'auto') return of(1, 1);
+    if (text === 'none') return of(0, 0);
+    if (/^\d+(\.\d+)?$/.test(text)) return of(Number(text), Number(text));
+    if (/^\d+(\.\d+)?(px|%)$/.test(text)) return of(0, 0, text);
+    const all = /^(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) (auto|0|\d+(?:\.\d+)?(?:px|%))$/.exec(text);
+    return all ? of(Number(all[1]), Number(all[2]), all[3]) : null;
 }
 
-/** The CSS `flex` of a column that says one, else null. */
-export function colFlexCss(flex) {
+/**
+ * The CSS `flex` of a column that says one, else null. A length is antd's padded column, so the gutter (`gutter`, a CSS length) comes out of it.
+ */
+export function colFlexCss(flex, gutter = 'var(--col-gutter)') {
     const f = parseColFlex(flex);
-    return f && `${f.grow} ${f.shrink} ${f.basis == null ? 'auto' : `${f.basis}px`}`;
+    if (!f) return null;
+    const basis = f.basis == null ? 'auto' : f.percent ? `calc((100% + ${gutter}) * ${f.basis / 100} - ${gutter})` : `calc(${f.basis}px - ${gutter})`;
+    return `${f.grow} ${f.shrink} ${basis}`;
 }
 
 /**
@@ -119,7 +126,8 @@ export function colFlexCss(flex) {
 export function colWidths(items, inner, gutter, wrap) {
     const all = items.map(({ col, natural }) => {
         const f = parseColFlex(col.colFlex);
-        return f ? { ...f, size: f.basis ?? natural, lead: colLead(col, inner, gutter) } : { grow: 0, shrink: 0, size: colWidth(colSpanOf(col), inner, gutter), lead: colLead(col, inner, gutter) };
+        const length = f && f.basis != null && Math.max(0, (f.percent ? ((inner + gutter) * f.basis) / 100 : f.basis) - gutter);
+        return f ? { ...f, size: f.basis == null ? natural : length, lead: colLead(col, inner, gutter) } : { grow: 0, shrink: 0, size: colWidth(colSpanOf(col), inner, gutter), lead: colLead(col, inner, gutter) };
     });
     const lines = [];
     let line = [], run = 0;

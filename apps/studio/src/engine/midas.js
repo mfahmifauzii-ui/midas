@@ -172,9 +172,21 @@ function runLayout(d) {
 // A Row's columns as they are at the width of the top-level frame that holds them (their breakpoints): by each column's id.
 const columnsAt = (row, cols) => {
     let top = row;
-    for (let parent = doc.get(top.parentId); parent; parent = doc.get(top.parentId)) top = parent;
+    for (let parent = d.get(top.parentId); parent; parent = d.get(top.parentId)) top = parent;
     return new Map(cols.map(c => [c.id, colAt(c, top.w)]));
 };
+    // A column whose span is 0 at that width takes no room (antd); `colHidden` says the layout hid it, not the designer.
+    for (const row of nodes.filter(n => n.columnRow)) {
+        const cols = (kids.get(row.id) || []).filter(c => c.layoutPositioning !== 'absolute');
+        const at = columnsAt(row, cols);
+        for (const c of cols) {
+            const hidden = at.get(c.id).colSpan === 0;
+            if (hidden && c.visible !== false) Object.assign(c, { visible: false, colHidden: true });
+            else if (!hidden && c.colHidden) { c.visible = true; delete c.colHidden; }
+            else continue;
+            d.touch(c, { record: false });
+        }
+    }
     const breakLines = (fl, inner, gap, horiz = true, lead = () => 0) => {
         const lines = [];
         let line = [], run = 0;
@@ -249,7 +261,7 @@ const columnsAt = (row, cols) => {
         else if (wrap) {
             const rowInner = Math.max(0, horiz ? n.w - P.l - P.r : n.h - P.t - P.b);
             const at = n.columnRow ? columnsAt(n, fl) : null;
-            const lines = breakLines(at ? orderedCols(fl) : fl, rowInner, gap, horiz, at ? c => colLead(at.get(c.id), rowInner, gap) : undefined);
+            const lines = breakLines(at ? orderedCols(fl, c => at.get(c.id)) : fl, rowInner, gap, horiz, at ? c => colLead(at.get(c.id), rowInner, gap) : undefined);
             total = lines.reduce((s, l) => s + Math.max(0, ...l.map(c => sizeOn(c, axis))), 0) + (lyGapCross(n, gap)) * Math.max(0, lines.length - 1);
         }
         else
@@ -327,7 +339,7 @@ const columnsAt = (row, cols) => {
             const prim = (axis === 'h') === horiz, inner = axis === 'h' ? Math.max(0, n.w - P.l - P.r) : Math.max(0, n.h - P.t - P.b);
             if (n.columnRow && axis === 'h') {
                 const at = columnsAt(n, fl);
-                const cols = orderedCols(fl);
+                const cols = orderedCols(fl, c => at.get(c.id));
                 const widths = colWidths(cols.map(c => ({ col: at.get(c.id), natural: at.get(c.id).colFlex ? naturalOn(c, 'h') : 0 })), inner, gap, wrap);
                 cols.forEach((c, i) => assign(c, 'h', widths[i]));
             }
@@ -353,7 +365,7 @@ const columnsAt = (row, cols) => {
             else if (!prim) {
                 const rowInner = Math.max(0, horiz ? n.w - P.l - P.r : n.h - P.t - P.b);
                 const at = n.columnRow ? columnsAt(n, fl) : null;
-                const lines = wrap ? breakLines(at ? orderedCols(fl) : fl, rowInner, gap, horiz, at ? c => colLead(at.get(c.id), rowInner, gap) : undefined) : [fl];
+                const lines = wrap ? breakLines(at ? orderedCols(fl, c => at.get(c.id)) : fl, rowInner, gap, horiz, at ? c => colLead(at.get(c.id), rowInner, gap) : undefined) : [fl];
                 for (const line of lines) {
                     const lineCross = wrap ? Math.max(0, ...line.map(c => sizeOn(c, axis))) : inner;
                     for (const c of line)
@@ -400,10 +412,10 @@ const columnsAt = (row, cols) => {
         const horiz = n.layout === 'horizontal', wrap = !!n.layoutWrap, P = lyPads(n), gap = lyGap(n), gapC = lyGapCross(n, gap), fl = ch.filter(inFlow);
         const innerW = Math.max(0, n.w - P.l - P.r), innerH = Math.max(0, n.h - P.t - P.b), innerP = horiz ? innerW : innerH, innerC = horiz ? innerH : innerW;
         // A Row's column also takes the room of its offset, in the order its `colOrder` says.
-        const at = n.columnRow ? columnsAt(n, fl) : null;
-        const lead = c => (at ? colLead(at.get(c.id), innerP, gap) : 0);
+        const colsAt = n.columnRow ? columnsAt(n, fl) : null;
+        const lead = c => (colsAt ? colLead(colsAt.get(c.id), innerP, gap) : 0);
         const prim = c => (horiz ? c.w : c.h) + 2 * ext(c) + lead(c), crossOf = c => (horiz ? c.h : c.w) + 2 * ext(c);
-        const placed = n.columnRow ? orderedCols(fl) : fl;
+        const placed = colsAt ? orderedCols(fl, c => colsAt.get(c.id)) : fl;
         const lines = wrap ? breakLines(placed, innerP, gap, horiz, lead) : [placed];
         const pAlign = n.primaryAlign || 'start', cAlign = n.counterAlign || n.layoutAlign || 'start', between = !!n.gapAuto;
         let crossAt = 0;
@@ -432,7 +444,7 @@ const columnsAt = (row, cols) => {
                 const cs = crossOf(c), e = ext(c);
                 const co = baseline !== null ? baseline - baselineOf(c) - e : cAlign === 'center' ? (lineCross - cs) / 2 : cAlign === 'end' ? lineCross - cs : 0;
                 if (!c._drag) {
-                    if (horiz) { c.x = P.l + at + lead(c) + e + (n.columnRow ? colShift(c, innerP, gap) : 0); c.y = P.t + crossAt + co + e; }
+                    if (horiz) { c.x = P.l + at + lead(c) + e + (n.columnRow ? colShift(colsAt.get(c.id), innerP, gap) : 0); c.y = P.t + crossAt + co + e; }
                     else { c.x = P.l + crossAt + co + e; c.y = P.t + at + e; }
                 }
                 at += prim(c) + g;
@@ -16549,7 +16561,7 @@ function markSelectedOverrides() {
         // A field bound through vars is written from its variable: its value is never an override (compare bindings, not values).
         const bound = fieldsBoundBy(n.vars);
         for (const [k, v] of Object.entries(n)) {
-            if (omit.has(k) || ownedFields.includes(k) || bound.has(k) || isLayoutOwnedField(n, doc.get(n.parentId), k) || Object.hasOwn(n.overrides || {}, k) || (Object.hasOwn(controlled, k) && controlled[k] === v))
+            if (omit.has(k) || k === 'colHidden' || (k === 'visible' && n.colHidden) || ownedFields.includes(k) || bound.has(k) || isLayoutOwnedField(n, doc.get(n.parentId), k) || Object.hasOwn(n.overrides || {}, k) || (Object.hasOwn(controlled, k) && controlled[k] === v))
                 continue;
             // The owned bindings are the engine's, not an override: only the other bindings are compared with the master.
             if (k === 'vars' && owned.length) {

@@ -217,6 +217,30 @@ function reactHooksOf(template) {
  * pick (a click in the box, when closeOnPick), and moves the focus through the box's children with the arrows and picks with Enter. The same rules as popup.js in
  * Play, read from the schema. Listeners exist only while the popup's state is on.
  */
+// A Col says in which window ranges its span is 0 (display.js fieldStyleOf, as an expression).
+function hideAttrsOf(template) {
+    const spans = new Map(fieldWritersOf(template).filter(w => w.field.startsWith('colSpan')).map(w => [w.field, w.prop]));
+    if (!spans.size) return [];
+    const chain = [spans.get('colSpan')];
+    return BREAKPOINTS.map(([name]) => {
+        chain.unshift(spans.get(`colSpan${name}`));
+        return `data-hide-${name.toLowerCase()}={(${chain.join(' ?? ')}) === 0 ? '' : undefined}`;
+    });
+}
+
+// colFlexCss (geometry/grid.js) as the export's own function: the flex it is given at run time, `initial` for none.
+function colFlexLines(template) {
+    if (!fieldWritersOf(template).some(w => w.field === 'colFlex')) return [];
+    return [String.raw`  const colFlex = (flex?: string) => {
+    const text = (flex ?? '').trim();
+    const all = /^(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) (auto|0|\d+(?:\.\d+)?(?:px|%))$/.exec(text);
+    const [grow, shrink, length] = all ? all.slice(1) : text === 'auto' ? ['1', '1', 'auto'] : text === 'none' ? ['0', '0', 'auto'] : /^\d+(\.\d+)?$/.test(text) ? [text, text, 'auto'] : /^\d+(\.\d+)?(px|%)$/.test(text) ? ['0', '0', text] : [];
+    if (length === undefined) return 'initial';
+    const basis = length === 'auto' ? 'auto' : length.endsWith('%') ? '__PCT__' : '__PX__';
+    return grow + ' ' + shrink + ' ' + basis;
+  };`.replace("'__PCT__'", "'calc((100% + var(--col-gutter)) * ' + parseFloat(length) / 100 + ' - var(--col-gutter))'").replace("'__PX__'", "'calc(' + parseFloat(length) + 'px - var(--col-gutter))'")];
+}
+
 /**
  * The lines that place an open popup box in the export, as popup.js does in Play: `auto` takes the side with room (the box's `data-popup-side`, which the stylesheet reads), and
  * every placement is shifted back into the window by the CSS `translate` (it does not meet the `transform` that centres the box).
@@ -453,7 +477,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const keyLines = dismissKeyOf(template) ? [`  useEffect(() => {`, `    const onKey = (e: KeyboardEvent) => { if (e.key === '${dismissKeyOf(template).key}' && ${dismissKeyOf(template).prop} && !dismissed) { setDismissed(true); onClose?.(); } };`, `    document.addEventListener('keydown', onKey);`, `    return () => document.removeEventListener('keydown', onKey);`, `  }, [dismissed, ${dismissKeyOf(template).prop}, onClose]);`] : [];
     // A toggleState press keeps its interaction state local too: false until the click, flipped by it, with no prop and no callback.
     const toggleStates = toggleStatesOf(template);
-    const localLines = [...toggleStates.map(s => `  const [${s}, set${s[0].toUpperCase()}${s.slice(1)}] = useState(${(template.press ?? []).find(p => p.toggleState === s)?.initial ?? 'false'});`), ...popupLinesOf(template)];
+    const localLines = [...toggleStates.map(s => `  const [${s}, set${s[0].toUpperCase()}${s.slice(1)}] = useState(${(template.press ?? []).find(p => p.toggleState === s)?.initial ?? 'false'});`), ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -463,10 +487,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     });
     // A column's numbers reach the Row's stylesheet (columnRules) on the Col's root.
     for (const w of fieldWritersOf(template).filter(w => w.field.startsWith('col'))) {
-        if (w.field === 'colFlex') {
-            // colFlexCss, as an expression: the export reads the flex it is given at run time.
-            const css = `${w.prop} === 'auto' ? '1 1 auto' : ${w.prop} === 'none' ? '0 0 auto' : /^\\d+(\\.\\d+)?$/.test(${w.prop} ?? '') ? ${w.prop} + ' ' + ${w.prop} + ' auto' : /^\\d+(\\.\\d+)?px$/.test(${w.prop} ?? '') ? '0 0 ' + ${w.prop} : 'initial'`;
-            varPairs.push(`'--col-flex': ${css}`, `'--col-max': /^(auto|none|\\d+(\\.\\d+)?(px)?)$/.test(${w.prop} ?? '') ? 'none' : 'initial'`);
+        if (w.field.startsWith('colFlex')) {
+            const end = w.field.slice('colFlex'.length).toLowerCase(), css = `colFlex(${w.prop})`;
+            varPairs.push(`'--col-flex${end && `-${end}`}': ${css}`, `'--col-max${end && `-${end}`}': ${css} === 'initial' ? 'initial' : 'none'`);
             continue;
         }
         const unset = BREAKPOINT_FIELDS.includes(w.field) ? "'initial'" : w.field === 'colSpan' ? GRID_COLUMNS : 0;
@@ -669,6 +692,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
         ...fieldWritersOf(template).filter(w => w.field === 'layout' || w.field === 'justify').map(w => `data-${w.prop}={${w.prop}}`),
+        ...hideAttrsOf(template),
         ...imageFitPropsOf(template).map(prop => `data-${prop}={${prop} ? "" : undefined}`),
         ...imageFitPropsOf(template).flatMap(prop => [`data-${prop}-fit={${prop}Fit}`, `data-${prop}-scale={${prop}Scale}`, `data-${prop}-rotate={${prop}Rotate}`, `data-${prop}-filter={${prop}Filter}`, `data-${prop}-video={${prop}Video}`, `data-${prop}-crop={${prop}Crop ? "" : undefined}`]),
         ...fillSurfaceKeys(template).map(key => `data-${key}Fill={${key}Fill}`),
@@ -1113,11 +1137,18 @@ function columnRules(template) {
         const cols = `.${template.id}-${slot.id} > *`;
         const share = k => `calc((100% + var(--col-gutter)) * ${k} / ${GRID_COLUMNS})`;
         const width = `calc((100% + var(--col-gutter)) * var(--col-span-now) / ${GRID_COLUMNS} - var(--col-gutter))`;
-        // The span and the offset in this window: the last breakpoint the column says, else its own.
+        // Each value in this window: the last breakpoint the column says, else its own.
+        const FIELDS = [['span', GRID_COLUMNS], ['offset', 0], ['order', 0], ['push', 0], ['pull', 0], ['flex', 'initial'], ['max', 'initial']];
         const now = (field, base, count) => BREAKPOINTS.slice(0, count).reduce((rest, [name]) => `var(--col-${field}-${name.toLowerCase()}, ${rest})`, `var(--col-${field}, ${base})`);
-        const at = count => `--col-span-now: ${now('span', GRID_COLUMNS, count)};\n  --col-offset-now: ${now('offset', 0, count)};`;
+        const at = count => FIELDS.map(([field, base]) => `--col-${field}-now: ${now(field, base, count)};`).join('\n  ');
         const media = BREAKPOINTS.slice(1).map(([, min], i) => `@media (min-width: ${min}px) {\n${cols} {\n  ${at(i + 2)}\n}\n}\n`).join('');
-        return `${cols} {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  ${at(1)}\n  flex: var(--col-flex, 0 0 ${width});\n  max-width: var(--col-max, ${width});\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset-now)')};\n  order: var(--col-order, 0);\n  position: relative;\n  left: ${share('(var(--col-push, 0) - var(--col-pull, 0))')};\n}\n${media}`;
+        // A span of 0 hides the column in its own window range only (the root says which).
+        const hidden = BREAKPOINTS.map(([name, min], i) => {
+            const next = BREAKPOINTS[i + 1]?.[1];
+            const range = [...(min ? [`(min-width: ${min}px)`] : []), ...(next ? [`(max-width: ${next - 0.02}px)`] : [])].join(' and ');
+            return `@media ${range} {\n${cols.slice(0, -1)}[data-hide-${name.toLowerCase()}] {\n  display: none !important;\n}\n}\n`;
+        }).join('');
+        return `${cols} {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  ${at(1)}\n  flex: var(--col-flex-now, 0 0 ${width});\n  max-width: var(--col-max-now, ${width});\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset-now)')};\n  order: var(--col-order-now);\n  position: relative;\n  left: ${share('(var(--col-push-now) - var(--col-pull-now))')};\n}\n${media}${hidden}`;
     });
 }
 

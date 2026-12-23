@@ -9,7 +9,6 @@
 //
 // Anything the DOM does not draw is listed in `unsupported`, never drawn silently: a boolean group with no stored result, masks inside an
 // auto layout, image fills on vector layers and effects with no DOM form (glass).
-import { orderedCols } from '../geometry/grid.js';
 import { TEMPLATES, variableProps } from '../behavior-engine/registry.js';
 import { cssVarOf, THEME_COLLECTION } from '../behavior-engine/tokens.js';
 import { emptySlotFloor, slotHolderLayout } from '../behavior-engine/content-slots.js';
@@ -105,7 +104,8 @@ function partElement(n, id, scope, cls) {
 }
 
 function renderNode(n, parent, scope, icon = false) {
-    if (n.visible === false) return null;
+    // A column the canvas hides at its frame's width (`colHidden`) is drawn: in Play the window decides.
+    if (n.visible === false && !n.colHidden) return null;
     const template = templateOf(n, scope);
     if (template === undefined) return null;
     if (template) return renderTemplate(n, template, parent, scope);
@@ -210,9 +210,9 @@ function renderChildren(n, scope, icon = false) {
     // The flow order of an auto layout's children is the canvas's (a Figma import stores them back to front); the DOM order is the paint
     // order, so a flow position is a CSS `order` and the paint order is reversed when the frame paints its first child on top.
     const stored = scope.childrenOf(n.id);
-    const flow = layoutOrder(n, stored).filter(c => c.layoutPositioning !== 'absolute' && c.visible !== false);
-    // A Row places its columns by their own order.
-    const flowPosition = new Map((n.columnRow ? orderedCols(flow) : flow).map((c, i) => [c.id, i]));
+    const flow = layoutOrder(n, stored).filter(c => c.layoutPositioning !== 'absolute' && (c.visible !== false || c.colHidden));
+    // A Row's columns are ordered by their own `order` (columnSizing and the stylesheet), per breakpoint.
+    const flowPosition = new Map((n.columnRow ? [] : flow).map((c, i) => [c.id, i]));
     // Which mask clips each sibling: the canvas reads a flipped frame's children back to front, and a visible mask clips every sibling
     // after it in that reading. A mask is not in the flow, so it sits at its stored place even in an auto layout.
     const maskFor = new Map();

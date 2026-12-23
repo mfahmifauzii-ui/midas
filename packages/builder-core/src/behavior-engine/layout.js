@@ -69,16 +69,15 @@ function columnSizing(n, parent) {
     const width = `calc((100% + ${gutter}px) * ${colSpanOf(n)} / ${GRID_COLUMNS} - ${gutter}px)`;
     /** @type {Record<string, string>} */
     const style = { minWidth: '0px' };
-    // With breakpoints the width and the offset follow the window, which only the stylesheet knows (codegen columnRules).
-    const flex = colFlexCss(n.colFlex);
-    if (flex) style.flex = flex;
+    // With breakpoints the column follows the window, which only the stylesheet knows (codegen columnRules).
     if (!BREAKPOINT_FIELDS.some(f => n[f] != null)) {
-        if (!flex) Object.assign(style, { flex: `0 0 ${width}`, maxWidth: width });
+        const flex = colFlexCss(n.colFlex, `${gutter}px`);
+        Object.assign(style, flex ? { flex } : { flex: `0 0 ${width}`, maxWidth: width });
         if (n.colOffset) style.marginLeft = share(n.colOffset);
+        if (n.colOrder) style.order = String(n.colOrder);
+        const move = (n.colPush ?? 0) - (n.colPull ?? 0);
+        if (move) Object.assign(style, { position: 'relative', left: share(move) });
     }
-    if (n.colOrder) style.order = String(n.colOrder);
-    const move = (n.colPush ?? 0) - (n.colPull ?? 0);
-    if (move) Object.assign(style, { position: 'relative', left: share(move) });
     const v = ownSizingOf(n, 'v');
     if (v === 'fill') style.alignSelf = 'stretch';
     else if (v !== 'hug') style.height = `${n.h}px`;
