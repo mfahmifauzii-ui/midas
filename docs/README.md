@@ -9,7 +9,7 @@ Dokumen dikelompokkan menurut status. Kalau ada yang bertentangan dengan kode, k
 | [../AGENTS.md](../AGENTS.md) | Aturan kerja untuk agen dan kontributor: prinsip, aturan permanen, keputusan, catatan kode, known issues. |
 | [behavior-spec.md](behavior-spec.md) | Spesifikasi Behavior engine. Sumber kebenaran keputusan. Dibaca sebelum setiap tugas engine. |
 | [roadmap.md](roadmap.md) | Rencana fase 0 sampai 4 dan status tiap item, termasuk audit P0 sampai P3 (diperbarui 2026-12-23). |
-| [prioritas-p0-p3.md](prioritas-p0-p3.md) | Urutan bangun komponen dan variabel: P0 Foundations, P1 inti, P2 umum, P3 nanti. Aturan naik level. |
+| [prioritas-p0-p3.md](prioritas-p0-p3.md) | Urutan bangun komponen dan variabel: P0 Foundations, P1 inti, P2 umum, P3 nanti. Aturan naik level. Bagian 0: semua komponen mengikuti antd kecuali token (2026-12-23), dengan daftar yang masih kurang. |
 | [parity.md](parity.md) | Aturan parity canvas, Play, dan export: toleransi, fixture, dan aturan Generate tanpa duplikat. |
 | [../GLOSSARY.md](../GLOSSARY.md) | Istilah domain: template, slot, variant, instance, library, dan lainnya. |
 

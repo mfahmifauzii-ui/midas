@@ -1,5 +1,7 @@
 # Component recipe
 
+- **antd first (2026-12-23):** before building or changing a component, read `D:\antd-ref\components\<name>` (the props and every `demo/`). Done means every antd prop and demo has its Midas equivalent; values still come from Midas variables. Say what is missing (`docs/prioritas-p0-p3.md` section 0).
+
 - Every template declares a visibility contract: `parts` (each a canvas node in the master and every instance, with `shownWhen` over props; `canvas: false` needs a reason) and `playOnly` (each play-only behaviour with a reason). Static parts are nodes, and Play is a function of the node tree.
 - Text parts declare `typography: <role>` in the anatomy or the parts; the role is a `<role>Typography` token of the template, displayed through `typography`. No standalone fontSize or lineHeight variable in a template; a text part is bound to its typography variable, which aliases a Semantic style per Size mode.
 - Every element Play emits for a template maps to a node (`data-node-id`); an unmapped visible element fails `test/browser/parity.browser.test.mjs`.

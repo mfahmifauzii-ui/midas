@@ -8,7 +8,7 @@ Behavior tab binds a canvas component to a built-in template (Ant Design-structu
 
 ## Decisions
 
-- Templates are pure data schemas (anatomy, props, tokens, states, events). Engine logic never lives inside a template. Values are not tied to Ant Design; structure is.
+- Templates are pure data schemas (anatomy, props, tokens, states, events). Engine logic never lives inside a template. Values are not tied to Ant Design; everything else is: props, variants, states, slots, behaviour, look and examples follow antd (2026-12-23, `docs/prioritas-p0-p3.md` section 0).
 - Binding: component -> templateId. Each variable-prop (variant, size) -> one variable collection. Auto-match by name (case-insensitive). No match = empty, user picks from a dropdown manually. Modes of the bound collection are the prop's values as-is. Custom modes are allowed.
 - Dimensions (props) are locked by the schema. Users cannot add props (e.g. no `shape`). Only values/modes of schema-defined variable dimensions are open.
 - Diagnostics cover only the collections the template needs: whether each dimension is bound to the master, and whether the required variables exist in the bound collection. A collection no template needs is never scanned or reported.

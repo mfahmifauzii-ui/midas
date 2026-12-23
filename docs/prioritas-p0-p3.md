@@ -4,6 +4,70 @@
 > Itu urutan bangun biar Generate Design System bisa 1 klik, tidak macet di tengah, dan tidak bikin duplikat.
 > Ant Design tidak punya label ini. Ini prioritas Midas.
 
+## 0. Keputusan 2026-12-23: semua harus seperti antd, kecuali token
+
+Keputusan user. Bagian ini menang atas bagian lain di dokumen ini (termasuk aturan "P3 hanya kalau produk butuh" dan "struktur dan prop dari Modula").
+
+- **Patokan:** antd (`D:\antd-ref\components\<nama>`). Prop, varian, state, slot, struktur, perilaku, keyboard, animasi dan tampilan mengikuti antd.
+- **Pengecualian:** token. Semua nilai tetap dari variabel Midas (Primitives, Semantic).
+- **Komponen Modula** yang punya padanan antd diganti dengan yang mirip antd (strict: tanpa shim, master dan fixture di-generate ulang).
+- **Prop dan contoh:** selesai berarti setiap prop antd ada di Midas (kecuali yang khusus React: `className`, `style`, `prefixCls`, `classNames`, `styles`, `rootClassName`) dan setiap contoh di `demo/` antd punya contoh setara (kecuali demo `debug`, `_semantic`, `component-token`, `style-class`).
+- **Semua daftar di bawah harus selesai.** Status tiap komponen ditulis di tabelnya.
+- **Tempat contoh antd:** usulan, belum dikonfirmasi: halaman komponen di situs docs.
+
+### 0.1 Component antd yang belum ada
+
+Urut pengerjaan:
+
+| Urut | Komponen | Catatan |
+|---|---|---|
+| 1 | **Space** (+ `Space.Compact`, `Space.Addon`) | **Sebagian (2026-12-23):** `antd-space` dengan Size, Orientation, Align, Wrap; parity lulus. Belum: separator, baseline, size berpasangan, Compact, Addon; vertical masih rata tengah secara default (antd hanya horizontal); Wrap belum diuji di browser. Diminta khusus. Prop: `size`, `orientation`/`vertical`, `align`, `wrap`, `separator`; Compact: `block`, `size`, `orientation`. Punya Size (jarak xs..xl). Compact menyatukan border anak: kemungkinan butuh dukungan engine |
+| 2 | Popconfirm | naik dari P3 |
+| 3 | Descriptions | halaman detail |
+| 4 | Form | wadah FormItem dan validasi (`docs/form-validation.md`) |
+| 5 | Result | halaman sukses atau gagal |
+| 6 | TreeSelect, Image (+ preview), Notification, Message, Flex | |
+| 7 | ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry, Calendar jadwal | |
+
+QRCode dan Watermark tetap di luar plan (keputusan 2026-12-22).
+
+**Grid (user, 2026-12-23):** ikut antd `Row`/`Col`: 24 kolom, `gutter`, `justify`, `align`, `wrap`, `span`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxl`. Menggantikan grid 12 kolom (desktop) / 4 (mobile) dari 2026-11-25. Sebagian (2026-12-23): 24 kolom di canvas, Play dan export. Belum: prop `Row`/`Col` lainnya dan gutter berupa padding (sekarang gap: 23 gutter yang lebih lebar dari frame meluber).
+
+### 0.2 Component yang sudah ada tapi belum selengkap antd
+
+Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan satu komponen, bandingkan semua prop dan demo antd-nya.
+
+| Komponen | Yang sudah diketahui kurang |
+|---|---|
+| Select | status, variant, placeholder, clear, search, loading, group |
+| FormItem | help, extra, status validasi |
+| Menu | submenu, group, horizontal, collapsed |
+| Table | filter kolom, baris expand |
+| Dropdown Menu | danger, divider, submenu, placement |
+| Tabs | isi panel, posisi |
+| Progress | teks persen, lingkaran |
+| Checkbox, Avatar, Badge | Checkbox Group, Avatar Group, badge di pojok elemen |
+| Drawer, Pagination, Toast | placement, quick jumper dan mode simple, penempatan dan durasi |
+| Slider, Rating, Button | marks dan vertical, setengah bintang, shape dan ghost |
+| Lainnya | dicek satu per satu saat diaudit |
+
+### 0.3 Component Modula
+
+| Modula | Diganti mengikuti antd |
+|---|---|
+| SideNavbar, NavItem | Menu (+ Layout Sider) |
+| ChipInput | Select mode tags |
+| OTP Input, PIN Input | Input.OTP |
+| Quantity Selector | InputNumber mode spinner |
+| File Upload, File Card | Upload |
+| Mini Table | Table size small |
+| Stat Card | Statistic di dalam Card |
+| Activity Feed | Timeline |
+| Accordion, Stepper, Rating, Segmented | Collapse, Steps, Rate, Segmented |
+| Tooltip, Popover, Drawer, Slider, Calendar, pickers, Progress, Timeline, Tree, Table | komponen antd bernama sama |
+
+**Belum diputuskan:** Filter Bar, Profile, Section Header, Page Header, Goal Card, Leaderboard, Cell Value dan Chart tidak punya padanan langsung di antd. Sementara: tetap ada, isinya disusun dari komponen antd dengan hover, fokus dan animasi antd.
+
 ## 1. Cara nilai: 4 sumbu
 
 Satu komponen naik atau turun prioritas dinilai pake 4 sumbu ini, bukan 1 sumbu.
@@ -198,7 +262,7 @@ Urutan di dalam P1 juga penting: statis dulu, baru perilaku, baru yang kompleks 
 
 **Batch P1-D: Overlay kecil, diserap dari Modula (2026-12-13)**
 
-Modula (`modula.rrgroup46.my.id`) akan membuat modul CMS dari design system Midas lewat API, jadi komponen WDS yang belum ada di Midas diserap ke Midas, bukan dibuat dua kali. Strukturnya dan prop-nya dari halaman Modula; nilainya tetap dari variabel Midas (Primitives, Semantic), tidak disalin dari token WDS. Tiga komponen ini naik dari P2 ke P1 karena CMS (form, filter, aksi di Table) memakainya tiap halaman.
+Modula (`modula.rrgroup46.my.id`) akan membuat modul CMS dari design system Midas lewat API, jadi komponen WDS yang belum ada di Midas diserap ke Midas, bukan dibuat dua kali. Strukturnya dan prop-nya mengikuti antd (bagian 0); nilainya tetap dari variabel Midas (Primitives, Semantic), tidak disalin dari token WDS. Tiga komponen ini naik dari P2 ke P1 karena CMS (form, filter, aksi di Table) memakainya tiap halaman.
 
 | Komponen | Kenapa P1 | Tergantung ke |
 |---|---|---|
@@ -243,7 +307,7 @@ Status (2026-12-13, keputusan user untuk lebar persen: rasio di sync; parity lul
 
 **Batch P1-H: Layout dan navigasi WDS, diserap dari Modula (2026-12-15)**
 
-Keputusan user: PageHeader, SectionHeader, SideNavbar, FileUpload, TableToolbar, Table, Profile, NavItem, ChipInput dibuat atau diperbaiki mengikuti halaman Modula (struktur dan prop dari Modula, nilai dari variabel Midas, animasi, wave, dan fokus dari antd). Header (`antd-header`) diganti PageHeader. Tab mendapat slot badge. Tema Light | Dark adalah mode koleksi Semantic yang dipilih lewat baris Mode di tab Behavior untuk semua komponen. NavItem mendapat Variant `text | solid` seperti Button (bukan Appearance); latar SideNavbar gelap memakai `brand-active`, tanpa role baru.
+Keputusan user: PageHeader, SectionHeader, SideNavbar, FileUpload, TableToolbar, Table, Profile, NavItem, ChipInput dibuat atau diperbaiki mengikuti halaman Modula. Sejak 2026-12-23 patokannya antd (bagian 0). Header (`antd-header`) diganti PageHeader. Tab mendapat slot badge. Tema Light | Dark adalah mode koleksi Semantic yang dipilih lewat baris Mode di tab Behavior untuk semua komponen. NavItem mendapat Variant `text | solid` seperti Button (bukan Appearance); latar SideNavbar gelap memakai `brand-active`, tanpa role baru.
 
 Status (2026-12-15, parity diperbarui 2026-12-23 di 4.1a): baris Mode (Play dan canvas lewat mode node; export 2026-12-22: prop `theme` berisi id mode dan aturan `[data-theme]`, tes unit saja), dan Variant NavItem sudah ada. Selesai 2026-12-21: PageHeader (`antd-page-header` menggantikan Header; judul, slot Breadcrumb, slot Actions berisi Button; tombol menu (`hasMenuButton`, Icon Button berikon `menu`, dinyalakan designer per header, bukan aturan viewport) dan Truncate judul satu baris (2026-12-22, lulus di browser 2026-12-23); parity lulus di `layout.browser.test.mjs`), SectionHeader (`antd-section-header`: judul dengan Badge di satu baris, deskripsi di bawahnya, Actions di ujung; garis bawah adalah stroke satu sisi milik root, `rootStrokeSides`; parity lulus di `layout.browser.test.mjs`), Profile (`antd-profile`: Avatar opsional, sapaan di atas peran, chevron yang berputar, menu Nav Item sebagai popup Dropdown Menu; `profile.browser.test.mjs` lulus). SideNavbar (`antd-side-navbar`: nama app di atas Nav Item bervarian solid, tiga di awal, yang pertama aktif, di atas `brand-active`; belum: node logo, grup yang bisa dibuka, rail ciut dengan flyout, drawer mobile, filter izin; parity lulus di `layout.browser.test.mjs`). FileUpload (`antd-file-upload` + `antd-file-card`: area tarik-lepas dengan ikon, judul, teks pendukung, hint dan Error, kartu file dengan Progress dan hapus; memilih dan menjatuhkan file, Multiple, Accept (2026-12-22, Play dan export lewat callback `onFiles`, tes unit `upload.test.js` dan `upload-export.test.js`); belum: label, aksi lihat; `file-upload.browser.test.mjs` lulus). ChipInput (`antd-chip-input`: field Input dengan chip Tag di depan teks; Enter atau koma menambah chip dari kata yang diketik, Backspace menghapus chip terakhir, Max chips dan Allow duplicates (2026-12-22, Play saja, tes unit `chips.test.js`); belum: paste, satu baris yang menggulir; `chip-input.browser.test.mjs` lulus di sm sampai xl, xs dikecualikan). Tab badge (`hasBadge`, slot `badge` seeded Badge count), Table Toolbar filter (`hasFilter` Popover, `filtered` reset; tanpa Drawer, field belum terhubung ke tabel) dan tambahan Table (Plain header, Row numbers, Highlight, Pagination, Pinned columns, Fixed layout, Sticky header, Views, Selected, Selectable, Striped, kolom aksi lewat CellValue Kind action) sudah dibangun; status parity dan perilakunya ada di 4.1a. Daftar Modula selesai dibangun (2026-12-22): P2 OtpInput, PinInput, QuantitySelector, ActivityFeed, MiniTable, StatCard, FilterBar (CompactSelect dibuang: Select biasa menggantikannya); P3 Chart (`antd-chart`, 14 tipe digambar dari data teks, token seri dan ukuran dari variabel; belum: tooltip, animasi, banyak sumbu, Chart di slot trend StatCard), Leaderboard (`antd-leaderboard` + `antd-leaderboard-entry`; belum: urut dari skor) dan GoalCard (`antd-goal-card`; persentase diketik, belum dihitung dari angka). Sisa yang ditandai belum selesai sudah dibangun (2026-12-22): Chart di slot `trend` Stat Card (diisi Chart areaspline tanpa legenda), urut skor Leaderboard (`sortByScore`) dan persentase Goal Card dari angka (`autoShare`). Sisa untuk Modula: API yang dibaca Modula (6.1).
 

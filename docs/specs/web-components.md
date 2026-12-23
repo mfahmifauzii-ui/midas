@@ -5,6 +5,7 @@ Acuan untuk desainer dan developer tentang komponen web design system Midas.
 - **Props** berasal dari desain: variant, component property, slot.
 - **Events** tidak ada di desain. Ditulis developer atau datang dari kit perilaku.
 - Prioritas: **P1** inti (dibuat dulu), **P2** umum, **P3** nanti. Aturan level yang berlaku sekarang ada di `docs/prioritas-p0-p3.md`; bagian "Urutan pengerjaan" di bawah sudah tidak dipakai.
+- Sejak 2026-12-23 prop, event dan perilaku tiap komponen mengikuti antd (`docs/prioritas-p0-p3.md` bagian 0); kalau tabel di bawah berbeda dengan antd, antd yang menang.
 - Semua komponen punya `className`, `style`, dan `testId`; tidak diulang di tabel.
 
 ## Aturan umum
@@ -34,7 +35,7 @@ Urutan pengerjaan: Foundations, lalu Button, TextField, Badge, Card, Alert, lalu
 | Radius | sm, md, lg, full | P1 |
 | Ikon | set ikon di page `Icons`, ukuran 16/20/24 | P1 |
 | Shadow dan elevation | sm, md, lg | P2 |
-| Breakpoint dan grid | mobile, tablet, desktop; 12 kolom | P2 |
+| Breakpoint dan grid | mobile, tablet, desktop; 24 kolom seperti antd | P2 |
 | Z-index dan motion | lapisan overlay, durasi, easing | P3 |
 
 Nama Variable menentukan nama token: `color/primary-foreground` menjadi `--theme-primary-foreground`, `radius/md` menjadi `--theme-radius-md`.

@@ -16,7 +16,7 @@ Midas berjalan sebagai dua bagian: **Studio** (aplikasi React + Vite di browser,
 | **Design System otomatis** | *Generate Design System* (tab Assets) membuat semua template terdaftar, termasuk Custom template milik dokumen, di halaman "Design System" dengan demo instance. |
 | **Play** | Prototipe interaktif dari pohon layer: aksi (navigasi, overlay, variabel), toggle dan state, popup, sort tabel, dan tombol dismiss. |
 | **Library** | Publish komponen dan variabel sebagai versi bernomor, pakai di file lain, lalu Update. |
-| **Komponen** | Lebih dari 30 template bergaya antd (antd sebagai acuan struktur, bukan salinan piksel): Button, Input, InputNumber, Checkbox, Radio, Radio Group, Switch, Select, Tabs, Table, Card, Alert, Toast, Tag, Badge, Breadcrumb, Pagination, List, Dialog, Skeleton, Spin, Statistic, Typography, Divider, dan lainnya. Daftar terbaru ada di `templates/`. |
+| **Komponen** | Lebih dari 30 template bergaya antd (mengikuti antd dalam prop, perilaku dan tampilan, kecuali token; yang belum selengkap antd ada di `docs/prioritas-p0-p3.md` bagian 0): Button, Input, InputNumber, Checkbox, Radio, Radio Group, Switch, Select, Tabs, Table, Card, Alert, Toast, Tag, Badge, Breadcrumb, Pagination, List, Dialog, Skeleton, Spin, Statistic, Typography, Divider, dan lainnya. Daftar terbaru ada di `templates/`. |
 | **MCP** | Server MCP di `/mcp` untuk asisten AI: membaca file dan komponen, dan (dengan token tulis) mengantre perubahan yang diterapkan tab Studio. |
 | **Desktop** | Shell Tauri (`src-tauri/`) dengan tab file dan Play. |
 

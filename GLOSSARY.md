@@ -1,6 +1,6 @@
 # Glossary
 
-**Template**: a data-only description of a React component contract (Ant Design-structured): its anatomy, props, tokens, states and events. Built-in templates ship with the engine; Custom templates live in the document (`behavior.templates`, ids `custom-<slug>`). Holds no engine logic.
+**Template**: a data-only description of a React component contract (following Ant Design in everything but token values): its anatomy, props, tokens, states and events. Built-in templates ship with the engine; Custom templates live in the document (`behavior.templates`, ids `custom-<slug>`). Holds no engine logic.
 
 **Schema**: the typed definition of a template. A built-in schema is validated at startup; a Custom one when its file opens. An invalid schema throws (built-in) or fails the open (Custom).
 

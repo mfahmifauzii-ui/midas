@@ -8,7 +8,7 @@ Legenda: `[x]` = kode ada dan teruji unit test; `[ ]` = belum; catatan "browser"
 
 ## Prinsip (berlaku di semua fase)
 
-- "Sesuai Ant Design" = struktur saja (variant, props, state, size, slot). Nama bebas Midas.
+- "Sesuai Ant Design" = semua seperti antd (prop, varian, state, slot, perilaku, tampilan, contoh) kecuali token (2026-12-23, `prioritas-p0-p3.md` bagian 0). Nama bebas Midas.
 - Semua nilai dari variable file (Primitives → Semantic), tidak disalin dari antd.
 - Hug/fill/fixed milik node; engine hanya menulisnya untuk mengunci sumbu yang terikat variabel (`fixBoundAxes`).
 - Engine generik dan schema-driven. Tidak ada kode khusus per component di engine.
