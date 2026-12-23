@@ -11376,7 +11376,9 @@ function syncSeparators(inst, template) {
     for (const def of (template.slots ?? []).filter(s => s.separator)) {
         const layer = slotLayerOf(inst, def.id), master = templateMasterOf(def.separator.template);
         if (!layer || !master) continue;
-        const dividers = doc.children(layer.id).filter(c => c.sourceId === master.id);
+        // A content box may hold a Divider of the designer's own: only the ones this made go (`slotSeparator`). A restricted box (a List) holds no other.
+        const orient = def.separator.orient;
+        const dividers = doc.children(layer.id).filter(c => c.sourceId === master.id && (orient === undefined || c.slotSeparator === def.id));
         if (dividers.length) doc.remove(dividers.map(c => c.id));
         if (values[def.separator.prop] !== true) continue;
         const items = doc.children(layer.id);
@@ -11386,6 +11388,16 @@ function syncSeparators(inst, template) {
             const made = doc.children(layer.id).find(c => !before.has(c.id));
             if (!made) continue;
             made.layoutSizingH = 'fill';
+            if (orient !== undefined) {
+                // The Divider lies across the direction the items run in; a vertical one hugs its line.
+                made.slotSeparator = def.id;
+                const across = values[orient] === 'vertical' ? 'horizontal' : 'vertical';
+                made.behavior = setInstanceValue(made, componentById(made.sourceId), 'orientation', across);
+                doc.touch(made);
+                syncInstance(made);
+                made.layoutSizingH = across === 'horizontal' ? 'fill' : 'hug';
+                made.overrides = { ...(made.overrides || {}), layoutSizingH: made.layoutSizingH };
+            }
             setFollowedModes(inst, [made], def.separator.follow ?? {});
             placeAmongChildren(layer, made, doc.children(layer.id).filter(c => c !== made).indexOf(items[i]));
             doc.touch(made);

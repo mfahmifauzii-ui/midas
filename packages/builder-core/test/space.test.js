@@ -15,7 +15,7 @@ const items = props => instanceFor(model, props).find(n => n.name === 'items');
 test('Space is registered and valid, with the antd props Size, Orientation, Align and Wrap', () => {
     assert.ok(space, 'Space is in the registry');
     assert.deepEqual(validateTemplateSchema(space, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(space.props).sort(), ['align', 'orientation', 'rowSize', 'size', 'wrap']);
+    assert.deepEqual(Object.keys(space.props).sort(), ['align', 'orientation', 'rowSize', 'separator', 'size', 'wrap']);
     assert.equal(space.props.size.defaultMode, 'sm', 'antd Space is small by default');
 });
 
@@ -81,4 +81,12 @@ test('Align stretch makes every item as wide (a column) or as tall (a row) as th
     assert.match(css, /\[data-align-cross="stretch"\] \.antd-space-items \{\s*align-items: stretch;/);
     assert.match(css, /\[data-align-cross="stretch"\]\[data-orientation="vertical"\] \.antd-space-items > \* \{\s*align-self: stretch;\s*width: auto;/);
     assert.match(css, /\[data-align-cross="stretch"\]\[data-orientation="horizontal"\] \.antd-space-items > \* \{\s*align-self: stretch;\s*height: auto;/);
+});
+
+test('Separator puts a Divider between the items, turned across the Orientation; the export takes any node, as antd', () => {
+    assert.deepEqual(space.slots[0].separator, { template: 'antd-divider', prop: 'separator', follow: { size: 'size' }, orient: 'orientation' });
+    const files = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files;
+    assert.match(files['Space.tsx'], /separator\?: ReactNode;/);
+    assert.match(files['Space.tsx'], /separated\(children, separator\)/);
+    assert.match(files['Space.tsx'], /import \{ Children, Fragment, forwardRef \} from 'react';/);
 });

@@ -589,6 +589,7 @@ function slotProblems(schema, templateIds, schemas) {
             else if (templateIds && !templateIds.has(sep.template)) out.push(`${tag} separator names "${sep.template}", which is not a registered template`);
             else if (!(props[sep.prop]?.source === 'literal' && props[sep.prop]?.type === 'boolean')) out.push(`${tag} separator names "${sep.prop}", which is not a boolean prop`);
             else if (slot.box === undefined) out.push(`${tag} separator needs a box: the Dividers sit between its instances`);
+            if (sep.orient !== undefined && !(props[sep.orient]?.type === 'enum' && props[sep.orient].options?.join() === 'horizontal,vertical')) out.push(`${tag} separator orient names "${sep.orient}", which is not a horizontal | vertical prop`);
             out.push(...separatorFollowProblems(slot, props, schemas, tag));
             out.push(...propagateProblems(slot, props, schemas, tag));
         }
