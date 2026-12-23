@@ -48,11 +48,6 @@ export function flowSizing(n, parent, shares = 1, children = []) {
     if (crossAxis.sizing === 'fill') {
         style.alignSelf = 'stretch';
     }
-    // A frame that stretches its children (antd Space align="stretch") sizes each one across, whatever it says itself.
-    else if (parent.counterAlign === 'stretch' && n.type !== 'text') {
-        style.alignSelf = 'stretch';
-        style[crossAxis.size] = 'auto';
-    }
     else if (crossAxis.sizing !== 'hug' && n.type !== 'text') {
         style[crossAxis.size] = `${crossAxis.length}px`;
     }

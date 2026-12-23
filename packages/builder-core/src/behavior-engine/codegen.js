@@ -1092,6 +1092,30 @@ function listResetRules(template) {
 }
 
 /**
+ * A joined box (Space.Compact): the corners where two items meet are square, on the item and on the box it draws inside (`joint.inner`), and the
+ * item under the pointer or the focus lies over its neighbour's border.
+ * @param {any} template
+ * @returns {string[]}
+ */
+function jointRules(template) {
+    if (!template.joint) return [];
+    const { box, prop, inner } = template.joint, items = `.${template.id}-${box}`;
+    const sides = { horizontal: { first: ['top-left', 'bottom-left'], last: ['top-right', 'bottom-right'] }, vertical: { first: ['top-left', 'top-right'], last: ['bottom-left', 'bottom-right'] } };
+    const rules = [];
+    for (const [direction, { first, last }] of Object.entries(sides)) {
+        for (const [pseudo, corners] of [['not(:first-child)', first], ['not(:last-child)', last]]) {
+            const item = `.${template.id}[data-${prop}="${direction}"] ${items} > *:${pseudo}`;
+            rules.push(`${[item, ...inner.map(name => `${item} .${name}`)].join(',\n')} {\n${corners.map(corner => `  border-${corner}-radius: 0 !important;\n`).join('')}}\n`);
+        }
+    }
+    rules.push(`${items} > *:hover,\n${items} > *:focus-within {\n  position: relative;\n}\n`);
+    // The overlap runs down a stacked box, not across as the anatomy's direction writes it.
+    const gap = template.display[box]?.gap;
+    if (gap !== undefined) rules.push(`.${template.id}[data-${prop}="vertical"] ${items} > * + * {\n  margin-left: 0;\n  margin-top: min(0px, var(${cssVarOf(template.id, gap)}));\n}\n`);
+    return rules;
+}
+
+/**
  * A box that sticks to the top of a scrolling root while a boolean prop holds (a Table's header): the root scrolls on its own axis (so it has a height of its own, the designer's) and
  * the box stays at the top edge. Play and the export only; the canvas has no scrolling. The root is its own stacking context (isolation), and the box takes the dropdown layer inside it, so the rows that are positioned or composited do not paint over it.
  * @param {any} template
@@ -1451,10 +1475,7 @@ function fieldRules(template, master, childrenOf) {
         // A prop that aligns the content to the end: one rule per side, selected on the data attribute the root carries.
         if (field === 'counterAlign') {
             const rules = alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-cross="${side}"]${target} {\n  align-items: ${['center', 'baseline', 'stretch'].includes(side) ? side : `flex-${side}`};\n}\n`);
-            // Stretching also undoes the size a child's own class gives it across, by the direction the box lays out in.
-            const layout = alignValuesOf({ values, field }).includes('stretch') ? fieldWritersOf(template).find(w => w.field === 'layout' && w.key === key) : undefined;
-            const stretched = layout ? template.props[layout.prop].options.map(option => `.${template.id}[data-${prop}-cross="stretch"][data-${layout.prop}="${option}"]${target} > * {\n  align-self: stretch;\n  ${(layout.values?.[option] ?? option) === 'horizontal' ? 'height' : 'width'}: auto;\n}\n`) : [];
-            return [...rules, ...stretched];
+            return rules;
         }
         if (field === 'primaryAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-align="${side}"]${target} {\n  justify-content: ${justifyOf(side)};\n}\n`);
         // A picture is drawn on the layer's own box, which clips it, over the box's own flat colour (the fallback until the picture loads, or if it fails). Its fit comes from the
@@ -1756,7 +1777,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

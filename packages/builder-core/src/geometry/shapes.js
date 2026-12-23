@@ -18,7 +18,8 @@ export function hasRadii(n) { return RECT_LIKE.includes(n.type) && Array.isArray
  */
 export function cornerRadii(n) {
     const m = Math.max(0, Math.min(n.w, n.h) / 2), r = hasRadii(n) ? n.radii : [n.radius || 0, n.radius || 0, n.radius || 0, n.radius || 0];
-    return r.map(v => Math.max(0, Math.min(+v || 0, m)));
+    // A corner that meets a neighbour in a joined box is square (geometry/joint.js).
+    return r.map((v, i) => (n.squareCorners?.includes(i) ? 0 : Math.max(0, Math.min(+v || 0, m))));
 }
 
 /** A rounded rectangle as an SVG path string, starting at the top-left corner's end. */

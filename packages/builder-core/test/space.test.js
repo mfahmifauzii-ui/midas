@@ -69,18 +69,13 @@ test('Row size spaces the wrapped rows apart from the items (antd size=[h, v]), 
     assert.doesNotMatch(files['Space.css'], /^\.antd-space-items \{[^}]*row-gap/m);
 });
 
-test('Align stretch makes every item as wide (a column) or as tall (a row) as the box, in Play and in the export', () => {
+test('Align stretch hands the box align-items: stretch, in Play and in the export; an item with its own size keeps it', () => {
     assert.equal(items({ align: 'stretch' }).counterAlign, 'stretch');
     const row = { layout: 'horizontal', counterAlign: 'stretch', w: 200, h: 40 };
     assert.equal(flexOf(row, 2).alignItems, 'stretch');
-    const child = flowSizing({ type: 'frame', w: 80, h: 32, layoutSizingV: 'fixed' }, row);
-    assert.equal(child.alignSelf, 'stretch');
-    assert.equal(child.height, 'auto');
-    assert.equal(flowSizing({ type: 'text', w: 80, h: 16 }, row).alignSelf, undefined);
+    assert.equal(flowSizing({ type: 'frame', w: 80, h: 32, layoutSizingV: 'fixed' }, row).height, '32px');
     const css = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files['Space.css'];
     assert.match(css, /\[data-align-cross="stretch"\] \.antd-space-items \{\s*align-items: stretch;/);
-    assert.match(css, /\[data-align-cross="stretch"\]\[data-orientation="vertical"\] \.antd-space-items > \* \{\s*align-self: stretch;\s*width: auto;/);
-    assert.match(css, /\[data-align-cross="stretch"\]\[data-orientation="horizontal"\] \.antd-space-items > \* \{\s*align-self: stretch;\s*height: auto;/);
 });
 
 test('Separator puts a Divider between the items, turned across the Orientation; the export takes any node, as antd', () => {

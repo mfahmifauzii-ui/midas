@@ -87,6 +87,7 @@ export * from './prototype/window.js';
 export * from './prototype/mirror.js';
 export * from './prototype/viewport.js';
 export * from './geometry/shapes.js';
+export * from './geometry/joint.js';
 export * from './geometry/vector-bounds.js';
 export * from './geometry/fills.js';
 export * from './geometry/paint-layer.js';

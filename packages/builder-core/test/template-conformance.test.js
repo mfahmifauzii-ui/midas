@@ -75,6 +75,7 @@ const MODELS = {
     'antd-goal-card': generated('antd-goal-card'),
     'antd-space': generated('antd-space'),
     'antd-space-addon': generated('antd-space-addon'),
+    'antd-space-compact': generated('antd-space-compact'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),
