@@ -85,6 +85,7 @@ const MODELS = {
     'antd-dropdown-menu': generated('antd-dropdown-menu'),
     'antd-tooltip': generated('antd-tooltip'),
     'antd-popover': generated('antd-popover'),
+    'antd-popconfirm': generated('antd-popconfirm'),
     'antd-drawer': generated('antd-drawer'),
     'antd-segment': generated('antd-segment'),
     'antd-segmented': generated('antd-segmented'),

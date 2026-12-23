@@ -3,7 +3,7 @@
 // give the same text. If any token is unresolved for any mode, nothing is written: the result has no files and lists the reasons.
 import { previewOf } from './preview.js';
 import { getFills, gradientCss, imageAdjustFilter, imageFillLayout, imageRotationOf, isGradientFill, patternLayout, topFillOf, videoObjectFit, videoObjectPosition } from '../geometry/fills.js';
-import { variableProps } from './registry.js';
+import { TEMPLATES, variableProps } from './registry.js';
 export { gradientLayerOf, patternLayerOf } from './export-fill.js';
 import { dimensionOfGroup } from './validate-schema.js';
 import { chartBodyLines, chartEntriesJsx, chartMarksJsx, chartModuleLines, chartRules } from '../charts/chart-export.js';
@@ -121,7 +121,10 @@ const ELEMENT_TYPES = { button: ['ButtonHTMLAttributes', 'HTMLButtonElement'], i
  */
 /** The boolean prop whose separator the export takes as any node, between the content it is given (antd Space's separator). */
 const nodeSeparatorOf = template => (template.slots ?? []).find(s => s.separator?.orient !== undefined)?.separator.prop;
-const slotPropsOf = template => (template.slots ?? []).map(slot => ({ prop: template.slots.length === 1 ? 'children' : slot.id, slot }));
+const slotPropsOf = template => (template.slots ?? []).filter(slot => !slot.compose).map((slot, _, all) => ({ prop: all.length === 1 ? 'children' : slot.id, slot }));
+/** The slots the template fills with another component of its own (a Popconfirm's Buttons), which the export imports and draws. */
+const composedSlotsOf = template => (template.slots ?? []).filter(slot => slot.compose);
+const setterOf = state => `set${state[0].toUpperCase()}${state.slice(1)}`;
 /** A box whose items get separators between them (a Breadcrumb's) is a list: its container is an `ol` and each item an `li`. */
 const betweenBoxOf = template => slotPropsOf(template).some(p => p.slot.between);
 
@@ -191,6 +194,66 @@ function fillHelpers() {
 }
 function fillSurfaceKeys(template) {
     return ['root', ...template.anatomy.filter(s => s.kind === 'frame').map(s => s.id)];
+}
+
+/**
+ * How each composed slot draws its component: the component's name, the mode ids of its variable props per mode of the host's prop (`sizes`, `looks`).
+ * `bindingOf(templateId)` gives the composed template's binding, whose modes are found by name.
+ */
+function composedOf(template, binding, variables, bindingOf, problems) {
+    const collectionOf = id => variables.collections.find(c => c.id === id);
+    const out = [];
+    for (const slot of composedSlotsOf(template)) {
+        const child = TEMPLATES.get(slot.accepts[0]);
+        const own = bindingOf?.(child.id);
+        if (!own) { problems.push({ slot: slot.id, reason: 'no-composed-binding', template: child.id }); continue; }
+        const modeId = (prop, name) => collectionOf(own.variables?.[prop])?.modes.find(m => m.name === name)?.id;
+        const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeId('size', m.name)]));
+        const map = slot.compose.modes;
+        const looks = map && Object.fromEntries(Object.entries(map.map).map(([value, modes]) => [value, Object.fromEntries(Object.entries(modes).map(([prop, name]) => [prop, modeId(prop, name)]))]));
+        out.push({ slot, name: componentNameOf(child), sizes, looks, fixed: map ? null : Object.fromEntries(Object.entries(slot.seed[0].modes).map(([prop, name]) => [prop, modeId(prop, name)])) });
+    }
+    return out;
+}
+
+/** The JSX of one composed component: its Variant and Color, the host's Size, the text props and what the host's press does. */
+function composedJsx(template, { slot, name, looks, fixed }) {
+    const { compose } = slot;
+    const own = `${compose.press === 'cancel' ? 'cancel' : 'ok'}ButtonProps`;
+    const attrs = [
+        looks ? `{...${slot.id.toUpperCase()}_LOOKS[${compose.modes.prop}]}` : Object.entries(fixed).map(([prop, id]) => `${prop}="${id}"`).join(' '),
+        `size={${slot.id.toUpperCase()}_SIZES[size ?? ""]}`,
+        ...Object.entries(compose.props).map(([childProp, hostProp]) => `${childProp}={${hostProp}}`),
+        ...(compose.press === 'confirm' ? ['loading={confirming}'] : []),
+        `{...${own}}`,
+        `onClick={(e) => { ${own}?.onClick?.(e); ${compose.press}(); }}`,
+    ];
+    const element = `<div className="${template.id}-${slot.id}"><${name} ${attrs.join(' ')} /></div>`;
+    return slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${element}}` : element;
+}
+
+/** The tables and handlers a template's composed components read. */
+function composedConstLines(composed) {
+    return composed.flatMap(({ slot, sizes, looks }) => [
+        `const ${slot.id.toUpperCase()}_SIZES: Record<string, string | undefined> = ${JSON.stringify(sizes)};`,
+        ...(looks ? [`const ${slot.id.toUpperCase()}_LOOKS = ${JSON.stringify(looks)} as const;`] : []),
+    ]);
+}
+
+/** The popups a host may drive (`popup.controlled`): the export takes their state as a prop and reports each change. */
+const controlledPopups = template => (template.popups ?? []).filter(p => p.controlled);
+
+/** The Cancel and OK presses of a confirm panel: Cancel closes; OK closes once `onConfirm` is done, loading while its promise is pending (a rejection keeps it open). */
+function composedPressLines(template) {
+    const close = `${setterOf(template.popups[0].state)}(false)`;
+    return [
+        '  const [confirming, setConfirming] = useState(false);',
+        `  const cancel = () => { onCancel?.(); ${close}; };`,
+        '  const confirm = async () => {',
+        '    setConfirming(true);',
+        `    try { await onConfirm?.(); ${close}; } catch { /* the panel stays open */ } finally { setConfirming(false); }`,
+        '  };',
+    ];
 }
 
 /** The TypeScript type of a schema prop: a variable prop is the mode id string, a literal its type, an enum its union, an icon a ReactNode. */
@@ -274,6 +337,8 @@ function popupLinesOf(template) {
             continue;
         }
         const box = popupBoxSelector(template, popup);
+        // A placed popup is a panel of content (a Popover's), not a list of options: nothing in it leaves the tab order.
+        const list = popup.placement === undefined;
         // The trigger that opens the box: focus returns to it when the box closes by a key or a pick.
         const trigger = `.${template.id}-${(template.press ?? []).find(p => p.toggleState === state).slot}`;
         lines.push(
@@ -282,7 +347,8 @@ function popupLinesOf(template) {
             '    const root = rootRef.current;',
             `    const boxEl = () => root?.querySelector("${box}");`,
             ...(popup.placement !== undefined ? placeLines(template, popup) : []),
-            // Options take focus by script, not in the tab order; opening moves the focus to the selected (else the first enabled) option.
+            ...(list ? [
+                // Options take focus by script, not in the tab order; opening moves the focus to the selected (else the first enabled) option.
             '    const options = [...(boxEl()?.children ?? [])] as HTMLElement[];',
             '    for (const c of options) c.setAttribute("tabindex", "-1");',
             '    (options.find(c => c.getAttribute("aria-selected") === "true") ?? options.find(c => !c.hasAttribute("aria-disabled")))?.focus();',
@@ -294,6 +360,12 @@ function popupLinesOf(template) {
             '      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) { e.preventDefault(); const to = nextOption(at, e.key, list.map(c => !c.hasAttribute("aria-disabled"))); if (to >= 0) list[to].focus(); return; }',
             `      if (e.key === "Enter" && at >= 0 && !list[at].hasAttribute("aria-disabled")) { e.preventDefault(); list[at].click(); }`,
             '    };',
+            ] : [
+                `    const onDown = (e: PointerEvent) => { if (!root?.contains(e.target as Node)) ${setter}(false); };`,
+                '    const onKey = (e: KeyboardEvent) => {',
+                `      if (e.key === "Escape") { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); }`,
+                '    };',
+            ]),
             `    const onPick = () => { if (${popup.closeOnPick === true}) { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); } };`,
             '    document.addEventListener("pointerdown", onDown);',
             '    document.addEventListener("keydown", onKey);',
@@ -335,7 +407,7 @@ function uploadAreaJsx(disabled) {
     return ` role="button" tabIndex={${off} ? -1 : 0} style={{ cursor: ${off} ? undefined : 'pointer' }} onClick={pickFiles} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); } }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeFiles(e.dataTransfer.files); }}`;
 }
 
-function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = []) {
+function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = []) {
     const lines = [];
     for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined) lines.push(`  ${prop}?: ${prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
@@ -345,6 +417,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
+    for (const popup of controlledPopups(template)) lines.push(`  ${popup.state}?: boolean;`, `  on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change?: (${popup.state}: boolean) => void;`, `  onPopupClick?: MouseEventHandler<HTMLElement>;`);
+    if (composed.length) lines.push('  onConfirm?: () => void | Promise<unknown>;', '  onCancel?: () => void;', '  okButtonProps?: ButtonProps;', '  cancelButtonProps?: ButtonProps;');
     for (const callback of callbacks) lines.push(`  ${callback}?: ${callbackType(callback)};`);
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Fit?: 'fill' | 'fit' | 'crop' | 'tile';`);
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Scale?: number;`);
@@ -358,14 +432,17 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
-    const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
+    const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
         `import { ${[...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), 'forwardRef', ...reactHooksOf(template)].join(', ')} } from 'react';`,
         `import type { ${[...new Set(used)].sort().join(', ')} } from 'react';`,
+        ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         `import './${name}.css';`,
         '',
+        ...composedConstLines(composed),
+        ...(composed.length ? [''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
         ...lines,
         '};',
@@ -413,7 +490,7 @@ function pressHandlerJsx(template, slot) {
     if (!entry) return '';
     const disabled = disabledPropsOf(template);
     if (entry.copy !== undefined) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { ` : '{ '}navigator.clipboard?.writeText(String(${entry.copy} ?? "")); onCopy?.(${entry.copy}); } }}`;
-    if (entry.toggleState !== undefined) return ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
+    if (entry.toggleState !== undefined) return ` onClick={() => { ${disabled || entry.disabledBy ? `if (!(${[disabled, entry.disabledBy].filter(Boolean).join(' || ')})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
     if (entry.dismiss) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { setDismissed(true); onClose?.(); }` : 'setDismissed(true); onClose?.();'} }}`;
     // A sort is Play only: the export has no sort state, so the glyph takes no handler (shortcut: export sort, when a sort state is wanted in code).
     if (entry.sort) return '';
@@ -447,7 +524,7 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null) {
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = []) {
     const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined).map(([prop, def]) => (def.source === 'variable' || prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
@@ -465,6 +542,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if ((template.press ?? []).some(p => p.calendar !== undefined)) params.push('onCalendar');
     if ((template.press ?? []).some(p => p.clear)) params.push('onClear');
     if (uploadOf(template)) params.push('onFiles');
+    for (const popup of controlledPopups(template)) params.push(`${popup.state}: ${popup.state}Prop`, `on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change`, 'onPopupClick');
+    if (composed.length) params.push('onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps');
     if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
@@ -479,7 +558,18 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const keyLines = dismissKeyOf(template) ? [`  useEffect(() => {`, `    const onKey = (e: KeyboardEvent) => { if (e.key === '${dismissKeyOf(template).key}' && ${dismissKeyOf(template).prop} && !dismissed) { setDismissed(true); onClose?.(); } };`, `    document.addEventListener('keydown', onKey);`, `    return () => document.removeEventListener('keydown', onKey);`, `  }, [dismissed, ${dismissKeyOf(template).prop}, onClose]);`] : [];
     // A toggleState press keeps its interaction state local too: false until the click, flipped by it, with no prop and no callback.
     const toggleStates = toggleStatesOf(template);
-    const localLines = [...toggleStates.map(s => `  const [${s}, set${s[0].toUpperCase()}${s.slice(1)}] = useState(${(template.press ?? []).find(p => p.toggleState === s)?.initial ?? 'false'});`), ...popupLinesOf(template), ...colFlexLines(template)];
+    const controlled = new Set(controlledPopups(template).map(p => p.state));
+    const stateLines = toggleStates.flatMap(s => {
+        const initial = (template.press ?? []).find(p => p.toggleState === s)?.initial ?? 'false';
+        if (!controlled.has(s)) return [`  const [${s}, ${setterOf(s)}] = useState(${initial});`];
+        return [
+            `  const [${s}Local, ${setterOf(s)}Local] = useState(${initial});`,
+            `  const ${s} = ${s}Prop ?? ${s}Local;`,
+            `  const ${setterOf(s)} = (next: boolean) => { ${setterOf(s)}Local(next); on${s[0].toUpperCase()}${s.slice(1)}Change?.(next); };`,
+        ];
+    });
+    const confirmLines = composed.length ? composedPressLines(template) : [];
+    const localLines = [...stateLines, ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -648,13 +738,15 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A chart's plot and legend frames hold what the chart draws from its props (charts/chart-export.js).
         if (template.chart && slot.id === template.chart.plot) inner.push(chartMarksJsx);
         if (template.chart && Object.values(template.chart.legends).includes(slot.id)) inner.push(chartEntriesJsx);
+        for (const c of composed.filter(c => c.slot.parent === slot.id)) inner.push(composedJsx(template, c));
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
         const body = boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
         const tagName = boxSlot?.slot.between ? 'ol' : 'div';
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
         const focusable = !boxSlot && (template.press ?? []).some(p => p.slot === slot.id && p.toggleState !== undefined) ? ' tabIndex={0} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}' : '';
-        const div = `<${tagName} className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}${focusable}${uploadOf(template)?.area === slot.id ? uploadAreaJsx(disabledAttr) : ''}>\n${indented}\n</${tagName}>`;
+        const popupClick = controlledPopups(template).some(p => popupBoxOf(template, p) === slot.id) ? ' onClick={onPopupClick}' : '';
+        const div = `<${tagName} className="${template.id}-${slot.id}"${popupClick}${pressHandlerJsx(template, slot)}${focusable}${uploadOf(template)?.area === slot.id ? uploadAreaJsx(disabledAttr) : ''}>\n${indented}\n</${tagName}>`;
         out.push(slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${div}}` : div);
     }
     for (const slot of template.anatomy.filter(s => !s.parent)) {
@@ -690,6 +782,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A hover popup opens on the pointer or the focus inside its root and closes when both leave.
         ...(template.popups ?? []).filter(p => p.openOn === 'hover').flatMap(p => { const set = `set${p.state[0].toUpperCase()}${p.state.slice(1)}`; return [`onMouseEnter={() => ${set}(true)}`, `onMouseLeave={() => ${set}(false)}`, `onFocus={() => ${set}(true)}`, `onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); }}`]; }),
         ...(popupPlacementOf(template) ? [`data-popup-placement={${popupPlacementOf(template).prop}}`] : []),
+        ...(template.popups ?? []).filter(p => p.arrowIf !== undefined).map(p => `data-no-arrow={!${p.arrowIf} || undefined}`),
         // A toggle control says its state to assistive technology: true, false, or mixed while the state it clears holds.
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
@@ -725,7 +818,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     return [
         // shortcut: the embedded chart code is untyped JavaScript, so its file is not checked inside; the props type stays. Type it when the chart code is.
         ...(chartSizes ? ['// @ts-nocheck'] : []),
-        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks),
+        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed),
         ...(tagMap ? [`const TAGS: Record<string, string> = ${JSON.stringify(tagMap)};`, ''] : []),
         `${local ? `const ${local}` : `export const ${name}`} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${allParams.join(', ')} }, ref) {`,
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
@@ -1395,7 +1488,7 @@ function popupRules(template) {
         // A popup placed by a prop: one rule per option on the root's data attribute (the corners line the box's edge up with the trigger's), `auto` is measured by popup.js.
         if (popup.placement !== undefined) {
             const sel = option => `.${template.id}[data-popup-placement="${option}"] ${box}`;
-            const at = { top: 'bottom: 100%; left: 50%; transform: translateX(-50%);', bottom: 'top: 100%; left: 50%; transform: translateX(-50%);', left: 'right: 100%; top: 50%; transform: translateY(-50%);', right: 'left: 100%; top: 50%; transform: translateY(-50%);', 'top-left': 'bottom: 100%; left: 0;', 'top-right': 'bottom: 100%; right: 0;', 'bottom-left': 'top: 100%; left: 0;', 'bottom-right': 'top: 100%; right: 0;', auto: 'top: 100%; left: 0;' };
+            const at = { top: 'bottom: 100%; left: 50%; transform: translateX(-50%);', bottom: 'top: 100%; left: 50%; transform: translateX(-50%);', left: 'right: 100%; top: 50%; transform: translateY(-50%);', right: 'left: 100%; top: 50%; transform: translateY(-50%);', 'top-left': 'bottom: 100%; left: 0;', 'top-right': 'bottom: 100%; right: 0;', 'bottom-left': 'top: 100%; left: 0;', 'bottom-right': 'top: 100%; right: 0;', 'left-top': 'right: 100%; top: 0;', 'left-bottom': 'right: 100%; bottom: 0;', 'right-top': 'left: 100%; top: 0;', 'right-bottom': 'left: 100%; bottom: 0;', auto: 'top: 100%; left: 0;' };
             // The gap to the trigger is the root's own gap token (the canvas draws it between the trigger and the box); the arrow is a rotated square of the bubble's fill.
             const gapName = template.display?.root?.gap;
             const off = gapName ? `var(--${template.id}-${kebabCase(gapName)})` : '0px';
@@ -1405,9 +1498,10 @@ function popupRules(template) {
             if (popup.arrow !== undefined) {
                 const s = `var(--${template.id}-${kebabCase(popup.arrow)})`;
                 const arrowAt = { top: `top: 100%; margin-top: calc(${s} / -2); `, bottom: `bottom: 100%; margin-bottom: calc(${s} / -2); `, left: `left: 100%; margin-left: calc(${s} / -2); `, right: `right: 100%; margin-right: calc(${s} / -2); ` };
-                const along = o => (/-left$/.test(o) ? `left: calc(${s} * 1.5); ` : /-right$/.test(o) ? `right: calc(${s} * 1.5); ` : o === 'left' || o === 'right' ? `top: 50%; margin-top: calc(${s} / -2); ` : `left: 50%; margin-left: calc(${s} / -2); `);
+                const along = o => (/^(left|right)-top$/.test(o) ? `top: calc(${s} * 1.5); ` : /^(left|right)-bottom$/.test(o) ? `bottom: calc(${s} * 1.5); ` : /-left$/.test(o) ? `left: calc(${s} * 1.5); ` : /-right$/.test(o) ? `right: calc(${s} * 1.5); ` : o === 'left' || o === 'right' ? `top: 50%; margin-top: calc(${s} / -2); ` : `left: 50%; margin-left: calc(${s} / -2); `);
                 out.push(`${box}::after { content: ""; position: absolute; width: ${s}; height: ${s}; background: inherit; transform: rotate(45deg); }`);
                 for (const o of popupPlacementOf(template).options) out.push(`${sel(o)}::after { ${arrowAt[sideOf(o)]}${o === 'auto' ? 'left: calc(' + s + ' * 1.5); ' : along(o)}}`);
+                if (popup.arrowIf !== undefined) out.push(`.${template.id}[data-no-arrow] ${box}::after { display: none; }`);
                 out.push(`${sel('auto')}[data-popup-side="above"]::after { bottom: auto; top: 100%; margin-bottom: 0; margin-top: calc(${s} / -2); }`);
             }
             return out;
@@ -1979,8 +2073,9 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (typeof childrenOf !== 'function') throw new Error('generateComponent needs a childrenOf lookup');
     /** @type {any[]} */
     const problems = [];
+    const composed = composedOf(template, binding, variables, options.composed, problems);
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
-    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables));
+    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
     return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: css }, problems: [] };

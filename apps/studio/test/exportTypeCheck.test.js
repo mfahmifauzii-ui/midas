@@ -17,7 +17,7 @@ test('every template exports a .tsx that type-checks', () => {
     for (const template of [...TEMPLATES.values()]) {
         const { variables, binding, frame, created } = modelFor(template);
         const name = componentNameOf(template);
-        const { files, problems } = generateComponent(template, binding, variables, name, frame, id => created.filter(n => n.parentId === id), { themes: true });
+        const { files, problems } = generateComponent(template, binding, variables, name, frame, id => created.filter(n => n.parentId === id), { themes: true, composed: id => modelFor(TEMPLATES.get(id)).binding });
         const tsx = files?.[`${name}.tsx`];
         if (tsx) virtual.set(path.join(dir, `${name}.tsx`), tsx);
         else missing.push(`${name}: ${files ? Object.keys(files).join(', ') : JSON.stringify(problems).slice(0, 200)}`);

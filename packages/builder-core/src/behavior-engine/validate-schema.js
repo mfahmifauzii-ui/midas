@@ -180,8 +180,8 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
         if (slot.parent !== undefined) {
             const holder = anatomy.find(c => isPlainObject(c) && c.id === slot.parent);
             if (!holder || holder.kind !== 'frame') out.push(`anatomy slot "${slot.id}" has the parent "${slot.parent}", which is not a frame slot`);
-            // Containers nest one level (the handler column holds its two halves), never deeper.
-            else if (slot.kind === 'frame' && holder.parent !== undefined) out.push(`frame slot "${slot.id}" sits too deep: containers nest one level`);
+            // Containers nest two levels (a panel's message row holds its text column), never deeper.
+            else if (slot.kind === 'frame' && anatomy.find(c => isPlainObject(c) && c.id === holder.parent)?.parent !== undefined) out.push(`frame slot "${slot.id}" sits too deep: containers nest two levels`);
         }
         if (slot.managed && !['icon', 'text', 'control', 'glyph', 'frame', 'line'].includes(slot.kind)) out.push(`anatomy slot "${slot.id}" is managed but not an icon, text, control, glyph, frame or line slot`);
         // A line is a vector line node of the instance (a divider rule), along one axis: managed and optional, a layer of the root.
@@ -471,7 +471,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'suggest', 'cascade', 'sortBy', 'upload'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'suggest', 'cascade', 'sortBy', 'upload', 'compose'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id

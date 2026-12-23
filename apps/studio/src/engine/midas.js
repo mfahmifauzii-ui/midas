@@ -10656,7 +10656,7 @@ function behaviorTabHtml(n) {
     const findings = lazyPages.size ? null : documentFindings(n);
     if (n.component) {
         const panel = masterPanel(n, collections), binding = n.behavior;
-        const code = binding && 'templateId' in binding ? generateComponent(BEHAVIOR_TEMPLATES.get(binding.templateId), binding, varStore(), componentNameOf(BEHAVIOR_TEMPLATES.get(binding.templateId)), n, id => doc.children(id)) : null;
+        const code = binding && 'templateId' in binding ? generateComponent(BEHAVIOR_TEMPLATES.get(binding.templateId), binding, varStore(), componentNameOf(BEHAVIOR_TEMPLATES.get(binding.templateId)), n, id => doc.children(id), { composed: id => templateMasterOf(id)?.behavior }) : null;
         return behaviorPanelHtml({ kind: 'master', custom: customBoxOf(n), panel, esc, findings: findings && findings.filter(f => f.nodeId === n.id || !f.nodeId), code: code && { problems: code.problems }, autoFix: fixableAutoFix(n), expanded: diagnosticsExpanded.has(n.id) });
     }
     const master = componentById(n.sourceId), binding = master?.behavior;
@@ -11144,8 +11144,14 @@ function onBehaviorClick(e) {
     const n = activeNode(), binding = n?.behavior;
     if (!n?.component || !binding || !('templateId' in binding)) return;
     const template = BEHAVIOR_TEMPLATES.get(binding.templateId);
-    const result = generateComponent(template, binding, varStore(), componentNameOf(template), n, id => doc.children(id), { themes: true });
-    for (const file of codeDownloads(result)) download(new Blob([file.text], { type: 'text/plain' }), file.name);
+    const generate = (t, master) => generateComponent(t, master.behavior, varStore(), componentNameOf(t), master, id => doc.children(id), { themes: true, composed: id => templateMasterOf(id)?.behavior });
+    const results = [generate(template, n)];
+    // A component that draws another (a Popconfirm's Buttons) is downloaded with it, from the file's own master of it.
+    for (const id of new Set((template.slots ?? []).filter(s => s.compose).map(s => s.accepts[0]))) {
+        const master = templateMasterOf(id);
+        if (master) results.push(generate(BEHAVIOR_TEMPLATES.get(id), master));
+    }
+    for (const file of results.flatMap(codeDownloads)) download(new Blob([file.text], { type: 'text/plain' }), file.name);
 }
 /** Waits until every page of the file is here. False when a page did not come, or another file was opened meanwhile. */
 async function waitForAllPages() {

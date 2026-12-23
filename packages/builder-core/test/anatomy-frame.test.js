@@ -44,9 +44,9 @@ test('the validator holds a container to its rules: a layout, children that name
     assert.match(problems([{ ...box, layout: "bogus" }, mark, label]), /frame slot "labelBox" layout must be horizontal, vertical, grid or none/);
     assert.match(problems([box, { ...mark, parent: 'nope' }, label]), /anatomy slot "requiredMark" has the parent "nope", which is not a frame slot/);
     assert.match(problems([box, mark, { ...label, parent: 'label' }]), /anatomy slot "label" has the parent "label", which is not a frame slot/);
-    // Containers nest one level (the handler column holds its halves), never two.
+    // Containers nest two levels (a panel's message row holds its text column), never three.
     assert.doesNotMatch(problems([box, { id: 'x', kind: 'frame', layout: 'vertical', parent: 'labelBox' }, { ...mark, parent: 'x' }, label]), /sits too deep|cannot sit inside/);
-    assert.match(problems([box, { id: 'x', kind: 'frame', layout: 'vertical', parent: 'labelBox' }, { id: 'y', kind: 'frame', layout: 'vertical', parent: 'x' }, { ...mark, parent: 'y' }, label]), /frame slot "y" sits too deep: containers nest one level/);
+    assert.match(problems([box, { id: 'x', kind: 'frame', layout: 'vertical', parent: 'labelBox' }, { id: 'y', kind: 'frame', layout: 'vertical', parent: 'x' }, { id: 'z', kind: 'frame', layout: 'vertical', parent: 'y' }, { ...mark, parent: 'z' }, label]), /frame slot "z" sits too deep: containers nest two levels/);
     assert.match(validateTemplateSchema(withAnatomy([{ ...box }, { ...label, parent: undefined }])).join('\n'), /frame slot "labelBox" holds no slot/);
     assert.match(problems([{ ...box, optional: true }, mark, label]), /frame slot "labelBox" cannot be optional/);
     assert.doesNotMatch(problems([{ ...box, managed: true, shownWhen: { prop: 'label', empty: false } }, { ...mark, parent: 'labelBox' }, label]), /cannot be/, 'a managed conditional container is allowed');
