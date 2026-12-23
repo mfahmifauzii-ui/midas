@@ -98,3 +98,11 @@ test('LIMIT: variables stored as one value, so two different edits do not both s
     sync(a, b);
     assert.strictEqual(fromY(a).variables.items.filter(i => i.value !== 1).length, 1);
 });
+
+test('LIMIT: deleting a frame while someone adds a child to it leaves an orphan', () => {
+    const [a, b] = two();
+    a.transact(() => a.getMap('pages').get('p1').get('nodes').delete('X'), LOCAL);
+    b.transact(() => { const m = b.getMap('pages').get('p1').get('nodes'); m.set('C', m.get('Y').clone()); m.get('C').set('id', 'C'); m.get('C').set('parentId', 'X'); }, LOCAL);
+    sync(a, b);
+    assert.deepStrictEqual([at(a, 'X'), at(a, 'C')?.parentId], [undefined, 'X']);
+});

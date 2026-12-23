@@ -60,4 +60,22 @@ export const cases = {
         a => { const n = find(a, 'inst-start'); set(a, 'inst-start', 'behavior', { ...n.behavior, props: { ...n.behavior.props, label: 'From A' } }); set(a, 'inst-start-label', 'text', 'From A'); },
         b => { const n = find(b, 'inst-start'); const { iconPlacement, ...props } = n.behavior.props; set(b, 'inst-start', 'behavior', { ...n.behavior, props: { ...props, hasIcon: false } }); remove(b, ['inst-start-iconStart', 'inst-start-iconStart-ic-icon-check', 'inst-start-iconStart-ic-icon-check-path']); }),
 };
+// Control for 'two-props': the same edits, with each behavior prop as its own entry (`bp:<name>`) instead of one `behavior` value.
+export function splitProps() {
+    const a = toY(fixture()), node = doc => doc.getMap('pages').get(PAGE).get('nodes').get('inst-start');
+    a.transact(() => { for (const [k, v] of Object.entries(node(a).get('behavior').props)) node(a).set(`bp:${k}`, v); });
+    const b = fork(a);
+    a.transact(() => node(a).set('bp:label', 'From A'), LOCAL);
+    set(a, 'inst-start-label', 'text', 'From A');
+    b.transact(() => { node(b).set('bp:hasIcon', false); node(b).delete('bp:iconPlacement'); }, LOCAL);
+    remove(b, ['inst-start-iconStart', 'inst-start-iconStart-ic-icon-check', 'inst-start-iconStart-ic-icon-check-path']);
+    sync(a, b);
+    const merged = { ...fromY(a), assets: fixture().assets };
+    for (const n of merged.pages.flatMap(p => p.nodes)) {
+        const entries = Object.keys(n).filter(k => k.startsWith('bp:'));
+        if (entries.length) n.behavior = { ...n.behavior, props: Object.fromEntries(entries.map(k => [k.slice(3), n[k]])) };
+        entries.forEach(k => delete n[k]);
+    }
+    return { doc: toY(merged), problem: behaviorProblem(merged) };
+}
 export { find };

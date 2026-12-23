@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { existsSync } from 'node:fs';
-import { cases, find } from './derived.mjs';
+import { cases, find, splitProps } from './derived.mjs';
 
 for (const [name, run] of Object.entries(cases)) test(name, (t) => {
     const { doc, controls, problem, added } = run();
@@ -19,4 +19,12 @@ for (const [name, run] of Object.entries(cases)) test(`${name}: how often the me
     for (let i = 0; i < 40; i++) if (run().problem) broken++;
     run(); // leave one merged file behind for the browser check
     t.diagnostic(`${broken} of 40 merges fail the behavior check`);
+});
+
+test('two-props with one entry per prop: every merge opens and keeps both edits', () => {
+    for (let i = 0; i < 40; i++) {
+        const { doc, problem } = splitProps();
+        const { props } = find(doc, 'inst-start').behavior;
+        assert.deepStrictEqual([problem, props.label, props.hasIcon, find(doc, 'inst-start-label').text], [null, 'From A', false, 'From A']);
+    }
 });
