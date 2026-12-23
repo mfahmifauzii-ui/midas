@@ -2,7 +2,7 @@
 // exactly as its master does. Gap and padding are token-driven (the codegen writes them from variables); display is set
 // by the surface (flex in Play and on canvas, inline-flex in generated code so a hug-sized component still hugs).
 import { layoutPads, layoutGap, layoutGapCross, ownSizingOf, strokeOutside } from '../geometry/autolayout.js';
-import { gridColumnsOf, colSpanOf, keepsGridWidth } from '../geometry/grid.js';
+import { GRID_COLUMNS, colSpanOf, keepsGridWidth } from '../geometry/grid.js';
 /**
  * The width the component's class carries for its root: the master's own width, but only for a fixed master with no width variable (a
  * variable binds the width in every mode, and a hugging or filling master has no width of its own). Play and the export read this one rule;
@@ -66,7 +66,7 @@ export function flowSizing(n, parent, shares = 1, children = []) {
 function gridChildSizing(n, parent, children) {
     /** @type {Record<string, string>} */
     // A child that keeps its width keeps its class's min width too (a Switch's track).
-    const style = { gridColumn: `span ${colSpanOf(n, gridColumnsOf(parent))}`, ...(keepsGridWidth(n, children) ? {} : { minWidth: '0px' }) };
+    const style = { gridColumn: `span ${colSpanOf(n)}`, ...(keepsGridWidth(n, children) ? {} : { minWidth: '0px' }) };
     if (keepsGridWidth(n, children)) style.justifySelf = ({ center: 'center', end: 'end' })[parent.primaryAlign] ?? 'start';
     const v = ownSizingOf(n, 'v');
     if (v === 'fill') style.alignSelf = 'stretch';
@@ -129,7 +129,7 @@ function gridOf(n) {
     const P = layoutPads(n), gap = layoutGap(n), edge = { start: 'start', center: 'center', end: 'end' };
     return {
         display: 'grid',
-        gridTemplateColumns: `repeat(${gridColumnsOf(n)}, minmax(0, 1fr))`,
+        gridTemplateColumns: `repeat(${GRID_COLUMNS}, minmax(0, 1fr))`,
         columnGap: `${Math.max(0, gap)}px`,
         rowGap: `${Math.max(0, layoutGapCross(n, gap))}px`,
         padding: `${P.t}px ${P.r}px ${P.b}px ${P.l}px`,

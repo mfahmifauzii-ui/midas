@@ -10,21 +10,16 @@ const render = (parentExtra, kids) => toDomTree(docOf([frame('root', null, { lay
 test('a grid frame is a CSS grid of equal columns with the gaps and padding of the layout', () => {
     const { style } = render({ gap: 24, gapCross: 16, padding: 8 }, []);
     assert.equal(style.display, 'grid');
-    assert.equal(style.gridTemplateColumns, 'repeat(12, minmax(0, 1fr))');
+    assert.equal(style.gridTemplateColumns, 'repeat(24, minmax(0, 1fr))');
     assert.equal(style.columnGap, '24px');
     assert.equal(style.rowGap, '16px');
     assert.equal(style.padding, '8px 8px 8px 8px');
 });
 
-test('a four column grid says four columns', () => {
-    assert.equal(render({ gridCols: 4 }, []).style.gridTemplateColumns, 'repeat(4, minmax(0, 1fr))');
-});
-
 test('a grid child spans its columns, a full row when it has no colSpan, and keeps no width of its own', () => {
-    const root = render({}, [{ colSpan: 4 }, {}, { colSpan: 20 }]);
-    assert.deepEqual(root.children.map(c => c.style.gridColumn), ['span 4', 'span 12', 'span 12']);
+    const root = render({}, [{ colSpan: 4 }, {}, { colSpan: 30 }]);
+    assert.deepEqual(root.children.map(c => c.style.gridColumn), ['span 4', 'span 24', 'span 24']);
     for (const c of root.children) assert.equal(c.style.width, undefined);
-    assert.equal(render({ gridCols: 4 }, [{ colSpan: 6 }]).children[0].style.gridColumn, 'span 4');
 });
 
 test('a grid child keeps a fixed height, and a fill height stretches the row', () => {

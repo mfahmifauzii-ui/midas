@@ -1,4 +1,4 @@
-// Grid frames on the canvas and in Play, in Chrome at DPR 1: 12 and 4 columns with mixed spans, a row that wraps, a hugging height, and the
+// Grid frames on the canvas and in Play, in Chrome at DPR 1: 24 columns with mixed spans, a row that wraps, a hugging height, and the
 // counter alignment of a child shorter than its row. The canvas lays the frame out (equal columns, the span owns the width); Play draws the same
 // frame as CSS grid. Every layer's box must agree within 0.5px. The root is the stage, which Play stretches to the window, so only the boxes
 // inside it are compared. Boxes go to .artifacts/grid-parity.json, the pair shots to .artifacts/grid-parity-{canvas,play}.png.
@@ -16,9 +16,9 @@ const grid = (id, x, y, w, extra) => kid(id, STAGE, w, 100, { x, y, layout: 'gri
 
 // [id, span (undefined = whole row), height]
 const SPECS = {
-    twelve: { at: [20, 20, 900], extra: {}, kids: [['a', 4, 60], ['b', 8, 40], ['c', 6, 50], ['d', 6, 50], ['e', undefined, 40], ['f', 3, 30], ['g', 3, 30], ['h', 3, 30], ['i', 3, 30]] },
-    four: { at: [20, 340, 400], extra: { gridCols: 4, gap: 16 }, kids: [['a', 2, 50], ['b', 2, 70], ['c', 1, 40], ['d', 3, 40], ['e', undefined, 30], ['f', 6, 30]] },
-    centred: { at: [500, 340, 600], extra: { counterAlign: 'center', gap: 12, gapCross: 12 }, kids: [['a', 6, 80], ['b', 6, 30], ['c', 12, 40]] },
+    twelve: { at: [20, 20, 900], extra: {}, kids: [['a', 8, 60], ['b', 16, 40], ['c', 12, 50], ['d', 12, 50], ['e', undefined, 40], ['f', 6, 30], ['g', 6, 30], ['h', 6, 30], ['i', 6, 30]] },
+    narrow: { at: [20, 340, 400], extra: { gap: 8 }, kids: [['a', 12, 50], ['b', 12, 70], ['c', 6, 40], ['d', 18, 40], ['e', undefined, 30], ['f', 30, 30]] },
+    centred: { at: [500, 340, 600], extra: { counterAlign: 'center', gap: 12, gapCross: 12 }, kids: [['a', 12, 80], ['b', 12, 30], ['c', 24, 40]] },
 };
 
 function gridFile() {
@@ -35,7 +35,7 @@ function gridFile() {
     return file;
 }
 
-test('Grid: canvas and Play agree for 12 and 4 columns, wrapped rows, hug height and alignment', async t => {
+test('Grid: canvas and Play agree for 24 columns, wrapped rows, hug height and alignment', async t => {
     const stop = await ensureDevServers();
     t.after(stop);
     mkdirSync(ARTIFACTS, { recursive: true });
@@ -46,14 +46,14 @@ test('Grid: canvas and Play agree for 12 and 4 columns, wrapped rows, hug height
     await shotNode(page, STAGE, 'grid-parity-canvas', 0, 1);
     const canvas = await canvasTree(page, STAGE);
     const box = id => canvas.find(n => n.id === id).box;
-    // The canvas itself: 12 columns of (860 - 11 x 24) / 12, a 4 span is four columns and three gutters; 4 columns of (360 - 3 x 16) / 4.
-    const colW = (860 - 11 * 24) / 12;
-    assert.ok(Math.abs(box('twelve-a').w - (4 * colW + 3 * 24)) < 0.01, `twelve-a width ${box('twelve-a').w}`);
+    // The canvas itself: 24 columns of (860 - 23 x 24) / 24, an 8 span is eight columns and seven gutters; the narrow one has (360 - 23 x 8) / 24.
+    const colW = (860 - 23 * 24) / 24;
+    assert.ok(Math.abs(box('twelve-a').w - (8 * colW + 7 * 24)) < 0.01, `twelve-a width ${box('twelve-a').w}`);
     assert.ok(Math.abs(box('twelve-e').w - 860) < 0.01, 'a child with no span is a whole row');
     assert.ok(Math.abs(box('twelve-b').x - box('twelve-a').x - (box('twelve-a').w + 24)) < 0.01, 'the next span starts after the gutter');
     assert.ok(box('twelve-c').y > box('twelve-a').y + 60, 'a span that does not fit starts a new row');
-    assert.ok(Math.abs(box('four-b').w - (2 * ((360 - 48) / 4) + 16)) < 0.01, 'a 4 column span');
-    assert.ok(Math.abs(box('four-f').w - 360) < 0.01, 'a span over the column count is a whole row');
+    assert.ok(Math.abs(box('narrow-b').w - (12 * ((360 - 23 * 8) / 24) + 11 * 8)) < 0.01, 'a half row');
+    assert.ok(Math.abs(box('narrow-f').w - 360) < 0.01, 'a span over the column count is a whole row');
     assert.ok(box('twelve').h > 200, 'the grid hugs its rows');
     assert.ok(Math.abs(box('centred-b').y - box('centred-a').y - (80 - 30) / 2) < 0.01, 'a shorter child is centred in its row');
 

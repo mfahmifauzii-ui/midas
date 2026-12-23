@@ -8,7 +8,7 @@
 //   { kind: 'unsupported', nodeId, name, box, reason }                       — tidak di-generate (→ Issue)
 
 import { strokeSideWidths } from '../geometry/shapes.js';
-import { gridColumnsOf, colSpanOf, colSpanPatch, keepsGridWidth } from '../geometry/grid.js';
+import { GRID_COLUMNS, colSpanPatch, keepsGridWidth } from '../geometry/grid.js';
 
 export const CRUD_ROLES = ['list', 'create', 'edit', 'view'];
 export const ROLE_LABEL = { list: 'List', create: 'Create', edit: 'Edit', view: 'View', custom: 'Custom', dialog: 'Dialog' };
@@ -108,7 +108,7 @@ function sizing(n, parent, children = []) {
     const v = n.layoutSizingV || (n.type === 'text' ? 'hug' : 'fixed');
     // In a grid the span owns the width (a whole row is 1 / -1, true in 12 and in 4 columns) and a fill height stretches over the row.
     if (inFlow && parent.layout === 'grid') {
-        const cols = gridColumnsOf(parent), k = colSpanPatch(colSpanOf(n, cols), cols);
+        const k = colSpanPatch(n.colSpan ?? GRID_COLUMNS);
         s.gridColumn = k === undefined ? '1 / -1' : `span ${k} / span ${k}`;
         if (keepsGridWidth(n, children)) s.justifySelf = ({ center: 'center', end: 'end' })[parent.primaryAlign] ?? 'start';
         else s.minWidth = 0;
@@ -134,7 +134,7 @@ function frameStyle(ctx, n, issues) {
     if (n.layout === 'grid') {
         const pad = side => n['pad' + side] ?? n.padding ?? 0, gap = n.gap ?? 0;
         Object.assign(s, {
-            display: 'grid', gridTemplateColumns: `repeat(${gridColumnsOf(n)}, minmax(0, 1fr))`, columnGap: `${gap}px`, rowGap: `${n.gapCross ?? gap}px`,
+            display: 'grid', gridTemplateColumns: `repeat(${GRID_COLUMNS}, minmax(0, 1fr))`, columnGap: `${gap}px`, rowGap: `${n.gapCross ?? gap}px`,
             padding: `${pad('T')}px ${pad('R')}px ${pad('B')}px ${pad('L')}px`, alignItems: ALIGN[n.counterAlign || 'start'],
         });
     }

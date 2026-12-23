@@ -21,7 +21,7 @@ import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
-import { keepsGridWidth, gridColumnsOf, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
+import { keepsGridWidth, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
@@ -169,8 +169,8 @@ function runLayout(d) {
     const sizeOn = (c, axis) => (axis === 'h' ? c.w : c.h) + 2 * ext(c);
     // Grid tracks: equal columns (1fr each) and a row as tall as its tallest child; a child spans columns (geometry/grid.js).
     const gridTracks = (n, fl) => {
-        const cols = gridColumnsOf(n), P = lyPads(n), place = gridPlacement(fl, cols), rowH = [];
-        const colW = gridColumnWidth(Math.max(0, n.w - P.l - P.r), cols, lyGap(n));
+        const cols = GRID_COLUMNS, P = lyPads(n), place = gridPlacement(fl), rowH = [];
+        const colW = gridColumnWidth(Math.max(0, n.w - P.l - P.r), lyGap(n));
         fl.forEach((c, i) => { rowH[place[i].row] = Math.max(rowH[place[i].row] || 0, c.h); });
         return { cols, colW, place, rowH };
     };
@@ -456,7 +456,7 @@ function enableAutoLayout(f, forceDir = null, opts = {}) {
             pad = { l: h, r: h, t: v, b: v };
         }
     }
-    Object.assign(f, { layout: dir, gap, padding: pad.l, padL: pad.l, padT: pad.t, padR: pad.r, padB: pad.b, primaryAlign: 'start', counterAlign: 'start', gapAuto: false, layoutWrap: false, gridCols: f.gridCols ?? 12, layoutSizingH: kids.length ? 'hug' : 'fixed', layoutSizingV: kids.length ? 'hug' : 'fixed' });
+    Object.assign(f, { layout: dir, gap, padding: pad.l, padL: pad.l, padT: pad.t, padR: pad.r, padB: pad.b, primaryAlign: 'start', counterAlign: 'start', gapAuto: false, layoutWrap: false, layoutSizingH: kids.length ? 'hug' : 'fixed', layoutSizingV: kids.length ? 'hug' : 'fixed' });
     // The children were just put in visual order, so the flip an imported (Figma) frame carries would show them backwards.
     delete f.layoutFlip;
     delete f.layoutReverseZ;
@@ -528,7 +528,7 @@ function autoLayoutControls(n) {
     const gapBase = between ? `<div class="field ly-auto"><span>${horiz ? '↔' : '↕'}</span><input type="text" value="Auto" readonly aria-label="Auto gap"></div>` : (boundVar('gap') ? field(horiz ? '↔' : '↕', 'gap', n.gap ?? 16, { title: 'Gap between items (negative overlaps)' }) : fieldBase(horiz ? '↔' : '↕', 'gap', n.gap ?? 16, { title: 'Gap between items (negative overlaps)' }));
     const gapField = gapBase.replace(/<\/(label|div)>$/, gapChev + '</$1>').replace('class="field', 'class="field sz-field');
     return `<div class="field-label"><span>Alignment &amp; gap</span><button class="ui-icon-button small" data-ly-settings title="Auto layout settings" aria-label="Auto layout settings">${icon('sliders', 14)}</button></div>
-<div class="ly-row"><div class="ly-grid" role="group" aria-label="Alignment">${cells.join('')}</div><div class="ly-side">${gapField}${grid ? field('↕', 'gapCross', n.gapCross ?? n.gap ?? 16, { title: 'Row gap (negative overlaps)' }) + `<div class="segmented ly-cols" role="group" aria-label="Columns">${GRID_COLUMNS.map(k => `<button data-grid-cols="${k}" class="${gridColumnsOf(n) === k ? 'active' : ''}" title="${k} columns" aria-label="${k} columns">${k}</button>`).join('')}</div>` : `${wrap ? field('↕', 'gapCross', n.gapCross ?? n.gap ?? 16, { title: wrap && !horiz ? 'Gap between columns (negative overlaps)' : 'Gap between rows (negative overlaps)' }) : ''}`}</div></div>
+<div class="ly-row"><div class="ly-grid" role="group" aria-label="Alignment">${cells.join('')}</div><div class="ly-side">${gapField}${grid ? field('↕', 'gapCross', n.gapCross ?? n.gap ?? 16, { title: 'Row gap (negative overlaps)' }) + `` : `${wrap ? field('↕', 'gapCross', n.gapCross ?? n.gap ?? 16, { title: wrap && !horiz ? 'Gap between columns (negative overlaps)' : 'Gap between rows (negative overlaps)' }) : ''}`}</div></div>
 <div class="field-label"><span>Padding</span><button class="ui-icon-button small ${individual ? 'active' : ''}" data-ly-pad-sides title="Individual padding" aria-label="Individual padding">${STROKE_ICON.sides}</button></div>${padFields}`;
 }
 // ----- auto layout settings (strokes in layout, canvas stacking, text baseline, auto spacing) -----
@@ -675,7 +675,7 @@ function layoutSectionHtml(n) {
     h += `<div class=\"wh-row\">${sizeFieldHtml(n, 'h')}${sizeFieldHtml(n, 'v')}<button class=\"wh-lock ${n.lockRatio ? 'active' : ''}\" data-lock-ratio title=\"${n.lockRatio ? 'Unlock proportions' : 'Lock proportions'}\" aria-label=\"Lock aspect ratio\" aria-pressed=\"${!!n.lockRatio}\">${n.lockRatio ? LY_ICONS.lock : LY_ICONS.unlock}</button></div>`;
     h += minMaxHtml(n);
     if (p?.layout === 'grid' && n.layoutPositioning !== 'absolute')
-        h += `<div class="field-label"><span>Column span</span></div><div class="property-grid">${field('▥', 'colSpan', colSpanOf(n, gridColumnsOf(p)), { min: 1, max: gridColumnsOf(p), title: 'Column span' })}</div>`;
+        h += `<div class="field-label"><span>Column span</span></div><div class="property-grid">${field('▥', 'colSpan', colSpanOf(n), { min: 1, max: GRID_COLUMNS, title: 'Column span' })}</div>`;
     if (n.type === 'frame' && isAutoLayout(n))
         h += `<div class=\"ly-block\">${autoLayoutControls(n)}</div>`;
     if (['frame', 'group'].includes(n.type))
@@ -725,10 +725,6 @@ document.addEventListener('click', e => {
     }
     if ((el = t.closest('[data-ly-mode]'))) {
         setLayoutMode(el.dataset.lyMode);
-        return;
-    }
-    if ((el = t.closest('[data-grid-cols]'))) {
-        lyEach('Grid columns', f => { f.gridCols = +el.dataset.gridCols; });
         return;
     }
     if ((el = t.closest('[data-ly-wrap]')) && !el.disabled) {
@@ -7011,7 +7007,7 @@ function drawLayoutGrids(c) {
         c.clip();
         // The columns of a selected grid frame, as the layout puts them.
         if (colsOn) {
-            const cols = gridColumnsOf(n), P = lyPads(n), gap = lyGap(n), colW = gridColumnWidth(n.w - P.l - P.r, cols, gap);
+            const cols = GRID_COLUMNS, P = lyPads(n), gap = lyGap(n), colW = gridColumnWidth(n.w - P.l - P.r, gap);
             c.fillStyle = '#ff0000';
             c.globalAlpha = .1;
             for (let i = 0; i < cols; i++)
@@ -12593,7 +12589,7 @@ function setProperty(prop, value, { live = false } = {}) {
             continue;
         }
         if (prop === 'colSpan')
-            v = colSpanPatch(+v, gridColumnsOf(doc.get(n.parentId)));
+            v = colSpanPatch(+v);
         if (prop === 'strokeMiter')
             v = clamp(+v, 1, 180);
         if (['rTL', 'rTR', 'rBR', 'rBL'].includes(prop)) {
@@ -15846,7 +15842,7 @@ function inspectCSS() {
     if (drop)
         css += `\nbox-shadow: ${drop.x || 0}px ${drop.y || 0}px ${drop.blur || 0}px ${drop.color}${Math.round((drop.opacity ?? .25) * 255).toString(16).padStart(2, '0')};`;
     if (n.layout && n.layout !== 'none')
-        css += n.layout === 'grid' ? `\ndisplay: grid;\ngrid-template-columns: repeat(${n.gridCols ?? 12}, minmax(0, 1fr));\ngap: ${n.gapCross ?? n.gap ?? 16}px ${n.gap ?? 16}px;\npadding: ${n.padding ?? 16}px;` : `\ndisplay: flex;\nflex-direction: ${n.layout === 'horizontal' ? 'row' : 'column'};${n.layoutWrap ? '\nflex-wrap: wrap;' : ''}\ngap: ${n.gap ?? 16}px;\npadding: ${n.padding ?? 16}px;`;
+        css += n.layout === 'grid' ? `\ndisplay: grid;\ngrid-template-columns: repeat(${GRID_COLUMNS}, minmax(0, 1fr));\ngap: ${n.gapCross ?? n.gap ?? 16}px ${n.gap ?? 16}px;\npadding: ${n.padding ?? 16}px;` : `\ndisplay: flex;\nflex-direction: ${n.layout === 'horizontal' ? 'row' : 'column'};${n.layoutWrap ? '\nflex-wrap: wrap;' : ''}\ngap: ${n.gap ?? 16}px;\npadding: ${n.padding ?? 16}px;`;
     modal(`${modalHeader('Inspect CSS', esc(n.name))}<pre class="token-code">${esc(css)}</pre><p>Geometry and visual styles. Vector paths and text shaping remain renderer-specific.</p><div class="modal-actions"><button class="wide-button primary" id="copy-css">Copy CSS</button></div>`);
     $('#copy-css').onclick = () => navigator.clipboard.writeText(css).then(() => toast('CSS copied')).catch(() => toast('Clipboard blocked. Select the code to copy it.'));
 }

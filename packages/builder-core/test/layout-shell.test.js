@@ -42,7 +42,7 @@ test('the Content is a grid of equal columns: its box is a grid frame and its ex
     assert.equal(get('antd-content').anatomy[0].layout, 'grid');
     const css = exportOf(get('antd-content'), 'Content')['Content.css'];
     assert.match(css, /display: grid;/);
-    assert.match(css, /grid-template-columns: repeat\(12, minmax\(0, 1fr\)\);/);
+    assert.match(css, /grid-template-columns: repeat\(24, minmax\(0, 1fr\)\);/);
 });
 
 test('the Header and the Footer are bars with their own border side, and export as header and footer elements', () => {

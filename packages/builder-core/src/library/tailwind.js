@@ -11,7 +11,7 @@ export const TAILWIND_PREFIX = 'mds';
 // Static utilities that need no theme value. Anything else is written as an arbitrary property: `[gap:12px]`.
 const STATIC = {
     display: { flex: 'flex', 'inline-flex': 'inline-flex', grid: 'grid' },
-    gridTemplateColumns: { 'repeat(12, minmax(0, 1fr))': 'grid-cols-12', 'repeat(4, minmax(0, 1fr))': 'grid-cols-4' },
+    gridTemplateColumns: { 'repeat(24, minmax(0, 1fr))': 'grid-cols-24' },
     gridColumn: { '1 / -1': 'col-span-full' },
     flexDirection: { row: 'flex-row', column: 'flex-col' },
     flexWrap: { nowrap: 'flex-nowrap', wrap: 'flex-wrap' },
