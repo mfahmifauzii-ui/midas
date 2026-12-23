@@ -43,6 +43,8 @@ const CASES = [
     { name: 'Link', id: 'antd-link', deps: [] },
     { name: 'Icon Button', id: 'icon-button', deps: [] },
     { name: 'Radio Group', id: 'antd-radio-group', deps: ['radio'], pixelShare: 0.12 },
+    { name: 'Space', id: 'antd-space', deps: ['button'], pixelShare: 0.08 },
+    { name: 'Space vertical', id: 'antd-space', deps: ['button'], pixelShare: 0.04, props: { orientation: 'vertical', align: 'end' } },
     { name: 'Breadcrumb', id: 'antd-breadcrumb', deps: ['antd-breadcrumb-item'] },
     // Batch of 2026-12-22 (tests written, not yet run in a browser; unit tests only before). Pixel shares start at the text default: raise one only for text anti-aliasing, as the cases above.
     // Pinned columns, Fixed layout and Always show scrollbar of the Table are Play and export only (the canvas draws every column in place), so they are not compared here.

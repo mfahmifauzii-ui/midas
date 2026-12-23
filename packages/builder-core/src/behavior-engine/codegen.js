@@ -661,7 +661,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...fillSurfaceKeys(template).map(key => `data-${key}-pattern={${key}Pattern ? "" : undefined}`),
         // The text styles are data attributes the stylesheet draws: italic, each decoration line, and a line clamp while it has a count.
         ...fieldWritersOf(template).filter(w => w.field === 'fontStyle' || w.flag !== undefined).map(w => `data-${kebabCase(w.prop)}={${w.prop} || undefined}`),
-        ...fieldWritersOf(template).filter(w => w.field === 'textTruncate').map(w => `data-${kebabCase(w.prop)}={${w.prop} || undefined}`),
+        ...fieldWritersOf(template).filter(w => w.field === 'textTruncate' || w.field === 'layoutWrap').map(w => `data-${kebabCase(w.prop)}={${w.prop} || undefined}`),
         ...(ml ? [`data-${kebabCase(ml.resize)}={${ml.resize}}`, `data-${kebabCase(ml.autoSize)}={${ml.autoSize} || undefined}`] : []),
         // A prop that aligns the row's content to the end says which end as a data attribute (a Switch's handle).
         ...fieldWritersOf(template).filter(w => w.field === 'primaryAlign').map(w => `data-${w.prop}-align={${alignExprOf(w)}}`),
@@ -1427,6 +1427,7 @@ function fieldRules(template, master, childrenOf) {
             return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: ${rows ? `var(--${template.id}-${kebabCase(rows.prop)})` : '1'};\n  overflow: hidden;\n}\n`];
         }
         if (field === 'maxLines') return [];
+        if (field === 'layoutWrap') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex-wrap: wrap;\n}\n`];
         // Fixed on a nested layer: the layer keeps the width its `width` writer gives (the master class fills it otherwise, with flex 1 1 0).
         if (field === 'widthSizing') {
             const width = fieldWritersOf(template).find(w => w.field === 'width' && w.key === key);

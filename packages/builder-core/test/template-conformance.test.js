@@ -73,6 +73,7 @@ const MODELS = {
     'antd-leaderboard-entry': generated('antd-leaderboard-entry'),
     'antd-leaderboard': generated('antd-leaderboard'),
     'antd-goal-card': generated('antd-goal-card'),
+    'antd-space': generated('antd-space'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),

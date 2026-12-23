@@ -1,0 +1,43 @@
+// Space (antd Space): a row or a column of anything, spaced by Size. Orientation, Align and Wrap write the items frame.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { TEMPLATES } from '../src/behavior-engine/registry.js';
+import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
+import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
+import { fieldStyleOf } from '../src/behavior-engine/display.js';
+import { modelFor, instanceFor } from './helpers/box-template.js';
+
+const space = TEMPLATES.get('antd-space');
+const model = modelFor(space);
+const items = props => instanceFor(model, props).find(n => n.name === 'items');
+
+test('Space is registered and valid, with the antd props Size, Orientation, Align and Wrap', () => {
+    assert.ok(space, 'Space is in the registry');
+    assert.deepEqual(validateTemplateSchema(space, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    assert.deepEqual(Object.keys(space.props).sort(), ['align', 'orientation', 'size', 'wrap']);
+    assert.equal(space.props.size.defaultMode, 'sm', 'antd Space is small by default');
+});
+
+test('the items box holds anything and starts with three Buttons', () => {
+    const [slot] = space.slots;
+    assert.equal(slot.holds, 'content');
+    assert.equal(slot.box, 'items');
+    assert.equal(slot.accepts, undefined);
+    assert.equal(slot.start, 3);
+});
+
+test('Orientation, Align and Wrap write the items frame', () => {
+    assert.equal(items({ orientation: 'vertical' }).layout, 'vertical');
+    assert.equal(items({ align: 'end' }).counterAlign, 'end');
+    assert.equal(items({ wrap: true }).layoutWrap, true);
+    assert.equal(items({ wrap: false }).layoutWrap, false);
+});
+
+test('Play and the export wrap the items only while Wrap is on', () => {
+    assert.equal(fieldStyleOf(space, { wrap: true }).attrs['data-wrap'], '');
+    assert.equal(fieldStyleOf(space, { wrap: false }).attrs['data-wrap'], undefined);
+    const files = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files;
+    assert.match(files['Space.css'], /\.antd-space\[data-wrap\] \.antd-space-items \{\s*flex-wrap: wrap;/);
+    assert.match(files['Space.tsx'], /data-wrap=\{wrap \|\| undefined\}/);
+    assert.match(files['Space.css'], /\[data-align-cross="end"\]/);
+});
