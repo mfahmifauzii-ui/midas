@@ -14,7 +14,7 @@ const items = props => instanceFor(model, props).find(n => n.name === 'items');
 test('Space is registered and valid, with the antd props Size, Orientation, Align and Wrap', () => {
     assert.ok(space, 'Space is in the registry');
     assert.deepEqual(validateTemplateSchema(space, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(space.props).sort(), ['align', 'orientation', 'size', 'wrap']);
+    assert.deepEqual(Object.keys(space.props).sort(), ['align', 'orientation', 'rowSize', 'size', 'wrap']);
     assert.equal(space.props.size.defaultMode, 'sm', 'antd Space is small by default');
 });
 
@@ -57,4 +57,13 @@ test('Align baseline lines up the text on the canvas, in Play and in the export'
     const files = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files;
     assert.match(files['Space.css'], /\[data-align-cross="baseline"\] \.antd-space-items \{\s*align-items: baseline;/);
     assert.match(files['Space.tsx'], /orientation/);
+});
+
+test('Row size spaces the wrapped rows apart from the items (antd size=[h, v]), and only while Wrap is on', () => {
+    assert.deepEqual(space.props.rowSize.modes, ['same', 'xs', 'sm', 'md', 'lg', 'xl']);
+    const files = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files;
+    // The canvas reads gapCross only while wrapped; the stylesheet writes row-gap under the wrap attribute only.
+    assert.equal(model.variables.items.find(n => n.id === items({ wrap: true }).vars.gapCross).name, 'rowGap');
+    assert.match(files['Space.css'], /\.antd-space\[data-wrap\] \.antd-space-items \{\s*row-gap: var\(--antd-space-row-gap\);/);
+    assert.doesNotMatch(files['Space.css'], /^\.antd-space-items \{[^}]*row-gap/m);
 });

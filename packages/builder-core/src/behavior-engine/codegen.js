@@ -927,9 +927,13 @@ function displayRules(template, master, childrenOf, geometry) {
         const iconDef = kind === 'icon' ? slotDefsOf(template, key)[0] : undefined;
         if (iconDef?.tokens?.colour !== undefined && tokens.includes(iconDef.tokens.colour)) decls.push(`  color: var(${cssVarOf(template.id, iconDef.tokens.colour)});\n`);
         if (iconDef?.cursor !== undefined) decls.push(`  cursor: ${iconDef.cursor};\n`);
+        // The gap between wrapped rows applies only while the box wraps (as on the canvas): a column would else take it as its gap.
+        const wraps = fieldWritersOf(template).find(w => w.field === 'layoutWrap' && w.key === key);
+        let wrapGap = '';
         for (const [prop, source] of Object.entries(props)) {
             const { css, perMember } = NODE_PROPERTIES[kind][prop];
             if (!css || !tokens.includes(source)) continue;
+            if (prop === 'gapCross' && wraps) { wrapGap = `.${template.id}[data-${kebabCase(wraps.prop)}] .${template.id}-${key} {\n  ${css}: var(${cssVarOf(template.id, source)});\n}\n`; continue; }
             if (perMember) { for (const name of css) decls.push(`  ${name}: var(${cssVarOf(template.id, source)}-${name});\n`); continue; }
             for (const name of [css].flat()) { if (key === 'root' && rootSideOf(master) === undefined && (prop === 'paddingX' || prop === 'paddingY' || prop === 'paddingStart' || prop === 'paddingEnd')) { const bw = rootBorderWidthOf(master); if (stateSwaps(template, 'root', 'strokeWidth')) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, template.display.root.strokeWidth)})));\n`); continue; } if (bw > 0) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${bw}px));\n`); continue; } } decls.push(`  ${name}: var(${cssVarOf(template.id, source)});\n`); }
             // A root stroke on one side takes its width out of that side's padding only, so the box is as big as the canvas's (its stroke takes no room).
@@ -947,7 +951,7 @@ function displayRules(template, master, childrenOf, geometry) {
             const vertical = (key === 'root' ? template.rootLayout : template.anatomy.find(s => s.id === key)?.layout) === 'vertical';
             overlap = `${selector} > * + * {\n  ${vertical ? 'margin-top' : 'margin-left'}: min(0px, ${gapRef});\n}\n`;
         }
-        const rule = `${selector} {\n${decls.join('')}}\n${overlap}`;
+        const rule = `${selector} {\n${decls.join('')}}\n${overlap}${wrapGap}`;
         if (controlOf(template)?.slot === key && props.placeholder) return `${rule}${selector}::placeholder {\n  color: var(${cssVarOf(template.id, props.placeholder)});\n}\n`;
         // A glyph draws its outline as an inline svg: without a display of its own it sits on the text
         // baseline, so the strut pushes it below the span centre on every font. As a block it fills the

@@ -3,7 +3,7 @@ import { SIZE_MODES, spaceLadder } from './size-modes.js';
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Space (antd Space): a row or a column of anything, with the gap of its Size between the items. Orientation, Align and Wrap write the items frame.
-// Not built: separator (a Divider would have to turn with the orientation), stretch align, a size pair, Space.Compact and Space.Addon.
+// Not built: separator (a Divider would have to turn with the orientation), stretch align, a custom number size (change the variable), Space.Compact and Space.Addon.
 
 /** @type {TemplateSchema} */
 export const SPACE = {
@@ -24,6 +24,8 @@ export const SPACE = {
         // antd's unset Align centres a row and leaves a column at the start.
         align: { source: 'literal', type: 'enum', options: ['auto', 'start', 'center', 'end', 'baseline'], labels: { auto: 'Auto', start: 'Start', center: 'Center', end: 'End', baseline: 'Baseline' }, default: 'auto', node: { key: 'items', field: 'counterAlign', values: { auto: { prop: 'orientation', values: { horizontal: 'center', vertical: 'start' } }, start: 'start', center: 'center', end: 'end', baseline: 'baseline' } } },
         wrap: { source: 'literal', type: 'boolean', default: false, node: { key: 'items', field: 'layoutWrap' } },
+        // antd's size=[horizontal, vertical]: the gap between wrapped rows, Same = the Size.
+        rowSize: { source: 'variable', collection: 'Row Size', modes: ['same', ...SIZE_MODES], defaultMode: 'same' },
     },
     slots: [
         {
@@ -31,16 +33,19 @@ export const SPACE = {
             layout: 'horizontal', box: 'items', seed: [{ template: 'button', props: { label: 'Button' } }],
         },
     ],
-    tokens: { fromSize: ['gap'] },
-    tokenKinds: { gap: 'length' },
-    tokenRoles: { gap: { ...spaceLadder([4, 8, 16, 24, 32]), default: 'space-8' } },
+    tokens: { fromSize: ['gap'], fromRowSize: ['rowGap'] },
+    tokenKinds: { gap: 'length', rowGap: 'length' },
+    tokenRoles: {
+        gap: { ...spaceLadder([4, 8, 16, 24, 32]), default: 'space-8' },
+        rowGap: { same: './gap', ...spaceLadder([4, 8, 16, 24, 32]), default: './gap' },
+    },
     persistentStates: {},
     previewStates: {},
     statePseudo: {},
     parts: [],
     playOnly: [],
     display: {
-        items: { gap: 'gap' },
+        items: { gap: 'gap', gapCross: 'rowGap' },
     },
     events: [],
 };

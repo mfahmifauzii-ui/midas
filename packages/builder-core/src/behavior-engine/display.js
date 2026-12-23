@@ -20,6 +20,8 @@ export const NODE_PROPERTIES = {
         paddingStart: { kind: 'length', css: 'padding-inline-start' },
         paddingEnd: { kind: 'length', css: 'padding-inline-end' },
         gap: { kind: 'length', css: 'gap' },
+        // The gap between wrapped rows (the canvas's gapCross).
+        gapCross: { kind: 'length', css: 'row-gap' },
         // The width of the bottom border alone, as CSS (a row's split line). A template that maps all four sides as bands takes no CSS width.
         bottomBorder: { kind: 'length', css: 'border-bottom-width' },
         height: { kind: 'length', css: 'height' },
@@ -458,6 +460,7 @@ export const VARIABLE_KEYS = {
     paddingStart: ['padL'],
     paddingEnd: ['padR'],
     gap: ['gap'],
+    gapCross: ['gapCross'],
     fontSize: ['fontSize'],
     lineHeight: ['lineHeight'],
     typography: ['typography'],
