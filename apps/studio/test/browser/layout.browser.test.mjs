@@ -18,7 +18,7 @@ async function open(t, template) {
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${template}.midas` }));
     // The Layout seeds its header, content and footer slots with their masters, so those are built first (as Layout's seed needs them).
-    if (['antd-layout', 'antd-page-header', 'antd-section-header'].includes(template)) for (const dep of ['button', 'antd-badge', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-nav-item', 'antd-avatar', 'antd-profile']) await templateAlone(page, dep, { name: dep });
+    if (['antd-layout', 'antd-page-header', 'antd-section-header'].includes(template)) for (const dep of ['button', 'icon-button', 'antd-badge', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-nav-item', 'antd-avatar', 'antd-profile']) await templateAlone(page, dep, { name: dep });
     if (template === 'antd-layout') for (const dep of ['antd-nav-item', 'antd-menu', 'antd-page-header', 'antd-content', 'antd-footer']) await templateAlone(page, dep, { name: dep });
     if (template === 'antd-side-navbar') await templateAlone(page, 'antd-nav-item', { name: 'antd-nav-item' });
     const id = await templateAlone(page, template);
@@ -47,6 +47,36 @@ for (const template of ['antd-page-header', 'antd-section-header', 'antd-side-na
         assert.deepEqual(failures, [], 'canvas and Play differ');
     });
 }
+
+// PageHeader's menu button and a one-line title: the long title is cut to the row on the canvas and in Play alike.
+test('a PageHeader with a menu button and a truncated long title measures the same on the canvas and in Play at every Size', async t => {
+    const { page, browser, id, errors } = await open(t, 'antd-page-header');
+    await setProp(page, 'hasMenuButton', true);
+    await setProp(page, 'title', 'A very long page name that cannot fit on one line of a narrow header '.repeat(4));
+    await setProp(page, 'truncate', true);
+    await page.evaluate(([id, w]) => { window.midas.select([id]); window.midas.setProperty('w', w); }, [id, 480]);
+    await settle(page, 6);
+    const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
+    const sizeColl = master.behavior.variables.size;
+    const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl);
+    const failures = [];
+    const pick = async mode => {
+        await page.evaluate(id => window.midas.select([id]), id);
+        await page.locator('[data-inspector-tab="design"]').click();
+        await page.selectOption(`select[data-var-mode="${sizeColl}"]`, mode.id);
+        await page.evaluate(() => document.fonts.ready);
+        await settle(page, 6);
+    };
+    // The canvas keeps the text widths it measured before the fonts arrived until its Size changes: visit every Size twice before measuring.
+    for (const mode of [...modes, ...modes]) await pick(mode);
+    for (const mode of modes) {
+        await pick(mode);
+        const m = await measurePair(page, browser, id, `page-header menu truncate ${mode.name}`, `pair-page-header-menu-${mode.name.toLowerCase()}`, { outline: false, matchBackdrop: true, maskEdges: true });
+        failures.push(...m.failures);
+    }
+    assert.deepEqual(errors, [], 'console errors while measuring');
+    assert.deepEqual(failures, [], 'canvas and Play differ');
+});
 
 // The Layout and its Content have no fill of their own (antd's Content is transparent over the page), so the instance gets a white one: the canvas stage behind it is grey and Play's is white.
 test('a created Layout measures the same on the canvas and in Play, with each switch off in turn, within 0.5px', async t => {
