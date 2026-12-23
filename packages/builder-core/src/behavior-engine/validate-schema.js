@@ -646,7 +646,7 @@ function slotProblems(schema, templateIds, schemas) {
         }
         if (slot.rowSpans !== undefined) {
             const by = slot.rowSpans;
-            if (!isPlainObject(by) || schema.props?.[by.column]?.type !== 'enum' || !isName(by.span) || slot.box === undefined) out.push(`${tag} rowSpans needs a box, an enum prop of the owner as column and the item's span prop`);
+            if (!isPlainObject(by) || schema.props?.[by.column]?.type !== 'number' || !isName(by.span) || slot.box === undefined) out.push(`${tag} rowSpans needs a box, a number prop of the owner as column and the item's span prop`);
         }
         if (slot.statusBy !== undefined) {
             const sb = slot.statusBy;

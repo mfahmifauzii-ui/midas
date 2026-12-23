@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { colShare } from '../src/geometry/grid.js';
 import assert from 'node:assert/strict';
 import { packRows, descriptionColSpans } from '../src/geometry/descriptions.js';
 
@@ -17,4 +18,9 @@ test('a filled item takes the rest of its row and closes it (the antd block demo
 test('each item gets its Col span of 24 from its places and the column count', () => {
     assert.deepEqual(descriptionColSpans(['1', '1', '1', '2'], 3), [8, 8, 8, 24]);
     assert.deepEqual(descriptionColSpans(['1', 'filled'], 4), [6, 18]);
+});
+
+test('a column count that does not divide 24 keeps its fraction', () => {
+    assert.deepEqual(descriptionColSpans(['1', '1', '1', '1', '1'], 5), [4.8, 4.8, 4.8, 4.8, 4.8]);
+    assert.equal(colShare({ colSpan: 4.8 }), 4.8);
 });

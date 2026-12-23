@@ -22,5 +22,5 @@ export function packRows(spans, column) {
 
 /** The Col span (of 24) of each item of a Descriptions: its places in its row (packRows), as a share of `column`. A span prop is text ('2', 'filled'). @param {string[]} spans @param {number} column */
 export function descriptionColSpans(spans, column) {
-    return packRows(spans.map(span => (span === 'filled' ? 'filled' : Number(span))), column).map(item => (item.span * 24) / column);
+    return packRows(spans.map(span => (span === 'filled' ? 'filled' : Number(span))), Math.max(1, Math.round(column) || 1)).map(item => (item.span * 24) / Math.max(1, Math.round(column) || 1));
 }

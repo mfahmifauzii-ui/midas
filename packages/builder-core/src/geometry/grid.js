@@ -19,6 +19,9 @@ export const keepsGridWidth = (n, children = []) => n.isInstance === true && (n.
  */
 export const colSpanOf = child => (child.colSpan == null ? GRID_COLUMNS : Math.min(GRID_COLUMNS, Math.max(1, Math.round(child.colSpan))));
 
+/** A column's span in a `columnRow` frame: of 24, a fraction kept (a Descriptions of 5 columns). */
+export const colShare = col => (col.colSpan == null ? GRID_COLUMNS : Math.min(GRID_COLUMNS, Math.max(0, col.colSpan)));
+
 /**
  * The colSpan to store for a span: a whole row is stored as undefined (no key), never as the column count.
  * @param {number} span
@@ -159,7 +162,7 @@ export function colWidths(items, inner, gutter, wrap) {
     const all = items.map(({ col, natural }) => {
         const f = parseColFlex(col.colFlex);
         const length = f && f.basis != null && Math.max(0, (f.percent ? ((inner + gutter) * f.basis) / 100 : f.basis) - gutter);
-        return f ? { ...f, size: f.basis == null ? natural : length, lead: colLead(col, inner, gutter) } : { grow: 0, shrink: 0, size: colWidth(colSpanOf(col), inner, gutter), lead: colLead(col, inner, gutter) };
+        return f ? { ...f, size: f.basis == null ? natural : length, lead: colLead(col, inner, gutter) } : { grow: 0, shrink: 0, size: colWidth(colShare(col), inner, gutter), lead: colLead(col, inner, gutter) };
     });
     const lines = [];
     let line = [], run = 0;
