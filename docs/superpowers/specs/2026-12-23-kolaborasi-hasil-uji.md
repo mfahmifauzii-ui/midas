@@ -4,6 +4,8 @@ Tanggal: 2026-12-23. Desain: `2026-12-23-kolaborasi-design.md`. Kode uji: `spike
 
 ## Vonis
 
+**Diterima 2026-12-23**, beserta batas memori baru dan aturan master hilang seperti Figma.
+
 **Lanjut dengan Yjs, dengan perubahan desain** (bagian "Perubahan desain"). Perlu juga keputusan batas memori: saran gue, ganti "5x JSON" jadi "page terbesar file nyata di bawah 50 MB". Tanpa itu, file tim bisa jadi tidak bisa dibuka sesudah dua editan digabung. Batas memori **tetap tidak terpenuhi**, dan file raksasa belum diukur.
 
 ## Bentrok, offline, undo

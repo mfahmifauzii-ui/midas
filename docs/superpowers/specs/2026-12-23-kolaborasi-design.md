@@ -1,6 +1,6 @@
 # Desain: kolaborasi realtime seperti Figma
 
-Tanggal: 2026-12-23. Status: disetujui (Yjs, termasuk skrip pindah file sekali jalan).
+Tanggal: 2026-12-23. Status: disetujui (Yjs, termasuk skrip pindah file sekali jalan); diubah sesudah uji coba tahap 0, disetujui 2026-12-23 (`2026-12-23-kolaborasi-hasil-uji.md`).
 
 ## Tujuan
 
@@ -32,7 +32,7 @@ Beberapa orang membuka file yang sama, semuanya selalu terbaru, saling melihat, 
 |---|---|---|---|
 | A. Beri tahu lalu muat ulang page | Kecil | Tidak ada kursor gabungan, edit bersamaan tetap bentrok, tidak bisa offline | ditolak |
 | B. Sinkron buatan sendiri, server menentukan urutan | Kendali penuh, cara yang dipakai Figma | Penggabungan offline, undo per orang, dan presence dibuat sendiri | ditolak |
-| **C. Yjs** | Penggabungan, offline, undo per orang, dan presence sudah tersedia | Dependensi baru; dokumen Midas harus dicerminkan ke struktur Yjs | **dipilih** |
+| **C. Yjs** | Penggabungan, undo per orang, dan presence sudah tersedia; antrean offline tetap dibuat sendiri | Dependensi baru; dokumen Midas harus dicerminkan ke struktur Yjs | **dipilih** |
 
 ## Cara kerjanya
 
@@ -42,7 +42,7 @@ Tab lo  <── WebSocket ──>  Server (Yjs)  <── WebSocket ──>  Tab 
  simpanan lokal (IndexedDB)    └─> design_file_pages (salinan JSON untuk MCP, publish, export)
 ```
 
-- **Isi dokumen** (layer per properti, daftar page, variables, template) hidup di dokumen Yjs. Gambar dan font tetap di penyimpanan objek; Yjs hanya menyimpan id-nya.
+- **Isi dokumen** hidup di dokumen Yjs: **satu dokumen per page, dimuat saat dibuka**, ditambah satu untuk data file (daftar page, variables, template). Disimpan per item: layer per properti, `behavior.props` per prop, variables dan tokens per item. Gambar dan font tetap di penyimpanan objek; Yjs hanya menyimpan id-nya.
 - **Urutan layer** memakai indeks pecahan, sehingga dua orang bisa menambah layer tanpa saling menimpa.
 - **Studio** tetap bekerja dengan model dokumennya sekarang. Sesudah satu `transaction` berhasil, selisihnya ditulis ke Yjs; perubahan dari orang lain diterapkan ke model. Transaksi yang dibatalkan tidak pernah terkirim.
 - **Undo** memakai UndoManager Yjs, menggantikan salinan seluruh dokumen di `History`.
@@ -51,24 +51,35 @@ Tab lo  <── WebSocket ──>  Server (Yjs)  <── WebSocket ──>  Tab 
 - **Riwayat orang:** satu tabel baru (file, user, terakhir melihat, terakhir mengedit).
 - **Komentar:** tabel sendiri di server, disiarkan lewat sambungan yang sama; bukan bagian dari dokumen, jadi undo tidak menyentuhnya.
 - **Riwayat versi:** server menyimpan potret dokumen di penyimpanan objek, daftarnya di Postgres.
-- **Offline:** tab menyimpan dokumen dan daftar perubahan yang belum terkirim. Saat tersambung lagi ia mengambil keadaan terbaru dulu, baru menerapkan perubahannya di atas itu, seperti Figma.
+- **Offline:** tab menyimpan dokumen dan daftar perubahan yang belum terkirim (antrean buatan sendiri, termasuk tambah dan hapus layer; bukan bawaan Yjs). Saat tersambung lagi ia mengambil keadaan terbaru dulu, baru menerapkan perubahannya di atas itu, seperti Figma.
 - Jalur simpan lama beserta konflik 409 untuk isi file dihapus.
 
 ## Aturan saat bentrok
 
 - Properti sama diubah dua orang: yang terakhir menang, termasuk editan offline yang baru masuk. Satu beda dengan Figma: bila dua editan berpapasan di jalan (selisih sepersekian detik), Yjs memilih pemenang yang sama di semua layar, tetapi belum tentu yang terakhir sampai.
 - Properti berbeda: keduanya masuk.
-- Layer diedit sementara orang lain menghapusnya: hapus yang menang.
+- Layer diedit sementara orang lain menghapusnya: hapus yang menang. Layer yang ditambahkan ke dalam frame yang dihapus jadi yatim, dan harus ditangani.
+- Master dihapus sementara orang lain membuat instance-nya: seperti Figma, instance tetap instance, ditandai "master hilang", dan master bisa dipulihkan. Pemeriksaan `behavior` harus menerima keadaan ini.
 - Dua pemindahan yang membuat frame saling berada di dalam: setiap tab memperbaikinya dengan cara yang sama (salah satu dikembalikan).
 - Akses dicabut selagi offline: editan ditolak, dan user ditawari menyimpannya sebagai salinan.
 
-## Risiko (dicoba dulu, sebelum dibangun)
+## Hasil uji risiko (tahap 0)
 
-1. **Komponen dihitung ulang otomatis.** Hanya tab yang membuat perubahan yang menghitung ulang. Masih mungkin: A mengubah master selagi B (offline) menambah instance, sehingga instance B tertinggal sampai dihitung ulang. Hasil gabungan juga bisa melanggar pemeriksaan `behavior`.
-2. **File besar** (90+ page, ratusan MB): memori dan waktu buka Yjs.
-3. **Undo** untuk satu aksi yang menyentuh page dan variables sekaligus.
+- **Komponen:** menyimpan per item menutup kasus prop yang bertabrakan. **Belum terjawab:** instance yang tertinggal saat master diubah selagi orang lain menambah instance.
+- **Memori:** batas "5x ukuran JSON" tidak bisa dipenuhi. Batas baru: **page terbesar dari file nyata di bawah 50 MB** (terukur 39 MB pada Ant Design). File 90+ page belum diukur.
+- **Undo** satu aksi yang menyentuh page dan variables: satu langkah bila satu dokumen; dengan dokumen per page belum diuji.
+- **Server:** Hocuspocus di server yang sama dengan Fastify jalan, viewer tidak bisa menulis.
 
-Uji coba sekali pakai menjawab ketiganya dan memilih: satu dokumen Yjs per file atau per page, dan server Yjs yang dipakai (misalnya Hocuspocus). Bila hasilnya buruk, desain ini kembali dibahas.
+## Gerbang tahap 1 (diuji dulu; kalau gagal, desain dibahas lagi)
+
+Muat per page baru arah, belum terbukti. Sebelum sinkron langsung dibangun:
+
+1. Sinkron komponen dan pemeriksaan `behavior` tetap jalan saat page lain belum dimuat (sekarang keduanya mati).
+2. Perubahan master sampai ke instance di page yang tidak dimuat.
+3. Undo satu aksi yang menyentuh page dan variables (dua dokumen).
+4. Pindah layer antar page (jadi dua perubahan terpisah).
+
+Tahap 1 juga mencakup: memutus lingkaran frame, menangani layer yatim, indeks pecahan untuk urutan, dan akses yang dicabut saat orang masih tersambung.
 
 ## Urutan
 
