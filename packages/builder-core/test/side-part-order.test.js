@@ -55,7 +55,7 @@ test('loading replaces the icon of its side and nothing else: the icon slot is n
 });
 
 test('Play and the export draw one thing at the placement side: the spinner, never the icon beside it, with and without hasIcon', () => {
-    const css = generateComponent(button, model.binding, variables, 'Button', { id: 'm', type: 'frame', layout: 'horizontal' }, () => []).files['Button.jsx'];
+    const css = generateComponent(button, model.binding, variables, 'Button', { id: 'm', type: 'frame', layout: 'horizontal' }, () => []).files['Button.tsx'];
     assert.match(css, /\{hasIcon && iconPlacement === "start" && !\(loading === true && iconPlacement === "start"\) && <span className="button-iconStart">/);
     assert.match(css, /\{hasIcon && iconPlacement === "end" && !\(loading === true && iconPlacement === "end"\) && <span className="button-iconEnd">/);
     assert.match(css, /\{loading === true && iconPlacement !== "end" && \(<svg className="button-spinner"/);

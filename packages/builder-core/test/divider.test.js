@@ -186,7 +186,7 @@ const generated = () => generateComponent(model.template, model.binding, model.v
 test('the export draws every line slot: no unsupported-slot, a rule per slot by its border, the Style modes as border styles', () => {
     const out = generated();
     assert.deepEqual(out.problems, []);
-    const css = out.files['Divider.css'], jsx = out.files['Divider.jsx'];
+    const css = out.files['Divider.css'], jsx = out.files['Divider.tsx'];
     for (const slot of ['lineBefore', 'lineBeforeShort', 'lineAfter', 'lineAfterShort', 'lineVertical']) assert.match(jsx, new RegExp(`<span className="antd-divider-${slot}" />`), slot);
     assert.match(css, /\.antd-divider-lineBefore \{[^}]*border-top: var\([^)]*\) solid var\([^)]*\);[^}]*height: 0;[^}]*flex: 1 1 0;/);
     assert.match(css, /\.antd-divider-lineBeforeShort \{[^}]*width: var\(/);

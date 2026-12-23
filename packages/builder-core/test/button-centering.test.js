@@ -102,7 +102,7 @@ test('the label and both icon slots share one centre line: the root centres them
 });
 
 test('the codegen renders the icon slots inside the root: start before the label, end after it, both around it', () => {
-    const source = exportOf(autoFixedButton()).files['Button.jsx'];
+    const source = exportOf(autoFixedButton()).files['Button.tsx'];
     const at = name => source.indexOf(name);
     assert.ok(at('className="button-iconStart"') > -1 && at('className="button-iconEnd"') > -1, 'both slots are written');
     assert.ok(at('button-iconStart') < at('button-label'), 'the start icon comes before the label');

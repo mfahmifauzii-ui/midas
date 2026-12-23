@@ -109,7 +109,7 @@ test('the export and Play draw the same outline from the definition, always, and
         const model = modelFor(TEMPLATES.get(id));
         const out = generateComponent(model.template, model.binding, model.variables, model.template.name, model.frame, parent => model.created.filter(n => n.parentId === parent));
         assert.deepEqual(out.problems, []);
-        const jsx = out.files[`${model.template.name}.jsx`], css = out.files[`${model.template.name}.css`];
+        const jsx = out.files[`${model.template.name}.tsx`], css = out.files[`${model.template.name}.css`];
         for (const [slot, glyph, prop] of slots) {
             assert.match(jsx, new RegExp(`<span className="${id}-${slot}"><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(glyph).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" fill="currentColor" /></svg></span>`), `${id}.${slot} svg`);
             assert.match(css, new RegExp(`\\.${id}:not\\(\\[data-${prop}\\]\\) \\.${id}-${slot} \\{\\s*display: none;`), `${id}.${slot} is hidden while its state is off`);

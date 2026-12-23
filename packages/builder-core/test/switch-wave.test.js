@@ -31,8 +31,8 @@ test('the export draws the wave ring in the accent colour and fires it on click'
     assert.match(text, /\.switch::after \{\s*content: '';\s*position: absolute;\s*inset: 0;\s*border-radius: inherit;\s*pointer-events: none;\s*--midas-wave-color: var\(--switch-wave-color\);\s*box-shadow: 0 0 0 0 var\(--midas-wave-color\);\s*opacity: 0;\s*\}/s);
     const model = modelFor(sw);
     const out = generateComponent(sw, model.binding, model.variables, 'Switch', model.frame, id => model.created.filter(n => n.parentId === id));
-    assert.match(out.files['Switch.jsx'], /data-wave/);
-    assert.match(out.files['Switch.jsx'], /waveDown\(e\.currentTarget\)/);
+    assert.match(out.files['Switch.tsx'], /data-wave/);
+    assert.match(out.files['Switch.tsx'], /waveDown\(e\.currentTarget\)/);
 });
 
 test('the wave is off while disabled or loading, and respects reduced motion', () => {
@@ -40,7 +40,7 @@ test('the wave is off while disabled or loading, and respects reduced motion', (
     assert.match(text, /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{\s*transition: none !important;\s*animation: none !important;/s);
     const model = modelFor(sw);
     const out = generateComponent(sw, model.binding, model.variables, 'Switch', model.frame, id => model.created.filter(n => n.parentId === id));
-    assert.match(out.files['Switch.jsx'], /blocked \? undefined : \(e\) => \{ if \(onClick\) onClick\(e\); waveDown\(e\.currentTarget\); \}/);
+    assert.match(out.files['Switch.tsx'], /blocked \? undefined : \(e\) => \{ if \(onClick\) onClick\(e\); waveDown\(e\.currentTarget\); \}/);
 });
 
 test("Button's export still draws its own wave and names no Switch token", () => {
@@ -50,5 +50,5 @@ test("Button's export still draws its own wave and names no Switch token", () =>
     assert.deepEqual(out.problems, []);
     assert.match(out.files['Button.css'], /\.button\[data-wave-on\]::after/);
     assert.doesNotMatch(out.files['Button.css'], /switch/i);
-    assert.doesNotMatch(out.files['Button.jsx'], /switch/i);
+    assert.doesNotMatch(out.files['Button.tsx'], /switch/i);
 });

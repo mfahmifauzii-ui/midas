@@ -93,14 +93,14 @@ test('a loop part animates its own opacity keys, named by template and part, wit
     assert.equal(loopAnimation('antd-spin', 'slide1', { seconds: 1, easing: 'linear', delayMs: 0, alternate: true, frames: [] }), 'midas-loop-antd-spin-slide1 1s linear 0ms infinite alternate');
     assert.equal(loopKeyframes('antd-spin', 'square2'), 'midas-loop-antd-spin-square2');
     const files = generateComponent(spin, model.binding, model.variables, componentNameOf(spin), model.frame, () => []).files;
-    assert.match(files['Spin.jsx'], /className="antd-spin-square1"/);
+    assert.match(files['Spin.tsx'], /className="antd-spin-square1"/);
 });
 
 test('the scale ring grows and fades in Play, and the export draws the ring at rest', () => {
     assert.deepEqual(spin.parts.find(p => p.id === 'scaleRing').scale, { delayMs: 0 });
     const files = generateComponent(spin, model.binding, model.variables, componentNameOf(spin), model.frame, () => []).files;
-    assert.match(files['Spin.jsx'], /className="antd-spin-scaleRing"/);
-    assert.match(files['Spin.jsx'], /className="antd-spin-ringBox"/);
+    assert.match(files['Spin.tsx'], /className="antd-spin-scaleRing"/);
+    assert.match(files['Spin.tsx'], /className="antd-spin-ringBox"/);
 });
 
 test('the dot is centred on the track: its middle is at the track\'s middle at every Size', () => {

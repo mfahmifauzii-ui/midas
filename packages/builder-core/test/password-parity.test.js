@@ -12,7 +12,7 @@ import { elementsOf } from './helpers/play-compute.js';
 
 const input = TEMPLATES.get('input');
 const model = modelFor(input);
-const exported = generateComponent(model.template, model.binding, model.variables, 'Input', model.frame, id => model.created.filter(n => n.parentId === id)).files['Input.jsx'];
+const exported = generateComponent(model.template, model.binding, model.variables, 'Input', model.frame, id => model.created.filter(n => n.parentId === id)).files['Input.tsx'];
 
 /** A tiny icon library for the harness: the swapped eye draws from its component, like the file's Icon/eye. */
 const eyeComp = (id, name) => ({ id, name: 'Icon/' + name, type: 'frame', parentId: null, x: 0, y: 0, w: 24, h: 24, layout: 'horizontal', fills: [], layoutSizingH: 'fixed', layoutSizingV: 'fixed', component: true });

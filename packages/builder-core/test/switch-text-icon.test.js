@@ -95,7 +95,7 @@ test('the export draws text opposite the handle with token colours and typograph
     assert.deepEqual(out.problems, []);
     assert.match(out.files['Switch.css'], /\.switch-checkedChildren \{\s*[^}]*color: var\(--switch-handle-bg\);/s);
     assert.match(out.files['Switch.css'], /font-size: var\(--switch-text-typography-font-size\);/s);
-    const jsx = out.files['Switch.jsx'];
+    const jsx = out.files['Switch.tsx'];
     assert.match(jsx, /\{\(\(checked === true\) && \(checkedKind === "text"\) && \(String\(checkedChildren \?\? ""\) !== ""\)\) && <span className="switch-checkedChildren">\{checkedChildren\}<\/span>\}/s);
     assert.match(jsx, /\{checked && checkedKind === "icon" && <span className="switch-checkedIcon">\{checkedIcon\}<\/span>\}/s);
     assert.match(jsx, /\{checked === false && uncheckedKind === "icon" && <span className="switch-uncheckedIcon">\{uncheckedIcon\}<\/span>\}/s);

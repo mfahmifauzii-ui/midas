@@ -34,7 +34,7 @@ test('the Popover opens its panel from the trigger and depends on the Button', (
         const model = modelFor(popover);
         const out = generateComponent(popover, model.binding, model.variables, 'Popover', model.frame, id => model.created.filter(n => n.parentId === id));
         assert.deepEqual(out.problems, []);
-        return out.files['Popover.tsx'] ?? out.files['Popover.jsx'];
+        return out.files['Popover.tsx'] ?? out.files['Popover.tsx'];
     })();
     assert.match(jsx, /const \[open, setOpen\] = useState\(false\);/);
 });
@@ -113,7 +113,7 @@ test('the export writes the placement on the root and places the box by it, on t
     const model = modelFor(tooltip);
     const out = generateComponent(tooltip, model.binding, model.variables, 'Tooltip', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Tooltip.tsx'] ?? out.files['Tooltip.jsx'];
+    const jsx = out.files['Tooltip.tsx'] ?? out.files['Tooltip.tsx'];
     assert.match(jsx, /data-popup-placement=\{placement\}/);
     assert.match(jsx, /onMouseEnter=\{\(\) => setOpen\(true\)\}/);
     assert.match(jsx, /onBlur=/);
@@ -155,8 +155,8 @@ test('the Tooltip draws an arrow of the arrow token on the side that faces the t
     assert.match(css, /data-popup-placement="top"\] \.antd-tooltip-bubble::after \{ top: 100%; margin-top: calc\(var\(--antd-tooltip-arrow-size\) \/ -2\); left: 50%/);
     assert.match(css, /data-popup-placement="left"\] \.antd-tooltip-bubble::after \{ left: 100%/);
     assert.match(css, /data-popup-placement="auto"\] \.antd-tooltip-bubble\[data-popup-side="above"\] \{ top: auto; bottom: 100%/);
-    const jsx = out.files['Tooltip.tsx'] ?? out.files['Tooltip.jsx'];
-    assert.match(jsx, /const rootRef = useRef\(null\)/);
+    const jsx = out.files['Tooltip.tsx'] ?? out.files['Tooltip.tsx'];
+    assert.match(jsx, /const rootRef = useRef<HTMLElement \| null>\(null\)/);
     assert.match(jsx, /placed\.style\.translate = dx/);
     assert.match(jsx, /data-popup-side/);
 });

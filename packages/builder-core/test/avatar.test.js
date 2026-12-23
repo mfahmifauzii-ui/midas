@@ -59,7 +59,7 @@ test('antd sizes: 24 / 32 / 40 across the Size modes, the middle one is 32', () 
 test('the export has the initials and no problems; the document has no part missing or error', () => {
     const out = generateComponent(avatar, model.binding, model.variables, 'Avatar', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.match(out.files['Avatar.jsx'], /label/);
+    assert.match(out.files['Avatar.tsx'], /label/);
     const doc = { variables: model.variables, pages: [{ name: 'p', nodes: [model.frame, ...model.created] }] };
     assert.deepEqual(diagnoseDocument(doc).filter(f => f.severity === 'error' || f.code === 'part-missing'), []);
 });
@@ -160,11 +160,11 @@ test('Play draws a video fill on a picture root as a video element, below the co
 test('the export takes src as a URL string, writes it as the root custom property and the stylesheet draws it over the colour of the box', () => {
     const out = generateComponent(avatar, model.binding, model.variables, 'Avatar', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.match(out.files['Avatar.jsx'], /'--antd-avatar-src': src \? `url\("\$\{src\}"\)` : undefined/);
-    assert.match(out.files['Avatar.jsx'], /data-src=\{src \? "" : undefined\}/);
+    assert.match(out.files['Avatar.tsx'], /'--antd-avatar-src': src \? `url\("\$\{src\}"\)` : undefined/);
+    assert.match(out.files['Avatar.tsx'], /data-src=\{src \? "" : undefined\}/);
     assert.match(out.files['Avatar.css'], /\.antd-avatar\[data-src\] \{[^}]*background-image: var\(--antd-avatar-src\);[^}]*background-size: cover;[^}]*background-position: center;/);
     assert.doesNotMatch(out.files['Avatar.css'], /\.antd-avatar\[data-src\] \{[^}]*background-color: transparent/, 'the colour of the box stays under the picture');
-    assert.match(out.files['Avatar.jsx'], /\{srcVideo && <video src=\{srcVideo\} autoPlay=\{srcAutoplay \?\? true\} loop=\{srcLoop \?\? true\} muted=\{!srcSound\} playsInline \/>\}/, 'a video element on the root, only while the instance sets a video source');
+    assert.match(out.files['Avatar.tsx'], /\{srcVideo && <video src=\{srcVideo\} autoPlay=\{srcAutoplay \?\? true\} loop=\{srcLoop \?\? true\} muted=\{!srcSound\} playsInline \/>\}/, 'a video element on the root, only while the instance sets a video source');
     assert.match(out.files['Avatar.css'], /\.antd-avatar\[data-src-video\] video \{[^}]*object-fit: cover;/, 'the video covers the box by default');
 });
 

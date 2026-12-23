@@ -59,8 +59,8 @@ test('the dots and the arc are bound to the Size and Color variables, never a li
 
 test('the export draws the dots for the dots type and the arc for the arc type', () => {
     const files = generateComponent(spin, model.binding, model.variables, componentNameOf(spin), model.frame, () => []).files;
-    assert.match(files['Spin.jsx'], /className="antd-spin-dot1"/);
-    assert.match(files['Spin.jsx'], /className="antd-spin-spinner"/, 'the arc is drawn too, under its type');
+    assert.match(files['Spin.tsx'], /className="antd-spin-dot1"/);
+    assert.match(files['Spin.tsx'], /className="antd-spin-spinner"/, 'the arc is drawn too, under its type');
 });
 
 test('the geometry is antd\'s proportions, and every Size has its own value: the holder 12, 14, 20, 28, 32 and each dot about (holder - 2) / 2', () => {

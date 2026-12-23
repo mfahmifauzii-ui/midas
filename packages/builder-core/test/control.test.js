@@ -45,8 +45,8 @@ test('a control names a text slot and its value and placeholder string props', (
 test('the component renders a control slot as an input, not a span', () => {
     const template = controlled();
     const { files } = generateComponent(template, model.binding, variables, 'Input', master(template), () => []);
-    assert.match(files['Input.jsx'], /<input className="input-label" value=\{value\} placeholder=\{placeholder\} disabled=\{disabled\} \/>/);
-    assert.doesNotMatch(files['Input.jsx'], /<span className="input-label">/);
+    assert.match(files['Input.tsx'], /<input className="input-label" value=\{value\} placeholder=\{placeholder\} disabled=\{disabled\} \/>/);
+    assert.doesNotMatch(files['Input.tsx'], /<span className="input-label">/);
 });
 
 test('a control without a placeholder omits the attribute', () => {
@@ -55,7 +55,7 @@ test('a control without a placeholder omits the attribute', () => {
     delete template.control.placeholder;
     assert.deepEqual(validateTemplateSchema(template).filter(p => p.includes('control')), []);
     const { files } = generateComponent(template, model.binding, variables, 'Input', master(template), () => []);
-    assert.match(files['Input.jsx'], /<input className="input-label" value=\{value\} disabled=\{disabled\} \/>/);
+    assert.match(files['Input.tsx'], /<input className="input-label" value=\{value\} disabled=\{disabled\} \/>/);
 });
 
 test('Play draws a control slot as an input holding the value, while the canvas keeps the text layer', async () => {

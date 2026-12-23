@@ -191,7 +191,7 @@ test('the export draws a conditional container only while its condition holds, a
     const childrenOf = id => nodes.filter(n => n.parentId === id);
     const { files, problems: issues } = generateComponent(COND, model.binding, variables, 'CondBox', f, childrenOf);
     assert.deepEqual(issues, []);
-    assert.match(files['CondBox.jsx'], /\{\(String\(innerText \?\? ""\) !== ""\) && <div className="condbox-innerOn">/);
+    assert.match(files['CondBox.tsx'], /\{\(String\(innerText \?\? ""\) !== ""\) && <div className="condbox-innerOn">/);
 });
 
 test('part-missing does not ask for a conditional container that is off at the sample props', () => {

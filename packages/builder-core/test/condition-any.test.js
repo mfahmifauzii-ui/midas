@@ -40,6 +40,6 @@ test('the export reads an any condition as ||', async () => {
     const input = structuredClone(TEMPLATES.get('input'));
     input.anatomy.find(slot => slot.id === 'prefixText').shownWhen = { any: [{ prop: 'hasPrefix', is: true }, { prop: 'hasSuffix', is: true }] };
     const model = inputModel();
-    const jsx = generateComponent(input, model.binding, { collections: model.collections, items: model.items }, 'Input', { id: 'm', type: 'frame', layout: 'horizontal' }, () => []).files['Input.jsx'];
+    const jsx = generateComponent(input, model.binding, { collections: model.collections, items: model.items }, 'Input', { id: 'm', type: 'frame', layout: 'horizontal' }, () => []).files['Input.tsx'];
     assert.match(jsx, /(hasPrefix === true) || (hasSuffix === true)/);
 });

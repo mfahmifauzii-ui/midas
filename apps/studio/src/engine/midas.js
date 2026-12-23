@@ -10958,7 +10958,7 @@ async function autoFixMaster(master) {
     choiceDialog({ title: 'Auto Fix done', message: lines.join(' '), actions: [{ label: 'Close', value: true, primary: true }] });
 }
 
-/** The Generate code button: writes Button.jsx and Button.css from the bound master. A refusal downloads nothing; its reasons are in Diagnostics. */
+/** The Generate code button: writes Button.tsx and Button.css from the bound master. A refusal downloads nothing; its reasons are in Diagnostics. */
 function onBehaviorClick(e) {
     if (e.target.closest?.('[data-bp-action="bind-tokens"]')) return bindTokensTo(activeNode());
     if (e.target.closest?.('[data-bp-action="auto-fix"]')) return autoFixMaster(activeNode());

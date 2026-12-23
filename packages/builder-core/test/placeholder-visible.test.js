@@ -59,11 +59,11 @@ test('a value cleared while readOnly is on leaves an empty box on every surface'
     assert.equal(control.attrs.placeholder, undefined, 'Play passes no placeholder');
     assert.equal(control.attrs.value, '', 'Play keeps the empty input box');
     const { files } = generateComponent(input, model.binding, variables, 'Input', { id: 'm', type: 'frame', layout: 'horizontal' }, () => []);
-    assert.match(files['Input.jsx'], /readOnly !== true \? placeholder : undefined/, 'the export gates the placeholder on readOnly too');
+    assert.match(files['Input.tsx'], /readOnly !== true \? placeholder : undefined/, 'the export gates the placeholder on readOnly too');
 });
 
 test('the export puts the placeholder on the input while the value is empty, and colours it with the placeholder token', () => {
     const { files } = generateComponent(input, model.binding, variables, 'Input', { id: 'm', type: 'frame', layout: 'horizontal' }, () => []);
-    assert.match(files['Input.jsx'], /placeholder=\{String\(value \?\? ""\) === "" && readOnly !== true \? placeholder : undefined\}/);
+    assert.match(files['Input.tsx'], /placeholder=\{String\(value \?\? ""\) === "" && readOnly !== true \? placeholder : undefined\}/);
     assert.match(files['Input.css'], /\.input-value::placeholder \{\n  color: var\(--input-placeholder\);/);
 });

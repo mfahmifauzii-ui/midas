@@ -48,7 +48,7 @@ test('the handle moves with checked: the root aligns its content to the end, and
 test('the export draws the track, the handle and the alignment rules; the track colour follows the states', () => {
     const out = generateComponent(sw, model.binding, model.variables, 'Switch', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Switch.jsx'], css = out.files['Switch.css'];
+    const jsx = out.files['Switch.tsx'], css = out.files['Switch.css'];
     assert.match(jsx, /<button/);
     assert.match(jsx, /data-checked=\{checked \|\| undefined\}/);
     assert.match(jsx, /data-checked-align=\{checked \? "end" : "start"\}/);

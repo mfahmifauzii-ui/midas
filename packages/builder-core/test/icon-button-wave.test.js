@@ -20,7 +20,7 @@ const variables = { collections: model.collections, items: model.items };
 const frame = { id: 'm', name: 'Icon Button', type: 'frame', parentId: null, fills: [], x: 400, y: 0 };
 const { created } = applyTemplateToFrame(template, { frame, children: [], binding: { variables: model.binding.variables }, variables, idOf: key => `m-${key}` });
 const files = generateComponent(template, model.binding, variables, componentNameOf(template), frame, id => created.filter(n => n.parentId === id)).files;
-const css = files['IconButton.css'], jsx = files['IconButton.jsx'];
+const css = files['IconButton.css'], jsx = files['IconButton.tsx'];
 
 const bm = buttonModel({ colors: ['primary'], variantModes: ['solid'] });
 const buttonFiles = generateComponent(button, bm.binding, { collections: bm.collections, items: bm.items }, 'Button', { id: 'm', name: 'Button', type: 'frame', layout: 'horizontal' }, () => []).files;
@@ -47,11 +47,11 @@ test('the export emits the hooks Button emits: data-wave, the blocked click, ani
     assert.match(jsx, /\bdata-wave\b/);
     assert.match(jsx, /onClick=\{blocked \? undefined : \(e\) => \{ if \(onClick\) onClick\(e\); waveDown\(e\.currentTarget\); \}\}/);
     assert.match(jsx, /onAnimationEnd=\{\(e\) => \{ if \(e\.animationName === 'midas-wave'\) e\.currentTarget\.removeAttribute\('data-wave-on'\); \}\}/);
-    const script = pattern => [jsx, buttonFiles['Button.jsx']].map(t => block(t, pattern));
+    const script = pattern => [jsx, buttonFiles['Button.tsx']].map(t => block(t, pattern));
     const [own, theirs] = script(/function waveDown[\s\S]*?\n}\n/);
     assert.ok(own, 'the script is there');
     assert.equal(own, theirs, 'the same function as Button');
-    for (const attr of [/data-wave\b/, /onAnimationEnd=\{[^\n]*\}/, /onClick=\{[^\n]*\}/]) assert.equal(block(jsx, attr), block(buttonFiles['Button.jsx'], attr));
+    for (const attr of [/data-wave\b/, /onAnimationEnd=\{[^\n]*\}/, /onClick=\{[^\n]*\}/]) assert.equal(block(jsx, attr), block(buttonFiles['Button.tsx'], attr));
 });
 
 test('the stylesheet carries the same ring rules and keyframes as Button, in the wave-color token', () => {
@@ -102,17 +102,17 @@ test('a disabled or loading host is blocked, which is what stops the wave (Play 
 });
 
 test('an export is the same text on every checkout: functions the export embeds carry no carriage returns', () => {
-    for (const text of [buttonFiles['Button.jsx'], buttonFiles['Button.css']]) assert.ok(!text.includes('\r'), 'a CRLF checkout must not change the export');
-    assert.match(buttonFiles['Button.jsx'], /gradientLayerOf/, 'the embedded serializers are in the export this test reads');
+    for (const text of [buttonFiles['Button.tsx'], buttonFiles['Button.css']]) assert.ok(!text.includes('\r'), 'a CRLF checkout must not change the export');
+    assert.match(buttonFiles['Button.tsx'], /gradientLayerOf/, 'the embedded serializers are in the export this test reads');
 });
 
 test('Button and Input output match their pinned hashes (the Input text part is named value)', () => {
     const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
-    assert.equal(hash(buttonFiles['Button.jsx']), '700fbfa68f3b6158', 'untyped .jsx: no TypeScript annotations or struct types (2026-11-17)');
+    assert.equal(hash(buttonFiles['Button.tsx']), '84a85be20cb3c8a4', 'one typed .tsx path for every template (2026-12-23)');
     assert.equal(hash(buttonFiles['Button.css']), 'd71970d3a90f2c60', 'the fill sits under the border (border-box); the focus transition reads the Motion variables (P0, 2026-12-11); the loading border mixes with transparent, not white (2026-12-13); reduced motion is the one global rule (2026-12-14, the only delta)');
     const im = inputModel({ ids: { variant: 'c-input-variant', status: 'c-input-status', size: 'c-input-size', semantic: 'c-input-semantic' }, prefix: 'in-' });
     const input = generateComponent(BUILT_IN_TEMPLATES.get('input'), im.binding, { collections: im.collections, items: im.items }, 'Input', { id: 'm', name: 'Input', type: 'frame', layout: 'horizontal' }, () => []).files;
-    assert.equal(hash(input['Input.jsx']), '7c46452bfa29a69e', 'untyped .jsx: no TypeScript annotations or struct types (2026-11-17); the password eye swaps by a local revealed state (2026-12-07: its box is focusable, tabIndex, as a pressable frame is), plus the per-instance Gradient, Pattern and Fill channel (0763638987cfc7bb was recorded from a state the commit does not hold; the delta from b7ac69e36e2a7eeb is that channel only)');
+    assert.equal(hash(input['Input.tsx']), '3424e55f7be9ffa5', 'one typed .tsx path for every template (2026-12-23); the password eye swaps by a local revealed state (2026-12-07: its box is focusable, tabIndex, as a pressable frame is), plus the per-instance Gradient, Pattern and Fill channel (0763638987cfc7bb was recorded from a state the commit does not hold; the delta from b7ac69e36e2a7eeb is that channel only)');
     assert.equal(hash(input['Input.css']), '58fb14a4dc26bfd6', 'a master with no layers lays the managed text slots out as an instance draws them (the value fills); a generated master gives the same sheet as before, plus the swap rules (hide-only, !important); reduced motion is the one global rule (2026-12-14, the only delta)');
 });
 

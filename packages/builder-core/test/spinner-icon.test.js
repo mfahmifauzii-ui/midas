@@ -68,7 +68,7 @@ test('the spinner draws a 1.5px arc by default: the template, a loading instance
     const copies = instanceOf(BUTTON, frame, made.created, { loading: true, label: 'Save' }, { id: k => `i-${k}-${++n}`, varModes: {}, variables });
     const arc = copies.find(c => c.behavior?.part === 'spinner');
     assert.equal(arc.strokeWidth, 1.5, 'a loading instance takes the default');
-    const jsx = generateComponent(BUTTON, model.binding, variables, 'Button', frame, id => [...made.created, ...copies.filter(c => c !== copies[0])].filter(c => c.parentId === id)).files['Button.jsx'];
+    const jsx = generateComponent(BUTTON, model.binding, variables, 'Button', frame, id => [...made.created, ...copies.filter(c => c !== copies[0])].filter(c => c.parentId === id)).files['Button.tsx'];
     assert.match(jsx, /strokeWidth=\{1\.5\}/);
 });
 
@@ -80,7 +80,7 @@ test('a spinner width set by hand on the instance stays there; the export draws 
     arc.strokeWidth = 2;
     assert.equal(arc.strokeWidth, 2, 'the hand-set width stays: only visibility follows the prop');
     // The export is master-driven and the master holds no conditional part, so it draws the default; Play draws the instance layer (see below).
-    const jsx = generateComponent(BUTTON, model.binding, variables, 'Button', frame, id => [...made.created, ...copies.filter(c => c !== copies[0])].filter(c => c.parentId === id)).files['Button.jsx'];
+    const jsx = generateComponent(BUTTON, model.binding, variables, 'Button', frame, id => [...made.created, ...copies.filter(c => c !== copies[0])].filter(c => c.parentId === id)).files['Button.tsx'];
     assert.match(jsx, /strokeWidth=\{1\.5\}/);
 });
 

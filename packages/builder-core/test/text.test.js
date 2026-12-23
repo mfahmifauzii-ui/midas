@@ -173,7 +173,7 @@ test('disabled takes the disabled colour for the label', () => {
 test('the export is clean (no problems, no unsupported slot) and draws every text style from the root attributes', () => {
     const out = generateComponent(model.template, model.binding, model.variables, 'Text', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Text.jsx'], css = out.files['Text.css'];
+    const jsx = out.files['Text.tsx'], css = out.files['Text.css'];
     assert.match(jsx, /data-italic=\{italic \|\| undefined\}/);
     assert.match(jsx, /data-underline=\{underline \|\| undefined\}/);
     assert.match(jsx, /data-strikethrough=\{strikethrough \|\| undefined\}/);

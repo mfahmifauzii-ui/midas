@@ -54,7 +54,7 @@ test('the export draws the spinner inside the handle and dims plus blocks clicks
     assert.match(css, /\.switch-spinner \{\s*[^}]*color: var\(--switch-track-bg\);\s*[^}]*width: var\(--switch-icon-size\);\s*[^}]*height: var\(--switch-icon-size\);/s);
     assert.match(css, new RegExp(`\\.switch\\[data-blocked\\][^{]*\\{[^}]*pointer-events: none;`));
     assert.match(css, new RegExp(`\\.switch\\[data-blocked\\][^{]*> \\* \\{\\n  opacity: ${LOADING_OPACITY};`));
-    const jsx = out.files['Switch.jsx'];
+    const jsx = out.files['Switch.tsx'];
     assert.match(jsx, /data-blocked=\{blocked \|\| undefined\}/);
     assert.ok(jsx.indexOf('<div className="switch-handle">') < jsx.indexOf('switch-spinner'), 'spinner inside the handle');
     assert.match(jsx, /\{loading === true && \(\<svg className="switch-spinner"/, 'spinner shown while loading');

@@ -15,7 +15,7 @@ const exportOf = (template, name) => {
     const model = modelFor(template);
     const out = generateComponent(template, model.binding, model.variables, name, model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    return { jsx: out.files[`${name}.tsx`] ?? out.files[`${name}.jsx`], css: out.files[`${name}.css`] };
+    return { jsx: out.files[`${name}.tsx`] , css: out.files[`${name}.css`] };
 };
 
 test('every schema is valid and each container depends on its item', () => {

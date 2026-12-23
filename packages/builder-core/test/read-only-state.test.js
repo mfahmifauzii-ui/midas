@@ -60,8 +60,8 @@ test('Read only draws what Disabled draws: the same state and the same variables
 
 test('the export: the disabled attribute is the disabled prop alone; read only has its own rule on the control, and the guards exclude it', () => {
     const { files } = generateComponent(input, model.binding, variables, 'Input', { id: 'm', type: 'frame', layout: 'horizontal' }, () => []);
-    assert.match(files['Input.jsx'], /disabled=\{disabled\}/);
-    assert.doesNotMatch(files['Input.jsx'], /disabled=\{disabled \|\| readOnly\}/, 'read only is not the disabled attribute');
+    assert.match(files['Input.tsx'], /disabled=\{disabled\}/);
+    assert.doesNotMatch(files['Input.tsx'], /disabled=\{disabled \|\| readOnly\}/, 'read only is not the disabled attribute');
     assert.match(files['Input.css'], /:has\(:disabled\)/);
     assert.match(files['Input.css'], /:has\(\[readonly\]\)/, 'read only draws its own look on the control attribute');
     assert.match(files['Input.css'], /:not\(:has\(\[readonly\]\)\)/, 'the interaction guards exclude read only');

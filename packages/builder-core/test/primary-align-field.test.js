@@ -41,10 +41,10 @@ test('the root says its alignment as a data attribute in Play and in the export,
     assert.deepEqual(fieldStyleOf(ALIGNED, { checked: true }).attrs, { 'data-checked-align': 'end' });
     const out = generateComponent(model.template, model.binding, model.variables, 'Aligny', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.match(out.files['Aligny.jsx'], /data-checked-align=\{checked \? "end" : "start"\}/);
+    assert.match(out.files['Aligny.tsx'], /data-checked-align=\{checked \? "end" : "start"\}/);
     assert.match(out.files['Aligny.css'], /\.aligny\[data-checked-align="end"\] \{\s*justify-content: flex-end;\s*\}/);
     assert.match(out.files['Aligny.css'], /\.aligny\[data-checked-align="start"\] \{\s*justify-content: flex-start;\s*\}/);
-    assert.doesNotMatch(out.files['Aligny.jsx'], /--aligny-checked/, 'it is not a custom property');
+    assert.doesNotMatch(out.files['Aligny.tsx'], /--aligny-checked/, 'it is not a custom property');
     const nodes = instanceFor(model, { checked: true });
     const { root } = toDomTree({ pages: [{ id: 'p', name: 'S', nodes: [model.frame, ...model.created, ...nodes] }], variables: model.variables }, nodes[0].id);
     assert.equal(root.attrs['data-checked-align'], 'end');

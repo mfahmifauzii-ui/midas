@@ -46,6 +46,6 @@ test('the export writes the derived label into the span, as an expression of the
     const model = modelFor(OVERFLOWING);
     const out = generateComponent(model.template, model.binding, model.variables, 'Overflowy', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.match(out.files['Overflowy.jsx'], /Number\(count\) > Number\(overflowCount\) \? `\$\{overflowCount\}\+` : \(count \?\? ""\)/);
-    assert.doesNotMatch(out.files['Overflowy.jsx'], /\{label\}/, 'the label is not a stored text prop');
+    assert.match(out.files['Overflowy.tsx'], /Number\(count\) > Number\(overflowCount\) \? `\$\{overflowCount\}\+` : \(count \?\? ""\)/);
+    assert.doesNotMatch(out.files['Overflowy.tsx'], /\{label\}/, 'the label is not a stored text prop');
 });

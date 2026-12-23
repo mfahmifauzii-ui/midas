@@ -75,7 +75,7 @@ test('Play never shows the placeholder over a value: a filled value removes the 
 function sourceOf(template) {
     const frame = { id: 'master', name: 'Input', type: 'frame', parentId: null, fills: [] };
     const made = applyTemplateToFrame(template, { frame, children: [], binding: model.binding, variables, idOf });
-    return generateComponent(template, model.binding, variables, 'Input', frame, id => made.created.filter(c => c.parentId === id)).files['Input.jsx'];
+    return generateComponent(template, model.binding, variables, 'Input', frame, id => made.created.filter(c => c.parentId === id)).files['Input.tsx'];
 }
 
 test('the export passes the placeholder only while the value is empty and not readOnly', () => {

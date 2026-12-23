@@ -68,8 +68,8 @@ for (const size of SIZE_MODES) {
 
 test('the export writes every class Play draws for a Tag with both icons (icon, label, closer, close)', () => {
     const { found } = playOf({ hasIcon: true, closable: true }, instanceFor(model, { hasIcon: true, closable: true }));
-    const jsx = exported.files['Tag.jsx'];
-    for (const { el } of found) if (el.attrs?.class) assert.match(jsx, new RegExp(`className="${el.attrs.class}"`), `${el.attrs.class} is an export class`);
+    const jsx = exported.files['Tag.tsx'];
+    for (const { el } of found) if (el.attrs?.class) assert.match(jsx, new RegExp(`className="${el.attrs.class}"|className=\\{\\['${el.attrs.class}'`), `${el.attrs.class} is an export class`);
 });
 
 test('only the outlined variant draws a border: filled and solid take a transparent border, outlined the preset border', () => {

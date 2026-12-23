@@ -16,7 +16,7 @@ const exportOf = (template, name) => {
     const model = modelFor(template);
     const out = generateComponent(template, model.binding, model.variables, name, model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    return { jsx: out.files[`${name}.tsx`] ?? out.files[`${name}.jsx`], css: out.files[`${name}.css`] };
+    return { jsx: out.files[`${name}.tsx`] , css: out.files[`${name}.css`] };
 };
 
 test('every schema of the batch is valid', () => {
@@ -69,7 +69,7 @@ test('the Slider export takes the share of the rail less one thumb, or two in ra
     const { jsx, css } = exportOf(get('antd-slider'), 'Slider');
     assert.match(jsx, /'--antd-slider-ratio-fill': String\(ratioShare\(range \? start : min, value, min, max\)\)/);
     assert.match(jsx, /data-range=\{range \|\| undefined\}/);
-    assert.match(jsx, /function ratioShare\(from, to, min, max\)/);
+    assert.match(jsx, /function ratioShare\(from: number, to: number, min: number, max: number\)/);
     assert.match(css, /\.antd-slider \.antd-slider-fill \{ width: calc\(\(100% - var\(--antd-slider-thumb-size\)\) \* var\(--antd-slider-ratio-fill\)\); \}/);
     assert.match(css, /\.antd-slider\[data-range\] \.antd-slider-fill \{ width: calc\(\(100% - var\(--antd-slider-thumb-size\) \* 2\) \* var\(--antd-slider-ratio-fill\)\); \}/);
 });

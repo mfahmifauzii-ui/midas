@@ -74,7 +74,7 @@ test('the label is bound to colour and typography, hug x hug, with no width or h
 test('the export draws the box with its glyph slots and the label, the state attributes on the root', () => {
     const out = generateComponent(checkbox, model.binding, model.variables, 'Checkbox', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Checkbox.jsx'];
+    const jsx = out.files['Checkbox.tsx'];
     assert.match(jsx, /<label/);
     assert.match(jsx, /data-checked=\{checked \|\| undefined\}/);
     assert.match(jsx, /<div className="checkbox-box">[\s\S]*checkbox-check[\s\S]*checkbox-indeterminate[\s\S]*<\/div>/);

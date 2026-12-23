@@ -42,7 +42,7 @@ test('a nav item takes the brand text and fill while active, is exclusive in its
 
 test('the nav item export is a menuitem whose active look and fade read the Motion tokens', () => {
     const files = exportOf(item, 'NavItem');
-    const jsx = files['NavItem.jsx'] ?? files['NavItem.tsx'];
+    const jsx = files['NavItem.tsx'] ?? files['NavItem.tsx'];
     assert.match(jsx, /role="menuitem"/);
     assert.match(files['NavItem.css'], /\.antd-nav-item\[data-variant="[^"]+"\]\[data-size="[^"]+"\]\[data-active\]:not\(\[aria-disabled="true"\]\) \{\n  --antd-nav-item-bg: #[0-9a-f]+;/);
     assert.match(files['NavItem.css'], /transition: background-color var\(--motion-duration-base\) var\(--motion-easing-out\)/);
@@ -50,5 +50,5 @@ test('the nav item export is a menuitem whose active look and fade read the Moti
 
 test('the menu export is a nav with the menu role', () => {
     const files = exportOf(menu, 'Menu');
-    assert.match(files['Menu.jsx'] ?? files['Menu.tsx'], /role="menu"/);
+    assert.match(files['Menu.tsx'] ?? files['Menu.tsx'], /role="menu"/);
 });

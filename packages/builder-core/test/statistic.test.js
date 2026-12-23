@@ -43,8 +43,8 @@ test('the value is the text the props give it', () => {
 
 test('the export draws the title and value, and the value takes the value typography', () => {
     const files = generateComponent(statistic, model.binding, model.variables, componentNameOf(statistic), model.frame, () => []).files;
-    assert.match(files['Statistic.jsx'], /className="antd-statistic-value"/, 'the value is drawn');
-    assert.match(files['Statistic.jsx'], /className="antd-statistic-title"/, 'the title is drawn');
+    assert.match(files['Statistic.tsx'], /className="antd-statistic-value"/, 'the value is drawn');
+    assert.match(files['Statistic.tsx'], /className="antd-statistic-title"/, 'the title is drawn');
 });
 
 test('the value row keeps the anatomy order: the prefix before the value, the suffix after it, whatever order the props turn them on', () => {

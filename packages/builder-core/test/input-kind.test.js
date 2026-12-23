@@ -225,9 +225,9 @@ test('autoSize bounds the field by the min and max rows, and has no grip', () =>
 test('the export carries Input.Password and Input.TextArea, one element chosen by the kind, the grip with its drag, and rules scoped to the kind', () => {
     const out = generateComponent(input, model.binding, model.variables, 'Input', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Input.jsx'], css = out.files['Input.css'];
-    assert.match(jsx, /Input\.Password = function Password\(props\) \{\s*return <Input \{\.\.\.props\} kind="password" \/>;/);
-    assert.match(jsx, /Input\.TextArea = function TextArea\(props\) \{\s*return <Input \{\.\.\.props\} kind="textarea" \/>;/);
+    const jsx = out.files['Input.tsx'], css = out.files['Input.css'];
+    assert.match(jsx, /Password: \(props: InputProps\) => <InputBase \{\.\.\.props\} kind="password" \/>,/);
+    assert.match(jsx, /TextArea: \(props: InputProps\) => <InputBase \{\.\.\.props\} kind="textarea" \/>,/);
     assert.match(jsx, /const Control = kind === "textarea" \? "textarea" : "input";/);
     assert.match(jsx, /type=\{\(kind === "password"\) && !revealed \? "password" : undefined\}/);
     assert.match(jsx, /data-kind=\{kind\}/);

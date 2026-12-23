@@ -59,7 +59,7 @@ test('the export guards each box by its condition and pads it from the inner-pad
     const model = modelFor(sw);
     const out = generateComponent(sw, model.binding, model.variables, 'Switch', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Switch.jsx'];
+    const jsx = out.files['Switch.tsx'];
     assert.match(jsx, /\{\(\(checked === true\) && \(checkedKind === "text"\) && \(String\(checkedChildren \?\? ""\) !== ""\)\) && <div className="switch-innerOn">/);
     assert.match(jsx, /\{\(\(checked === false\) && \(uncheckedKind === "text"\) && \(String\(uncheckedChildren \?\? ""\) !== ""\)\) && <div className="switch-innerOff">/);
     const css = out.files['Switch.css'];

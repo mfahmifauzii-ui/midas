@@ -68,7 +68,7 @@ test('the export gives an instance its own rotation, adjustment and video source
     const card = TEMPLATES.get('antd-card');
     const model = modelFor(card);
     const out = generateComponent(card, model.binding, model.variables, 'Card', model.frame, id => model.created.filter(n => n.parentId === id));
-    const source = out.files['Card.jsx'] ?? out.files['Card.tsx'];
+    const source = out.files['Card.tsx'] ?? out.files['Card.tsx'];
     for (const prop of ['coverImageRotate', 'coverImageFilter', 'coverImageVideo']) {
         assert.match(source, new RegExp(prop + '\\?'), prop + ' is a prop');
         assert.match(source, new RegExp('data-coverImage-' + prop.slice('coverImage'.length).toLowerCase() + '=\\{' + prop), prop + ' reaches a data attribute');
@@ -85,7 +85,7 @@ test('the export gives an instance its own crop window as a prop: two instances 
     const card = TEMPLATES.get('antd-card');
     const model = modelFor(card);
     const out = generateComponent(card, model.binding, model.variables, 'Card', model.frame, id => model.created.filter(n => n.parentId === id));
-    const source = out.files['Card.jsx'] ?? out.files['Card.tsx'];
+    const source = out.files['Card.tsx'] ?? out.files['Card.tsx'];
     assert.match(source, /coverImageCrop\?: \{ x\?: number; y\?: number; zoom\?: number \}/, 'crop is a prop');
     assert.match(source, /data-coverImage-crop=\{coverImageCrop \? "" : undefined\}/, 'crop reaches a data attribute');
     assert.match(source, /--antd-card-coverImage-croppos/, 'the anchor rides a custom property');
@@ -98,7 +98,7 @@ test('the export gives an instance its own whole fill per surface: two instances
     const card = TEMPLATES.get('antd-card');
     const model = modelFor(card);
     const out = generateComponent(card, model.binding, model.variables, 'Card', model.frame, id => model.created.filter(n => n.parentId === id));
-    const source = out.files['Card.jsx'] ?? out.files['Card.tsx'];
+    const source = out.files['Card.tsx'] ?? out.files['Card.tsx'];
     for (const prop of ['rootFill', 'belowBoxFill', 'bodyBoxFill']) {
         assert.match(source, new RegExp(prop + '\\?: string'), prop + ' is a prop');
         assert.match(source, new RegExp('data-' + prop + '=\\{' + prop + '\\}'), prop + ' reaches a data attribute');
@@ -145,7 +145,7 @@ test('the export gives an instance its own gradient and pattern params as props:
   const card = TEMPLATES.get('antd-card');
   const model = modelFor(card);
   const out = generateComponent(card, model.binding, model.variables, 'Card', model.frame, id => model.created.filter(n => n.parentId === id));
-  const source = out.files['Card.jsx'] ?? out.files['Card.tsx'];
+  const source = out.files['Card.tsx'] ?? out.files['Card.tsx'];
   for (const prop of ['rootGradient', 'belowBoxGradient', 'bodyBoxGradient', 'rootPattern', 'belowBoxPattern', 'bodyBoxPattern']) {
     assert.match(source, new RegExp(prop + '\\?'), prop + ' is a prop');
   }
@@ -188,9 +188,9 @@ test('the export gives an instance its own picture fit as a prop, inheriting the
     const card = TEMPLATES.get('antd-card');
     const model = modelFor(card);
     const out = generateComponent(card, model.binding, model.variables, 'Card', model.frame, id => model.created.filter(n => n.parentId === id));
-    const source = out.files['Card.jsx'] ?? out.files['Card.tsx'];
+    const source = out.files['Card.tsx'] ?? out.files['Card.tsx'];
     assert.match(source, /coverImageFit/, 'the prop');
-    assert.match(source, /tileSizeVar\('coverImage', coverImageScale\)/, 'the tile size bakes the prop name, not a template splinter');
+    assert.match(source, /-coverImage-size': coverImageScale != null \?/, 'the tile size is computed in the file itself');
     assert.match(source, /data-coverImage-fit=\{coverImageFit\}/, 'the attribute: absent when the instance says nothing');
     const css = out.files['Card.css'];
     assert.match(css, /\.antd-card\[data-coverImage\] \.antd-card-belowBox \{[^}]*background-size: cover;/, 'the main component\'s fit is the base');

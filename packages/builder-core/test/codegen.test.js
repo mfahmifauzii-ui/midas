@@ -19,12 +19,12 @@ const noKids = () => [];
 
 test('the component takes every prop of the schema, with the schema default', () => {
     const { files } = generateComponent(button, binding(), variables(), 'Button', master, noKids);
-    const jsx = files['Button.jsx'];
-    assert.match(jsx, /export function Button\(\{ variant, color, size, label = "Button", hasIcon = false, iconPlacement = "start", icon = null, iconEnd = null, loading = false, disabled = false, rootFill, rootGradient, rootPattern, onClick, onHover, onFocus, onBlur \}\)/);
+    const jsx = files['Button.tsx'];
+    assert.match(jsx, /function Button\(\{ variant, color, size, label = "Button", hasIcon = false, iconPlacement = "start", icon = null, iconEnd = null, loading = false, disabled = false, rootFill, rootGradient, rootPattern, onClick, onHover, onFocus, onBlur, className, style, ...rest \}, ref\)/);
 });
 
 test('anatomy renders in order, and a managed icon only when the placement asks for it', () => {
-    const jsx = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.jsx'];
+    const jsx = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.tsx'];
     const start = jsx.indexOf('{hasIcon && iconPlacement === "start" && !(loading === true && iconPlacement === "start") && <span className="button-iconStart">{icon}</span>}');
     const label = jsx.indexOf('<span className="button-label">{label}</span>');
     const end = jsx.indexOf('{hasIcon && iconPlacement === "end" && !(loading === true && iconPlacement === "end") && <span className="button-iconEnd">{iconEnd}</span>}');
@@ -32,7 +32,7 @@ test('anatomy renders in order, and a managed icon only when the placement asks 
 });
 
 test('loading and disabled block the click', () => {
-    const jsx = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.jsx'];
+    const jsx = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.tsx'];
     assert.match(jsx, /disabled=\{disabled\}/);
     assert.match(jsx, /onClick=\{blocked \? undefined : \(e\) => \{ if \(onClick\) onClick\(e\); waveDown\(e\.currentTarget\); \}\}/);
 });
@@ -86,7 +86,7 @@ test('a loading Button is faded and inert, and no interaction state applies whil
 });
 
 test('the export marks a blockable root with data-blocked, so the loading rule matches', () => {
-    const jsx = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.jsx'];
+    const jsx = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.tsx'];
     assert.match(jsx, /data-blocked=\{blocked \|\| undefined\}/);
 });
 

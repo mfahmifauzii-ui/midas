@@ -37,7 +37,7 @@ test('the root says the chosen alignment as a data attribute, Play and the expor
     assert.deepEqual(fieldStyleOf(PLACED, { placement: 'center' }).attrs, { 'data-placement-align': 'center' });
     const out = generateComponent(model.template, model.binding, model.variables, 'Placed', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.match(out.files['Placed.jsx'], /data-placement-align=\{\{"start": "start", "center": "center", "end": "end"\}\[placement\]\}/);
+    assert.match(out.files['Placed.tsx'], /data-placement-align=\{\{"start": "start", "center": "center", "end": "end"\}\[String\(placement\)\]\}/);
     assert.match(out.files['Placed.css'], /\.placed\[data-placement-align="center"\] \{\s*justify-content: center;\s*\}/);
     assert.match(out.files['Placed.css'], /\.placed\[data-placement-align="start"\] \{\s*justify-content: flex-start;\s*\}/);
     assert.match(out.files['Placed.css'], /\.placed\[data-placement-align="end"\] \{\s*justify-content: flex-end;\s*\}/);

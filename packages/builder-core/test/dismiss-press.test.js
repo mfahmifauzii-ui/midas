@@ -35,11 +35,11 @@ test('the export holds a local dismissed state, hides the element while it holds
     const model = modelFor(DISMISSY);
     const out = generateComponent(model.template, model.binding, model.variables, 'Dismissy', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Dismissy.jsx'];
-    assert.match(jsx, /^import \{ useState \} from 'react';/m);
+    const jsx = out.files['Dismissy.tsx'];
+    assert.match(jsx, /^import \{ forwardRef, useState \} from 'react';/m);
     assert.match(jsx, /const \[dismissed, setDismissed\] = useState\(false\);/);
     assert.match(jsx, /if \(dismissed\) return null;/);
-    assert.match(jsx, /export function Dismissy\(\{[^}]*onClose[^}]*\}\)/);
+    assert.match(jsx, /function Dismissy\(\{[^}]*onClose[^}]*\}, ref\)/);
     // The element is disabled by its own state (BOXY's disabled prop), so the click is guarded by it.
     assert.match(jsx, /onClick=\{\(\) => \{ if \(!\(disabled\)\) \{ setDismissed\(true\); onClose\?\.\(\); \} \}\}/);
 });

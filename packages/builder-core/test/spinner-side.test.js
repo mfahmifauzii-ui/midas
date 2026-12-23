@@ -15,7 +15,7 @@ test('the spinner replaces the icon slot of its placement side while loading: st
 test('the generated Button draws the spinner before the label on the start side and after it on the end side', () => {
     const model = buttonModel({ colors: ['primary'], variantModes: ['solid'] });
     const master = { id: 'm', name: 'Button', type: 'frame', component: true, parentId: null, behavior: model.binding, vars: {}, fills: [] };
-    const jsx = generateComponent(TEMPLATES.get('button'), model.binding, { collections: model.collections, items: model.items }, 'Button', master, () => []).files['Button.jsx'];
+    const jsx = generateComponent(TEMPLATES.get('button'), model.binding, { collections: model.collections, items: model.items }, 'Button', master, () => []).files['Button.tsx'];
     const label = jsx.indexOf('<span className="button-label">');
     const startSpinner = jsx.indexOf('{loading === true && iconPlacement !== "end" && (<svg className="button-spinner"');
     const endSpinner = jsx.indexOf('{loading === true && iconPlacement === "end" && (<svg className="button-spinner"');
@@ -26,7 +26,7 @@ test('the generated Button draws the spinner before the label on the start side 
 test('the exported spinner is sized by the icon size token and draws its stroke in the foreground colour', () => {
     const model = buttonModel({ colors: ['primary'], variantModes: ['solid'] });
     const master = { id: 'm', name: 'Button', type: 'frame', component: true, parentId: null, behavior: model.binding, vars: {}, fills: [] };
-    const jsx = generateComponent(TEMPLATES.get('button'), model.binding, { collections: model.collections, items: model.items }, 'Button', master, () => []).files['Button.jsx'];
+    const jsx = generateComponent(TEMPLATES.get('button'), model.binding, { collections: model.collections, items: model.items }, 'Button', master, () => []).files['Button.tsx'];
     const spinner = jsx.slice(jsx.indexOf('<svg className="button-spinner"'), jsx.indexOf('</svg>', jsx.indexOf('<svg className="button-spinner"')));
     assert.ok(spinner.includes('style={{ width: "var(--button-icon-size)", height: "var(--button-icon-size)" }}'), 'the box is the icon size token');
     assert.ok(!/width=\{14\}/.test(spinner), 'no fixed 14px box');

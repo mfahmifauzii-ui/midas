@@ -116,7 +116,7 @@ test('Play: the input carries the limits, the arrows say which way they step, th
 test('the export computes the limits from the props, reports a press, and recolours an arrow at its limit', () => {
     const out = exported();
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['InputNumber.jsx'], css = out.files['InputNumber.css'];
+    const jsx = out.files['InputNumber.tsx'], css = out.files['InputNumber.css'];
     assert.match(jsx, /const atMax = max != null && Number\(value\) >= max/);
     assert.match(jsx, /const atMin = min != null && Number\(value\) <= min/);
     assert.match(jsx, /onStep/);

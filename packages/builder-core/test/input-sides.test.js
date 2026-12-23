@@ -75,7 +75,7 @@ test('a Text side with no text draws nothing, and an Icon side draws its slot', 
 });
 
 test('the export has typed props with their defaults: the switch off, the kind Text, the text empty, the icon none', () => {
-    const jsx = filesOf()['Input.jsx'];
+    const jsx = filesOf()['Input.tsx'];
     for (const side of ['prefix', 'suffix']) {
         const Side = side[0].toUpperCase() + side.slice(1);
         assert.ok(jsx.includes(`has${Side} = false, ${side}Kind = "text", ${side}Text = "", ${side}Icon = null`), `${side} props and defaults`);
@@ -84,7 +84,7 @@ test('the export has typed props with their defaults: the switch off, the kind T
 });
 
 test('the export draws each side under its switch and its kind, in the anatomy order', () => {
-    const jsx = filesOf()['Input.jsx'];
+    const jsx = filesOf()['Input.tsx'];
     assert.ok(jsx.includes('{hasPrefix && prefixKind === "icon" && <span className="input-prefixIcon">{prefixIcon}</span>}'));
     assert.ok(jsx.includes('{((hasPrefix === true) && (prefixKind === "text") && (String(prefixText ?? "") !== "")) && <span className="input-prefixText">{prefixText}</span>}'));
     assert.ok(jsx.includes('{((hasSuffix === true) && (suffixKind === "text") && (String(suffixText ?? "") !== "")) && <span className="input-suffixText">{suffixText}</span>}'));

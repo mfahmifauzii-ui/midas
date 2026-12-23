@@ -59,7 +59,7 @@ test('the label is bound to colour and typography, hug x hug, with no width or h
 test('the export draws the round box with its dot slot and the label; Play draws the state attribute', () => {
     const out = generateComponent(radio, model.binding, model.variables, 'Radio', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.match(out.files['Radio.jsx'], /<div className="radio-box">[\s\S]*radio-dot[\s\S]*<\/div>/);
+    assert.match(out.files['Radio.tsx'], /<div className="radio-box">[\s\S]*radio-dot[\s\S]*<\/div>/);
     assert.match(out.files['Radio.css'], /\.radio-box \{[^}]*border-radius: var\(--radio-box-radius\)/);
     const nodes = instanceFor(model, { checked: true });
     const { root, problems } = toDomTree({ pages: [{ id: 'p', name: 'S', nodes: [model.frame, ...model.created, ...nodes] }], variables: model.variables }, nodes[0].id);

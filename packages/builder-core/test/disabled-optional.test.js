@@ -20,7 +20,7 @@ test('a template with no disabled state exports no disabled attribute, rule or g
     const model = modelFor(badge);
     const out = generateComponent(model.template, model.binding, model.variables, 'Badge', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.doesNotMatch(out.files['Badge.jsx'], /disabled/i);
+    assert.doesNotMatch(out.files['Badge.tsx'], /disabled/i);
     assert.doesNotMatch(out.files['Badge.css'], /disabled/i);
 });
 
@@ -40,5 +40,5 @@ test('a template that names a disabled state still exports it, and a name that i
     assert.ok(validateTemplateSchema(bad).some(p => /disabledState/.test(p)));
     const model = modelFor(BOXY);
     const out = generateComponent(model.template, model.binding, model.variables, 'Boxy', model.frame, id => model.created.filter(n => n.parentId === id));
-    assert.match(out.files['Boxy.jsx'], /disabled/);
+    assert.match(out.files['Boxy.tsx'], /disabled/);
 });

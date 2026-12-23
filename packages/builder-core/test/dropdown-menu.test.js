@@ -43,7 +43,7 @@ test('the trigger opens the menu box, which closes on a pick, and the box is dra
 test('the export holds the open state and the popup listeners, and the box is as wide as its items', () => {
     const out = exportOf();
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['DropdownMenu.tsx'] ?? out.files['DropdownMenu.jsx'];
+    const jsx = out.files['DropdownMenu.tsx'] ?? out.files['DropdownMenu.tsx'];
     assert.match(jsx, /const \[open, setOpen\] = useState\(false\);/);
     assert.match(jsx, /document\.addEventListener\("pointerdown", onDown\)/);
     assert.match(jsx, /antd-dropdown-menu-menuBox/);

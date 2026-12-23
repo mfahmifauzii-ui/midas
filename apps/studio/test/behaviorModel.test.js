@@ -48,9 +48,9 @@ test('a missing state token of the previewed state is an error finding, and othe
 });
 
 test('the download payload is the two generated files, in order', () => {
-    const result = { files: { 'Button.jsx': 'JSX', 'Button.css': 'CSS' }, problems: [] };
+    const result = { files: { 'Button.tsx': 'JSX', 'Button.css': 'CSS' }, problems: [] };
     assert.deepEqual(codeDownloads(result), [
-        { name: 'Button.jsx', text: 'JSX' },
+        { name: 'Button.tsx', text: 'JSX' },
         { name: 'Button.css', text: 'CSS' },
     ]);
 });

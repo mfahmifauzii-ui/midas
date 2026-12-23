@@ -75,10 +75,10 @@ test('the element tag is matched by name, case-insensitively, and falls back to 
 
 test('the export is clean, and picks its element from the level it is given (a tag per mode id)', () => {
     assert.deepEqual(generateComponent(model.template, model.binding, model.variables, 'Title', model.frame, id => model.created.filter(n => n.parentId === id)).problems, []);
-    const jsx = exported.files['Title.jsx'];
-    const map = JSON.parse(/const TAGS = (\{.*\});/.exec(jsx)[1]);
+    const jsx = exported.files['Title.tsx'];
+    const map = JSON.parse(/const TAGS: Record<string, string> = (\{.*\});/.exec(jsx)[1]);
     for (const level of TITLE_LEVELS) assert.equal(map[modeId('level', level)], level);
-    assert.match(jsx, /const Tag = TAGS\[level\] \?\? "h1";/);
+    assert.match(jsx, /const Tag = \(TAGS\[level \?\? ""\] \?\? "h1"\) as 'h1';/);
     assert.match(jsx, /<Tag\s/);
     assert.match(jsx, /<\/Tag>/);
 });

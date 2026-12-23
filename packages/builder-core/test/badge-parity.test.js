@@ -53,7 +53,7 @@ for (const size of SIZE_MODES) {
             const { found } = playOf(size, { type: 'count', ...props });
             const textEl = found.find(({ el }) => el.text !== undefined && el.text !== '');
             assert.equal(textEl.el.text, exportText({ overflowCount: 99, ...props }), `the text at ${label}`);
-            for (const { el } of found) if (el.attrs?.class) assert.match(exported.files['Badge.jsx'], new RegExp(`className="${el.attrs.class}"|className=\\{\\['${el.attrs.class.split('-')[0]}'`), `${el.attrs.class} is an export class`);
+            for (const { el } of found) if (el.attrs?.class) assert.match(exported.files['Badge.tsx'], new RegExp(`className="${el.attrs.class}"|className=\\{\\['${el.attrs.class}'`), `${el.attrs.class} is an export class`);
         });
         test(`count ${label}: the root is hidden in Play exactly when the export hides a zero count`, () => {
             const { found } = playOf(size, { type: 'count', ...props });

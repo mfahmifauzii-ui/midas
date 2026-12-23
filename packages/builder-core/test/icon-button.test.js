@@ -140,9 +140,9 @@ test('the export: a fixed square host that draws its own border, radius and shad
     for (const rule of ['width: var(--icon-button-height);', 'height: var(--icon-button-height);', 'border-radius: var(--icon-button-shape-radius);', 'box-shadow: var(--icon-button-shadow);', 'border-color: var(--icon-button-border);', 'border-width: 1px;', 'background-color: var(--icon-button-bg);']) assert.ok(root.includes(rule), rule);
     assert.ok(!/position:\s*(fixed|absolute|sticky)/.test(root), 'float is visual only');
     assert.ok(!/padding-(inline|block)|padding:/.test(root), 'no padding: the icon is centred');
-    assert.match(files['IconButton.jsx'], /\{loading !== true && <span className="icon-button-icon">\{icon\}<\/span>\}/);
-    assert.match(files['IconButton.jsx'], /\{loading === true && \(<svg className="icon-button-spinner"/);
-    assert.ok(!/hasIcon|label|children/.test(files['IconButton.jsx']));
+    assert.match(files['IconButton.tsx'], /\{loading !== true && <span className="icon-button-icon">\{icon\}<\/span>\}/);
+    assert.match(files['IconButton.tsx'], /\{loading === true && \(<svg className="icon-button-spinner"/);
+    assert.ok(!/hasIcon|label\?:|\{children\}/.test(files['IconButton.tsx']));
     assert.match(files['IconButton.css'], /\.icon-button\[data-blocked\][^{]*\{[^}]*opacity: 0\.65;/s);
 });
 

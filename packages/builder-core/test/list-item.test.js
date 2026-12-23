@@ -54,7 +54,7 @@ test('selected and disabled are persistent states; hover is the one preview stat
 
 test('the export draws the title and description, and the icons when they are on', () => {
     const files = generateComponent(item, model.binding, model.variables, componentNameOf(item), model.frame, () => []).files;
-    const jsx = files['ListItem.jsx'];
+    const jsx = files['ListItem.tsx'];
     assert.match(jsx, /className="antd-list-item-title"/);
     assert.match(jsx, /className="antd-list-item-description"/);
 });

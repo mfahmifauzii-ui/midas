@@ -63,15 +63,15 @@ test('the export holds a local revealed state, toggles it on click, and swaps th
     const model = modelFor(TOGGLY);
     const out = generateComponent(model.template, model.binding, model.variables, 'Toggly', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Toggly.jsx'];
-    assert.match(jsx, /^import \{ useState \} from 'react';/m);
+    const jsx = out.files['Toggly.tsx'];
+    assert.match(jsx, /^import \{ forwardRef, useState \} from 'react';/m);
     assert.match(jsx, /const \[revealed, setRevealed\] = useState\(false\);/);
     assert.match(jsx, /data-revealed=\{revealed \|\| undefined\}/);
     assert.match(jsx, /onClick=\{\(\) => \{ if \(!\(disabled\)\) setRevealed\(!revealed\); \}\}/);
     assert.match(jsx, /\{checked && !revealed && <span className="toggly-check">\{checkIcon\}<\/span>\}/);
     assert.match(jsx, /\{checked && revealed && <span className="toggly-peek">\{peekIcon\}<\/span>\}/);
-    assert.match(jsx, /export function Toggly\(\{[^}]*\}\)/);
-    assert.ok(!/revealed = |onRevealedChange|passwordVisible/.test(jsx.match(/export function Toggly\(\{[^}]*\}\)/)[0]), 'revealed is local: no prop, no callback');
+    assert.match(jsx, /function Toggly\(\{[^}]*\}, ref\)/);
+    assert.ok(!/revealed = |onRevealedChange|passwordVisible/.test(jsx.match(/function Toggly\(\{[^}]*\}, ref\)/)[0]), 'revealed is local: no prop, no callback');
     assert.match(jsx, /type=\{\(checked === true\) && !revealed \? "password" : undefined\}/);
 });
 

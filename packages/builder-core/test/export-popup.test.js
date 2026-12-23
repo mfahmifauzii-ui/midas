@@ -20,8 +20,8 @@ test('the export of a popup Select holds a ref on the root and the React hooks i
     const jsx = out.files['Select.tsx'];
     assert.match(jsx, /^import \{ forwardRef, useState, useEffect, useRef \} from 'react';/m);
     assert.match(jsx, /const \[open, setOpen\] = useState\(false\);/);
-    assert.match(jsx, /const rootRef = useRef\(null\);/);
-    assert.match(jsx, /ref=\{rootRef\}/);
+    assert.match(jsx, /const rootRef = useRef<HTMLElement \| null>\(null\);/);
+    assert.match(jsx, /rootRef\.current = el;/);
 });
 
 test('the open listeners close on an outside pointer-down, on Escape, and on a pick that closeOnPick names', () => {
@@ -29,9 +29,9 @@ test('the open listeners close on an outside pointer-down, on Escape, and on a p
     assert.match(jsx, /if \(!open\) return;/, 'no listener while the popup is closed');
     assert.match(jsx, /root\?\.querySelector\("\.antd-select-optionsBox"\)/, 'the listeners reach the box the export draws');
     assert.match(jsx, /document\.addEventListener\("pointerdown", onDown\)/);
-    assert.match(jsx, /if \(!root\?\.contains\(e\.target\)\) setOpen\(false\);/);
-    assert.match(jsx, /if \(e\.key === "Escape"\) \{ setOpen\(false\); root\?\.querySelector\("\.antd-select-trigger"\)\?\.focus\(\); return; \}/, 'Escape returns the focus to the trigger');
-    assert.match(jsx, /const onPick = \(e\) => \{ if \(true\) \{ setOpen\(false\); root\?\.querySelector\("\.antd-select-trigger"\)\?\.focus\(\); \} \};/, 'a pick returns the focus to the trigger');
+    assert.match(jsx, /if \(!root\?\.contains\(e\.target as Node\)\) setOpen\(false\);/);
+    assert.match(jsx, /if \(e\.key === "Escape"\) \{ setOpen\(false\); root\?\.querySelector<HTMLElement>\("\.antd-select-trigger"\)\?\.focus\(\); return; \}/, 'Escape returns the focus to the trigger');
+    assert.match(jsx, /const onPick = \(\) => \{ if \(true\) \{ setOpen\(false\); root\?\.querySelector<HTMLElement>\("\.antd-select-trigger"\)\?\.focus\(\); \} \};/, 'a pick returns the focus to the trigger');
     assert.match(jsx, /boxEl\(\)\?\.removeEventListener\("click", onPick\);/, 'the listeners are removed when it closes');
 });
 
@@ -40,7 +40,7 @@ test('the arrows move the focus through the options and Enter picks the focused 
     assert.match(jsx, /const to = nextOption\(at, e\.key, list\.map\(c => !c\.hasAttribute\("aria-disabled"\)\)\); if \(to >= 0\) list\[to\]\.focus\(\);/, 'the arrows, Home and End move the focus past disabled options');
     assert.match(jsx, /\["ArrowDown", "ArrowUp", "Home", "End"\]\.includes\(e\.key\)/);
     assert.match(jsx, /if \(e\.key === "Enter" && at >= 0 && !list\[at\]\.hasAttribute\("aria-disabled"\)\) \{ e\.preventDefault\(\); list\[at\]\.click\(\); \}/);
-    assert.match(jsx, /function nextOption\(current: number, key: string, enabled: boolean\[\]\): number \{/);
+    assert.match(jsx, /function nextOption\(current: number, key: string, enabled: boolean\[\]\) \{/);
     assert.match(jsx, /options\.find\(c => c\.getAttribute\("aria-selected"\) === "true"\) \?\? options\.find\(c => !c\.hasAttribute\("aria-disabled"\)\)\)\?\.focus\(\);/, 'opening focuses the selected, else the first enabled, option');
     assert.match(jsx, /setAttribute\("tabindex", "-1"\)/, 'the options are focusable by script only');
 });

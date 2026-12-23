@@ -17,7 +17,7 @@ const vars = { collections: model.collections, items: model.items };
 const master = { id: 'm', name: 'Button', type: 'frame', layout: 'horizontal', behavior: model.binding, vars: {} };
 const out = generateComponent(button, model.binding, vars, 'Button', master, () => []);
 const css = out.files['Button.css'];
-const jsx = out.files['Button.jsx'];
+const jsx = out.files['Button.tsx'];
 
 function fakeHost({ disabled = false } = {}) {
     const listeners = {};
@@ -62,7 +62,7 @@ test('codegen emits the wave hooks on wave templates only', () => {
     assert.match(jsx, /onAnimationEnd/);
     assert.match(jsx, /data-wave-on/);
     const imodel = inputModel({});
-    const ijsx = generateComponent(input, imodel.binding, { collections: imodel.collections, items: imodel.items }, 'Input', { id: 'm', name: 'Input', type: 'frame', layout: 'horizontal', behavior: imodel.binding, vars: {} }, () => []).files['Input.jsx'];
+    const ijsx = generateComponent(input, imodel.binding, { collections: imodel.collections, items: imodel.items }, 'Input', { id: 'm', name: 'Input', type: 'frame', layout: 'horizontal', behavior: imodel.binding, vars: {} }, () => []).files['Input.tsx'];
     assert.doesNotMatch(ijsx, /data-wave/);
 });
 

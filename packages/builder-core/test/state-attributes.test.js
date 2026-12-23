@@ -23,14 +23,14 @@ test('the validator accepts an attribute selector for a persistent state and ref
 });
 
 test('the export writes the state attribute from the prop and selects on it, guarded by the disabled state', () => {
-    const { 'Boxy.jsx': jsx, 'Boxy.css': css } = files();
+    const { 'Boxy.tsx': jsx, 'Boxy.css': css } = files();
     assert.match(jsx, /data-checked=\{checked \|\| undefined\}/);
     assert.match(css, /\.boxy\[data-variant="[^"]+"\]\[data-checked\]:not\(\[aria-disabled="true"\]\) \{[^}]*--boxy-box-bg: var\(--boxy-box-bg-checked\)|\.boxy\[data-variant="[^"]+"\]\[data-checked\]:not\(\[aria-disabled="true"\]\) \{[^}]*--boxy-box-bg:/);
     assert.match(css, /\[aria-disabled="true"\] \{[^}]*--boxy-box-bg:/, 'disabled swaps the box colours too');
 });
 
 test('the box is one element of the template with its own fill, border, radius and size from its tokens', () => {
-    const { 'Boxy.jsx': jsx, 'Boxy.css': css } = files();
+    const { 'Boxy.tsx': jsx, 'Boxy.css': css } = files();
     assert.match(jsx, /<div className="boxy-box">/);
     const rule = css.match(/\.boxy-box \{[^}]*\}/g).join('\n');
     assert.match(rule, /background-color: var\(--boxy-box-bg\)/);

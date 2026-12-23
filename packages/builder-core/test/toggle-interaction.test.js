@@ -58,7 +58,7 @@ test('the roles are on the roots and Play and the export carry the toggle and ar
         const { root } = toDomTree({ pages: [{ id: 'p', name: 'S', nodes: [model.frame, ...model.created, ...nodes] }], variables: model.variables }, nodes[0].id);
         assert.equal(root.attrs['data-toggle'], 'data-checked', template.id);
         assert.equal(root.attrs['aria-checked'], 'true', template.id);
-        const jsx = generateComponent(template, model.binding, model.variables, template.name, model.frame, id => model.created.filter(n => n.parentId === id)).files[`${template.name}.jsx`];
+        const jsx = generateComponent(template, model.binding, model.variables, template.name, model.frame, id => model.created.filter(n => n.parentId === id)).files[`${template.name}.tsx`];
         assert.match(jsx, template.toggle.clears ? /aria-checked=\{indeterminate \? "mixed" : checked \? "true" : "false"\}/ : /aria-checked=\{checked \? "true" : "false"\}/, template.id);
     }
     const model = modelFor(checkbox);

@@ -28,7 +28,7 @@ function alignExprOf(writer) {
         return `${writer.prop} ? "${on}" : "${off}"`;
     }
     const entries = Object.entries(writer.values).map(([option, value]) => `"${option}": "${value}"`).join(', ');
-    return `{${entries}}[${writer.prop}]`;
+    return `{${entries}}[String(${writer.prop})]`;
 }
 
 /** A camelCase name as kebab-case (the custom properties and data attributes a prop is written as). */
@@ -171,13 +171,10 @@ const GRADIENT_STRUCT = `{ type?: 'linear' | 'radial' | 'angular' | 'diamond'; a
 const PATTERN_STRUCT = `{ source?: string; tileType?: 'RECTANGULAR' | 'HORIZONTAL_HEXAGONAL' | 'VERTICAL_HEXAGONAL'; scale?: number; spacingX?: number; spacingY?: number; align?: string; iw?: number; ih?: number }`;
 
 /**
- * The standalone serializers the component carries. A template without slots is an untyped .jsx, so its copy is the plain JavaScript;
- * a typed .tsx gets the same functions with the params annotated (strict), the struct types, and the alignment lookup through a string record.
- * @param {boolean} typed
+ * The standalone serializers the component carries, their params annotated (strict), with the struct types and the alignment lookup through a string record.
  * @returns {string[]}
  */
-function fillHelpers(typed) {
-    if (!typed) return [EXPORT_SOURCES.gradientLayerOf, '', EXPORT_SOURCES.patternLayerOf, ''];
+function fillHelpers() {
     const gradient = EXPORT_SOURCES.gradientLayerOf
         .replace('function gradientLayerOf(g) {', 'function gradientLayerOf(g: GradientFill | undefined): string | undefined {')
         .replace('(c, a) =>', '(c: string, a: number | undefined) =>');
@@ -238,7 +235,7 @@ function placeLines(template, popup) {
 function popupLinesOf(template) {
     const popups = template.popups ?? [];
     if (!popups.length) return [];
-    const lines = popups.some(popupRef) ? ['  const rootRef = useRef(null);'] : [];
+    const lines = popups.some(popupRef) ? ['  const rootRef = useRef<HTMLElement | null>(null);'] : [];
     for (const popup of popups) {
         if (popup.flow || popup.openOn === 'input') continue;
         const state = popup.state;
@@ -258,18 +255,18 @@ function popupLinesOf(template) {
             `    const boxEl = () => root?.querySelector("${box}");`,
             ...(popup.placement !== undefined ? placeLines(template, popup) : []),
             // Options take focus by script, not in the tab order; opening moves the focus to the selected (else the first enabled) option.
-            '    const options = [...(boxEl()?.children ?? [])];',
+            '    const options = [...(boxEl()?.children ?? [])] as HTMLElement[];',
             '    for (const c of options) c.setAttribute("tabindex", "-1");',
             '    (options.find(c => c.getAttribute("aria-selected") === "true") ?? options.find(c => !c.hasAttribute("aria-disabled")))?.focus();',
-            `    const onDown = (e) => { if (!root?.contains(e.target)) ${setter}(false); };`,
-            '    const onKey = (e) => {',
-            `      if (e.key === "Escape") { ${setter}(false); root?.querySelector("${trigger}")?.focus(); return; }`,
-            '      const list = [...(boxEl()?.children ?? [])];',
-            '      const at = list.indexOf(document.activeElement);',
+            `    const onDown = (e: PointerEvent) => { if (!root?.contains(e.target as Node)) ${setter}(false); };`,
+            '    const onKey = (e: KeyboardEvent) => {',
+            `      if (e.key === "Escape") { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); return; }`,
+            '      const list = [...(boxEl()?.children ?? [])] as HTMLElement[];',
+            '      const at = list.indexOf(document.activeElement as HTMLElement);',
             '      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) { e.preventDefault(); const to = nextOption(at, e.key, list.map(c => !c.hasAttribute("aria-disabled"))); if (to >= 0) list[to].focus(); return; }',
             `      if (e.key === "Enter" && at >= 0 && !list[at].hasAttribute("aria-disabled")) { e.preventDefault(); list[at].click(); }`,
             '    };',
-            `    const onPick = (e) => { if (${popup.closeOnPick === true}) { ${setter}(false); root?.querySelector("${trigger}")?.focus(); } };`,
+            `    const onPick = () => { if (${popup.closeOnPick === true}) { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); } };`,
             '    document.addEventListener("pointerdown", onDown);',
             '    document.addEventListener("keydown", onKey);',
             '    boxEl()?.addEventListener("click", onPick);',
@@ -310,9 +307,9 @@ function uploadAreaJsx(disabled) {
     return ` role="button" tabIndex={${off} ? -1 : 0} style={{ cursor: ${off} ? undefined : 'pointer' }} onClick={pickFiles} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); } }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeFiles(e.dataTransfer.files); }}`;
 }
 
-function propsTypeOf(template, name, elementType, attrType, themed = false) {
+function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = []) {
     const lines = [];
-    for (const [prop, def] of Object.entries(template.props)) lines.push(`  ${prop}?: ${typeOfProp(def)};`);
+    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined) lines.push(`  ${prop}?: ${typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop } of slotPropsOf(template)) lines.push(`  ${prop}?: ReactNode;`);
@@ -320,6 +317,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false) {
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
+    for (const callback of callbacks) lines.push(`  ${callback}?: ${callbackType(callback)};`);
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Fit?: 'fill' | 'fit' | 'crop' | 'tile';`);
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Scale?: number;`);
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Rotate?: number;`);
@@ -330,7 +328,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false) {
     for (const key of fillSurfaceKeys(template)) lines.push(`  ${key}Gradient?: ${GRADIENT_STRUCT};`);
     for (const key of fillSurfaceKeys(template)) lines.push(`  ${key}Pattern?: ${PATTERN_STRUCT};`);
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', attrType, ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
@@ -344,6 +342,9 @@ function propsTypeOf(template, name, elementType, attrType, themed = false) {
         '',
     ];
 }
+
+/** What the host is told by a press or a commit: the next value of a switch, a step's direction, a copied or committed text, or only that it closed. */
+const callbackType = name => name === 'onClose' ? '() => void' : name === 'onCopy' || name === 'onCommit' ? '(text: string) => void' : name === 'onStep' ? "(step: number | 'first' | 'prev' | 'next' | 'last') => void" : '(value: boolean) => void';
 
 /**
  * The component source for a template. Problems found on the way are pushed onto `problems`.
@@ -390,13 +391,15 @@ function pressHandlerJsx(template, slot) {
     // A clear empties the picker's value: the export reports it to the host (onClear), which owns the value.
     if (entry.clear) return ` onClick={() => { onClear?.(); }}`;
     if (entry.calendar !== undefined) return ` onClick={() => { onCalendar?.("${entry.calendar}"); }}`;
-    if (entry.resize) return ` onPointerDown={(e) => { ${disabled ? `if (${disabled}) return; ` : ''}const drag = startResizeDrag(e.currentTarget.closest("[data-field-box]"), e.clientY, (el) => getComputedStyle(el)); if (!drag) return; e.preventDefault(); const move = (m) => drag.move(m.clientY); const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); }}`;
-    return entry.toggle !== undefined ? ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${toggleCallback(entry.toggle)}?.(!${entry.toggle}); }}` : ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}onStep?.(${entry.step}); }}`;
+    if (entry.resize) return ` onPointerDown={(e) => { ${disabled ? `if (${disabled}) return; ` : ''}const drag = startResizeDrag(e.currentTarget.closest("[data-field-box]")!, e.clientY, (el: Element) => getComputedStyle(el)); if (!drag) return; e.preventDefault(); const move = (m: PointerEvent) => drag.move(m.clientY); const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); }}`;
+    return entry.toggle !== undefined ? ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${toggleCallback(entry.toggle)}?.(!${entry.toggle}); }}` : ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}onStep?.(${entry.pageStep !== undefined ? JSON.stringify(entry.pageStep) : entry.step}); }}`;
 }
 
-/** `Input.Password = ...`: a sub-component is the component with some props fixed, as antd names them. */
+/** `Input.Password`: a sub-component is the component with some props fixed, as antd names them. */
 function subcomponentLines(template, name) {
-    return (template.subcomponents ?? []).flatMap(sub => ['', `${name}.${sub.name} = function ${sub.name}(props) {`, `  return <${name} {...props} ${Object.entries(sub.props).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join(' ')} />;`, '};']);
+    const subs = template.subcomponents ?? [];
+    if (!subs.length) return [];
+    return ['', `export const ${name} = Object.assign(${name}Base, {`, ...subs.map(sub => `  ${sub.name}: (props: ${name}Props) => <${name}Base {...props} ${Object.entries(sub.props).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join(' ')} />,`), '});'];
 }
 
 /** The JSX of an overflow text: the limit and a plus above it, else the count (overflowLabel, as an expression of the props). */
@@ -425,15 +428,17 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         params.push(event.name);
     }
     // A pressable glyph reports its press: a toggle the next value of its prop, a step its direction.
+    const before = params.length;
     if (controlOf(template)?.number) params.push('onCommit');
     for (const entry of (template.press ?? []).filter(p => !p.resize && p.toggleState === undefined && p.calendar === undefined && !p.clear)) { const name = entry.toggle !== undefined ? toggleCallback(entry.toggle) : entry.dismiss ? 'onClose' : entry.copy !== undefined ? 'onCopy' : 'onStep'; if (!params.includes(name)) params.push(name); }
+    const callbacks = params.slice(before);
     if ((template.press ?? []).some(p => p.calendar !== undefined)) params.push('onCalendar');
     if ((template.press ?? []).some(p => p.clear)) params.push('onClear');
     if (uploadOf(template)) params.push('onFiles');
-    if (dismissKeyOf(template) && !params.includes('onClose')) params.push('onClose');
+    if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
-    const derivedLines = Object.entries(template.props).filter(([, def]) => def.derived !== undefined).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`);
+    const derivedLines = Object.entries(template.props).filter(([, def]) => def.derived !== undefined).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`);
     // A control that is a textarea for one kind and an input for the others is one element chosen by the props.
     // A dismiss press keeps the element in local state: it is drawn until the click, then not at all (the export has no exit motion).
     const dismisses = (template.press ?? []).some(p => p.dismiss) || dismissKeyOf(template) !== null;
@@ -441,26 +446,28 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     // The early return follows every hook: a hook after it would break the rules of hooks.
     const dismissExitLines = dismisses ? ['  if (dismissed) return null;'] : [];
     // A dismiss key holds a listener while the element is shown: the key takes it out and calls onClose, as its press does.
-    const keyLines = dismissKeyOf(template) ? [`  useEffect(() => {`, `    const onKey = (e) => { if (e.key === '${dismissKeyOf(template).key}' && ${dismissKeyOf(template).prop} && !dismissed) { setDismissed(true); onClose?.(); } };`, `    document.addEventListener('keydown', onKey);`, `    return () => document.removeEventListener('keydown', onKey);`, `  }, [dismissed, ${dismissKeyOf(template).prop}, onClose]);`] : [];
+    const keyLines = dismissKeyOf(template) ? [`  useEffect(() => {`, `    const onKey = (e: KeyboardEvent) => { if (e.key === '${dismissKeyOf(template).key}' && ${dismissKeyOf(template).prop} && !dismissed) { setDismissed(true); onClose?.(); } };`, `    document.addEventListener('keydown', onKey);`, `    return () => document.removeEventListener('keydown', onKey);`, `  }, [dismissed, ${dismissKeyOf(template).prop}, onClose]);`] : [];
     // A toggleState press keeps its interaction state local too: false until the click, flipped by it, with no prop and no callback.
     const toggleStates = toggleStatesOf(template);
     const localLines = [...toggleStates.map(s => `  const [${s}, set${s[0].toUpperCase()}${s.slice(1)}] = useState(${(template.press ?? []).find(p => p.toggleState === s)?.initial ?? 'false'});`), ...popupLinesOf(template)];
     const bases = tileBases;
-    const tileSizeVar = (prop, scale) => { const b = bases.find(x => x.prop === prop); if (!b || b.iw == null) return `${Math.round((scale || 1) * 10000) / 100}%`; return `${Math.round(b.iw * (scale || 1))}px ${Math.round(b.ih * (scale || 1))}px`; };
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
-    const slotted = (template.slots ?? []).length > 0;
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
     const varPairs = fieldWritersOf(template).filter(w => w.field === 'gap' || w.field === 'width').map(w => {
         const none = template.props[w.prop].default === null ? `${w.prop} == null ? undefined : ` : '';
         return `'--${template.id}-${w.prop}': ${none}\`\${${w.prop}}px\``;
     });
     // A picture reaches the stylesheet as a url() custom property (the export takes the source as a string), and a data attribute says it shows.
-    for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill')) varPairs.push("'--" + template.id + '-' + w.prop + "': " + w.prop + ' ? `url("${' + w.prop + '}")` : undefined');
-    for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill')) varPairs.push("'--" + template.id + '-' + w.prop + "-size': " + w.prop + "Scale != null ? tileSizeVar('" + w.prop + "', " + w.prop + "Scale) : undefined");
-    for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill')) varPairs.push("'--" + template.id + '-' + w.prop + "-rotate': " + w.prop + "Rotate != null ? `${" + w.prop + "Rotate}deg` : undefined");
-    for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill')) varPairs.push("'--" + template.id + '-' + w.prop + "-filter': " + w.prop + "Filter ?? undefined");
-    for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill')) varPairs.push("'--" + template.id + '-' + w.prop + "-croppos': " + w.prop + "Crop ? `${Math.round(Math.max(0, Math.min(1, " + w.prop + "Crop.x ?? 0.5)) * 10000) / 100}% ${Math.round(Math.max(0, Math.min(1, " + w.prop + "Crop.y ?? 0.5)) * 10000) / 100}%` : undefined");
-    for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill')) varPairs.push("'--" + template.id + '-' + w.prop + "-cropsize': " + w.prop + "Crop ? (((" + w.prop + "Crop.zoom || 1) === 1) ? 'cover' : `${Math.round((" + w.prop + "Crop.zoom || 1) * 10000) / 100}%`) : undefined");
+    for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "': " + prop + ' ? `url("${' + prop + '}")` : undefined');
+    for (const prop of imageFitPropsOf(template)) {
+        const base = bases.find(x => x.prop === prop), at = `(${prop}Scale || 1)`;
+        const size = base?.iw == null ? `\`\${Math.round(${at} * 10000) / 100}%\``: `\`\${Math.round(${base.iw} * ${at})}px \${Math.round(${base.ih} * ${at})}px\``;
+        varPairs.push(`'--${template.id}-${prop}-size': ${prop}Scale != null ? ${size} : undefined`);
+    }
+    for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "-rotate': " + prop + "Rotate != null ? `${" + prop + "Rotate}deg` : undefined");
+    for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "-filter': " + prop + "Filter ?? undefined");
+    for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "-croppos': " + prop + "Crop ? `${Math.round(Math.max(0, Math.min(1, " + prop + "Crop.x ?? 0.5)) * 10000) / 100}% ${Math.round(Math.max(0, Math.min(1, " + prop + "Crop.y ?? 0.5)) * 10000) / 100}%` : undefined");
+    for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "-cropsize': " + prop + "Crop ? (((" + prop + "Crop.zoom || 1) === 1) ? 'cover' : `${Math.round((" + prop + "Crop.zoom || 1) * 10000) / 100}%`) : undefined");
     for (const key of fillSurfaceKeys(template)) varPairs.push(`'--${template.id}-${key}Fill': ${key}Fill ?? undefined`);
     // The share each ratio layer covers of the rail (ratio.js): the stylesheet takes it of the rail's width less the thumbs.
     for (const l of template.ratio?.layers ?? []) varPairs.push(`'--${template.id}-ratio-${l.layer}': String(ratioShare(${l.fromIf !== undefined ? `${l.fromIf} ? ${l.from} : ${template.ratio.min}` : template.ratio.min}, ${l.to}, ${template.ratio.min}, ${template.ratio.max}))`);
@@ -529,7 +536,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             if (!textPropOfKey(template, slot.id) && !template.props[slot.id] && !isControl && !slot.text?.overflow && typeof slot.defaultText !== 'string') problems.push({ slot: slot.id, reason: 'no-prop' });
             // A control slot is an input holding the value prop (and the placeholder beside it), not a span.
             const label = control && control.slot === slot.id
-                ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength}}` : ''}${control.minlength ? ` minLength={${control.minlength}}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
+                ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
                 : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The control is always written: the input holds the value and the placeholder whether or not the canvas has a layer for them.
             out.push(isControl ? label : slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${label}}` : slot.optional ? `{${slot.id} && ${label}}` : label);
@@ -573,7 +580,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         return [
             '{(() => {',
             `  const list = [${prop}].flat().filter(c => c !== null && c !== undefined && c !== false);`,
-            `  const n = list.length, cut = ${overflow ? `${overflow.prop} && n >= 3` : 'false'}, out = [];`,
+            `  const n = list.length, cut = ${overflow ? `${overflow.prop} && n >= 3` : 'false'}, out: ReactNode[] = [];`,
             '  list.forEach((item, i) => {',
             `    if (i > 0 && (!cut || i === 1 || i === n - 1)) out.push(<li key={"sep" + i}>{${separator}}</li>);`,
             ...(overflow ? [`    if (cut && i === 1) out.push(<li key="ellipsis"><span className="${template.id}-${overflow.layer}">{${JSON.stringify(overflow.text)}}</span></li>);`] : []),
@@ -624,9 +631,11 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const fixedTag = template.element.tag;
     const dims = variableProps(template).map(([prop]) => prop);
     const attrs = [
-        ...Object.entries(tagAttrs).map(([key, value]) => `${key === 'tabindex' ? 'tabIndex' : key}="${value}"`),
-        slotted ? `className={['${template.id}', className].filter(Boolean).join(' ')}` : `className="${template.id}"`,
-        ...(slotted ? ['ref={ref}', varsExpr ? `style={{ ...${varsExpr}, ...style } as CSSProperties}` : 'style={style}'] : varsExpr ? [`style={${varsExpr}}`] : []),
+        ...Object.entries(tagAttrs).map(([key, value]) => `${key === 'tabindex' ? 'tabIndex' : key}=${key === 'tabindex' ? `{${Number(value)}}` : `"${value}"`}`),
+        `className={['${template.id}', className].filter(Boolean).join(' ')}`,
+        // A popup measures the root through its own ref, so both refs are set.
+        (template.popups ?? []).some(popupRef) ? 'ref={(el: HTMLElement | null) => { rootRef.current = el; if (typeof ref === "function") ref(el as never); else if (ref) ref.current = el as never; }}' : 'ref={ref}',
+        varsExpr ? `style={{ ...${varsExpr}, ...style } as CSSProperties}` : 'style={style}',
         // A link has no href while it is disabled.
         ...(template.element.hrefProp ? [`href={${disabledProp ? `${disabledProp} ? undefined : ` : ''}${template.element.hrefUnless ? `${template.element.hrefUnless} ? undefined : ` : ''}${template.element.hrefProp} || undefined}`] : []),
         ...(template.interaction?.wave ? ['data-wave'] : []),
@@ -638,7 +647,6 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...stateAttributesOf(template).map(({ attr, prop }) => `${attr}={${prop} || undefined}`),
         // A local interaction state is the root's own: written from the local, absent while false, so the stylesheet can follow it.
         ...toggleStatesOf(template).map(state => `${localAttrOf(state)}={${state} || undefined}`),
-        ...((template.popups ?? []).some(popupRef) ? ['ref={rootRef}'] : []),
         // A hover popup opens on the pointer or the focus inside its root and closes when both leave.
         ...(template.popups ?? []).filter(p => p.openOn === 'hover').flatMap(p => { const set = `set${p.state[0].toUpperCase()}${p.state.slice(1)}`; return [`onMouseEnter={() => ${set}(true)}`, `onMouseLeave={() => ${set}(false)}`, `onFocus={() => ${set}(true)}`, `onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); }}`]; }),
         ...(popupPlacementOf(template) ? [`data-popup-placement={${popupPlacementOf(template).prop}}`] : []),
@@ -646,7 +654,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
         ...fieldWritersOf(template).filter(w => w.field === 'layout').map(w => `data-${w.prop}={${w.prop}}`),
-        ...fieldWritersOf(template).filter(w => w.field === 'imageFill').map(w => `data-${w.prop}={${w.prop} ? "" : undefined}`),
+        ...imageFitPropsOf(template).map(prop => `data-${prop}={${prop} ? "" : undefined}`),
         ...imageFitPropsOf(template).flatMap(prop => [`data-${prop}-fit={${prop}Fit}`, `data-${prop}-scale={${prop}Scale}`, `data-${prop}-rotate={${prop}Rotate}`, `data-${prop}-filter={${prop}Filter}`, `data-${prop}-video={${prop}Video}`, `data-${prop}-crop={${prop}Crop ? "" : undefined}`]),
         ...fillSurfaceKeys(template).map(key => `data-${key}Fill={${key}Fill}`),
         ...fillSurfaceKeys(template).map(key => `data-${key}-gradient={${key}Gradient ? "" : undefined}`),
@@ -664,53 +672,29 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A root whose click a prop blocks says so, so the loading rule (see blockedRules) matches in Play and in the export alike.
         ...(blockClickProps.length ? ['data-blocked={blocked || undefined}'] : []),
         ...template.events.map(event => `${DOM_EVENT[event.name]}={${event.name === 'onClick' ? (template.interaction?.wave ? 'blocked ? undefined : (e) => { if (onClick) onClick(e); waveDown(e.currentTarget); }' : 'blocked ? undefined : onClick') : event.name}}`),
-        ...(slotted ? ['{...rest}'] : []),
+        '{...rest}',
     ];
     const indent = (/** @type {string} */ text, /** @type {number} */ n) => text.split('\n').map(line => ' '.repeat(n) + line).join('\n');
-    if (slotted) {
-        const [attrType, elementType] = ELEMENT_TYPES[fixedTag] ?? ['HTMLAttributes', `HTMLElementTagNameMap['${fixedTag}']`];
-        const slotParams = [...params, ...slotPropsOf(template).map(s => s.prop), 'className', 'style', '...rest'];
-        const needsFilled = template.slots.some(slot => slot.showEmpty !== true);
-        return [
-            ...propsTypeOf(template, name, elementType, attrType, themed),
-            `export const ${name} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${slotParams.join(', ')} }, ref) {`,
-            `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
-            ...derivedLines,
-            ...controlLines,
-            ...dismissLines,
-            ...keyLines,
-            ...localLines,
-            ...dismissExitLines,
-            ...(uploadOf(template) ? uploadLines(uploadOf(template), disabledAttr) : []),
-            '  return (',
-            `    <${tag}`,
-            ...attrs.map(attr => `      ${attr}`),
-            '    >',
-            ...children.map(child => indent(child, 6)),
-            `    </${tag}>`,
-            '  );',
-            '});',
-            ...(uploadOf(template) ? ['', EXPORT_SOURCES.accepts.replace('function accepts(file, accept) {', 'function accepts(file: File, accept: string): boolean {')] : []),
-            ...(template.interaction?.wave ? ['', 'function waveDown(el: (HTMLElement & { disabled?: boolean }) | null) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
-            ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
-            ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
-            ...(template.popups ?? []).some(popupKeys) ? ['', EXPORT_SOURCES.nextOption.replace('function nextOption(current, key, enabled) {', 'function nextOption(current: number, key: string, enabled: boolean[]): number {')] : [],
-            '',
-            ...fillHelpers(true),
-        ].join('\n');
-    }
+    const [attrType, elementType] = ELEMENT_TYPES[fixedTag] ?? ['HTMLAttributes', `HTMLElementTagNameMap['${fixedTag}']`];
+    const allParams = [...params, ...slotPropsOf(template).map(s => s.prop), 'className', 'style', '...rest'];
+    const needsFilled = (template.slots ?? []).some(slot => slot.showEmpty !== true);
+    // A template with sub-components is exported as the component with them on it, which needs the plain one under its own name first.
+    const local = template.subcomponents?.length ? `${name}Base` : null;
     return [
-        ...(reactHooksOf(template).length ? [`import { ${reactHooksOf(template).join(', ')} } from 'react';`, ''] : []),
-        ...(tagMap ? [`const TAGS = ${JSON.stringify(tagMap)};`, ''] : []),
-        `export function ${name}({ ${params.join(', ')} }) {`,
+        // shortcut: the embedded chart code is untyped JavaScript, so its file is not checked inside; the props type stays. Type it when the chart code is.
+        ...(chartSizes ? ['// @ts-nocheck'] : []),
+        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks),
+        ...(tagMap ? [`const TAGS: Record<string, string> = ${JSON.stringify(tagMap)};`, ''] : []),
+        `${local ? `const ${local}` : `export const ${name}`} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${allParams.join(', ')} }, ref) {`,
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
-        ...(tagMap ? [`  const Tag = TAGS[${template.element.tagBy.prop}] ?? ${JSON.stringify(template.element.tag)};`] : []),
+        ...(tagMap ? [`  const Tag = (TAGS[${template.element.tagBy.prop} ?? ""] ?? ${JSON.stringify(fixedTag)}) as '${fixedTag}';`] : []),
         ...derivedLines,
         ...controlLines,
         ...dismissLines,
         ...keyLines,
         ...localLines,
         ...dismissExitLines,
+        ...(uploadOf(template) ? uploadLines(uploadOf(template), disabledAttr) : []),
         ...(chartSizes ? chartBodyLines(template.chart, chartSizes.dimension, chartSizes.fallback) : []),
         '  return (',
         `    <${tag}`,
@@ -719,16 +703,31 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...children.map(child => indent(child, 6)),
         `    </${tag}>`,
         '  );',
-        '}',
-        ...(chartSizes ? ['', ...chartModuleLines(template.id, template.chart, chartSizes.lengths)] : []),
+        '});',
         ...subcomponentLines(template, name),
-        ...controlOf(template)?.number ? ['', `const commitNumber = ${EXPORT_SOURCES.commitNumber};`] : [],
-        ...(template.ratio ? ['', 'function ratioShare(from, to, min, max) {', '  const at = (v) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
-        ...(template.press ?? []).some(p => p.resize) ? ['', `const resizeLimits = ${EXPORT_SOURCES.resizeLimits};`, `const resizeHeight = ${EXPORT_SOURCES.resizeHeight};`, `const startResizeDrag = ${EXPORT_SOURCES.startResizeDrag};`] : [],
-        ...(template.interaction?.wave ? ['', 'function waveDown(el) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
+        ...(chartSizes ? ['', ...chartModuleLines(template.id, template.chart, chartSizes.lengths)] : []),
+        ...(controlOf(template)?.number ? ['', `const commitNumber = ${typedSource('commitNumber', 'typed: string, committed: string, { min, max, precision }: { min: number | null; max: number | null; precision: number | null }')};`] : []),
+        ...((template.press ?? []).some(p => p.resize) ? [
+            '',
+            `const resizeLimits = ${typedSource('resizeLimits', '{ minHeight, maxHeight }: { minHeight: string; maxHeight: string }, boxHeight: number, fieldHeight: number').replace('const px = text =>', 'const px = (text: string) =>')};`,
+            `const resizeHeight = ${EXPORT_SOURCES.resizeHeight.replace('(height, dy, { min, max })', '(height: number, dy: number, { min, max }: { min: number; max: number })')};`,
+            `const startResizeDrag = ${typedSource('startResizeDrag', 'box: Element, startY: number, computedOf: (el: Element) => CSSStyleDeclaration').replace('(y) =>', '(y: number) =>').replace('y => {', '(y: number) => {').replace("box.querySelector('textarea')", "box.querySelector('textarea')")};`,
+        ] : []),
+        ...(uploadOf(template) ? ['', typedSource('accepts', 'file: File, accept: string')] : []),
+        ...(template.interaction?.wave ? ['', 'function waveDown(el: (HTMLElement & { disabled?: boolean }) | null) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
+        ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
+        ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
+        ...((template.popups ?? []).some(popupKeys) ? ['', typedSource('nextOption', 'current: number, key: string, enabled: boolean[]')] : []),
         '',
-        ...fillHelpers(false),
+        ...fillHelpers(),
     ].join('\n');
+}
+
+/** An embedded function with its parameters typed: the generated source's own first parameter list is replaced. */
+function typedSource(key, params) {
+    const source = EXPORT_SOURCES[key];
+    const head = source.slice(0, source.indexOf(') {') + 1);
+    return source.replace(head, `${head.slice(0, head.indexOf('('))}(${params})`);
 }
 
 /**
@@ -1836,5 +1835,5 @@ export function generateComponent(template, binding, variables, name, master, ch
     const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables));
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
-    return { files: { [`${name}.${template.slots?.length ? 'tsx' : 'jsx'}`]: jsx, [`${name}.css`]: css }, problems: [] };
+    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: css }, problems: [] };
 }

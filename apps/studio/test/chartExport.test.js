@@ -19,7 +19,7 @@ function chartFrom(lib) {
     const model = modelFor(template);
     const { files, problems } = lib.generateComponent(template, model.binding, model.variables, 'Chart', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(problems, []);
-    const { code } = transformSync(files['Chart.jsx'].replace(/^import '\.\/Chart\.css';\n/m, ''), { loader: 'jsx', format: 'cjs', jsx: 'automatic', target: 'es2022' });
+    const { code } = transformSync(files['Chart.tsx'].replace(/^import '\.\/Chart\.css';\n/m, ''), { loader: 'tsx', format: 'cjs', jsx: 'automatic', target: 'es2022' });
     const size = model.variables.collections.find(c => c.id === model.binding.variables.size).modes[2].id;
     return { Chart: loadCommonJs(code).Chart, size, css: files['Chart.css'] };
 }

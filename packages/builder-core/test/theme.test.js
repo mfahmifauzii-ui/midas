@@ -30,7 +30,7 @@ test('a themed stylesheet adds the Dark values on [data-theme]; an unthemed one 
     assert.doesNotMatch(cssOf(model), /data-theme/);
 });
 
-const codeOf = (model, options) => generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.tsx'] ?? generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.jsx'];
+const codeOf = (model, options) => generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.tsx'] ?? generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.tsx'];
 
 test('a themed export takes the mode as a theme prop and writes it on the root; an unthemed one has no such prop', () => {
     const model = modelFor(item);

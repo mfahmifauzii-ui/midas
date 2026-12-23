@@ -59,7 +59,7 @@ for (const size of SIZE_MODES) {
 test('the export dismisses the element on close: a local dismissed state, onClose, and no exit motion or disabled guard', () => {
     const out = generateComponent(model.template, model.binding, model.variables, 'Tag', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    const jsx = out.files['Tag.jsx'];
+    const jsx = out.files['Tag.tsx'];
     assert.match(jsx, /const \[dismissed, setDismissed\] = useState\(false\);/);
     assert.match(jsx, /if \(dismissed\) return null;/);
     assert.match(jsx, /onClick=\{\(\) => \{ setDismissed\(true\); onClose\?\.\(\); \}\}/);

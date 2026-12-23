@@ -39,7 +39,7 @@ const masterData = (page, id) => page.evaluate(id => {
 }, id);
 
 /** Compiles the export's component and a small entry that renders it, into one browser script. */
-async function bundleExport(jsx, name, ext = 'jsx') {
+async function bundleExport(jsx, name, ext = 'tsx') {
     mkdirSync(EXPORT_DIR, { recursive: true });
     writeFileSync(resolve(EXPORT_DIR, `${name}.${ext}`), jsx);
     // A typed export imports its stylesheet; the test injects that stylesheet itself, so the import is an empty file here.
@@ -90,7 +90,7 @@ test('the exported Input renders its input, clear and counter where Play draws t
     assert.equal(exported.problems.length, 0, 'the Input exports without problems');
     assert.match(exported.files['Input.css'], /@media \(prefers-reduced-motion: reduce\)[^]*transition: none/, 'the Input export turns its motion off under reduced motion');
     await page.addStyleTag({ content: exported.files['Input.css'] });
-    await page.addScriptTag({ content: await bundleExport(exported.files['Input.jsx'], 'Input') });
+    await page.addScriptTag({ content: await bundleExport(exported.files['Input.tsx'], 'Input') });
 
     const sizeColl = data.binding.variables.size;
     const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(c => c.id === sizeColl).modes, sizeColl);
@@ -183,7 +183,7 @@ test('the exported Button draws its spinner, icon slots and label where Play dra
     const exported = generateComponent(template, data.binding, data.variables, 'Button', data.master, parent => data.nodes.filter(n => n.parentId === parent));
     assert.equal(exported.problems.length, 0, 'the Button exports without problems');
     await page.addStyleTag({ content: exported.files['Button.css'] });
-    await page.addScriptTag({ content: await bundleExport(exported.files['Button.jsx'], 'Button') });
+    await page.addScriptTag({ content: await bundleExport(exported.files['Button.tsx'], 'Button') });
     const sizeColl = data.binding.variables.size;
     const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(c => c.id === sizeColl).modes, sizeColl);
     const rows = [];
@@ -239,11 +239,11 @@ const DIALOG_STATES = [
 async function bundleDialogWithButton(dialogFile, buttonFile) {
     mkdirSync(EXPORT_DIR, { recursive: true });
     writeFileSync(resolve(EXPORT_DIR, 'Dialog.tsx'), dialogFile);
-    writeFileSync(resolve(EXPORT_DIR, 'Button.jsx'), buttonFile);
+    writeFileSync(resolve(EXPORT_DIR, 'Button.tsx'), buttonFile);
     // Both stylesheets are injected by the test, so their imports are empty files here.
     writeFileSync(resolve(EXPORT_DIR, 'Dialog.css'), '');
     writeFileSync(resolve(EXPORT_DIR, 'Button.css'), '');
-    writeFileSync(resolve(EXPORT_DIR, 'entry.jsx'), `import React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { Dialog } from './Dialog.tsx';\nimport { Button } from './Button.jsx';\nwindow.renderExport = (props, host) => { createRoot(host).render(React.createElement(Dialog, props, React.createElement(Button, { label: 'OK', size: props.buttonSize, variant: props.buttonVariant, color: props.buttonColor }))); };\n`);
+    writeFileSync(resolve(EXPORT_DIR, 'entry.jsx'), `import React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { Dialog } from './Dialog.tsx';\nimport { Button } from './Button.tsx';\nwindow.renderExport = (props, host) => { createRoot(host).render(React.createElement(Dialog, props, React.createElement(Button, { label: 'OK', size: props.buttonSize, variant: props.buttonVariant, color: props.buttonColor }))); };\n`);
     const out = await build({
         entryPoints: [resolve(EXPORT_DIR, 'entry.jsx')],
         bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.css': 'empty' },
@@ -293,7 +293,7 @@ test('the exported Dialog draws its title, close, description and footer where P
     assert.match(buttonExport.files['Button.css'], /@media \(prefers-reduced-motion: reduce\)[^]*transition: none/, 'the Button export turns its motion off under reduced motion');
     await page.addStyleTag({ content: exported.files['Dialog.css'] });
     await page.addStyleTag({ content: buttonExport.files['Button.css'] });
-    await page.addScriptTag({ content: await bundleDialogWithButton(exported.files['Dialog.tsx'], buttonExport.files['Button.jsx']) });
+    await page.addScriptTag({ content: await bundleDialogWithButton(exported.files['Dialog.tsx'], buttonExport.files['Button.tsx']) });
     // The Button the footer holds: its own modes (the canvas and Play draw it at the Size it holds, not the Dialog's), else the collection's first.
     const footerButton = await page.evaluate(buttonId => window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.isInstance && n.sourceId === buttonId)?.varModes ?? {}, buttonId);
     const buttonFirst = coll => button.variables.collections.find(c => c.id === coll)?.modes[0]?.id;

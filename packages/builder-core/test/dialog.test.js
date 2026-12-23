@@ -49,7 +49,7 @@ test('the footer starts with an OK button, a Button instance at the dialog size'
 
 test('the export is a dialog element with the role and no hover rule', () => {
     const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id));
-    const jsx = out.files['Dialog.jsx'] ?? out.files['Dialog.tsx'];
+    const jsx = out.files['Dialog.tsx'] ?? out.files['Dialog.tsx'];
     assert.match(jsx, /role="dialog"/);
     assert.doesNotMatch(out.files['Dialog.css'], /\.antd-dialog(:hover|\[data-hoverable\]:hover)/, 'the box has no hover; only the close darkens');
 });
@@ -58,7 +58,7 @@ test('Escape dismisses the dialog while closeOnEsc is on: the export listens for
     assert.deepEqual(dialog.dismissKey, { key: 'Escape', prop: 'closeOnEsc' });
     assert.equal(dialog.props.closeOnEsc.type, 'boolean');
     const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id));
-    const jsx = out.files['Dialog.jsx'] ?? out.files['Dialog.tsx'];
+    const jsx = out.files['Dialog.tsx'] ?? out.files['Dialog.tsx'];
     assert.match(jsx, /import \{ forwardRef, useState, useEffect \} from 'react';/);
     assert.match(jsx, /const \[dismissed, setDismissed\] = useState\(false\);/, 'the typed export declares the state its closer and key use');
     assert.match(jsx, /document\.addEventListener\('keydown', onKey\)/);

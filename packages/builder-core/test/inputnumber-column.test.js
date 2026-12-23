@@ -1,6 +1,7 @@
 // InputNumber's handler column (antd): attached to the right edge at the full control height, split by a divider, revealed on hover and focus in Play and the export only (see inputnumber-reveal.test.js),
 // and the blur that commits a typed number or restores the last committed value.
 import { test } from 'node:test';
+import { transformSync } from 'esbuild';
 import assert from 'node:assert/strict';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { generateComponent } from '../src/behavior-engine/codegen.js';
@@ -42,14 +43,14 @@ test('blur in Play: empty -> letters -> blur = empty, 3 -> letters -> blur = 3, 
 });
 
 test('blur in the export: an uncontrolled input that remembers the committed value and embeds the same function Play runs', () => {
-    const jsx = exported().files['InputNumber.jsx'];
+    const jsx = exported().files['InputNumber.tsx'];
     assert.match(jsx, /defaultValue=\{value\} key=\{value\} data-committed=\{value\}/);
     assert.match(jsx, /onBlur=\{\(e\) => \{ const next = commitNumber\(e\.target\.value, e\.target\.dataset\.committed \?\? "", \{ min: min \?\? null, max: max \?\? null, precision: precision \?\? null \}\);/);
     assert.match(jsx, /onCommit\?\.\(next\)/);
     // The embedded source is the real function, so it behaves as the tested one does.
     const source = /const commitNumber = (function commitNumber[\s\S]*?\n\});/.exec(jsx)?.[1];
     assert.ok(source, 'the function is in the file');
-    const embedded = new Function(`return (${source});`)();
+    const embedded = new Function(`${transformSync(`const f = ${source};`, { loader: 'ts' }).code}return f;`)();
     for (const [typed, committed, limits] of [['abc', '', { min: 0, max: 10, precision: null }], ['x', '3', { min: 0, max: 10, precision: null }], ['5', '3', { min: 0, max: 10, precision: null }], ['15', '3', { min: 0, max: 10, precision: 1 }]]) {
         assert.equal(embedded(typed, committed, limits), commitNumber(typed, committed, limits));
     }

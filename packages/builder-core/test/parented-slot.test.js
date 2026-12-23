@@ -40,6 +40,6 @@ test('Play draws the slot inside the box element', () => {
 });
 
 test('the export writes the slot inside the box element', () => {
-    const jsx = generateComponent(model.template, model.binding, model.variables, 'Boxy', model.frame, id => model.created.filter(n => n.parentId === id)).files['Boxy.jsx'];
+    const jsx = generateComponent(model.template, model.binding, model.variables, 'Boxy', model.frame, id => model.created.filter(n => n.parentId === id)).files['Boxy.tsx'];
     assert.match(jsx, /<div className="boxy-box">\s*\{checked && <span className="boxy-check">\{checkIcon\}<\/span>\}\s*<\/div>/);
 });

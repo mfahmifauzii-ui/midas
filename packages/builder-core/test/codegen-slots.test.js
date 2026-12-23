@@ -25,11 +25,11 @@ const kids = id => (id === 'm' ? frames : []);
 const emit = (t, childrenOf = kids) => generateComponent(t, model.binding, variables, 'CardTest', master, childrenOf);
 const tsxOf = (...slots) => emit(template(...slots)).files['CardTest.tsx'];
 
-test('a template with slots is written as a .tsx and a .css, and a template without slots keeps its untyped .jsx', () => {
+test('a template with slots is written as a .tsx and a .css, and so is a template without slots, with no slot code in it', () => {
     assert.deepEqual(Object.keys(emit(template(HEADER)).files).sort(), ['CardTest.css', 'CardTest.tsx']);
-    assert.deepEqual(Object.keys(generateComponent(TEMPLATES.get('button'), model.binding, variables, 'Button', master, () => []).files).sort(), ['Button.css', 'Button.jsx']);
-    const plain = generateComponent(TEMPLATES.get('button'), model.binding, variables, 'Button', master, () => []).files['Button.jsx'];
-    assert.doesNotMatch(plain, /forwardRef|ReactNode|children/);
+    assert.deepEqual(Object.keys(generateComponent(TEMPLATES.get('button'), model.binding, variables, 'Button', master, () => []).files).sort(), ['Button.css', 'Button.tsx']);
+    const plain = generateComponent(TEMPLATES.get('button'), model.binding, variables, 'Button', master, () => []).files['Button.tsx'];
+    assert.doesNotMatch(plain, /filled\(|\{children\}/);
 });
 
 test('the component follows the TSX conventions: typed props, forwardRef, className after the template class, style and rest props on the root, ref on the root', () => {
@@ -112,12 +112,12 @@ test('a slot whose frame is missing from the master is laid out as its schema sa
     assert.match(css, /\.cardtest-body \{[^}]*flex-direction: column;/);
 });
 
-test('Button and Input files are what they were: the slot work leaves a template without slots untouched', () => {
+test('Button and Input files are what they were: a template without slots carries no slot code', () => {
     const input = inputModel();
     for (const [id, m] of [['button', model], ['input', input]]) {
         const files = generateComponent(TEMPLATES.get(id), m.binding, { collections: m.collections, items: m.items }, TEMPLATES.get(id).name, master, () => []).files;
-        assert.deepEqual(Object.keys(files).sort(), [`${TEMPLATES.get(id).name}.css`, `${TEMPLATES.get(id).name}.jsx`]);
-        for (const text of Object.values(files)) assert.doesNotMatch(text, /cardtest|filled\(|forwardRef/);
+        assert.deepEqual(Object.keys(files).sort(), [`${TEMPLATES.get(id).name}.css`, `${TEMPLATES.get(id).name}.tsx`]);
+        for (const text of Object.values(files)) assert.doesNotMatch(text, /cardtest|filled\(/);
     }
 });
 

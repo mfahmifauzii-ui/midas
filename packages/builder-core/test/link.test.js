@@ -52,7 +52,7 @@ test('Play writes the href on the anchor, and none while the href is empty or th
 
 test('the export is clean, takes href, and drops it while disabled', () => {
     assert.deepEqual(generateComponent(model.template, model.binding, model.variables, 'Link', model.frame, id => model.created.filter(n => n.parentId === id)).problems, []);
-    const jsx = exported.files['Link.jsx'];
+    const jsx = exported.files['Link.tsx'];
     assert.match(jsx, /<a\s/);
     assert.match(jsx, /href=\{disabled \? undefined : href \|\| undefined\}/);
     assert.match(jsx, /aria-disabled=\{disabled \|\| undefined\}/);

@@ -71,8 +71,8 @@ test('the copy icon and the expand control have a hover colour, bound to tokens,
 
 test('the export is clean (no unsupported slot), takes onCopy, and keeps the expanded state locally', () => {
     assert.deepEqual(generateComponent(model.template, model.binding, model.variables, 'Paragraph', model.frame, id => model.created.filter(n => n.parentId === id)).problems, []);
-    const jsx = exported.files['Paragraph.jsx'];
-    assert.match(jsx, /export function Paragraph\(\{[^}]*onCopy[^}]*\}\)/);
+    const jsx = exported.files['Paragraph.tsx'];
+    assert.match(jsx, /function Paragraph\(\{[^}]*onCopy[^}]*\}, ref\)/);
     assert.match(jsx, /const \[expanded, setExpanded\] = useState\(false\);/);
     assert.match(jsx, /data-expanded=\{expanded \|\| undefined\}/);
     assert.match(jsx, /data-ellipsis=\{ellipsis \|\| undefined\}/);
@@ -84,7 +84,7 @@ test('the export clamps the label to the rows while ellipsis is on, and an expan
     const css = exported.files['Paragraph.css'];
     assert.match(css, /\.antd-paragraph\[data-ellipsis\] \.antd-paragraph-label \{\s*display: -webkit-box;\s*-webkit-box-orient: vertical;\s*-webkit-line-clamp: var\(--antd-paragraph-rows\);\s*overflow: hidden;/);
     assert.match(css, /\.antd-paragraph\[data-expanded\] \.antd-paragraph-label \{\s*display: block !important;\s*-webkit-line-clamp: unset !important;\s*overflow: visible !important;/);
-    assert.match(exported.files['Paragraph.jsx'], /'--antd-paragraph-rows': rows \?\? undefined/);
+    assert.match(exported.files['Paragraph.tsx'], /'--antd-paragraph-rows': rows \?\? undefined/);
 });
 
 test('the presses say what they do: expand toggles the local expanded state, copy names the text it copies', () => {

@@ -90,7 +90,7 @@ test('the export gates the hover rule on the hoverable attribute, draws the shad
     assert.match(css, /box-shadow/);
     assert.match(css, /\.antd-card\[data-hoverable\] \{\s*cursor: pointer;/);
     assert.match(css, /transition: border-color var\(--motion-duration-base\) var\(--motion-easing-out\), box-shadow var\(--motion-duration-base\) var\(--motion-easing-out\)/);
-    assert.match(out.files['Card.jsx'] ?? out.files['Card.tsx'], /data-hoverable/);
+    assert.match(out.files['Card.tsx'] ?? out.files['Card.tsx'], /data-hoverable/);
 });
 
 import { newlyShownImageProps, PLACEHOLDER_IMAGE } from '../src/behavior-engine/placeholder-image.js';

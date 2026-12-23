@@ -15,7 +15,7 @@ const input = TEMPLATES.get('input');
 const model = modelFor(input);
 const out = generateComponent(model.template, model.binding, model.variables, 'Input', model.frame, id => model.created.filter(n => n.parentId === id));
 const css = Object.entries(out.files).find(([name]) => name.endsWith('.css'))[1];
-const jsx = out.files['Input.jsx'];
+const jsx = out.files['Input.tsx'];
 
 const comp = (id, name) => ({ id, name: 'Icon/' + name, type: 'frame', parentId: null, x: 0, y: 0, w: 24, h: 24, layout: 'horizontal', fills: [], layoutSizingH: 'fixed', layoutSizingV: 'fixed', component: true });
 const vec = (id, parentId, w) => ({ id, name: 'v', type: 'path', parentId, x: 0, y: 0, w, h: w, pathW: 16, pathH: 16, points: [{ x: 0, y: 0 }, { x: 16, y: 0 }, { x: 16, y: 16 }, { x: 0, y: 16 }], fills: [{ type: 'solid', color: '#20202a', opacity: 1, visible: true }], strokeWidth: 0, rotation: 0, opacity: 1, visible: true, locked: false });

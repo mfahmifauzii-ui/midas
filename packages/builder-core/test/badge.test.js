@@ -87,7 +87,7 @@ test('Play marks the root with the hiding attribute while a zero count is hidden
     const out = generateComponent(model.template, model.binding, model.variables, 'Badge', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
     assert.match(out.files['Badge.css'], /\.antd-badge\[data-zero-hidden\] \{\s*display: none;\s*\}/);
-    assert.match(out.files['Badge.jsx'], /Number\(count\) > Number\(overflowCount\) \? `\$\{overflowCount\}\+`/);
+    assert.match(out.files['Badge.tsx'], /Number\(count\) > Number\(overflowCount\) \? `\$\{overflowCount\}\+`/);
 });
 
 test('the dot is a circle of the dot token, the pill is the badge height and centres its count on both axes', () => {
