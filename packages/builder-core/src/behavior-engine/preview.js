@@ -50,10 +50,11 @@ export function activeStateOf(template, props, preview) {
  * @param {{ collections?: any[], items?: any[] }} variables the document's variables
  * @param {Record<string, unknown>} props the instance's resolved literal props
  * @param {string} [preview] the preview-only state asked for, or 'default'
+ * @param {ReturnType<typeof import('./tokens.js').indexItems> | null} [index] the variables' lookups, for a caller that reads many times
  * @returns {{ state: string, vars: Record<string, string>, unresolved: { token: string, dimension: string | null, reason: string }[] }}
  */
-export function previewOf(template, binding, modes, variables, props, preview = 'default') {
-    const { vars, unresolved } = resolveTokens(template, binding, modes, variables);
+export function previewOf(template, binding, modes, variables, props, preview = 'default', index = null) {
+    const { vars, unresolved } = resolveTokens(template, binding, modes, variables, index);
     const { state, overrides } = activeStateOf(template, props, preview);
     for (const [base, stateToken] of Object.entries(overrides)) {
         const target = cssVarOf(template.id, base), source = cssVarOf(template.id, stateToken);

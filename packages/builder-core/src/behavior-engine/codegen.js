@@ -12,7 +12,7 @@ import { resolveProps } from './instance-props.js';
 import { popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
 import { pathCommands, svgPathD } from '../geometry/shapes.js';
 import { boxesOf, controlOf, iconDefsOf, placementsOfDef, slotDefsOf, swapDefsOf } from './anatomy.js';
-import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf } from './tokens.js';
+import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf, indexItems } from './tokens.js';
 import { glyphFillRuleAttr, glyphPathD } from './glyphs.js';
 import { EXPORT_SOURCES } from './export-sources.js';
 import { glyphTests } from './validate-schema.js';
@@ -1781,6 +1781,8 @@ function fillOverrideRules(template) {
 }
 function stylesheet(template, binding, variables, problems, master, childrenOf, options = {}) {
     const dims = variableProps(template).map(([prop]) => prop);
+    // One index for every token read below (each mode combination, state and theme): building it per read is what made Play of a full Design System slow.
+    const index = indexItems(variables.items || []);
     /** @type {Record<string, string[]>} */
     const modes = {};
     for (const dim of dims) {
@@ -1815,8 +1817,8 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
     const changedOf = (state, modesNow) => {
         const persistent = template.persistentStates[state];
         return persistent
-            ? previewOf(template, binding, modesNow, variables, { ...defaults, [persistent.prop]: true }, 'default').vars
-            : previewOf(template, binding, modesNow, variables, template.previewRequires?.[state] ? { ...defaults, [template.previewRequires[state]]: true } : defaults, state).vars;
+            ? previewOf(template, binding, modesNow, variables, { ...defaults, [persistent.prop]: true }, 'default', index).vars
+            : previewOf(template, binding, modesNow, variables, template.previewRequires?.[state] ? { ...defaults, [template.previewRequires[state]]: true } : defaults, state, index).vars;
     };
     /** The rules of one state under `selector`: `delta` is what the state changes. */
     const emitState = (state, selector, delta) => {
@@ -1854,7 +1856,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
     };
     for (const combo of combos) {
         const selector = `.${template.id}${dims.map(dim => `[data-${dim}="${combo[dim]}"]`).join('')}`;
-        const base = previewOf(template, binding, combo, variables, defaults, 'default');
+        const base = previewOf(template, binding, combo, variables, defaults, 'default', index);
         for (const u of base.unresolved) problems.push({ ...u, ...combo });
         if (Object.keys(base.vars).length) blocks.push(`${selector} {\n${declarations(base.vars)}}\n`);
         for (const state of stateNames) emitState(state, selector, Object.fromEntries(Object.entries(changedOf(state, combo)).filter(([name, value]) => base.vars[name] !== value)));
@@ -1866,8 +1868,8 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
     for (const theme of (themeCollection?.modes ?? []).slice(1).map(m => m.id)) for (const combo of combos) {
         const selector = `.${template.id}${dims.map(dim => `[data-${dim}="${combo[dim]}"]`).join('')}[data-theme="${theme}"]`;
         const now = { ...combo, [themeCollection.id]: theme }, first = { ...combo, [themeCollection.id]: themeCollection.modes[0].id };
-        const base = previewOf(template, binding, now, variables, defaults, 'default').vars;
-        const baseDelta = differs(base, previewOf(template, binding, first, variables, defaults, 'default').vars);
+        const base = previewOf(template, binding, now, variables, defaults, 'default', index).vars;
+        const baseDelta = differs(base, previewOf(template, binding, first, variables, defaults, 'default', index).vars);
         if (Object.keys(baseDelta).length) blocks.push(`${selector} {\n${declarations(baseDelta)}}\n`);
         for (const state of stateNames) {
             const drawn = changedOf(state, now);
