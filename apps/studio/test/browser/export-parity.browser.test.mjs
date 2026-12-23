@@ -294,10 +294,7 @@ test('the exported Dialog draws its title, close, description and footer where P
     await page.addStyleTag({ content: exported.files['Dialog.css'] });
     await page.addStyleTag({ content: buttonExport.files['Button.css'] });
     await page.addScriptTag({ content: await bundleDialogWithButton(exported.files['Dialog.tsx'], buttonExport.files['Button.tsx']) });
-    // The Button the footer holds: its own modes (the canvas and Play draw it at the Size it holds, not the Dialog's), else the collection's first.
-    const footerButton = await page.evaluate(buttonId => window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.isInstance && n.sourceId === buttonId)?.varModes ?? {}, buttonId);
     const buttonFirst = coll => button.variables.collections.find(c => c.id === coll)?.modes[0]?.id;
-    const buttonMode = coll => footerButton[coll] ?? buttonFirst(coll);
 
     const sizeColl = data.binding.variables.size;
     const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(c => c.id === sizeColl).modes, sizeColl);
@@ -306,6 +303,9 @@ test('the exported Dialog draws its title, close, description and footer where P
         await page.locator('[data-inspector-tab="design"]').click();
         await page.selectOption(`select[data-var-mode="${sizeColl}"]`, mode.id);
         await settle(page, 6);
+        // The Button the footer holds follows the Dialog's Size: its own modes are read at each one (else the collection's first).
+        const footerButton = await page.evaluate(buttonId => window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.isInstance && n.sourceId === buttonId)?.varModes ?? {}, buttonId);
+        const buttonMode = coll => footerButton[coll] ?? buttonFirst(coll);
         for (const state of DIALOG_STATES) {
             for (const [name, value] of Object.entries(state.props)) await setProp(page, name, value);
             const canvas = await canvasTree(page, id);

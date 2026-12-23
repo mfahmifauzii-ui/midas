@@ -36,7 +36,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 3. Grid `Row`/`Col`: `gutter` sebagai padding, `justify`, `align`, `wrap`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxl` (selesai 2026-12-23)
 
 ### Tahap 2: Komponen antd baru yang prioritas
-4. Popconfirm
+4. Popconfirm: **selesai** (2026-12-23)
 5. Descriptions
 
 ### Tahap 3: Form
