@@ -64,6 +64,7 @@ const CASES = [
     { name: 'Row middle center', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 400, props: { justify: 'center', align: 'middle' } },
     { name: 'Row space between', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 400, props: { justify: 'space-between', gutter: 'small' } },
     { name: 'Row offset push order', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 480, props: { gutter: 'medium' }, childProps: [{ span: 6, offset: 4, order: 2 }, { span: 8, push: 2, order: 1 }] },
+    { name: 'Row breakpoints', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 800, props: { gutter: 'medium' }, childProps: [{ span: 24, spanMd: 6, offsetSm: 2 }, { span: 24, spanSm: 10 }] },
     { name: 'Space wrap', id: 'antd-space', deps: ['button'], pixelShare: 0.08, width: 200, props: { wrap: true, rowSize: 'lg' } },
     { name: 'Breadcrumb', id: 'antd-breadcrumb', deps: ['antd-breadcrumb-item'] },
     // Batch of 2026-12-22 (tests written, not yet run in a browser; unit tests only before). Pixel shares start at the text default: raise one only for text anti-aliasing, as the cases above.

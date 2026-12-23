@@ -75,3 +75,18 @@ export const colShift = (col, inner, gutter) => ((inner + gutter) * ((col.colPus
 
 /** The columns as they are laid out: by `colOrder`, equal ones as they are. @param {any[]} cols */
 export const orderedCols = cols => [...cols].sort((a, b) => (a.colOrder ?? 0) - (b.colOrder ?? 0));
+
+/** antd's breakpoints: each applies from its width up, over the ones before it. xs has no lower bound. */
+export const BREAKPOINTS = [['Xs', 0], ['Sm', 576], ['Md', 768], ['Lg', 992], ['Xl', 1200], ['Xxl', 1600]];
+/** The node fields a column may say per breakpoint: `colSpanMd`, `colOffsetLg`. */
+export const BREAKPOINT_FIELDS = BREAKPOINTS.flatMap(([name]) => [`colSpan${name}`, `colOffset${name}`]);
+
+/** The column as it is in a window (on the canvas, a top-level frame) `width` wide. */
+export function colAt(col, width) {
+    const at = { ...col };
+    for (const [name, min] of BREAKPOINTS) {
+        if (width < min) continue;
+        for (const field of ['colSpan', 'colOffset']) if (col[field + name] != null) at[field] = col[field + name];
+    }
+    return at;
+}

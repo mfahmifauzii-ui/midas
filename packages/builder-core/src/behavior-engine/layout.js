@@ -2,7 +2,7 @@
 // exactly as its master does. Gap and padding are token-driven (the codegen writes them from variables); display is set
 // by the surface (flex in Play and on canvas, inline-flex in generated code so a hug-sized component still hugs).
 import { layoutPads, layoutGap, layoutGapCross, ownSizingOf, strokeOutside } from '../geometry/autolayout.js';
-import { GRID_COLUMNS, colSpanOf, keepsGridWidth } from '../geometry/grid.js';
+import { BREAKPOINT_FIELDS, GRID_COLUMNS, colSpanOf, keepsGridWidth } from '../geometry/grid.js';
 /**
  * The width the component's class carries for its root: the master's own width, but only for a fixed master with no width variable (a
  * variable binds the width in every mode, and a hugging or filling master has no width of its own). Play and the export read this one rule;
@@ -68,8 +68,12 @@ function columnSizing(n, parent) {
     const gutter = Math.max(0, layoutGap(parent)), share = k => `calc((100% + ${gutter}px) * ${k} / ${GRID_COLUMNS})`;
     const width = `calc((100% + ${gutter}px) * ${colSpanOf(n)} / ${GRID_COLUMNS} - ${gutter}px)`;
     /** @type {Record<string, string>} */
-    const style = { flex: `0 0 ${width}`, maxWidth: width, minWidth: '0px' };
-    if (n.colOffset) style.marginLeft = share(n.colOffset);
+    const style = { minWidth: '0px' };
+    // With breakpoints the width and the offset follow the window, which only the stylesheet knows (codegen columnRules).
+    if (!BREAKPOINT_FIELDS.some(f => n[f] != null)) {
+        Object.assign(style, { flex: `0 0 ${width}`, maxWidth: width });
+        if (n.colOffset) style.marginLeft = share(n.colOffset);
+    }
     if (n.colOrder) style.order = String(n.colOrder);
     const move = (n.colPush ?? 0) - (n.colPull ?? 0);
     if (move) Object.assign(style, { position: 'relative', left: share(move) });

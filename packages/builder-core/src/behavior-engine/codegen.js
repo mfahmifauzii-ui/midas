@@ -34,7 +34,7 @@ function alignExprOf(writer) {
 
 /** A camelCase name as kebab-case (the custom properties and data attributes a prop is written as). */
 const kebabCase = name => name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
-import { GRID_COLUMNS } from '../geometry/grid.js';
+import { BREAKPOINTS, BREAKPOINT_FIELDS, GRID_COLUMNS } from '../geometry/grid.js';
 import { rootLayoutOf, labelLayoutOf, flexOf, flowSizing, fillShareCount, rootClassWidth } from './layout.js';
 import { labelEntryOf } from './layers.js';
 import { managedContainerLayer, managedTextLayer, orbitCentre } from './template-master.js';
@@ -462,7 +462,10 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         return `'--${template.id}-${w.prop}': ${none}\`\${${w.prop}}px\``;
     });
     // A column's numbers reach the Row's stylesheet (columnRules) on the Col's root.
-    for (const w of fieldWritersOf(template).filter(w => w.field.startsWith('col'))) varPairs.push(`'--${kebabCase(w.field)}': ${w.prop} ?? ${w.field === 'colSpan' ? GRID_COLUMNS : 0}`);
+    for (const w of fieldWritersOf(template).filter(w => w.field.startsWith('col'))) {
+        const unset = BREAKPOINT_FIELDS.includes(w.field) ? "'initial'" : w.field === 'colSpan' ? GRID_COLUMNS : 0;
+        varPairs.push(`'--${kebabCase(w.field)}': ${w.prop} ?? ${unset}`);
+    }
     // A picture reaches the stylesheet as a url() custom property (the export takes the source as a string), and a data attribute says it shows.
     for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "': " + prop + ' ? `url("${' + prop + '}")` : undefined');
     for (const prop of imageFitPropsOf(template)) {
@@ -1101,9 +1104,14 @@ function listResetRules(template) {
  */
 function columnRules(template) {
     return template.anatomy.filter(slot => slot.columnRow === true).map(slot => {
+        const cols = `.${template.id}-${slot.id} > *`;
         const share = k => `calc((100% + var(--col-gutter)) * ${k} / ${GRID_COLUMNS})`;
-        const width = `calc((100% + var(--col-gutter)) * var(--col-span, ${GRID_COLUMNS}) / ${GRID_COLUMNS} - var(--col-gutter))`;
-        return `.${template.id}-${slot.id} > * {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  flex: 0 0 ${width};\n  max-width: ${width};\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset, 0)')};\n  order: var(--col-order, 0);\n  position: relative;\n  left: ${share('(var(--col-push, 0) - var(--col-pull, 0))')};\n}\n`;
+        const width = `calc((100% + var(--col-gutter)) * var(--col-span-now) / ${GRID_COLUMNS} - var(--col-gutter))`;
+        // The span and the offset in this window: the last breakpoint the column says, else its own.
+        const now = (field, base, count) => BREAKPOINTS.slice(0, count).reduce((rest, [name]) => `var(--col-${field}-${name.toLowerCase()}, ${rest})`, `var(--col-${field}, ${base})`);
+        const at = count => `--col-span-now: ${now('span', GRID_COLUMNS, count)};\n  --col-offset-now: ${now('offset', 0, count)};`;
+        const media = BREAKPOINTS.slice(1).map(([, min], i) => `@media (min-width: ${min}px) {\n${cols} {\n  ${at(i + 2)}\n}\n}\n`).join('');
+        return `${cols} {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  ${at(1)}\n  flex: 0 0 ${width};\n  max-width: ${width};\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset-now)')};\n  order: var(--col-order, 0);\n  position: relative;\n  left: ${share('(var(--col-push, 0) - var(--col-pull, 0))')};\n}\n${media}`;
     });
 }
 
