@@ -60,6 +60,7 @@ const CASES = [
     { name: 'Flex space around wrap', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { justify: 'space-around', wrap: true, gap: 'small' } },
     { name: 'Space Compact nested', id: 'antd-space-compact', deps: ['antd-space-addon', 'input', 'button'], pixelShare: 0.08, nest: true, props: { orientation: 'vertical' } },
     { name: 'Flex nested', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, nest: true, nestItem: 'button', props: { orientation: 'vertical', gap: 'small' } },
+    { name: 'Flex nested turned', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, nest: true, nestFirst: true, nestItem: 'button', props: { orientation: 'vertical', gap: 'small' } },
     { name: 'Flex wrap reverse', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { wrap: true, wrapReverse: true, gap: 'small' } },
     { name: 'Flex end vertical', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { orientation: 'vertical', align: 'end', gap: 'large' } },
     { name: 'Flex stretch vertical', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { orientation: 'vertical', gap: 'small' } },
@@ -102,6 +103,19 @@ const CASES = [
     { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true } },
 ];
 
+/** A second instance of the component inside its own box slot (a Compact in a Compact): before the case's props with `nestFirst`, else after them. */
+async function nestInside(page, c, id, early) {
+    if (!c.nest || !!c.nestFirst !== early) return;
+    await page.evaluate(([id, item]) => {
+        const { doc } = window.midas, box = doc.descendants(id).find(n => n.behavior?.group === 'items');
+        window.midas.instantiate(doc.get(id).sourceId, null, box, { keepSelection: true });
+        // An item of its own for the inner one when the case names it: an empty box keeps room on the canvas only.
+        const inner = doc.children(box.id).at(-1), items = item && doc.descendants(inner.id).find(n => n.behavior?.group === 'items');
+        if (item && doc.children(items.id).length === 0) window.midas.instantiate(doc.data.pages.flatMap(p => p.nodes).find(n => n.component && n.behavior?.templateId === item).id, null, items, { keepSelection: true });
+    }, [id, c.nestItem]);
+    await settle(page, 6);
+}
+
 for (const c of CASES) {
     test(`${c.name} measures the same on the canvas and in Play at every Size, within 0.5px`, { skip: c.skip }, async t => {
         const stop = await ensureDevServers();
@@ -113,6 +127,7 @@ for (const c of CASES) {
 
         for (const dep of c.deps) await templateAlone(page, dep, { name: dep });
         const id = await templateAlone(page, c.id, { name: c.name });
+        await nestInside(page, c, id, true);
         // In a frame of its own, as the Design tab places it: Play starts at the frame that holds the selection, and a loose instance has none.
         // The component sits in the middle of its frame, so Play's header does not cover it when the screenshot is taken.
         await page.evaluate(id => window.midas.transaction('Frame the component', () => {
@@ -126,17 +141,7 @@ for (const c of CASES) {
             await page.evaluate(id => window.midas.select([id]), id);
             await setProp(page, name, value);
         }
-        // A second instance of the component inside its own box slot (a Compact in a Compact).
-        if (c.nest) {
-            await page.evaluate(([id, item]) => {
-                const { doc } = window.midas, box = doc.descendants(id).find(n => n.behavior?.group === 'items');
-                window.midas.instantiate(doc.get(id).sourceId, null, box, { keepSelection: true });
-                // An item of its own for the inner one when the case names it: an empty box keeps room on the canvas only.
-                const inner = doc.children(box.id).at(-1), items = item && doc.descendants(inner.id).find(n => n.behavior?.group === 'items');
-                if (item && doc.children(items.id).length === 0) window.midas.instantiate(doc.data.pages.flatMap(p => p.nodes).find(n => n.component && n.behavior?.templateId === item).id, null, items, { keepSelection: true });
-            }, [id, c.nestItem]);
-            await settle(page, 6);
-        }
+        await nestInside(page, c, id, false);
         // The props of the instances a box slot holds, by place (a Row's Cols).
         for (const [index, props] of (c.childProps ?? []).entries()) {
             const child = await page.evaluate(([id, index]) => { const doc = window.midas.doc; const box = doc.descendants(id).find(n => n.columnRow); return doc.children(box.id)[index].id; }, [id, index]);

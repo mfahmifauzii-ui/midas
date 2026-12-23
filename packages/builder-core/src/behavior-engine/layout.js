@@ -37,8 +37,9 @@ export function flowSizing(n, parent, shares = 1, children = []) {
     if (mainAxis.sizing === 'fill') {
         // In a parent that hugs its content a filling child keeps its own width and grows only into what is left (as the canvas does);
         // in a fixed parent it takes the row from zero.
+        // A column takes `0%`, not 0: where its own height follows the content, a percentage basis is the content, and 0 would draw the child with no height.
         // A content-share box gives each fill child its content width, and the free space in equal parts (antd's auto columns).
-        style.flex = parent.contentShare === true || ownSizingOf(parent, vertical ? 'v' : 'h') === 'hug' ? '1 1 auto' : shares > 1 ? `1 1 calc(100% / ${shares})` : '1 1 0';
+        style.flex = parent.contentShare === true || ownSizingOf(parent, vertical ? 'v' : 'h') === 'hug' ? '1 1 auto' : shares > 1 ? `1 1 calc(100% / ${shares})` : vertical ? '1 1 0%' : '1 1 0';
         style[mainAxis.min] = '0px';
     }
     else {

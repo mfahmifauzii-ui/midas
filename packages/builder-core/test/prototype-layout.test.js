@@ -15,7 +15,8 @@ function childStyle(parentExtra, childExtra, { responsive = false, type = 'rect'
 
 test('in a column, a fill height child takes the free space with flex and may shrink to zero', () => {
     const s = childStyle({ layout: 'vertical' }, { layoutSizingH: 'fixed', layoutSizingV: 'fill' });
-    assert.equal(s.flex, '1 1 0');
+    // 0%, so a column whose height follows its content still gives the child its own.
+    assert.equal(s.flex, '1 1 0%');
     assert.equal(s.minHeight, '0px');
     assert.equal(s.height, undefined);
 });

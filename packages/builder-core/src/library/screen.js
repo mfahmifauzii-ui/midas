@@ -120,7 +120,7 @@ function sizing(n, parent, children = []) {
     if (v === 'fixed') s.height = `${round(n.h)}px`;
     if (inFlow) {
         if (h === 'fill') Object.assign(s, horiz ? { flex: '1 1 0', minWidth: 0 } : { alignSelf: 'stretch' });
-        if (v === 'fill') Object.assign(s, horiz ? { alignSelf: 'stretch' } : { flex: '1 1 0', minHeight: 0 });
+        if (v === 'fill') Object.assign(s, horiz ? { alignSelf: 'stretch' } : { flex: '1 1 0%', minHeight: 0 });
         s.flexShrink = s.flex ? undefined : 0;
     }
     else if (parent) Object.assign(s, { position: 'absolute', left: `${round(n.x)}px`, top: `${round(n.y)}px` });
