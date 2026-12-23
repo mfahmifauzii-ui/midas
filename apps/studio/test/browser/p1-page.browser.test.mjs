@@ -12,7 +12,7 @@ import { frameComponent, isolatedStage, measurePair, setProp, templateAlone } fr
 const MASTERS = [
     'button', 'icon-button', 'antd-avatar', 'antd-nav-item', 'antd-profile', 'antd-breadcrumb-item', 'antd-breadcrumb',
     'antd-page-header', 'antd-menu', 'antd-content', 'antd-footer', 'antd-layout',
-    'antd-title', 'antd-tab', 'antd-tabs', 'input', 'formitem', 'antd-select-option', 'antd-select', 'checkbox', 'radio', 'antd-radio-group', 'switch', 'antd-divider',
+    'antd-title', 'antd-tab', 'antd-tabs', 'input', 'antd-select-option', 'antd-select', 'formitem', 'checkbox', 'radio', 'antd-radio-group', 'switch', 'antd-divider',
     'antd-link', 'antd-tag', 'antd-card',
     'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row', 'antd-table', 'antd-pagination-item', 'antd-pagination',
     'antd-dialog',
@@ -63,12 +63,15 @@ test('a full page of P1 components: canvas and Play agree, and the page works in
         (parts[templateId] ??= []).push(await put(templateId));
     // A FormItem starts with no control: an Input goes into each one's slot.
     const inputs = [];
-    for (const item of parts.formitem) {
+    for (const [index, item] of parts.formitem.entries()) {
+        const control = ['input', 'antd-select'][index];
         const slot = await page.evaluate(item => window.midas.doc.descendants(item).find(n => n.propBind?.slot === 'control')?.id, item);
         assert.ok(slot, 'the FormItem has a control slot');
-        await page.evaluate(([master, slot]) => window.midas.instantiate(master, null, window.midas.doc.get(slot), { keepSelection: true }), [masters.input, slot]);
+        await page.evaluate(([master, slot]) => window.midas.instantiate(master, null, window.midas.doc.get(slot), { keepSelection: true }), [masters[control], slot]);
         await settle(page, 4);
-        inputs.push((await partsOf(page, item, 'input'))[0]);
+        const [placed] = await partsOf(page, item, control);
+        assert.ok(placed, `the FormItem takes a ${control}`);
+        inputs.push(placed);
     }
     const [table] = parts['antd-table'];
     await set(table, 'hasPagination', true);
@@ -92,6 +95,14 @@ test('a full page of P1 components: canvas and Play agree, and the page works in
     await frameComponent(page, layout, { fill: '#ffffff' });
     await page.evaluate(id => window.midas.fit([id]), layout);
     await settle(page, 8);
+
+    await t.test('a Switch and a Button keep their width in the grid, and the Pagination fills the Table', async () => {
+        const width = id => page.evaluate(id => window.midas.doc.get(id).w, id);
+        const [pagination] = await partsOf(page, table, 'antd-pagination');
+        assert.ok(await width(parts.switch[0]) < 100, 'the Switch is as wide as its track');
+        assert.ok(await width(button) < 200, 'the Button hugs its label');
+        assert.equal(await width(pagination), await width(table), 'the Pagination is as wide as the Table');
+    });
 
     await t.test('canvas and Play agree on every layer within 0.5px', async () => {
         const m = await measurePair(page, browser, layout, 'P1 page', 'p1-page', { outline: false, maskEdges: true });

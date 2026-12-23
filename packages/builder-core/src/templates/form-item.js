@@ -47,8 +47,8 @@ export const FORM_ITEM = {
     persistentStates: { disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } } },
     previewStates: {},
     statePseudo: { disabled: ':disabled' },
-    // The control this item labels takes an Input; a Select joins it once that template exists.
-    slots: [{ id: 'control', name: 'Control', description: 'The control this item labels', min: 1, max: 1, accepts: ['input'], onlyAccepts: true, showEmpty: true, fillCounter: true, fill: true, layout: 'vertical' }],
+    // The control this item labels takes an Input or a Select.
+    slots: [{ id: 'control', name: 'Control', description: 'The control this item labels', min: 1, max: 1, accepts: ['input', 'antd-select'], onlyAccepts: true, showEmpty: true, fillCounter: true, fill: true, layout: 'vertical' }],
     display: {
         root: {},
         label: { fill: 'fg', typography: 'labelTypography' },

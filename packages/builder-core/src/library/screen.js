@@ -8,7 +8,7 @@
 //   { kind: 'unsupported', nodeId, name, box, reason }                       — tidak di-generate (→ Issue)
 
 import { strokeSideWidths } from '../geometry/shapes.js';
-import { gridColumnsOf, colSpanOf, colSpanPatch } from '../geometry/grid.js';
+import { gridColumnsOf, colSpanOf, colSpanPatch, keepsGridWidth } from '../geometry/grid.js';
 
 export const CRUD_ROLES = ['list', 'create', 'edit', 'view'];
 export const ROLE_LABEL = { list: 'List', create: 'Create', edit: 'Edit', view: 'View', custom: 'Custom', dialog: 'Dialog' };
@@ -110,7 +110,8 @@ function sizing(n, parent) {
     if (inFlow && parent.layout === 'grid') {
         const cols = gridColumnsOf(parent), k = colSpanPatch(colSpanOf(n, cols), cols);
         s.gridColumn = k === undefined ? '1 / -1' : `span ${k} / span ${k}`;
-        s.minWidth = 0;
+        if (keepsGridWidth(n)) s.justifySelf = ({ center: 'center', end: 'end' })[parent.primaryAlign] ?? 'start';
+        else s.minWidth = 0;
         if (v === 'fill') s.alignSelf = 'stretch';
         else if (v === 'fixed') s.height = `${round(n.h)}px`;
         return s;

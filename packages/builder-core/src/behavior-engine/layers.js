@@ -28,6 +28,8 @@ function findLabel(id, childrenOf, parent, primary, primaryOnly) {
             if (!c.behavior?.part && !c.behavior?.text && managed) return { node: c, parent };
             continue;
         }
+        // A nested instance's label is its own (a Select option under a FormItem).
+        if (c.isInstance) continue;
         const found = findLabel(c.id, childrenOf, c, primary, primaryOnly);
         if (found) return found;
     }

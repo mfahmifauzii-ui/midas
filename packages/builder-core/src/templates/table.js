@@ -69,7 +69,7 @@ export const TABLE = {
         { id: 'emptyView', name: 'Empty view', description: 'An Empty under the header while the table has no data', holds: 'instance', accepts: ['antd-empty'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'empty' }, seed: [{ template: 'antd-empty', follow: { size: 'size' } }] },
         { id: 'errorView', name: 'Error view', description: 'An Alert of the error Type when the table failed to load', holds: 'instance', accepts: ['antd-alert'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, align: 'center', shownWhen: { prop: 'view', is: 'error' }, seed: [{ template: 'antd-alert', modes: { type: 'error' }, follow: { size: 'size' } }] },
         // The page bar under the rows and views, present while Pagination is on: a Pagination in the table's Size (its own Show rows per page and page count are its props).
-        { id: 'pagination', name: 'Pagination', description: 'The page bar under the table', holds: 'instance', accepts: ['antd-pagination'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, shownWhen: { prop: 'hasPagination', is: true }, seed: [{ template: 'antd-pagination', follow: { size: 'size' } }] },
+        { id: 'pagination', name: 'Pagination', description: 'The page bar under the table', holds: 'instance', accepts: ['antd-pagination'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'vertical', fill: true, fillCounter: true, shownWhen: { prop: 'hasPagination', is: true }, seed: [{ template: 'antd-pagination', follow: { size: 'size' } }] },
     ],
     tokens: {},
     tokenKinds: {},

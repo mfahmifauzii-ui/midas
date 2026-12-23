@@ -307,7 +307,7 @@ Ditambahkan 2026-12-23:
 
 Yang ditemukan halaman penuh dan sudah diperbaiki: margin bawaan browser pada Title, lebar class master pada anak grid di Play, dan klik pada label yang tidak menjalankan interaksi Button.
 
-Yang ditemukan dan belum diputuskan (canvas dan Play sama): Pagination di slot Table tetap 1200 px walau Content lebih sempit; Switch dan Button dalam grid Content melebar satu baris penuh (lebar milik kolom grid); FormItem hanya menerima Input, bukan Select.
+Diperbaiki sesudahnya (2026-12-23): Pagination mengisi lebar Table; di grid, instance yang hug (Button) atau lebarnya terikat variabel (Switch) mempertahankan lebarnya; FormItem menerima Input atau Select (label FormItem tidak lagi tertukar dengan label opsi). Akibatnya instance Tabs, yang hug, di grid selebar tabnya; set Fill agar selebar baris.
 
 ### 4.2 Kenapa Table dan Select tetap P1 walau susah
 

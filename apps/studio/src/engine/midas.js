@@ -21,7 +21,7 @@ import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
-import { gridColumnsOf, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
+import { keepsGridWidth, gridColumnsOf, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
@@ -281,8 +281,8 @@ function runLayout(d) {
         if (isAutoLayout(n) && n.layout === 'grid') {
             const P = lyPads(n), gap = lyGap(n), gapC = lyGapCross(n, gap), fl = ch.filter(inFlow), T = gridTracks(n, fl);
             if (axis === 'h') {
-                // The span owns a grid child's width, whatever its sizing says.
-                fl.forEach((c, i) => assign(c, 'h', gridSpanWidth(T.place[i].span, T.colW, gap)));
+                // The span owns a grid child's width, unless it keeps its own (a hugging instance, a bound width).
+                fl.forEach((c, i) => { if (!keepsGridWidth(c)) assign(c, 'h', gridSpanWidth(T.place[i].span, T.colW, gap)); });
             }
             else {
                 const rows = [];

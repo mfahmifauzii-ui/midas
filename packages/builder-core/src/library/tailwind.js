@@ -18,6 +18,7 @@ const STATIC = {
     justifyContent: { 'flex-start': 'justify-start', 'flex-end': 'justify-end', center: 'justify-center', 'space-between': 'justify-between' },
     alignItems: { 'flex-start': 'items-start', 'flex-end': 'items-end', center: 'items-center', stretch: 'items-stretch' },
     alignSelf: { stretch: 'self-stretch' },
+    justifySelf: { start: 'justify-self-start', center: 'justify-self-center', end: 'justify-self-end' },
     flexShrink: { 0: 'shrink-0' },
     boxSizing: { 'border-box': 'box-border' },
     position: { relative: 'relative', absolute: 'absolute' },

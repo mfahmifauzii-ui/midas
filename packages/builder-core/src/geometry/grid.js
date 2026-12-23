@@ -4,6 +4,13 @@
 export const GRID_COLUMNS = [12, 4];
 
 /**
+ * Whether a grid child keeps its own width instead of taking the columns it spans: a component instance that hugs (a Button), or whose
+ * width is a variable's (a Switch's track).
+ * @param {any} n
+ */
+export const keepsGridWidth = n => n.isInstance === true && (n.vars?.w !== undefined || n.layoutSizingH === 'hug');
+
+/**
  * The column count of a grid frame: 12 unless it is set to 4. Any other value is a broken file and throws.
  * @param {any} n
  * @returns {number}

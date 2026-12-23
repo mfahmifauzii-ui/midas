@@ -57,3 +57,7 @@ Sesudahnya: Layout (Header, Sider dengan Menu, Content sebagai grid, Footer) dib
 - Tablet (8 kolom), jumlah kolom bebas, row-span, dan breakpoint otomatis.
 - Responsif satu komponen lewat awalan breakpoint.
 - Drag-resize span langsung di canvas (span diatur dari panel dulu).
+
+## Revisi 2026-12-23
+
+Span tidak selalu memiliki lebar anak: instance komponen yang hug, atau yang lebarnya terikat variabel, mempertahankan lebarnya dan diletakkan menurut perataan grid (`keepsGridWidth`). Anak lain tetap selebar kolom yang dicakupnya.

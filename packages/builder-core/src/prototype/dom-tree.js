@@ -83,10 +83,16 @@ export function toDomTree(doc, frameId, { responsive = false } = {}) {
  * @returns {Element | null}
  * @param {boolean} [icon] true inside a managed icon slot: bound vector paint resolves through the slot colour
  */
+/**
+ * The layers under a node that are its template's own, depth first: a nested instance is one of them, what is under it is its own.
+ * @param {string} id
+ * @returns {any[]}
+ */
+const ownLayersOf = (id, scope) => scope.childrenOf(id).flatMap(c => [c, ...(c.isInstance ? [] : ownLayersOf(c.id, scope))]);
+
 /** The instance's copy of a canvas part (a layer marked `behavior.part`), or undefined. */
 function partLayerOf(n, id, scope) {
-    const below = pid => scope.childrenOf(pid).flatMap(c => [c, ...below(c.id)]);
-    return below(n.id).find(c => c.behavior?.part === id);
+    return ownLayersOf(n.id, scope).find(c => c.behavior?.part === id);
 }
 
 /** The element a canvas part draws, from its node: none when the part is hidden or the instance has no copy of it. The element carries the template part class, so the part rules the export writes (a spinner's colour and size) apply in Play the same way. */
@@ -430,7 +436,7 @@ function renderTemplate(n, template, parent, scope) {
     // The label's layer and its parent, for the label's own width and alignment (see layout.js).
     const labelEntry = labelEntryOf(n.id, scope.childrenOf, n, primarySlotOf(template));
     // Every layer below the instance, for the slots a container holds (an affix text can sit inside one).
-    const below = id => scope.childrenOf(id).flatMap(c => [c, ...below(c.id)]);
+    const below = id => ownLayersOf(id, scope);
     // A content slot's element (class <template>-<slot>) around the layers the instance holds; none unless the slot has layers or showEmpty. Its layer may
     // sit in a container (the slot's parent), so it is found below the instance.
     function contentNodeOf(slot) {
@@ -529,8 +535,7 @@ function renderTemplate(n, template, parent, scope) {
         else if (slot.kind === 'glyph') {
             // A glyph is drawn from its definition (the export's markup), always; the stylesheet shows it while the root's state attribute is on.
             // The element is the canvas glyph layer's (found under the instance, in a container or not), so Play and the canvas map one to one.
-            const findLayer = id => { for (const c of scope.childrenOf(id)) { if (c.behavior?.slot === slot.id) return c; const deeper = findLayer(c.id); if (deeper) return deeper; } return undefined; };
-            out.push({ tag: 'span', nodeId: findLayer(n.id)?.id, attrs: { class: `${template.id}-${slot.id}`, ...pressAttrsOf(template, slot.id) }, style: {}, html: `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg>`, children: [] });
+                        out.push({ tag: 'span', nodeId: below(n.id).find(c => c.behavior?.slot === slot.id)?.id, attrs: { class: `${template.id}-${slot.id}`, ...pressAttrsOf(template, slot.id) }, style: {}, html: `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg>`, children: [] });
         }
         else if (slot.kind === 'line') {
             // A rule is drawn from its own layer, the vector line node of the canvas: its stroke colour, width and dash are the node's.

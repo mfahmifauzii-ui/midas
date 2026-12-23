@@ -2,7 +2,7 @@
 // exactly as its master does. Gap and padding are token-driven (the codegen writes them from variables); display is set
 // by the surface (flex in Play and on canvas, inline-flex in generated code so a hug-sized component still hugs).
 import { layoutPads, layoutGap, layoutGapCross, ownSizingOf, strokeOutside } from '../geometry/autolayout.js';
-import { gridColumnsOf, colSpanOf } from '../geometry/grid.js';
+import { gridColumnsOf, colSpanOf, keepsGridWidth } from '../geometry/grid.js';
 /**
  * The width the component's class carries for its root: the master's own width, but only for a fixed master with no width variable (a
  * variable binds the width in every mode, and a hugging or filling master has no width of its own). Play and the export read this one rule;
@@ -56,7 +56,7 @@ export function flowSizing(n, parent, shares = 1) {
 }
 
 /**
- * A child of a grid frame: it spans its columns and the track gives its width (the span owns it, whatever its sizing says). A fixed
+ * A child of a grid frame: it spans its columns and the track gives its width, unless it keeps its own (keepsGridWidth). A fixed
  * height is kept, a fill height stretches over the row, a hug one is its content's.
  * @param {any} n
  * @param {any} parent a grid frame
@@ -64,7 +64,9 @@ export function flowSizing(n, parent, shares = 1) {
  */
 function gridChildSizing(n, parent) {
     /** @type {Record<string, string>} */
-    const style = { gridColumn: `span ${colSpanOf(n, gridColumnsOf(parent))}`, minWidth: '0px' };
+    // A child that keeps its width keeps its class's min width too (a Switch's track).
+    const style = { gridColumn: `span ${colSpanOf(n, gridColumnsOf(parent))}`, ...(keepsGridWidth(n) ? {} : { minWidth: '0px' }) };
+    if (keepsGridWidth(n)) style.justifySelf = ({ center: 'center', end: 'end' })[parent.primaryAlign] ?? 'start';
     const v = ownSizingOf(n, 'v');
     if (v === 'fill') style.alignSelf = 'stretch';
     else if (v !== 'hug' && n.type !== 'text') style.height = `${n.h}px`;

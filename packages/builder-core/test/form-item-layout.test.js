@@ -120,7 +120,7 @@ test('Play: the box with the mark and the label, the layout attribute, the gap a
 test('the control slot keeps its rules in both layouts: the property is the same and the diagnostics do not look at the layout', () => {
     const f = frame();
     build(f);
-    assert.deepEqual(f.cprops.map(p => [p.id, p.min, p.max, p.accepts, p.onlyAccepts, p.showEmpty, p.fillCounter]), [['control', 1, 1, ['input'], true, true, true]]);
+    assert.deepEqual(f.cprops.map(p => [p.id, p.min, p.max, p.accepts, p.onlyAccepts, p.showEmpty, p.fillCounter]), [['control', 1, 1, ['input', 'antd-select'], true, true, true]]);
     for (const layout of ['vertical', 'horizontal']) {
         const { f: m, created, root, copies } = instance({ layout });
         const inst = { ...root, id: 'inst', name: 'Item' };
