@@ -14,12 +14,14 @@ async function open(t) {
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'cell-value.midas' }));
     for (const dep of ['antd-tag', 'antd-rating-star', 'antd-rating']) await templateAlone(page, dep, { name: dep });
+    const iconButton = await templateAlone(page, 'icon-button', { name: 'icon-button' });
+    const iconButtonMaster = await page.evaluate(id => window.midas.doc.get(id).sourceId, iconButton);
     const id = await templateAlone(page, 'antd-cell-value');
     await frameComponent(page, id);
     await page.evaluate(id => window.midas.select([id]), id);
     await page.evaluate(() => Promise.all(['400', '500', '600', '700'].map(w => document.fonts.load(`${w} 14px Inter`))));
     await settle(page, 4);
-    return { page, browser, id, errors };
+    return { page, browser, id, errors, iconButtonMaster };
 }
 
 async function everySize(page, browser, id, kind, failures) {
@@ -42,12 +44,19 @@ async function everySize(page, browser, id, kind, failures) {
 }
 
 test('CellValue measures the same on the canvas and in Play at every Size, in every Kind', async t => {
-    const { page, browser, id, errors } = await open(t);
+    const { page, browser, id, errors, iconButtonMaster } = await open(t);
     const failures = [];
     for (const kind of ['text', 'badge', 'rating', 'action']) {
         await page.evaluate(id => window.midas.select([id]), id);
         await setProp(page, 'kind', kind);
         await settle(page, 6);
+        // The action slot starts empty: an Icon Button goes in, as the Table's action column does.
+        if (kind === 'action') {
+            const slot = await page.evaluate(id => window.midas.doc.descendants(id).find(n => n.propBind?.slot === 'actions')?.id, id);
+            assert.ok(slot, 'the CellValue has an action slot');
+            await page.evaluate(([master, slot]) => window.midas.instantiate(master, null, window.midas.doc.get(slot), { keepSelection: true }), [iconButtonMaster, slot]);
+            await settle(page, 6);
+        }
         await everySize(page, browser, id, kind, failures);
     }
     assert.deepEqual(errors, [], 'console errors while measuring');
