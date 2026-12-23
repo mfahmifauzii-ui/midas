@@ -102,6 +102,7 @@ test('a full page of P1 components: canvas and Play agree, and the page works in
         assert.ok(await width(parts.switch[0]) < 100, 'the Switch is as wide as its track');
         assert.ok(await width(button) < 200, 'the Button hugs its label');
         assert.equal(await width(pagination), await width(table), 'the Pagination is as wide as the Table');
+        assert.equal(await width(parts['antd-tabs'][0]), await width(table), 'the Tabs take the row');
     });
 
     await t.test('canvas and Play agree on every layer within 0.5px', async () => {

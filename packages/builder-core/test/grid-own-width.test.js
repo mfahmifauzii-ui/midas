@@ -30,3 +30,13 @@ test('a child that keeps its width gets no inline min width', () => {
     assert.equal(flowSizing(inst({ vars: { w: 'v1' } }), grid).minWidth, undefined);
     assert.equal(flowSizing(inst(), grid).minWidth, '0px');
 });
+
+// Tabs hugs, but its baseline fills across it: a block, which takes the row.
+test('a hugging vertical instance with a child that fills across takes its columns', () => {
+    const tabs = inst({ layout: 'vertical', layoutSizingH: 'hug' });
+    const baseline = { layoutSizingH: 'fill' };
+    assert.equal(keepsGridWidth(tabs, [{ layoutSizingH: 'hug' }, baseline]), false);
+    assert.equal(flowSizing(tabs, grid, 1, [baseline]).justifySelf, undefined);
+    assert.equal(keepsGridWidth(tabs, [{ layoutSizingH: 'hug' }, { ...baseline, visible: false }]), true);
+    assert.equal(keepsGridWidth({ ...tabs, layout: 'horizontal' }, [baseline]), true);
+});

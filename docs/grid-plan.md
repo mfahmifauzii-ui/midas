@@ -60,4 +60,4 @@ Sesudahnya: Layout (Header, Sider dengan Menu, Content sebagai grid, Footer) dib
 
 ## Revisi 2026-12-23
 
-Span tidak selalu memiliki lebar anak: instance komponen yang hug, atau yang lebarnya terikat variabel, mempertahankan lebarnya dan diletakkan menurut perataan grid (`keepsGridWidth`). Anak lain tetap selebar kolom yang dicakupnya.
+Span tidak selalu memiliki lebar anak: instance komponen yang hug, atau yang lebarnya terikat variabel, mempertahankan lebarnya dan diletakkan menurut perataan grid (`keepsGridWidth`). Anak lain tetap selebar kolom yang dicakupnya, begitu juga instance hug bersusun vertikal yang punya anak fill selebar (Tabs).

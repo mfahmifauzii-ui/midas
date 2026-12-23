@@ -119,7 +119,7 @@ function renderNode(n, parent, scope, icon = false) {
         scope.unsupported.push({ nodeId: n.id, type: n.type });
         return null;
     }
-    const base = { ...placement(n, parent, scope.responsive), ...opacityOf(n) };
+    const base = { ...placement(n, parent, scope.responsive, scope.childrenOf(n.id)), ...opacityOf(n) };
     if (n.type === 'text') {
         // A managed text layer of an instance is drawn as the export draws it: it carries its slot's class, and its bound typography is the
         // stylesheet's (the class rule reads the variable), not the size the node kept from its master.
@@ -691,7 +691,7 @@ function renderTemplate(n, template, parent, scope) {
     const flowCount = children.length - (strokeEl ? 1 : 0);
     // The component class carries the master's fixed width; an instance that fills or hugs takes its node's sizing instead (the same rule the export reads), and so does a grid child, whose columns give its width.
     const ownWidth = rootClassWidth(master) !== null && (ownSizingOf(n, 'h') !== 'fixed' || parent?.layout === 'grid') ? { width: 'auto' } : {};
-    const style = { display: ownSizingOf(n, 'h') === 'hug' && !parent ? 'inline-flex' : 'flex', boxSizing: 'border-box', ...fields.vars, ...fields.style, ...placement(n, parent, scope.responsive), ...ownWidth, ...rootLayoutOf(instanceLayoutOf(master, n), flowCount) };
+    const style = { display: ownSizingOf(n, 'h') === 'hug' && !parent ? 'inline-flex' : 'flex', boxSizing: 'border-box', ...fields.vars, ...fields.style, ...placement(n, parent, scope.responsive, scope.childrenOf(n.id)), ...ownWidth, ...rootLayoutOf(instanceLayoutOf(master, n), flowCount) };
     // The host draws its own border, and the box is positioned for it.
     if (hasStroke) {
         Object.assign(style, useSvg ? { borderWidth: '0px', borderStyle: 'none', ...(template.display.root.paddingX ? { paddingInline: `var(${cssVarOf(template.id, template.display.root.paddingX)})` } : {}), ...(template.display.root.paddingY ? { paddingBlock: `var(${cssVarOf(template.id, template.display.root.paddingY)})` } : {}) } : (() => { if (!useSvg && lineStyle === 'solid' && strokeSidesUniform(shape) && shape.strokeSides === undefined && 'stroke' in (template.display.root ?? {}) && !('shadow' in template.display.root) && !('paddingX' in template.display.root) && !('paddingY' in template.display.root) && bw > 0) { const width = `var(${cssVarOf(template.id, template.display.root.strokeWidth)})`; return { borderWidth: '0px', borderStyle: 'none', outline: `${width} solid ${bound ? `var(${cssVarOf(template.id, template.display.root.stroke)})` : colorWithAlpha(shape.stroke, shape.strokeOpacity)}`, outlineOffset: `calc(-1 * ${width})`, backgroundClip: 'border-box' }; } const uniform = strokeSidesUniform(shape); if (!uniform) { const s = strokeSideWidths(shape); const per = {}; for (const [k, v] of [['Top', s.t], ['Right', s.r], ['Bottom', s.b], ['Left', s.l]]) { per[`border${k}Width`] = `${v}px`; per[`border${k}Style`] = v > 0 ? lineStyle : 'none'; if (!bound && v > 0) per[`border${k}Color`] = colorWithAlpha(shape.stroke, shape.strokeOpacity); } per.backgroundClip = 'border-box'; return per; } return bw > 0 ? { borderWidth: `${bw}px`, borderStyle: lineStyle, ...(bound ? {} : { borderColor: colorWithAlpha(shape.stroke, shape.strokeOpacity) }), backgroundClip: 'border-box' } : { borderWidth: '0px', borderStyle: 'none' }; })()); if (hasStroke && !style.position) style.position = 'relative';
@@ -757,7 +757,7 @@ const isAutoLayout = n => !!n.layout && n.layout !== 'none';
  * @param {any} parent
  * @param {boolean} responsive
  */
-function placement(n, parent, responsive) {
+function placement(n, parent, responsive, children = []) {
     /** @type {Record<string, string>} */
     const style = {};
     if (!parent) {
@@ -768,7 +768,7 @@ function placement(n, parent, responsive) {
         else Object.assign(style, ownSizingOf(n, 'h') === 'hug' ? {} : { width: `${n.w}px` }, ownSizingOf(n, 'v') === 'hug' ? {} : { height: `${n.h}px` });
     }
     else if (isAutoLayout(parent) && n.layoutPositioning !== 'absolute') {
-        Object.assign(style, flowSizing(n, parent));
+        Object.assign(style, flowSizing(n, parent, 1, children));
     }
     else {
         // A lifted part (a dot on a ring) sits at a fractional place: a `translate`, not left and top, since Chrome rounds the box of a DOM element to whole pixels and the canvas draws it where it is.

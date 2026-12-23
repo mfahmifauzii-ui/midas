@@ -282,7 +282,7 @@ function runLayout(d) {
             const P = lyPads(n), gap = lyGap(n), gapC = lyGapCross(n, gap), fl = ch.filter(inFlow), T = gridTracks(n, fl);
             if (axis === 'h') {
                 // The span owns a grid child's width, unless it keeps its own (a hugging instance, a bound width).
-                fl.forEach((c, i) => { if (!keepsGridWidth(c)) assign(c, 'h', gridSpanWidth(T.place[i].span, T.colW, gap)); });
+                fl.forEach((c, i) => { if (!keepsGridWidth(c, kids.get(c.id))) assign(c, 'h', gridSpanWidth(T.place[i].span, T.colW, gap)); });
             }
             else {
                 const rows = [];

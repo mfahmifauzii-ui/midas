@@ -100,7 +100,7 @@ export function propsOf(inst, comp) {
 }
 
 /** Ukuran di dalam parent auto layout (fixed → px, fill → flex/stretch, hug → auto). */
-function sizing(n, parent) {
+function sizing(n, parent, children = []) {
     const s = {};
     const horiz = parent && isAutoLayout(parent) && parent.layout === 'horizontal';
     const inFlow = parent && isAutoLayout(parent) && n.layoutPositioning !== 'absolute';
@@ -110,7 +110,7 @@ function sizing(n, parent) {
     if (inFlow && parent.layout === 'grid') {
         const cols = gridColumnsOf(parent), k = colSpanPatch(colSpanOf(n, cols), cols);
         s.gridColumn = k === undefined ? '1 / -1' : `span ${k} / span ${k}`;
-        if (keepsGridWidth(n)) s.justifySelf = ({ center: 'center', end: 'end' })[parent.primaryAlign] ?? 'start';
+        if (keepsGridWidth(n, children)) s.justifySelf = ({ center: 'center', end: 'end' })[parent.primaryAlign] ?? 'start';
         else s.minWidth = 0;
         if (v === 'fill') s.alignSelf = 'stretch';
         else if (v === 'fixed') s.height = `${round(n.h)}px`;
@@ -212,7 +212,7 @@ export function screenTree(ctx, frameId, nodeCfg = {}, options = {}) {
     const walk = (n, parent, depth = 0) => {
         const cfg = nodeCfg[n.id] || {};
         if (cfg.hidden && parent) return null;
-        const box = sizing(n, parent);
+        const box = sizing(n, parent, childrenOf(ctx, n.id));
         if (n.isInstance) {
             const comp = componentOf(ctx, n);
             if (!comp.mapping) {

@@ -23,10 +23,11 @@ export function rootClassWidth(master) {
  * @param {any} n
  * @param {any} parent an auto layout frame
  * @param {number} [shares] the equal fill shares of the row (see fillShareCount); 1 grows from zero
+ * @param {any[]} [children] the layers directly under `n` (a grid child's width depends on them, see keepsGridWidth)
  * @returns {Record<string, string>}
  */
-export function flowSizing(n, parent, shares = 1) {
-    if (parent.layout === 'grid') return gridChildSizing(n, parent);
+export function flowSizing(n, parent, shares = 1, children = []) {
+    if (parent.layout === 'grid') return gridChildSizing(n, parent, children);
     const vertical = parent.layout === 'vertical';
     const mainAxis = vertical ? { sizing: ownSizingOf(n, 'v'), size: 'height', length: n.h, min: 'minHeight' } : { sizing: ownSizingOf(n, 'h'), size: 'width', length: n.w, min: 'minWidth' };
     const crossAxis = vertical ? { sizing: ownSizingOf(n, 'h'), size: 'width', length: n.w } : { sizing: ownSizingOf(n, 'v'), size: 'height', length: n.h };
@@ -62,11 +63,11 @@ export function flowSizing(n, parent, shares = 1) {
  * @param {any} parent a grid frame
  * @returns {Record<string, string>}
  */
-function gridChildSizing(n, parent) {
+function gridChildSizing(n, parent, children) {
     /** @type {Record<string, string>} */
     // A child that keeps its width keeps its class's min width too (a Switch's track).
-    const style = { gridColumn: `span ${colSpanOf(n, gridColumnsOf(parent))}`, ...(keepsGridWidth(n) ? {} : { minWidth: '0px' }) };
-    if (keepsGridWidth(n)) style.justifySelf = ({ center: 'center', end: 'end' })[parent.primaryAlign] ?? 'start';
+    const style = { gridColumn: `span ${colSpanOf(n, gridColumnsOf(parent))}`, ...(keepsGridWidth(n, children) ? {} : { minWidth: '0px' }) };
+    if (keepsGridWidth(n, children)) style.justifySelf = ({ center: 'center', end: 'end' })[parent.primaryAlign] ?? 'start';
     const v = ownSizingOf(n, 'v');
     if (v === 'fill') style.alignSelf = 'stretch';
     else if (v !== 'hug' && n.type !== 'text') style.height = `${n.h}px`;

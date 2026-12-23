@@ -5,10 +5,13 @@ export const GRID_COLUMNS = [12, 4];
 
 /**
  * Whether a grid child keeps its own width instead of taking the columns it spans: a component instance that hugs (a Button), or whose
- * width is a variable's (a Switch's track).
+ * width is a variable's (a Switch's track). A hugging vertical one with a child that fills across it is a block (Tabs and its baseline)
+ * and takes its columns.
  * @param {any} n
+ * @param {any[]} children the layers directly under it
  */
-export const keepsGridWidth = n => n.isInstance === true && (n.vars?.w !== undefined || n.layoutSizingH === 'hug');
+export const keepsGridWidth = (n, children = []) => n.isInstance === true && (n.vars?.w !== undefined
+    || (n.layoutSizingH === 'hug' && !(n.layout === 'vertical' && children.some(c => c.visible !== false && c.layoutSizingH === 'fill'))));
 
 /**
  * The column count of a grid frame: 12 unless it is set to 4. Any other value is a broken file and throws.
