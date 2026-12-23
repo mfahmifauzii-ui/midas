@@ -813,6 +813,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(popupPlacementOf(template) ? [`data-popup-placement={${popupPlacementOf(template).prop}}`] : []),
         ...triggerByAttrs(template),
         ...(template.popups ?? []).filter(p => p.arrowIf !== undefined).map(p => `data-no-arrow={!${p.arrowIf} || undefined}`),
+        ...(template.popups ?? []).filter(p => p.centerIf !== undefined).map(p => `data-point-center={${p.centerIf} || undefined}`),
         // A toggle control says its state to assistive technology: true, false, or mixed while the state it clears holds.
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
@@ -1532,6 +1533,11 @@ function popupRules(template) {
                 const along = o => (/^(left|right)-top$/.test(o) ? `top: calc(${s} * 1.5); ` : /^(left|right)-bottom$/.test(o) ? `bottom: calc(${s} * 1.5); ` : /-left$/.test(o) ? `left: calc(${s} * 1.5); ` : /-right$/.test(o) ? `right: calc(${s} * 1.5); ` : o === 'left' || o === 'right' ? `top: 50%; margin-top: calc(${s} / -2); ` : `left: 50%; margin-left: calc(${s} / -2); `);
                 out.push(`${box}::after { content: ""; position: absolute; width: ${s}; height: ${s}; background: inherit; transform: rotate(45deg); }`);
                 for (const o of popupPlacementOf(template).options) out.push(`${sel(o)}::after { ${arrowAt[sideOf(o)]}${o === 'auto' ? 'left: calc(' + s + ' * 1.5); ' : along(o)}}`);
+                // Point at center: a corner placement moves the box so the arrow's middle (2 arrow sizes in from the box's edge) sits on the trigger's middle.
+                if (popup.centerIf !== undefined) for (const o of popupPlacementOf(template).options) {
+                    const edge = /^(left|right)-(top|bottom)$/.exec(o)?.[2] ?? /-(left|right)$/.exec(o)?.[1];
+                    if (edge) out.push(`.${template.id}[data-point-center]${sel(o).slice(template.id.length + 1)} { ${edge}: calc(50% - ${s} * 2); }`);
+                }
                 if (popup.arrowIf !== undefined) out.push(`.${template.id}[data-no-arrow] ${box}::after { display: none; }`);
                 out.push(`${sel('auto')}[data-popup-side="above"]::after { bottom: auto; top: 100%; margin-bottom: 0; margin-top: calc(${s} / -2); }`);
             }

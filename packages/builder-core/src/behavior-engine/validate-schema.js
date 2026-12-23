@@ -910,6 +910,7 @@ function popupProblems(schema) {
         if (popup.closeOnPick !== undefined && typeof popup.closeOnPick !== 'boolean') out.push(`popup on "${popup.slot}" closeOnPick must be true or false`);
         if (popup.matchTrigger !== undefined && typeof popup.matchTrigger !== 'boolean') out.push(`popup on "${popup.slot}" matchTrigger must be true or false`);
         if (popup.controlled !== undefined && typeof popup.controlled !== 'boolean') out.push(`popup on "${popup.slot}" controlled must be true or false`);
+        if (popup.centerIf !== undefined && (popup.arrow === undefined || schema.props?.[popup.centerIf]?.type !== 'boolean')) out.push(`popup on "${popup.slot}" centerIf must name a boolean prop, on a popup with an arrow`);
         if (popup.triggerBy !== undefined && !(schema.props?.[popup.triggerBy]?.type === 'enum' && schema.props[popup.triggerBy].options.every(o => ['click', 'hover', 'focus', 'contextMenu'].includes(o)))) out.push(`popup on "${popup.slot}" triggerBy must name an enum prop of click, hover, focus or contextMenu`);
         if (popup.arrowIf !== undefined && (popup.arrow === undefined || schema.props?.[popup.arrowIf]?.type !== 'boolean')) out.push(`popup on "${popup.slot}" arrowIf must name a boolean prop, on a popup with an arrow`);
     }

@@ -45,6 +45,7 @@ export const POPCONFIRM = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         placement: { source: 'literal', type: 'enum', options: POPCONFIRM_PLACEMENTS, default: 'top' },
         arrow: { source: 'literal', type: 'boolean', default: true },
+        pointAtCenter: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'arrow', is: true }, remembered: true },
         trigger: { source: 'literal', type: 'enum', options: ['click', 'hover', 'focus', 'contextMenu'], default: 'click' },
         title: { source: 'literal', type: 'string', default: 'Delete this task?', node: { key: 'title', field: 'text' } },
         description: { source: 'literal', type: 'string', default: 'This cannot be undone.', node: { key: 'description', field: 'text' } },
@@ -104,6 +105,6 @@ export const POPCONFIRM = {
         description: { fill: 'fgSecondary', typography: 'bodyTypography' },
     },
     press: [{ slot: 'trigger', toggleState: 'open', disabledBy: 'disabled' }],
-    popups: [{ slot: 'panel', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', controlled: true, triggerBy: 'trigger' }],
+    popups: [{ slot: 'panel', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger' }],
     events: [],
 };

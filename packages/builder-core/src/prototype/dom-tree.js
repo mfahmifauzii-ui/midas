@@ -432,6 +432,7 @@ function renderTemplate(n, template, parent, scope) {
     const popupPlace = popupPlacementOf(template);
     if (popupPlace) attrs['data-popup-placement'] = String(props[popupPlace.prop]);
     for (const popup of template.popups ?? []) if (popup.arrowIf !== undefined && props[popup.arrowIf] !== true) attrs['data-no-arrow'] = true;
+    for (const popup of template.popups ?? []) if (popup.centerIf !== undefined && props[popup.centerIf] === true) attrs['data-point-center'] = true;
     // A dismiss key the prop turns on: Play dismisses this root on that key (see dismissByKey).
     const dismissKey = dismissKeyOf(template);
     if (dismissKey && props[dismissKey.prop] === true) attrs[dismissKey.attr] = dismissKey.key;

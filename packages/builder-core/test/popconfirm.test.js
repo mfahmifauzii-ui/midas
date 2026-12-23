@@ -1,3 +1,4 @@
+import { popupOffsetOf } from '../src/behavior-engine/popup-frame.js';
 // Popconfirm (roadmap Tahap 2): a trigger Button and a panel with real Cancel and OK Buttons. The export composes the Button component.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -72,6 +73,16 @@ test('a click on a Cancel or OK closes the panel that holds it, and only that', 
     assert.deepEqual(root.removed, []);
     closeOnPress(target(true));
     assert.deepEqual(root.removed, ['data-open']);
+});
+
+test('point at center moves a corner placement so the arrow sits over the trigger\'s middle, on the canvas and in the export', () => {
+    const root = { w: 100, h: 40 }, box = { w: 200, h: 80 };
+    assert.deepEqual(popupOffsetOf('top-left', root, box, 4, 16), { x: 34, y: -84 });
+    assert.deepEqual(popupOffsetOf('bottom-right', root, box, 4, 16), { x: -134, y: 44 });
+    assert.deepEqual(popupOffsetOf('left-top', root, box, 4, 16), { x: -204, y: 4 });
+    assert.deepEqual(popupOffsetOf('top', root, box, 4, 16), popupOffsetOf('top', root, box, 4));
+    const css = generate().out.files['Popconfirm.css'];
+    assert.match(css, /\.antd-popconfirm\[data-point-center\]\[data-popup-placement="top-left"\] \.antd-popconfirm-panelBox \{ left: calc\(50% - var\(--antd-popconfirm-arrow-size\) \* 2\); \}/);
 });
 
 test('an export used with no Size still has one: the variable props default to the master\'s mode', () => {
