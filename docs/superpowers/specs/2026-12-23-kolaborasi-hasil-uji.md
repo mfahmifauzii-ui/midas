@@ -4,7 +4,7 @@ Tanggal: 2026-12-23. Desain: `2026-12-23-kolaborasi-design.md`. Kode uji: `spike
 
 ## Vonis
 
-**Lanjut dengan Yjs, dengan perubahan desain** (bagian "Perubahan desain"). Tanpa itu, file tim bisa jadi tidak bisa dibuka sesudah dua editan digabung. Batas memori **tetap tidak terpenuhi**, dan file raksasa belum diukur.
+**Lanjut dengan Yjs, dengan perubahan desain** (bagian "Perubahan desain"). Perlu juga keputusan batas memori: saran gue, ganti "5x JSON" jadi "page terbesar file nyata di bawah 50 MB". Tanpa itu, file tim bisa jadi tidak bisa dibuka sesudah dua editan digabung. Batas memori **tetap tidak terpenuhi**, dan file raksasa belum diukur.
 
 ## Bentrok, offline, undo
 
@@ -61,10 +61,10 @@ Hocuspocus di server yang sama dengan Fastify: editor tersambung, viewer menerim
 ## Perubahan desain
 
 1. **Pecah nilai gabungan jadi per item**: `behavior.props` per prop, variables dan tokens per item. Ini yang menutup kasus prop di atas. Pasangan prop lain yang mengubah layer yang sama belum diuji. (Pilihan lain, layer hasil komponen tidak disinkronkan sama sekali, **tidak diuji** dan mahal: server tidak bisa membentuk layer untuk salinan JSON.)
-2. **Instance tanpa master.** Studio sekarang hanya melepas tautannya dan membiarkan `behavior`-nya, jadi file tetap gagal pemeriksaan. Pilihannya: (a) dilepas jadi frame biasa, termasuk membuang `behavior`; (b) master dikembalikan selama masih ada instance. **Keputusan lo.**
+2. **Instance tanpa master.** Studio sekarang hanya melepas tautannya dan membiarkan `behavior`-nya, jadi file tetap gagal pemeriksaan. Figma membiarkan instance tetap ada saat master dihapus dan menyediakan "Restore main component" ([bantuan Figma](https://help.figma.com/hc/en-us/articles/360038663154)). Saran: tiru itu, yaitu instance tetap instance, ditandai "master hilang", bisa dipulihkan. Artinya pemeriksaan `behavior` harus menerima keadaan itu. Pilihan lebih murah: dilepas jadi frame biasa, termasuk membuang `behavior`. **Keputusan lo.**
 3. **Satu dokumen Yjs per page, dimuat saat dibuka**, ditambah satu untuk data file.
 
-Akibat perubahan 3, yang harus diuji di awal tahap 1:
+Perubahan 3 **baru arah, belum terbukti** (tidak seperti perubahan 1). Tahap 1 dimulai dengan uji jalan atau tidaknya, sebelum sinkron langsung dibangun:
 
 - Studio sekarang mematikan sinkron komponen dan pemeriksaan selama ada page yang belum termuat. Kalau page dimuat hanya saat dibuka, keduanya mati **juga di page yang sedang dibuka**.
 - Undo satu aksi yang menyentuh page dan variables (dua dokumen).
@@ -75,4 +75,4 @@ Tahap 1 juga perlu: memutus lingkaran frame, menangani layer yatim, indeks pecah
 
 ## Catatan
 
-Uji di browser dan hitungan gabungan yang pertama memakai folder kerja berisi perubahan lain yang belum di-commit (70 file di `apps/` dan `packages/`). Hitungan gabungan sudah diulang pada kode bersih; uji browser belum.
+Uji di browser dan hitungan gabungan yang pertama memakai folder kerja berisi perubahan lain yang belum di-commit (70 file di `apps/` dan `packages/`). Hitungan gabungan sudah diulang pada kode bersih; uji browser belum, dan ternyata dilayani server preview di port 5180 yang sudah jalan sebelumnya, jadi versi Studio yang diuji tidak pasti.
