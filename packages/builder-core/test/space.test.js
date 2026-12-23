@@ -41,3 +41,20 @@ test('Play and the export wrap the items only while Wrap is on', () => {
     assert.match(files['Space.tsx'], /data-wrap=\{wrap \|\| undefined\}/);
     assert.match(files['Space.css'], /\[data-align-cross="end"\]/);
 });
+
+test('Align starts as antd: centred when horizontal, at the start when vertical', () => {
+    assert.equal(space.props.align.default, 'auto');
+    assert.equal(items({}).counterAlign, 'center');
+    assert.equal(items({ orientation: 'vertical' }).counterAlign, 'start');
+    assert.equal(fieldStyleOf(space, { align: 'auto', orientation: 'vertical' }).attrs['data-align-cross'], 'start');
+    assert.equal(fieldStyleOf(space, { align: 'auto', orientation: 'horizontal' }).attrs['data-align-cross'], 'center');
+});
+
+test('Align baseline lines up the text on the canvas, in Play and in the export', () => {
+    assert.equal(items({ align: 'baseline' }).alignBaseline, true);
+    assert.notEqual(items({ align: 'end' }).alignBaseline, true);
+    assert.equal(fieldStyleOf(space, { align: 'baseline', orientation: 'horizontal' }).attrs['data-align-cross'], 'baseline');
+    const files = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files;
+    assert.match(files['Space.css'], /\[data-align-cross="baseline"\] \.antd-space-items \{\s*align-items: baseline;/);
+    assert.match(files['Space.tsx'], /orientation/);
+});

@@ -3,7 +3,7 @@ import { SIZE_MODES, spaceLadder } from './size-modes.js';
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Space (antd Space): a row or a column of anything, with the gap of its Size between the items. Orientation, Align and Wrap write the items frame.
-// Not built: separator (a Divider would have to turn with the orientation), baseline align, Space.Compact and Space.Addon.
+// Not built: separator (a Divider would have to turn with the orientation), stretch align, a size pair, Space.Compact and Space.Addon.
 
 /** @type {TemplateSchema} */
 export const SPACE = {
@@ -21,7 +21,8 @@ export const SPACE = {
         // antd's small (8) is the default; md is its middle (16), lg its large (24).
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: 'sm', standard: true },
         orientation: { source: 'literal', type: 'enum', options: ['horizontal', 'vertical'], labels: { horizontal: 'Horizontal', vertical: 'Vertical' }, default: 'horizontal', node: { key: 'items', field: 'layout' } },
-        align: { source: 'literal', type: 'enum', options: ['start', 'center', 'end'], labels: { start: 'Start', center: 'Center', end: 'End' }, default: 'center', node: { key: 'items', field: 'counterAlign', values: { start: 'start', center: 'center', end: 'end' } } },
+        // antd's unset Align centres a row and leaves a column at the start.
+        align: { source: 'literal', type: 'enum', options: ['auto', 'start', 'center', 'end', 'baseline'], labels: { auto: 'Auto', start: 'Start', center: 'Center', end: 'End', baseline: 'Baseline' }, default: 'auto', node: { key: 'items', field: 'counterAlign', values: { auto: { prop: 'orientation', values: { horizontal: 'center', vertical: 'start' } }, start: 'start', center: 'center', end: 'end', baseline: 'baseline' } } },
         wrap: { source: 'literal', type: 'boolean', default: false, node: { key: 'items', field: 'layoutWrap' } },
     },
     slots: [

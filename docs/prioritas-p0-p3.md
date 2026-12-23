@@ -21,7 +21,7 @@ Urut pengerjaan:
 
 | Urut | Komponen | Catatan |
 |---|---|---|
-| 1 | **Space** (+ `Space.Compact`, `Space.Addon`) | **Sebagian (2026-12-23):** `antd-space` dengan Size, Orientation, Align, Wrap; parity lulus. Belum: separator, baseline, size berpasangan, Compact, Addon; vertical masih rata tengah secara default (antd hanya horizontal); Wrap belum diuji di browser. Diminta khusus. Prop: `size`, `orientation`/`vertical`, `align`, `wrap`, `separator`; Compact: `block`, `size`, `orientation`. Punya Size (jarak xs..xl). Compact menyatukan border anak: kemungkinan butuh dukungan engine |
+| 1 | **Space** (+ `Space.Compact`, `Space.Addon`) | **Sebagian (2026-12-23):** `antd-space` dengan Size, Orientation, Align (auto seperti antd, plus baseline), Wrap; parity lulus sebelum perubahan Align. Belum: separator, stretch, size berpasangan, Compact, Addon; Wrap dan Align baru belum diuji di browser. Diminta khusus. Prop: `size`, `orientation`/`vertical`, `align`, `wrap`, `separator`; Compact: `block`, `size`, `orientation`. Punya Size (jarak xs..xl). Compact menyatukan border anak: kemungkinan butuh dukungan engine |
 | 2 | Popconfirm | naik dari P3 |
 | 3 | Descriptions | halaman detail |
 | 4 | Form | wadah FormItem dan validasi (`docs/form-validation.md`) |

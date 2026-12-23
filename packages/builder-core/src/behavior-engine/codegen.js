@@ -27,7 +27,8 @@ function alignExprOf(writer) {
         const { true: on, false: off } = NODE_FIELDS.frame[writer.field].values;
         return `${writer.prop} ? "${on}" : "${off}"`;
     }
-    const entries = Object.entries(writer.values).map(([option, value]) => `"${option}": "${value}"`).join(', ');
+    const literal = map => Object.entries(map).map(([option, value]) => `"${option}": "${value}"`).join(', ');
+    const entries = Object.entries(writer.values).map(([option, value]) => typeof value === 'object' ? `"${option}": {${literal(value.values)}}[String(${value.prop})]` : `"${option}": "${value}"`).join(', ');
     return `{${entries}}[String(${writer.prop})]`;
 }
 
@@ -1441,7 +1442,7 @@ function fieldRules(template, master, childrenOf) {
             return template.props[prop].options.flatMap(option => [direction(option), ...fills.map(id => fill(option, id))]);
         }
         // A prop that aligns the content to the end: one rule per side, selected on the data attribute the root carries.
-        if (field === 'counterAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-cross="${side}"]${target} {\n  align-items: ${side === 'center' ? 'center' : `flex-${side}`};\n}\n`);
+        if (field === 'counterAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-cross="${side}"]${target} {\n  align-items: ${side === 'center' || side === 'baseline' ? side : `flex-${side}`};\n}\n`);
         if (field === 'primaryAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-align="${side}"]${target} {\n  justify-content: ${justifyOf(side)};\n}\n`);
         // A picture is drawn on the layer's own box, which clips it, over the box's own flat colour (the fallback until the picture loads, or if it fails). Its fit comes from the
         // fill the main component's layer holds (the same props the canvas reads).

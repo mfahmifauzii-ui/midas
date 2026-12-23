@@ -31,7 +31,7 @@ Langkah tiap komponen: bandingkan semua prop dan demo antd, tulis selisih, kerja
 Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bagian 2.
 
 ### Tahap 1: Layout dasar
-1. Space: separator, baseline, size berpasangan, `Space.Compact`, `Space.Addon`, default align vertical, uji Wrap di browser
+1. Space: separator, stretch, size berpasangan, `Space.Compact`, `Space.Addon`, uji Wrap dan Align di browser (default align dan baseline selesai 2026-12-23)
 2. Flex
 3. Grid `Row`/`Col`: `gutter` sebagai padding, `justify`, `align`, `wrap`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxl`
 

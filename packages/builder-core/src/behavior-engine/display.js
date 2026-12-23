@@ -578,7 +578,7 @@ export function literalFields(template, props) {
             continue;
         }
         // An enum prop may write a different value to each of its options (the kind lays the box out as a row or a column).
-        if (values) out.push({ key, field, value: values[String(raw)] });
+        if (values) out.push({ key, field, value: mappedValue(values, raw, props) });
         else if (spec.kind === 'boolean') out.push({ key, field, value: spec.values[String(raw === true)] });
         else if (spec.kind === 'number') out.push({ key, field, value: raw == null ? null : Number(raw) });
         else if (spec.kind === 'image') out.push({ key, field, value: raw == null || raw === '' ? null : String(raw) });
@@ -598,7 +598,7 @@ export function literalFieldNames(template) {
 }
 
 /** The node fields a prop's field writes: `width` is a fixed width (or hug), so it owns the width, its sizing and, for a text, whether it measures itself. */
-const OWNED_NODE_FIELDS = { width: ['w', 'layoutSizingH', 'autoW'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'] };
+const OWNED_NODE_FIELDS = { counterAlign: ['counterAlign', 'alignBaseline'], width: ['w', 'layoutSizingH', 'autoW'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'] };
 
 /** An image fill without the natural size of its old picture. */
 function withoutNaturalSize({ iw, ih, ...rest }) {
@@ -644,6 +644,9 @@ export function nodeFieldPatch(field, value, type, node, assets) {
     // A row count is at least one (the canvas never holds none).
     if (field === 'maxLines') return { maxLines: value == null ? 1 : value };
     if (field === 'opacity') return { opacity: value ?? 1 };
+    // Baseline is a flag of its own on the node (the canvas lines the text up only in a row); the alignment under it is the start.
+    if (field === 'counterAlign' && value === 'baseline') return { counterAlign: 'start', alignBaseline: true };
+    if (field === 'counterAlign' && node?.alignBaseline) return { counterAlign: value, alignBaseline: false };
     return { [field]: value };
 }
 
@@ -660,8 +663,8 @@ export function fieldStyleOf(template, props, assets = {}) {
     for (const writer of nodeWritersOf(template)) {
         const { prop, field } = writer;
         if (field === 'layout') attrs[`data-${prop}`] = String(props[prop]);
-        else if (field === 'primaryAlign') attrs[`data-${prop}-align`] = alignValueOf(writer, props[prop]);
-        else if (field === 'counterAlign') attrs[`data-${prop}-cross`] = alignValueOf(writer, props[prop]);
+        else if (field === 'primaryAlign') attrs[`data-${prop}-align`] = alignValueOf(writer, props[prop], props);
+        else if (field === 'counterAlign') attrs[`data-${prop}-cross`] = alignValueOf(writer, props[prop], props);
         // A text style the stylesheet draws from a data attribute on the root (italic, an underline or a strike line), and a line clamp from its count.
         else if (field === 'fontStyle' || writer.flag !== undefined) { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'textTruncate') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
@@ -690,12 +693,24 @@ export function fieldWritersOf(template) {
 /**
  * The alignment a primaryAlign writer gives for a prop's value: the writer's own value map (an enum), else a boolean's true and false map
  * (a Switch's handle: on is the end).
- * @param {{ values?: Record<string, string> }} writer
+ * @param {{ values?: Record<string, any> }} writer
  * @param {unknown} raw the prop's value
+ * @param {Record<string, unknown>} [props] the resolved props, for an option whose value follows another prop
  * @returns {string}
  */
-export function alignValueOf(writer, raw) {
-    return writer.values ? writer.values[String(raw)] : NODE_FIELDS.frame[writer.field ?? 'primaryAlign'].values[String(raw === true)];
+export function alignValueOf(writer, raw, props = {}) {
+    return writer.values ? mappedValue(writer.values, raw, props) : NODE_FIELDS.frame[writer.field ?? 'primaryAlign'].values[String(raw === true)];
+}
+
+/**
+ * The value an option maps to. An option may follow another prop instead: `{ prop, values }` (Space's Align "auto" is centred in a row, at the start in a column).
+ * @param {Record<string, any>} values
+ * @param {unknown} raw
+ * @param {Record<string, unknown>} props
+ */
+export function mappedValue(values, raw, props) {
+    const value = values[String(raw)];
+    return value !== null && typeof value === 'object' ? value.values[String(props[value.prop])] : value;
 }
 
 /**
@@ -704,5 +719,5 @@ export function alignValueOf(writer, raw) {
  * @returns {string[]}
  */
 export function alignValuesOf(writer) {
-    return [...new Set(Object.values(writer.values ?? NODE_FIELDS.frame[writer.field ?? 'primaryAlign'].values))];
+    return [...new Set(Object.values(writer.values ?? NODE_FIELDS.frame[writer.field ?? 'primaryAlign'].values).flatMap(v => typeof v === 'object' ? Object.values(v.values) : v))];
 }
