@@ -117,8 +117,6 @@ Fidelity Play:
 - [x] Mask di auto layout: mask rect dan ellipse menjadi clip-path pada layer di atasnya, dengan posisi tersimpan (`prototype-fidelity.test.js`). Mask bentuk lain atau pada layer yang dirotasi masih dilaporkan, tidak digambar.
 - [x] Motion (Play dan codegen saja, bukan canvas): sudah untuk Button, Input, Checkbox, Radio, Switch, Divider
 - [x] Audit stroke overlay: `stroke-area.browser.test.mjs` membandingkan canvas dan Play untuk setiap alignment, bentuk, paint, dash, dan per-side.
-Opsional:
-- [ ] Generator schema dari source antd (struktur saja, nilai tetap dari variable)
 
 Di luar daftar ini tapi masih rencana (lihat `docs/play-from-tsx.md`, `docs/form-validation.md`, belum dibangun):
 - [ ] Play dari TSX (langkah 1 sampai 9)
