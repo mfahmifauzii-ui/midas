@@ -23,7 +23,7 @@ A batch is one undo step. Its ops run in order. If any op fails a check, the who
 
 ## Finding things
 
-- Template id, props and slots: `list_components`. Each component has `templateId`, `props` (with `allowed` values and a `default`), and `slots` (each with `addable` and `addTemplate`).
+- Template id, props and slots: `list_components`. Each component has `templateId`, `props` (with `allowed` values and a `default`), and `slots` (each with `addable` and `addTemplate`). A long list comes in pages: pass `next_offset` back as `offset`, or narrow it with `query`.
 - The `id` of a component entry is what `insertInstance` takes as `component_id`.
 - Variables: `get_variables` gives each variable's `collection`, `type` and value per mode. A colour variable binds to a colour property; a number variable to a size property.
 - Layers on the open page: `find_layers` by name or text. `get_layer` shows one layer and its children.

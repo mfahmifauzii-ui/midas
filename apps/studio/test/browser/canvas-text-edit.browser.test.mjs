@@ -92,8 +92,9 @@ test('a canvas text edit shows the same text in the prop, the Behavior tab and P
             await page.waitForTimeout(500);
             const shown = await playShows(page, id, how);
             assert.ok(shown !== null && String(shown).includes(edited), `${label}: Play shows the edit (got ${JSON.stringify(shown)})`);
-            await page.keyboard.press('Escape');
-            await page.waitForSelector('.play-overlay', { state: 'detached', timeout: 5000 }).catch(() => {});
+            // Play's close button, not Escape: the stage shows the Dialog and Drawer demos, and each takes an Escape of its own before Play does.
+            await page.locator('.play-overlay [aria-label="Close (Esc)"]').click();
+            await page.waitForSelector('.play-overlay', { state: 'detached', timeout: 5000 });
         }
         catch (e) {
             failures.push(`${label}: ${e.message.split('\n')[0]}`);

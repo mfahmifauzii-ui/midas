@@ -242,10 +242,18 @@ test('list_components: every built-in template gives its fields without error', 
     const id = `ops-all-templates-${stamp}`;
     const nodes = [...TEMPLATES.keys()].map((templateId, i) => ({ id: `m-${i}`, name: templateId, parentId: null, type: 'frame', x: 0, y: 0, w: 10, h: 10, fill: '#ffffff', visible: true, component: true, behavior: { version: 2, templateId, variables: {}, props: {} } }));
     assert.equal((await api(adminCookie)('POST', '/api/files/import', { id, data: { name: 'All templates', pageId: 'p1', pages: [{ id: 'p1', name: 'Design System', nodes }], variables: { collections: [], items: [] }, assets: {}, tokens: {} } })).status, 200);
-    const r = await mcpContent(readToken, 'list_components', { file_id: id });
-    const out = JSON.parse(r[0].text);
-    assert.equal(out.count, TEMPLATES.size);
-    for (const c of out.components) {
+    // Too long for one answer: it comes in pages, each of them whole JSON.
+    const all = [];
+    for (let offset: number | undefined = 0; offset !== undefined;) {
+        const out: { count: number; components: { templateId: string; props: unknown; slots: unknown }[]; next_offset?: number } = JSON.parse((await mcpContent(readToken, 'list_components', { file_id: id, offset }))[0].text);
+        assert.equal(out.count, TEMPLATES.size);
+        all.push(...out.components);
+        offset = out.next_offset;
+    }
+    assert.deepEqual(all.map(c => c.templateId).sort(), [...TEMPLATES.keys()].sort());
+    const tabs = JSON.parse((await mcpContent(readToken, 'list_components', { file_id: id, query: 'TABS' }))[0].text);
+    assert.deepEqual(tabs.components.map((c: { templateId: string }) => c.templateId), ['antd-tabs']);
+    for (const c of all) {
         assert.ok(Array.isArray(c.props), `${c.templateId} has props`);
         assert.ok(Array.isArray(c.slots), `${c.templateId} has slots`);
     }

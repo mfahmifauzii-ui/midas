@@ -208,8 +208,8 @@ const TOOLS: Tool[] = [
     },
     {
         name: 'list_components',
-        description: 'Components defined in the file: component sets (with their variant properties) and single components.',
-        inputSchema: { type: 'object', properties: idProp, required: ['file_id'] },
+        description: 'Components defined in the file: component sets (with their variant properties) and single components. A long list comes in pages: pass next_offset back as offset.',
+        inputSchema: { type: 'object', properties: { ...idProp, query: { type: 'string', description: 'Part of a component name' }, offset: { type: 'number', description: 'next_offset of the page before' } }, required: ['file_id'] },
         async run(user, a) {
             const f = await openFile(user, a.file_id), out: Json[] = [], registry = registryOf(f.meta as Json);
             for (const p of await pagesOf(f.id)) {
@@ -227,7 +227,18 @@ const TOOLS: Tool[] = [
                         out.push({ id: n.id, name: n.name, kind: 'component', page: p.name, ...templateFields(n, registry), properties: ((n.cprops as { name: string; type: string }[] | undefined) ?? []).map(c => `${c.name} (${c.type})`) });
                 }
             }
-            return { count: out.length, components: out };
+            const q = typeof a.query === 'string' ? a.query.toLowerCase() : '';
+            const found = out.filter(c => String(c.name).toLowerCase().includes(q));
+            const offset = asNum(a.offset, 0, 0, found.length);
+            // Whole components only, so the answer is never cut by MAX_TEXT into broken JSON.
+            let end = offset, size = 0;
+            while (end < found.length) {
+                size += JSON.stringify({ components: [found[end]] }, null, 1).length;
+                if (size > MAX_TEXT - 1_000 && end > offset)
+                    break;
+                end++;
+            }
+            return { count: found.length, components: found.slice(offset, end), ...(end < found.length ? { next_offset: end } : {}) };
         },
     },
     {
