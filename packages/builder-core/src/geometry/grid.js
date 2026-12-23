@@ -92,6 +92,38 @@ export function colAt(col, width) {
     return at;
 }
 
+/** What a Row may say per breakpoint (antd's responsive gutter, justify and align): `atGutterMd`, `atAlignLg`. */
+const ROW_AT = ['gutter', 'rowGutter', 'justify', 'align'];
+const rowField = (name, key) => `at${key[0].toUpperCase()}${key.slice(1)}${name}`;
+export const ROW_OPTIONS = {
+    gutter: ['none', 'small', 'medium', 'large', 'xlarge'],
+    justify: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'],
+    align: ['stretch', 'top', 'middle', 'bottom'],
+};
+export const ROW_BREAKPOINT_FIELDS = BREAKPOINTS.flatMap(([name]) => ROW_AT.map(key => rowField(name, key)));
+
+/** What a Row says in a window `width` wide: the last breakpoint that says each. @returns {{ gutter?: string, rowGutter?: string, justify?: string, align?: string }} */
+export function rowAt(row, width) {
+    const at = {};
+    for (const [name, min] of BREAKPOINTS) {
+        if (width < min) continue;
+        for (const key of ROW_AT) if (row[rowField(name, key)] != null) at[key] = row[rowField(name, key)];
+    }
+    return at;
+}
+
+/** antd's Row align as CSS align-items says it. */
+export const ROW_ALIGN = { stretch: 'stretch', top: 'start', middle: 'center', bottom: 'end' };
+
+/** The frame fields a Row's justify and align are (the gutter is a variable's, the surface resolves it). */
+export function rowPatch({ justify, align }) {
+    const spread = justify?.startsWith('space-');
+    return {
+        ...(justify ? { primaryAlign: spread ? 'start' : justify, gapAuto: spread, gapKeep: spread, gapMode: spread ? justify.slice('space-'.length) : 'between' } : {}),
+        ...(align ? { counterAlign: ROW_ALIGN[align], alignBaseline: false } : {}),
+    };
+}
+
 /**
  * A column's `flex` as antd reads it: a number grows and shrinks from its content, `auto` is 1, `none` neither, a px or % length is a fixed
  * width, and `grow shrink basis` is CSS's own. Null for none said (or one not read), so the span rules.

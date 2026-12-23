@@ -144,6 +144,8 @@ export interface ElementDef {
     disabledState?: string;
     /** Props that stop onClick from running. */
     blockClickProps: string[];
+    /** antd's code-only layout props in the export: `component` (the element drawn) and `flex` (the root's own, in its parent). */
+    codeProps?: boolean;
 }
 
 /** A managed icon slot: the props that show it and choose its icon, and the tokens that colour and size it. A def with a
@@ -274,6 +276,8 @@ export interface TemplateSchema {
     /** The main-axis alignment a new master is created with (start when absent); a default the node owns, like `rootAlign`. */
     rootPrimaryAlign?: 'start' | 'center' | 'end';
     /** The fixed width in px a new master is created with (the Input's 343): a default the node owns, not a variable. Absent: the master hugs. */
+    /** The export draws the root as a block that fills its parent, with no width of its own (antd Row, Col, Flex). */
+    rootBlock?: boolean;
     rootWidth?: number;
     /** The content slots: frames of the component that instances fill with their own layers. Not the icon slots (`icons`). */
     slots?: SlotDef[];

@@ -8,7 +8,7 @@ import { generateComponent, componentNameOf } from '../src/behavior-engine/codeg
 import { instancePanel } from '../src/behavior-engine/panel.js';
 import { fieldStyleOf } from '../src/behavior-engine/display.js';
 import { flowSizing } from '../src/behavior-engine/layout.js';
-import { colWidth, colLead, colShift, orderedCols, colAt, colWidths, parseColFlex, colFlexCss } from '../src/geometry/grid.js';
+import { colWidth, colLead, colShift, orderedCols, colAt, colWidths, parseColFlex, colFlexCss, rowAt, rowPatch } from '../src/geometry/grid.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 
 const row = TEMPLATES.get('antd-row'), col = TEMPLATES.get('antd-col');
@@ -19,7 +19,7 @@ const files = (t, m) => generateComponent(t, m.binding, m.variables, componentNa
 
 test('Row and Col are registered and valid, with the antd props and no Size', () => {
     for (const t of [row, col]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(row.props).sort(), ['align', 'gutter', 'justify', 'rowGutter', 'wrap']);
+    assert.deepEqual(Object.keys(row.props).sort(), ['align', 'gutter', 'justify', 'rowGutter', 'wrap', ...['Xs', 'Sm', 'Md', 'Lg', 'Xl', 'Xxl', 'Xxxl'].flatMap(n => ['align', 'gutter', 'justify', 'rowGutter'].map(p => p + n))].sort());
     assert.deepEqual(Object.keys(col.props).sort(), ['flex', 'flexLg', 'flexMd', 'flexSm', 'flexXl', 'flexXs', 'flexXxl', 'flexXxxl', 'offset', 'offsetLg', 'offsetMd', 'offsetSm', 'offsetXl', 'offsetXs', 'offsetXxl', 'offsetXxxl', 'order', 'orderLg', 'orderMd', 'orderSm', 'orderXl', 'orderXs', 'orderXxl', 'orderXxxl', 'pull', 'pullLg', 'pullMd', 'pullSm', 'pullXl', 'pullXs', 'pullXxl', 'pullXxxl', 'push', 'pushLg', 'pushMd', 'pushSm', 'pushXl', 'pushXs', 'pushXxl', 'pushXxxl', 'span', 'spanLg', 'spanMd', 'spanSm', 'spanXl', 'spanXs', 'spanXxl', 'spanXxxl']);
     assert.deepEqual(row.slots[0].accepts, ['antd-col']);
 });
@@ -126,4 +126,22 @@ test('the Col groups its breakpoint props, and the panel says which of them are 
     assert.deepEqual(md.map(r => r.label), ['Span', 'Flex', 'Offset', 'Order', 'Push', 'Pull']);
     assert.deepEqual(md.filter(r => r.set).map(r => r.prop), ['spanMd']);
     assert.equal(rows.find(r => r.prop === 'span').group, undefined);
+});
+
+test('a Row says its gutter, justify and align per breakpoint', () => {
+    const at = { atGutterMd: 'large', atJustifyMd: 'center', atGutterLg: 'small' };
+    assert.deepEqual([500, 800, 1000].map(w => rowAt(at, w)), [{}, { gutter: 'large', justify: 'center' }, { gutter: 'small', justify: 'center' }]);
+    assert.deepEqual(rowPatch({ justify: 'space-between', align: 'middle' }), { primaryAlign: 'start', gapAuto: true, gapKeep: true, gapMode: 'between', counterAlign: 'center', alignBaseline: false });
+});
+
+test('the Row panel groups them and the export writes them', () => {
+    const rows = instancePanel(instanceFor(rowModel, { justifyMd: 'center' })[0], rowModel.frame, rowModel.variables.collections, {}).rows;
+    assert.deepEqual(rows.filter(r => r.group === 'md · ≥ 768px').map(r => r.label), ['Gutter', 'Row gutter', 'Justify', 'Align']);
+    assert.deepEqual(fieldStyleOf(row, { gutterMd: 'large', justifyMd: 'inherit' }).attrs['data-gutter-md'], 'large');
+    assert.equal(fieldStyleOf(row, { justifyMd: 'inherit' }).attrs['data-justify-md'], undefined);
+    const { 'Row.css': css, 'Row.tsx': tsx } = files(row, rowModel);
+    assert.match(css, /\.antd-row\[data-gutter\]\[data-rowGutter\]\[data-gutter-md="large"\] \{\n  --antd-row-gutter: [^;]+;/);
+    assert.match(css, /\.antd-row\[data-justify-md="space-between"\] > \.antd-row-cols \{\n  justify-content: space-between;/);
+    assert.match(css, /\.antd-row\[data-align-md="middle"\] > \.antd-row-cols \{\n  align-items: center;/);
+    assert.match(tsx, /data-gutter-md=\{gutterMd === 'inherit' \? undefined : gutterMd\}/);
 });

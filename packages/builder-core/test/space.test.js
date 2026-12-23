@@ -38,7 +38,7 @@ test('Play and the export wrap the items only while Wrap is on', () => {
     assert.equal(fieldStyleOf(space, { wrap: true }).attrs['data-wrap'], '');
     assert.equal(fieldStyleOf(space, { wrap: false }).attrs['data-wrap'], undefined);
     const files = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files;
-    assert.match(files['Space.css'], /\.antd-space\[data-wrap\] \.antd-space-items \{\s*flex-wrap: wrap;/);
+    assert.match(files['Space.css'], /\.antd-space\[data-wrap\] > \.antd-space-items \{\s*flex-wrap: wrap;/);
     assert.match(files['Space.tsx'], /data-wrap=\{wrap \|\| undefined\}/);
     assert.match(files['Space.css'], /\[data-align-cross="end"\]/);
 });
@@ -56,7 +56,7 @@ test('Align baseline lines up the text on the canvas, in Play and in the export'
     assert.notEqual(items({ align: 'end' }).alignBaseline, true);
     assert.equal(fieldStyleOf(space, { align: 'baseline', orientation: 'horizontal' }).attrs['data-align-cross'], 'baseline');
     const files = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files;
-    assert.match(files['Space.css'], /\[data-align-cross="baseline"\] \.antd-space-items \{\s*align-items: baseline;/);
+    assert.match(files['Space.css'], /\[data-align-cross="baseline"\] > \.antd-space-items \{\s*align-items: baseline;/);
     assert.match(files['Space.tsx'], /orientation/);
 });
 
@@ -65,7 +65,7 @@ test('Row size spaces the wrapped rows apart from the items (antd size=[h, v]), 
     const files = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files;
     // The canvas reads gapCross only while wrapped; the stylesheet writes row-gap under the wrap attribute only.
     assert.equal(model.variables.items.find(n => n.id === items({ wrap: true }).vars.gapCross).name, 'rowGap');
-    assert.match(files['Space.css'], /\.antd-space\[data-wrap\] \.antd-space-items \{\s*row-gap: var\(--antd-space-row-gap\);/);
+    assert.match(files['Space.css'], /\.antd-space\[data-wrap\] > \.antd-space-items \{\s*row-gap: var\(--antd-space-row-gap\);/);
     assert.doesNotMatch(files['Space.css'], /^\.antd-space-items \{[^}]*row-gap/m);
 });
 
@@ -75,7 +75,7 @@ test('Align stretch hands the box align-items: stretch, in Play and in the expor
     assert.equal(flexOf(row, 2).alignItems, 'stretch');
     assert.equal(flowSizing({ type: 'frame', w: 80, h: 32, layoutSizingV: 'fixed' }, row).height, '32px');
     const css = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files['Space.css'];
-    assert.match(css, /\[data-align-cross="stretch"\] \.antd-space-items \{\s*align-items: stretch;/);
+    assert.match(css, /\[data-align-cross="stretch"\] > \.antd-space-items \{\s*align-items: stretch;/);
 });
 
 test('Separator puts a Divider between the items, turned across the Orientation; the export takes any node, as antd', () => {

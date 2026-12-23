@@ -21,7 +21,7 @@ Urut pengerjaan:
 
 | Urut | Komponen | Catatan |
 |---|---|---|
-| 1 | **Space** (+ `Space.Compact`, `Space.Addon`) | **Selesai (2026-12-23):** `antd-space` (Size + Row Size, Orientation, Align termasuk baseline dan stretch, Wrap, Separator), `antd-space-addon`, `antd-space-compact` (horizontal, vertical, Block); parity canvas vs Play lulus. Belum: Compact bersarang, ukuran angka bebas (ubah variabelnya), contoh di docs site (Tahap 9) |
+| 1 | **Space** (+ `Space.Compact`, `Space.Addon`) | **Selesai (2026-12-23):** `antd-space` (Size + Row Size, Orientation, Align termasuk baseline dan stretch, Wrap, Separator), `antd-space-addon`, `antd-space-compact` (horizontal, vertical, Block); parity canvas vs Play lulus. Compact bersarang termasuk; ukuran angka bebas lewat variabel, contoh di docs site (Tahap 9) |
 | 2 | Popconfirm | naik dari P3 |
 | 3 | Descriptions | halaman detail |
 | 4 | Form | wadah FormItem dan validasi (`docs/form-validation.md`) |
@@ -31,7 +31,7 @@ Urut pengerjaan:
 
 QRCode dan Watermark tetap di luar plan (keputusan 2026-12-22).
 
-**Grid (user, 2026-12-23):** ikut antd `Row`/`Col`: 24 kolom, `gutter`, `justify`, `align`, `wrap`, `span`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxl`. Menggantikan grid 12 kolom (desktop) / 4 (mobile) dari 2026-11-25. Komponen `Row` + `Col` selesai (2026-12-23): breakpoint dibaca dari lebar frame teratas di canvas dan lebar jendela di Play/export. Semua prop Col bisa per breakpoint; `span` 0 menyembunyikan. Belum: `flex` bersatuan em/rem. Grid frame lama (Content) masih memakai gap, bukan Row.
+**Grid (user, 2026-12-23):** ikut antd `Row`/`Col`: 24 kolom, `gutter`, `justify`, `align`, `wrap`, `span`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxxl`. Menggantikan grid 12 kolom (desktop) / 4 (mobile) dari 2026-11-25. Komponen `Row` + `Col` selesai (2026-12-23): breakpoint dibaca dari lebar frame teratas di canvas dan lebar jendela di Play/export. Semua prop Col bisa per breakpoint; `span` 0 menyembunyikan. Gutter, justify, dan align Row juga per breakpoint. `flex` bersatuan em/rem tidak dibuat (kolom diukur px atau persen). Grid frame lama (Content) masih memakai gap, bukan Row.
 
 ### 0.2 Component yang sudah ada tapi belum selengkap antd
 

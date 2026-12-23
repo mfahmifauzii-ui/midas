@@ -102,6 +102,9 @@ export async function templateAlone(page, templateId, { name = templateId, w = 4
 export async function setProp(page, name, value) {
     await page.locator('#inspector-tab-behavior').click();
     const field = page.locator(`[data-bp-prop="${name}"]`).first();
+    // A grouped prop (a Col's breakpoints) has no field while its group is folded.
+    const folded = page.locator('[data-bp-action="group"][aria-expanded="false"]');
+    while (!await field.count() && await folded.count()) await folded.first().click();
     if (typeof value === 'boolean') {
         // A write redraws the panel, which replaces the input: check() would verify the detached handle and time out.
         // Click when it differs, then wait for the state on the page, which re-finds the row.

@@ -16,7 +16,7 @@ const files = () => generateComponent(flex, model.binding, model.variables, comp
 test('Flex is registered and valid, with the antd props and no Size', () => {
     assert.ok(flex);
     assert.deepEqual(validateTemplateSchema(flex, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(flex.props).sort(), ['align', 'gap', 'justify', 'orientation', 'wrap']);
+    assert.deepEqual(Object.keys(flex.props).sort(), ['align', 'gap', 'justify', 'orientation', 'wrap', 'wrapReverse']);
     assert.equal(flex.props.gap.defaultMode, 'none', 'antd Flex has no gap by default');
 });
 
@@ -41,7 +41,24 @@ test('Justify packs the items or spreads them', () => {
 test('Play and the export say Justify on the root', () => {
     assert.equal(fieldStyleOf(flex, { justify: 'space-around' }).attrs['data-justify'], 'space-around');
     const out = files();
-    assert.match(out['Flex.css'], /\.antd-flex\[data-justify="space-between"\] \.antd-flex-items \{\s*justify-content: space-between;/);
-    assert.match(out['Flex.css'], /\.antd-flex\[data-justify="end"\] \.antd-flex-items \{\s*justify-content: flex-end;/);
+    assert.match(out['Flex.css'], /\.antd-flex\[data-justify="space-between"\] > \.antd-flex-items \{\s*justify-content: space-between;/);
+    assert.match(out['Flex.css'], /\.antd-flex\[data-justify="end"\] > \.antd-flex-items \{\s*justify-content: flex-end;/);
     assert.match(out['Flex.tsx'], /data-justify=\{justify\}/);
+});
+
+test('Flex wraps in reverse, and its export takes a component and a flex of its own', () => {
+    const model = modelFor(flex);
+    const { 'Flex.css': css, 'Flex.tsx': tsx } = generateComponent(flex, model.binding, model.variables, componentNameOf(flex), model.frame, () => []).files;
+    assert.match(css, /\.antd-flex\[data-wrap-reverse\] > \.antd-flex-items \{\n  flex-wrap: wrap-reverse;/);
+    assert.equal(flexOf({ layout: 'horizontal', layoutWrap: true, wrapReverse: true }, 2).flexWrap, 'wrap-reverse');
+    assert.match(tsx, /component\?: ElementType;/);
+    assert.match(tsx, /flex\?: CSSProperties\['flex'\];/);
+    assert.match(tsx, /const Tag = \(component \?\? 'div'\) as 'div';/);
+    assert.match(tsx, /flex, \.\.\.style \}/);
+});
+
+test('a Flex inside a Flex keeps its own layout: the rules reach the root\'s own box only', () => {
+    const { 'Flex.css': css } = files();
+    assert.match(css, /\.antd-flex\[data-orientation="vertical"\] > \.antd-flex-items \{/);
+    assert.doesNotMatch(css, /\.antd-flex(\[[^\]]+\])+ \.antd-flex-items/);
 });

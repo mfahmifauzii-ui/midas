@@ -106,7 +106,7 @@ test('the export gives an instance its own whole fill per surface: two instances
     const css = out.files['Card.css'];
     assert.match(css, /\.antd-card\[data-rootFill\] \{[^}]*background: var\(--antd-card-rootFill\);/, 'an instance gradient on the root wins while set');
     assert.match(css, /\.antd-card\[data-belowBoxFill\] \.antd-card-belowBox \{[^}]*background: var\(--antd-card-belowBoxFill\);/, 'an instance pattern on the cover wins while set');
-    assert.match(css, /\.antd-card\[data-bodyBoxFill\] \.antd-card-bodyBox \{[^}]*background: var\(--antd-card-bodyBoxFill\);/, 'an instance fill on the body wins while set');
+    assert.match(css, /\.antd-card\[data-bodyBoxFill\] > \.antd-card-bodyBox \{[^}]*background: var\(--antd-card-bodyBoxFill\);/, 'an instance fill on the body wins while set');
 });
 
 test('a per-instance gradient struct draws the same layer as the one pure gradient function', () => {
@@ -181,7 +181,7 @@ test('the export bakes the main gradient of a surface as its base, over the toke
   const out = generateComponent(card, model.binding, model.variables, 'Card', model.frame, id => model.created.filter(n => n.parentId === id));
   const css = out.files['Card.css'];
   assert.match(css, /\.antd-card \{[^}]*background: linear-gradient\(90deg, #000000, #ffffff\);/, 'the root base is the full gradient, not the token colour');
-  assert.match(css, /\.antd-card \.antd-card-bodyBox \{[^}]*background: url\("data:image\/svg\+xml,[^"]*radialGradient/, 'the body base is the full radial svg, like Play');
+  assert.match(css, /\.antd-card > \.antd-card-bodyBox \{[^}]*background: url\("data:image\/svg\+xml,[^"]*radialGradient/, 'the body base is the full radial svg, like Play');
 });
 
 test('the export gives an instance its own picture fit as a prop, inheriting the main component\'s fit when it says nothing: two instances can export different CSS', () => {

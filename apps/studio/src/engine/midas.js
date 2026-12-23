@@ -21,7 +21,7 @@ import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
-import { keepsGridWidth, colLead, colShift, orderedCols, colAt, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
+import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
@@ -112,14 +112,16 @@ function placePopupBoxes(d) {
 /** The boxes of a joined box's items (Space.Compact): the meeting corners are square. A box that left a joined box gets its corners back. */
 function joinItems(d, kids) {
     const squared = new Map();
-    for (const n of d.nodes) {
-        if (n.joinChildren !== true) continue;
+    const depth = n => { let at = 0; for (let p = d.get(n.parentId); p; p = d.get(p.parentId)) at++; return at; };
+    // Outer boxes first: a joined box inside one hands the corners squared on it to its own items.
+    for (const n of d.nodes.filter(n => n.joinChildren === true).sort((a, b) => depth(a) - depth(b))) {
+        const outer = squared.get(d.get(n.parentId)) ?? [];
         const inner = BEHAVIOR_TEMPLATES.get(d.get(n.parentId)?.behavior?.templateId ?? componentById(d.get(n.parentId)?.sourceId)?.behavior?.templateId)?.joint?.inner ?? [];
         const items = (kids.get(n.id) || []).filter(c => c.visible !== false && c.layoutPositioning !== 'absolute');
         items.forEach((item, i) => {
             const id = componentById(item.sourceId)?.behavior?.templateId;
             const box = (kids.get(item.id) || []).find(c => inner.includes(`${id}-${c.behavior?.group}`)) ?? item;
-            squared.set(box, joinedCorners(i, items.length, n.layout === 'vertical'));
+            squared.set(box, [...new Set([...outer, ...joinedCorners(i, items.length, n.layout === 'vertical')])].sort());
         });
     }
     for (const n of d.nodes) {
@@ -128,7 +130,36 @@ function joinItems(d, kids) {
         else if (n.squareCorners) delete n.squareCorners;
     }
 }
+/**
+ * A Row's gutter, justify and align at the width of its top-level frame (its breakpoints), put on its columns frame for this layout pass only:
+ * the frame keeps its own values. Returns what puts them back.
+ */
+function applyRowBreakpoints(d) {
+    const rows = d.nodes.filter(n => n.columnRow && ROW_BREAKPOINT_FIELDS.some(f => n[f] != null));
+    const saved = rows.map(n => {
+        let top = n;
+        for (let parent = d.get(top.parentId); parent; parent = d.get(top.parentId)) top = parent;
+        const at = rowAt(n, top.w), patch = rowPatch(at);
+        for (const [key, field] of [['gutter', 'gap'], ['rowGutter', 'gapCross']]) {
+            if (!at[key]) continue;
+            const item = d.data.variables.items.find(i => i.id === n.vars?.[field]);
+            const own = d.data.variables.collections.find(c => c.id === item?.collectionId), mode = own?.modes.find(m => m.name.toLowerCase() === at[key]);
+            if (mode) patch[field] = variableValue(d.data.variables, item, c => (c.id === own.id ? mode.id : nodeMode(d, n, c)));
+        }
+        const before = Object.keys(patch).map(key => [key, key in n, n[key]]);
+        Object.assign(n, patch);
+        return [n, before];
+    });
+    return () => {
+        for (const [n, before] of saved) for (const [key, had, value] of before) { if (had) n[key] = value; else delete n[key]; }
+    };
+}
 function runLayout(d) {
+    const restore = applyRowBreakpoints(d);
+    try { layoutPass(d); }
+    finally { restore(); }
+}
+function layoutPass(d) {
     const nodes = d.nodes;
     if (!nodes.some(n => n.minW != null || n.maxW != null || n.minH != null || n.maxH != null || isAutoLayout(n) || n.layoutSizingH === 'fill' || n.layoutSizingV === 'fill' || (n.type === 'frame' && (n.layoutSizingH === 'hug' || n.layoutSizingV === 'hug'))))
         return;
@@ -450,6 +481,13 @@ const columnsAt = (row, cols) => {
                 at += prim(c) + g;
             }
             crossAt += lineCross + gapC;
+        }
+        // Wrap reverse swaps the cross start and end, as CSS does: the layout mirrored across the content box.
+        if (wrap && n.wrapReverse) {
+            for (const c of fl.filter(c => !c._drag)) {
+                if (horiz) c.y = P.t + n.h - P.b - c.y - c.h;
+                else c.x = P.l + n.w - P.r - c.x - c.w;
+            }
         }
     };
     const arrange = n => {

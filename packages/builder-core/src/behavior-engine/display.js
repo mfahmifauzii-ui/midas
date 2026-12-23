@@ -1,4 +1,4 @@
-import { BREAKPOINTS, BREAKPOINT_FIELDS, GRID_COLUMNS, colAt, colFlexCss, colSpanPatch } from '../geometry/grid.js';
+import { BREAKPOINTS, BREAKPOINT_FIELDS, ROW_BREAKPOINT_FIELDS, ROW_OPTIONS, GRID_COLUMNS, colAt, colFlexCss, colSpanPatch } from '../geometry/grid.js';
 // Display mapping. A template's `display` says which token drives which property of which node. A literal prop writes its node field
 // (`node` in the prop's schema). The code generator and the diagnostics both read these tables.
 
@@ -103,7 +103,7 @@ export const NODE_PROPERTIES = {
 export const LOADING_OPACITY = 0.65;
 
 export const NODE_FIELDS = {
-    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
+    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, wrapReverse: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(ROW_BREAKPOINT_FIELDS.map(f => [f, { kind: 'enum', options: ['inherit', ...Object.values(ROW_OPTIONS).flat()] }])), ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
     // fontStyle: a boolean writes italic or normal. textDecoration: flags, each boolean prop that names one adds it to the one value (underline and line-through compose
     // as `underline line-through`, none is `none`).
     text: {
@@ -654,6 +654,7 @@ export function nodeFieldPatch(field, value, type, node, assets) {
     // A span of 0 hides the column (antd), so it is kept.
     if (field === 'colSpan') return { colSpan: value == null ? undefined : value === 0 ? 0 : colSpanPatch(value) };
     if (field === 'colFlex') return { colFlex: value || undefined };
+    if (ROW_BREAKPOINT_FIELDS.includes(field)) return { [field]: value && value !== 'inherit' ? value : undefined };
     // A breakpoint left empty says nothing; an offset of 0 there takes the smaller one's offset away.
     if (BREAKPOINT_FIELDS.includes(field)) return { [field]: value === '' ? undefined : value ?? undefined };
     if (COLUMN_MOVES.includes(field)) return { [field]: value || undefined };
@@ -687,7 +688,7 @@ export function fieldStyleOf(template, props, assets = {}) {
         // A text style the stylesheet draws from a data attribute on the root (italic, an underline or a strike line), and a line clamp from its count.
         else if (field === 'fontStyle' || writer.flag !== undefined) { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'textTruncate') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
-        else if (field === 'layoutWrap') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
+        else if (field === 'layoutWrap' || field === 'wrapReverse') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'colSpan' || COLUMN_MOVES.includes(field)) vars[`--${kebabOf(field)}`] = String(props[prop] ?? (field === 'colSpan' ? GRID_COLUMNS : 0));
         // `initial` when a breakpoint says nothing, so the rule falls back and a nested Row takes nothing from the outer one.
         else if (field.startsWith('colFlex')) {
@@ -695,6 +696,7 @@ export function fieldStyleOf(template, props, assets = {}) {
             const css = colFlexCss(props[prop]), at = field.slice('colFlex'.length).toLowerCase(), end = at ? `-${at}` : '';
             Object.assign(vars, { [`--col-flex${end}`]: css ?? 'initial', [`--col-max${end}`]: css ? 'none' : 'initial' });
         }
+        else if (ROW_BREAKPOINT_FIELDS.includes(field)) { if (props[prop] != null && props[prop] !== 'inherit') attrs[`data-${kebabOf(prop)}`] = String(props[prop]); }
         else if (BREAKPOINT_FIELDS.includes(field)) vars[`--${kebabOf(field)}`] = String(props[prop] ?? 'initial');
         else if (field === 'maxLines') { if (props[prop] != null) vars[`--${template.id}-${kebabOf(prop)}`] = String(props[prop]); }
         else if (field === 'widthSizing' && writer.key !== 'root') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
@@ -720,7 +722,7 @@ export function fieldStyleOf(template, props, assets = {}) {
  */
 export function fieldWritersOf(template) {
     // A nested layer's Fixed sizing is a data attribute too (its width is the layer's own `width` writer); a root's sizing is the instance's own.
-    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutWrap', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
+    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
 }
 
 /**

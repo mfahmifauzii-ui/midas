@@ -58,9 +58,13 @@ const CASES = [
     { name: 'Flex space between', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { justify: 'space-between' } },
     { name: 'Flex space evenly', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { justify: 'space-evenly', align: 'center' } },
     { name: 'Flex space around wrap', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { justify: 'space-around', wrap: true, gap: 'small' } },
+    { name: 'Space Compact nested', id: 'antd-space-compact', deps: ['antd-space-addon', 'input', 'button'], pixelShare: 0.08, nest: true, props: { orientation: 'vertical' } },
+    { name: 'Flex nested', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, nest: true, nestItem: 'button', props: { orientation: 'vertical', gap: 'small' } },
+    { name: 'Flex wrap reverse', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { wrap: true, wrapReverse: true, gap: 'small' } },
     { name: 'Flex end vertical', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { orientation: 'vertical', align: 'end', gap: 'large' } },
     { name: 'Flex stretch vertical', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { orientation: 'vertical', gap: 'small' } },
     { name: 'Row', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 600, props: { gutter: 'medium' } },
+    { name: 'Row breakpoints', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 400, props: { gutterXs: 'large', justifyXs: 'center', alignXs: 'middle' } },
     { name: 'Row middle center', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 400, props: { justify: 'center', align: 'middle' } },
     { name: 'Row space between', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 400, props: { justify: 'space-between', gutter: 'small' } },
     { name: 'Row offset push order', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 480, props: { gutter: 'medium' }, childProps: [{ span: 6, offset: 4, order: 2 }, { span: 8, push: 2, order: 1 }] },
@@ -121,6 +125,17 @@ for (const c of CASES) {
         for (const [name, value] of Object.entries(c.props ?? {})) {
             await page.evaluate(id => window.midas.select([id]), id);
             await setProp(page, name, value);
+        }
+        // A second instance of the component inside its own box slot (a Compact in a Compact).
+        if (c.nest) {
+            await page.evaluate(([id, item]) => {
+                const { doc } = window.midas, box = doc.descendants(id).find(n => n.behavior?.group === 'items');
+                window.midas.instantiate(doc.get(id).sourceId, null, box, { keepSelection: true });
+                // An item of its own for the inner one when the case names it: an empty box keeps room on the canvas only.
+                const inner = doc.children(box.id).at(-1), items = item && doc.descendants(inner.id).find(n => n.behavior?.group === 'items');
+                if (item && doc.children(items.id).length === 0) window.midas.instantiate(doc.data.pages.flatMap(p => p.nodes).find(n => n.component && n.behavior?.templateId === item).id, null, items, { keepSelection: true });
+            }, [id, c.nestItem]);
+            await settle(page, 6);
         }
         // The props of the instances a box slot holds, by place (a Row's Cols).
         for (const [index, props] of (c.childProps ?? []).entries()) {

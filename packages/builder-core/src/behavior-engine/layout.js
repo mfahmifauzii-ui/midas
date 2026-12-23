@@ -2,7 +2,7 @@
 // exactly as its master does. Gap and padding are token-driven (the codegen writes them from variables); display is set
 // by the surface (flex in Play and on canvas, inline-flex in generated code so a hug-sized component still hugs).
 import { layoutPads, layoutGap, layoutGapCross, ownSizingOf, strokeOutside } from '../geometry/autolayout.js';
-import { BREAKPOINT_FIELDS, GRID_COLUMNS, colFlexCss, colSpanOf, keepsGridWidth } from '../geometry/grid.js';
+import { BREAKPOINT_FIELDS, ROW_BREAKPOINT_FIELDS, GRID_COLUMNS, colFlexCss, colSpanOf, keepsGridWidth } from '../geometry/grid.js';
 /**
  * The width the component's class carries for its root: the master's own width, but only for a fixed master with no width variable (a
  * variable binds the width in every mode, and a hugging or filling master has no width of its own). Play and the export read this one rule;
@@ -57,6 +57,8 @@ export function flowSizing(n, parent, shares = 1, children = []) {
     return style;
 }
 
+const saysRowBreakpoints = row => row.columnRow === true && ROW_BREAKPOINT_FIELDS.some(f => row[f] != null);
+
 /**
  * A column of a Row (a `columnRow` frame): its width, the room before it, its place and its move, each a share of the row and the gutter
  * (geometry/grid.js, `colWidth`). A fixed height is kept, a fill one stretches over the line.
@@ -70,7 +72,7 @@ function columnSizing(n, parent) {
     /** @type {Record<string, string>} */
     const style = { minWidth: '0px' };
     // With breakpoints the column follows the window, which only the stylesheet knows (codegen columnRules).
-    if (!BREAKPOINT_FIELDS.some(f => n[f] != null)) {
+    if (!BREAKPOINT_FIELDS.some(f => n[f] != null) && !saysRowBreakpoints(parent)) {
         const flex = colFlexCss(n.colFlex, `${gutter}px`);
         Object.assign(style, flex ? { flex } : { flex: `0 0 ${width}`, maxWidth: width });
         if (n.colOffset) style.marginLeft = share(n.colOffset);
@@ -134,10 +136,10 @@ export function flexOf(n, flowCount) {
     if (n.gapAuto && mode === 'evenly') justify = 'space-evenly';
     else if (n.gapAuto && mode === 'around') justify = 'space-around';
     else if (n.gapAuto && flowCount > 1) justify = 'space-between';
-    return {
+    const style = {
         display: 'flex',
         flexDirection: vertical ? 'column' : 'row',
-        flexWrap: n.layoutWrap ? 'wrap' : 'nowrap',
+        flexWrap: n.layoutWrap ? (n.wrapReverse ? 'wrap-reverse' : 'wrap') : 'nowrap',
         columnGap: `${vertical ? crossGap : mainGap}px`,
         rowGap: `${vertical ? mainGap : crossGap}px`,
         padding: `${P.t}px ${P.r}px ${P.b}px ${P.l}px`,
@@ -146,6 +148,9 @@ export function flexOf(n, flowCount) {
         alignContent: 'flex-start',
         boxSizing: 'border-box',
     };
+    // A Row with breakpoints follows the window for its gap, justify and align, which only the stylesheet knows (codegen rowRules).
+    if (saysRowBreakpoints(n)) for (const key of ['columnGap', 'rowGap', 'justifyContent', 'alignItems']) delete style[key];
+    return style;
 }
 
 /**
@@ -193,7 +198,7 @@ export function rootLayoutOf(master, flowCount) {
 }
 
 /** The fields of an auto layout frame that place its children: an instance's own value wins, as it does on the canvas. */
-const LAYOUT_FIELDS = ['layout', 'layoutWrap', 'primaryAlign', 'counterAlign', 'layoutAlign', 'alignBaseline', 'gapAuto', 'gapKeep', 'gapMode'];
+const LAYOUT_FIELDS = ['layout', 'layoutWrap', 'wrapReverse', 'primaryAlign', 'counterAlign', 'layoutAlign', 'alignBaseline', 'gapAuto', 'gapKeep', 'gapMode'];
 
 /**
  * The auto layout of a template instance: its master's, with each field the instance sets itself.

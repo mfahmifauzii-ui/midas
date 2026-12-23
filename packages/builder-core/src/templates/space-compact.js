@@ -4,10 +4,10 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 
 // Space.Compact (antd): form controls joined into one bar. The items overlap by one border width and the corners where two of them meet are
 // square (`joint`); Orientation stacks them across or down; Block takes the parent's width. The items follow the Size they are made in.
-// Not built: a Compact inside a Compact.
+// A Compact may hold another Compact.
 
 const INNER_BOXES = ['antd-select-trigger', 'antd-date-picker-trigger', 'antd-time-picker-trigger', 'antd-cascader-trigger'];
-const ITEMS = ['button', 'icon-button', 'input', 'inputnumber', 'antd-search', 'antd-select', 'antd-cascader', 'antd-autocomplete', 'antd-date-picker', 'antd-time-picker', 'antd-space-addon'];
+const ITEMS = ['button', 'icon-button', 'input', 'inputnumber', 'antd-search', 'antd-select', 'antd-cascader', 'antd-autocomplete', 'antd-date-picker', 'antd-time-picker', 'antd-space-addon', 'antd-space-compact'];
 
 /** @type {TemplateSchema} */
 export const SPACE_COMPACT = {

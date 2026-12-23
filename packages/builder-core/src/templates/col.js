@@ -23,6 +23,8 @@ export const COL = {
     rootAlign: 'start',
     rootPrimaryAlign: 'start',
     rootWidth: 200,
+    // A block, as antd's: the export fills its parent, and the width above is the canvas's own.
+    rootBlock: true,
     props: {
         span: columnProp('colSpan', 24),
         flex: flexProp('colFlex'),

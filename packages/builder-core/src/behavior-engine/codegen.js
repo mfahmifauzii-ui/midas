@@ -34,7 +34,7 @@ function alignExprOf(writer) {
 
 /** A camelCase name as kebab-case (the custom properties and data attributes a prop is written as). */
 const kebabCase = name => name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
-import { BREAKPOINTS, BREAKPOINT_FIELDS, GRID_COLUMNS } from '../geometry/grid.js';
+import { BREAKPOINTS, BREAKPOINT_FIELDS, GRID_COLUMNS, ROW_ALIGN, ROW_BREAKPOINT_FIELDS } from '../geometry/grid.js';
 import { rootLayoutOf, labelLayoutOf, flexOf, flowSizing, fillShareCount, rootClassWidth } from './layout.js';
 import { labelEntryOf } from './layers.js';
 import { managedContainerLayer, managedTextLayer, orbitCentre } from './template-master.js';
@@ -355,10 +355,12 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Video?: string;`, `  ${prop}Autoplay?: boolean;`, `  ${prop}Loop?: boolean;`, `  ${prop}Sound?: boolean;`);
     for (const key of fillSurfaceKeys(template)) lines.push(`  ${key}Gradient?: ${GRADIENT_STRUCT};`);
     for (const key of fillSurfaceKeys(template)) lines.push(`  ${key}Pattern?: ${PATTERN_STRUCT};`);
+    // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
+    if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     lines.push('  className?: string;', '  style?: CSSProperties;');
     const own = [...Object.keys(template.props), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
-    const used = ['CSSProperties', 'ReactNode', attrType, ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
+    const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
         `import { ${[...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), 'forwardRef', ...reactHooksOf(template)].join(', ')} } from 'react';`,
         `import type { ${[...new Set(used)].sort().join(', ')} } from 'react';`,
@@ -665,7 +667,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill' && w.key === 'root')) children.unshift(`{${w.prop}Video && ${videoJsx(w.prop)}}`);
     const { attrs: tagAttrs, blockClickProps } = template.element;
     // An element whose tag follows a mode (a Title's level) is a local `Tag` read from the mode's id; any other has its fixed tag.
-    const tag = tagMap ? 'Tag' : template.element.tag;
+    const tag = tagMap || template.element.codeProps ? 'Tag' : template.element.tag;
     const fixedTag = template.element.tag;
     const dims = variableProps(template).map(([prop]) => prop);
     const attrs = [
@@ -673,7 +675,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         `className={['${template.id}', className].filter(Boolean).join(' ')}`,
         // A popup measures the root through its own ref, so both refs are set.
         (template.popups ?? []).some(popupRef) ? 'ref={(el: HTMLElement | null) => { rootRef.current = el; if (typeof ref === "function") ref(el as never); else if (ref) ref.current = el as never; }}' : 'ref={ref}',
-        varsExpr ? `style={{ ...${varsExpr}, ...style } as CSSProperties}` : 'style={style}',
+        template.element.codeProps ? `style={{ ${varsExpr ? `...${varsExpr}, ` : ''}flex, ...style } as CSSProperties}` : varsExpr ? `style={{ ...${varsExpr}, ...style } as CSSProperties}` : 'style={style}',
         // A link has no href while it is disabled.
         ...(template.element.hrefProp ? [`href={${disabledProp ? `${disabledProp} ? undefined : ` : ''}${template.element.hrefUnless ? `${template.element.hrefUnless} ? undefined : ` : ''}${template.element.hrefProp} || undefined}`] : []),
         ...(template.interaction?.wave ? ['data-wave'] : []),
@@ -693,6 +695,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
         ...fieldWritersOf(template).filter(w => w.field === 'layout' || w.field === 'justify').map(w => `data-${w.prop}={${w.prop}}`),
         ...hideAttrsOf(template),
+        ...fieldWritersOf(template).filter(w => ROW_BREAKPOINT_FIELDS.includes(w.field)).map(w => `data-${kebabCase(w.prop)}={${w.prop} === 'inherit' ? undefined : ${w.prop}}`),
         ...imageFitPropsOf(template).map(prop => `data-${prop}={${prop} ? "" : undefined}`),
         ...imageFitPropsOf(template).flatMap(prop => [`data-${prop}-fit={${prop}Fit}`, `data-${prop}-scale={${prop}Scale}`, `data-${prop}-rotate={${prop}Rotate}`, `data-${prop}-filter={${prop}Filter}`, `data-${prop}-video={${prop}Video}`, `data-${prop}-crop={${prop}Crop ? "" : undefined}`]),
         ...fillSurfaceKeys(template).map(key => `data-${key}Fill={${key}Fill}`),
@@ -700,7 +703,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...fillSurfaceKeys(template).map(key => `data-${key}-pattern={${key}Pattern ? "" : undefined}`),
         // The text styles are data attributes the stylesheet draws: italic, each decoration line, and a line clamp while it has a count.
         ...fieldWritersOf(template).filter(w => w.field === 'fontStyle' || w.flag !== undefined).map(w => `data-${kebabCase(w.prop)}={${w.prop} || undefined}`),
-        ...fieldWritersOf(template).filter(w => w.field === 'textTruncate' || w.field === 'layoutWrap').map(w => `data-${kebabCase(w.prop)}={${w.prop} || undefined}`),
+        ...fieldWritersOf(template).filter(w => w.field === 'textTruncate' || w.field === 'layoutWrap' || w.field === 'wrapReverse').map(w => `data-${kebabCase(w.prop)}={${w.prop} || undefined}`),
         ...(ml ? [`data-${kebabCase(ml.resize)}={${ml.resize}}`, `data-${kebabCase(ml.autoSize)}={${ml.autoSize} || undefined}`] : []),
         // A prop that aligns the row's content to the end says which end as a data attribute (a Switch's handle).
         ...fieldWritersOf(template).filter(w => w.field === 'primaryAlign').map(w => `data-${w.prop}-align={${alignExprOf(w)}}`),
@@ -715,7 +718,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     ];
     const indent = (/** @type {string} */ text, /** @type {number} */ n) => text.split('\n').map(line => ' '.repeat(n) + line).join('\n');
     const [attrType, elementType] = ELEMENT_TYPES[fixedTag] ?? ['HTMLAttributes', `HTMLElementTagNameMap['${fixedTag}']`];
-    const allParams = [...params, ...slotPropsOf(template).map(s => s.prop), 'className', 'style', '...rest'];
+    const allParams = [...params, ...slotPropsOf(template).map(s => s.prop), ...(template.element.codeProps ? ['component', 'flex'] : []), 'className', 'style', '...rest'];
     const needsFilled = (template.slots ?? []).some(slot => slot.showEmpty !== true);
     // A template with sub-components is exported as the component with them on it, which needs the plain one under its own name first.
     const local = template.subcomponents?.length ? `${name}Base` : null;
@@ -727,6 +730,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         `${local ? `const ${local}` : `export const ${name}`} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${allParams.join(', ')} }, ref) {`,
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
         ...(tagMap ? [`  const Tag = (TAGS[${template.element.tagBy.prop} ?? ""] ?? ${JSON.stringify(fixedTag)}) as '${fixedTag}';`] : []),
+        ...(template.element.codeProps ? [`  const Tag = (component ?? '${fixedTag}') as '${fixedTag}';`] : []),
         ...derivedLines,
         ...controlLines,
         ...dismissLines,
@@ -875,13 +879,14 @@ function displayRules(template, master, childrenOf, geometry) {
         ?? under.find(({ node: c }) => c.type === 'text' && c.name === key && !c.behavior?.part && !c.behavior?.slot)
         ?? managedEntry(key)
         ?? entry;
-    return Object.entries(template.display).map(([key, props]) => {
+    // Every template has a root rule (its layout, alignment and width), whether or not a token is drawn on the root.
+    return Object.entries({ root: {}, ...template.display }).map(([key, props]) => {
         const kind = targetKindOf(template, key);
         // The root lays its label and its icon slots out like the canvas auto layout frame. Play draws the same rules
         // with display:flex (a real element in its parent's layout); the export is inline-flex so a hug Button keeps its
         // natural width. The label keeps its own width and alignment from its layer.
         const decls = kind === 'glyph' ? ['  display: block;\n', '  flex-shrink: 0;\n'] : key === 'root'
-            ? ['  display: inline-flex;\n', '  box-sizing: border-box;\n', ...cssDecls(rootLayoutOf(master, 0)), ...(rootClassWidth(master) !== null ? [`  width: ${rootClassWidth(master)}px;\n`] : [])]
+            ? [`  display: ${template.rootBlock ? 'flex' : 'inline-flex'};\n`, '  box-sizing: border-box;\n', ...cssDecls(rootLayoutOf(master, 0)), ...(!template.rootBlock && rootClassWidth(master) !== null ? [`  width: ${rootClassWidth(master)}px;\n`] : [])]
             : kind === 'text' ? cssDecls(labelLayoutOf(entryFor(key)?.node, entryFor(key)?.parent ?? master)) : [];
         // A heading has margins of the browser's own, which the canvas does not draw.
         if (key === 'root' && Object.values(template.element.tagBy?.tags ?? { '': template.element.tag }).some(tag => /^(h[1-6]|p)$/.test(tag))) decls.push('  margin: 0;\n');
@@ -972,7 +977,7 @@ function displayRules(template, master, childrenOf, geometry) {
         for (const [prop, source] of Object.entries(props)) {
             const { css, perMember } = NODE_PROPERTIES[kind][prop];
             if (!css || !tokens.includes(source)) continue;
-            if (prop === 'gapCross' && wraps) { wrapGap = `.${template.id}[data-${kebabCase(wraps.prop)}] .${template.id}-${key} {\n  ${css}: var(${cssVarOf(template.id, source)});\n}\n`; continue; }
+            if (prop === 'gapCross' && wraps) { wrapGap = `.${template.id}[data-${kebabCase(wraps.prop)}]${boxSelector(template, key)} {\n  ${css}: var(${cssVarOf(template.id, source)});\n}\n`; continue; }
             if (perMember) { for (const name of css) decls.push(`  ${name}: var(${cssVarOf(template.id, source)}-${name});\n`); continue; }
             for (const name of [css].flat()) { if (key === 'root' && rootSideOf(master) === undefined && (prop === 'paddingX' || prop === 'paddingY' || prop === 'paddingStart' || prop === 'paddingEnd')) { const bw = rootBorderWidthOf(master); if (stateSwaps(template, 'root', 'strokeWidth')) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, template.display.root.strokeWidth)})));\n`); continue; } if (bw > 0) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${bw}px));\n`); continue; } } decls.push(`  ${name}: var(${cssVarOf(template.id, source)});\n`); }
             // A root stroke on one side takes its width out of that side's padding only, so the box is as big as the canvas's (its stroke takes no room).
@@ -1153,6 +1158,38 @@ function columnRules(template) {
 }
 
 /**
+ * A Row's gutter, justify and align per breakpoint: the root names the option (`data-justify-md`), and from that width up the stylesheet
+ * lays the columns out by it. A gutter is the value its collection's mode of that name gives.
+ * @returns {string[]}
+ */
+function rowRules(template, binding, variables, defaults) {
+    const box = template.anatomy.find(slot => slot.columnRow === true);
+    const writers = fieldWritersOf(template).filter(w => ROW_BREAKPOINT_FIELDS.includes(w.field));
+    if (!box || !writers.length) return [];
+    const root = `.${template.id}`, cols = boxSelector(template, box.id);
+    const collectionOf = dim => (variables.collections || []).find(c => c.id === binding.variables[dim]);
+    const firsts = Object.fromEntries(variableProps(template).map(([dim]) => [dim, collectionOf(dim)?.modes?.[0]?.id]));
+    // The mode rules name every dimension, so a gutter taken over must name them too to outweigh them.
+    const dims = variableProps(template).map(([dim]) => `[data-${dim}]`).join('');
+    const css = side => (side === 'start' || side === 'end' ? `flex-${side}` : side);
+    return BREAKPOINTS.flatMap(([name, min]) => {
+        const rules = writers.filter(w => w.prop.endsWith(name) && w.field.endsWith(name)).flatMap(({ prop }) => {
+            const key = prop.slice(0, -name.length), attr = `data-${kebabCase(prop)}`;
+            return template.props[prop].options.filter(option => option !== 'inherit').flatMap(option => {
+                if (key === 'justify') return [`${root}[${attr}="${option}"]${cols} {\n  justify-content: ${css(option)};\n}\n`];
+                if (key === 'align') return [`${root}[${attr}="${option}"]${cols} {\n  align-items: ${css(ROW_ALIGN[option])};\n}\n`];
+                const mode = collectionOf(key)?.modes.find(m => m.name.toLowerCase() === option);
+                const property = cssVarOf(template.id, key);
+                const value = mode && previewOf(template, binding, { ...firsts, [key]: mode.id }, variables, defaults, 'default').vars[property];
+                return value === undefined ? [] : [`${root}${dims}[${attr}="${option}"] {\n  ${property}: ${value};\n}\n`];
+            });
+        });
+        if (!rules.length) return [];
+        return min ? [`@media (min-width: ${min}px) {\n${rules.join('')}}\n`] : rules;
+    });
+}
+
+/**
  * A joined box (Space.Compact): the corners where two items meet are square, on the item and on the box it draws inside (`joint.inner`), and the
  * item under the pointer or the focus lies over its neighbour's border.
  * @param {any} template
@@ -1165,14 +1202,16 @@ function jointRules(template) {
     const rules = [];
     for (const [direction, { first, last }] of Object.entries(sides)) {
         for (const [pseudo, corners] of [['not(:first-child)', first], ['not(:last-child)', last]]) {
-            const item = `.${template.id}[data-${prop}="${direction}"] ${items} > *:${pseudo}`;
-            rules.push(`${[item, ...inner.map(name => `${item} .${name}`)].join(',\n')} {\n${corners.map(corner => `  border-${corner}-radius: 0 !important;\n`).join('')}}\n`);
+            const item = `.${template.id}[data-${prop}="${direction}"] > ${items} > *:${pseudo}`;
+            // A box of the same kind inside this one squares everything it holds on that side.
+            const nested = (template.slots ?? []).some(s => s.accepts?.includes(template.id)) ? [`${item}.${template.id} *`] : [];
+            rules.push(`${[item, ...inner.map(name => `${item} .${name}`), ...nested].join(',\n')} {\n${corners.map(corner => `  border-${corner}-radius: 0 !important;\n`).join('')}}\n`);
         }
     }
     rules.push(`${items} > *:hover,\n${items} > *:focus-within {\n  position: relative;\n}\n`);
     // The overlap runs down a stacked box, not across as the anatomy's direction writes it.
     const gap = template.display[box]?.gap;
-    if (gap !== undefined) rules.push(`.${template.id}[data-${prop}="vertical"] ${items} > * + * {\n  margin-left: 0;\n  margin-top: min(0px, var(${cssVarOf(template.id, gap)}));\n}\n`);
+    if (gap !== undefined) rules.push(`.${template.id}[data-${prop}="vertical"] > ${items} > * + * {\n  margin-left: 0;\n  margin-top: min(0px, var(${cssVarOf(template.id, gap)}));\n}\n`);
     return rules;
 }
 
@@ -1499,11 +1538,20 @@ function ratioRules(template) {
 function timePanelRules(template) {
     return (template.timePanel?.columns ?? []).map(c => `.${template.id}-${c} { overflow-y: auto; }`);
 }
+/**
+ * The selector from the root's attributes to one of its boxes. A box the root holds itself that takes other components is reached as a child only:
+ * the same component nested inside it says its own attributes and must not take the outer one's.
+ */
+function boxSelector(template, key) {
+    const holds = (template.slots ?? []).some(slot => slot.holds !== 'image' && boxesOf(slot).includes(key)) && template.anatomy.some(s => s.id === key && s.parent === undefined);
+    return `${holds ? ' >' : ''} .${template.id}-${key}`;
+}
+
 function fieldRules(template, master, childrenOf) {
     // The decoration lines of one layer compose: one rule per line on its own, then one for every pair (more specific, so it wins) with the value the node holds.
     const flagWriters = fieldWritersOf(template).filter(w => w.flag !== undefined);
     return fieldWritersOf(template).flatMap(({ prop, key, field, values, flag }) => {
-        const target = key === 'root' ? '' : ` .${template.id}-${key}`;
+        const target = key === 'root' ? '' : boxSelector(template, key);
         if (field === 'fontStyle') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  font-style: italic;\n}\n`];
         if (flag !== undefined) {
             const same = flagWriters.filter(w => w.key === key && w.field === field);
@@ -1520,7 +1568,7 @@ function fieldRules(template, master, childrenOf) {
             return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: ${rows ? `var(--${template.id}-${kebabCase(rows.prop)})` : '1'};\n  overflow: hidden;\n}\n`];
         }
         if (field === 'maxLines') return [];
-        if (field === 'layoutWrap') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex-wrap: wrap;\n}\n`];
+        if (field === 'layoutWrap' || field === 'wrapReverse') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex-wrap: ${field === 'layoutWrap' ? 'wrap' : 'wrap-reverse'};\n}\n`];
         // Fixed on a nested layer: the layer keeps the width its `width` writer gives (the master class fills it otherwise, with flex 1 1 0).
         if (field === 'widthSizing') {
             const width = fieldWritersOf(template).find(w => w.field === 'width' && w.key === key);
@@ -1707,7 +1755,7 @@ ${floor}`;
 function gradientPatternRules(template, master, childrenOf) {
     const layerOf = key => key === 'root' ? master : (childrenOf(master.id) ?? []).find(c => c.behavior?.group === key || c.behavior?.slot === key);
     return fillSurfaceKeys(template).flatMap(key => {
-        const target = key === 'root' ? '' : ` .${template.id}-${key}`;
+        const target = key === 'root' ? '' : boxSelector(template, key);
         const layer = layerOf(key);
         const fill = layer ? topFillOf(getFills(layer)) : undefined;
         const base = fill && isGradientFill(fill) ? gradientCss(fill) : null;
@@ -1727,7 +1775,7 @@ function gradientPatternRules(template, master, childrenOf) {
  */
 function fillOverrideRules(template) {
     return fillSurfaceKeys(template).map(key => {
-        const target = key === 'root' ? '' : ` .${template.id}-${key}`;
+        const target = key === 'root' ? '' : boxSelector(template, key);
         return `.${template.id}[data-${key}Fill]${target} {\n  background: var(--${template.id}-${key}Fill);\n}\n`;
     });
 }
@@ -1839,7 +1887,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

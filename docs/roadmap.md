@@ -31,8 +31,8 @@ Langkah tiap komponen: bandingkan semua prop dan demo antd, tulis selisih, kerja
 Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bagian 2.
 
 ### Tahap 1: Layout dasar
-1. Space: selesai 2026-12-23 (separator, stretch, size berpasangan, `Space.Addon`, `Space.Compact`). Sisa kecil: Compact di dalam Compact
-2. Flex: selesai 2026-12-23 (`justify`, `align`, `wrap`, `gap`, `vertical`). Tidak dibuat: shorthand `flex` (pakai Hug/Fill/Fixed) dan `component`
+1. Space: selesai 2026-12-23 (separator, stretch, size berpasangan, `Space.Addon`, `Space.Compact`). Compact bersarang termasuk
+2. Flex: selesai 2026-12-23 (`justify`, `align`, `wrap`, `gap`, `vertical`). `component` dan shorthand `flex` hanya prop kode di export
 3. Grid `Row`/`Col`: `gutter` sebagai padding, `justify`, `align`, `wrap`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxl` (selesai 2026-12-23)
 
 ### Tahap 2: Komponen antd baru yang prioritas
