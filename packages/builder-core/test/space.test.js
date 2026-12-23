@@ -5,6 +5,7 @@ import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
 import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
 import { fieldStyleOf } from '../src/behavior-engine/display.js';
+import { flexOf, flowSizing } from '../src/behavior-engine/layout.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 
 const space = TEMPLATES.get('antd-space');
@@ -66,4 +67,18 @@ test('Row size spaces the wrapped rows apart from the items (antd size=[h, v]), 
     assert.equal(model.variables.items.find(n => n.id === items({ wrap: true }).vars.gapCross).name, 'rowGap');
     assert.match(files['Space.css'], /\.antd-space\[data-wrap\] \.antd-space-items \{\s*row-gap: var\(--antd-space-row-gap\);/);
     assert.doesNotMatch(files['Space.css'], /^\.antd-space-items \{[^}]*row-gap/m);
+});
+
+test('Align stretch makes every item as wide (a column) or as tall (a row) as the box, in Play and in the export', () => {
+    assert.equal(items({ align: 'stretch' }).counterAlign, 'stretch');
+    const row = { layout: 'horizontal', counterAlign: 'stretch', w: 200, h: 40 };
+    assert.equal(flexOf(row, 2).alignItems, 'stretch');
+    const child = flowSizing({ type: 'frame', w: 80, h: 32, layoutSizingV: 'fixed' }, row);
+    assert.equal(child.alignSelf, 'stretch');
+    assert.equal(child.height, 'auto');
+    assert.equal(flowSizing({ type: 'text', w: 80, h: 16 }, row).alignSelf, undefined);
+    const css = generateComponent(space, model.binding, model.variables, componentNameOf(space), model.frame, () => []).files['Space.css'];
+    assert.match(css, /\[data-align-cross="stretch"\] \.antd-space-items \{\s*align-items: stretch;/);
+    assert.match(css, /\[data-align-cross="stretch"\]\[data-orientation="vertical"\] \.antd-space-items > \* \{\s*align-self: stretch;\s*width: auto;/);
+    assert.match(css, /\[data-align-cross="stretch"\]\[data-orientation="horizontal"\] \.antd-space-items > \* \{\s*align-self: stretch;\s*height: auto;/);
 });

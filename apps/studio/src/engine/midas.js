@@ -321,7 +321,8 @@ function runLayout(d) {
                 for (const line of lines) {
                     const lineCross = wrap ? Math.max(0, ...line.map(c => sizeOn(c, axis))) : inner;
                     for (const c of line)
-                        if (sizingOf(c, axis) === 'fill')
+                        // A frame that stretches its children sizes each across the line (a text keeps measuring itself).
+                        if (sizingOf(c, axis) === 'fill' || (n.counterAlign === 'stretch' && c.type !== 'text'))
                             assign(c, axis, lineCross);
                         // A truncated text that hugs is cut at its column's width, as Play's box is.
                         else if (!horiz && c.type === 'text' && c.textTruncate && c.layoutSizingH === 'hug' && c.w > lineCross)

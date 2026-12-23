@@ -47,6 +47,7 @@ const CASES = [
     { name: 'Space vertical', id: 'antd-space', deps: ['button'], pixelShare: 0.04, props: { orientation: 'vertical', align: 'end' } },
     { name: 'Space baseline', id: 'antd-space', deps: ['button'], pixelShare: 0.08, props: { align: 'baseline' } },
     // Narrowed to 200px so the three Buttons wrap: the rows are Row size apart.
+    { name: 'Space stretch', id: 'antd-space', deps: ['button'], pixelShare: 0.08, width: 200, props: { orientation: 'vertical', align: 'stretch' } },
     { name: 'Space wrap', id: 'antd-space', deps: ['button'], pixelShare: 0.08, width: 200, props: { wrap: true, rowSize: 'lg' } },
     { name: 'Breadcrumb', id: 'antd-breadcrumb', deps: ['antd-breadcrumb-item'] },
     // Batch of 2026-12-22 (tests written, not yet run in a browser; unit tests only before). Pixel shares start at the text default: raise one only for text anti-aliasing, as the cases above.

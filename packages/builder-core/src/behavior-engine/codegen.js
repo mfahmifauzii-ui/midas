@@ -1446,7 +1446,13 @@ function fieldRules(template, master, childrenOf) {
             return template.props[prop].options.flatMap(option => [direction(option), ...fills.map(id => fill(option, id))]);
         }
         // A prop that aligns the content to the end: one rule per side, selected on the data attribute the root carries.
-        if (field === 'counterAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-cross="${side}"]${target} {\n  align-items: ${side === 'center' || side === 'baseline' ? side : `flex-${side}`};\n}\n`);
+        if (field === 'counterAlign') {
+            const rules = alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-cross="${side}"]${target} {\n  align-items: ${['center', 'baseline', 'stretch'].includes(side) ? side : `flex-${side}`};\n}\n`);
+            // Stretching also undoes the size a child's own class gives it across, by the direction the box lays out in.
+            const layout = alignValuesOf({ values, field }).includes('stretch') ? fieldWritersOf(template).find(w => w.field === 'layout' && w.key === key) : undefined;
+            const stretched = layout ? template.props[layout.prop].options.map(option => `.${template.id}[data-${prop}-cross="stretch"][data-${layout.prop}="${option}"]${target} > * {\n  align-self: stretch;\n  ${(layout.values?.[option] ?? option) === 'horizontal' ? 'height' : 'width'}: auto;\n}\n`) : [];
+            return [...rules, ...stretched];
+        }
         if (field === 'primaryAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-align="${side}"]${target} {\n  justify-content: ${justifyOf(side)};\n}\n`);
         // A picture is drawn on the layer's own box, which clips it, over the box's own flat colour (the fallback until the picture loads, or if it fails). Its fit comes from the
         // fill the main component's layer holds (the same props the canvas reads).

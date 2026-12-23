@@ -48,6 +48,11 @@ export function flowSizing(n, parent, shares = 1, children = []) {
     if (crossAxis.sizing === 'fill') {
         style.alignSelf = 'stretch';
     }
+    // A frame that stretches its children (antd Space align="stretch") sizes each one across, whatever it says itself.
+    else if (parent.counterAlign === 'stretch' && n.type !== 'text') {
+        style.alignSelf = 'stretch';
+        style[crossAxis.size] = 'auto';
+    }
     else if (crossAxis.sizing !== 'hug' && n.type !== 'text') {
         style[crossAxis.size] = `${crossAxis.length}px`;
     }
@@ -100,7 +105,7 @@ export function flexOf(n, flowCount) {
     const vertical = n.layout === 'vertical';
     // A negative gap is never a flex gap (CSS refuses it): the flow's children take it as a negative margin instead (overlapMarginOf).
     const P = layoutPads(n), gap = layoutGap(n), mainGap = n.gapAuto ? 0 : Math.max(0, gap), crossGap = Math.max(0, layoutGapCross(n, gap));
-    const edge = { start: 'flex-start', center: 'center', end: 'flex-end' };
+    const edge = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
     const mode = n.gapMode || 'between';
     let justify = edge[n.primaryAlign ?? 'start'] ?? 'flex-start';
     if (n.gapAuto && mode === 'evenly') justify = 'space-evenly';

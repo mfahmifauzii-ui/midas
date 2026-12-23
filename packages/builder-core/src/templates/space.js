@@ -3,7 +3,7 @@ import { SIZE_MODES, spaceLadder } from './size-modes.js';
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Space (antd Space): a row or a column of anything, with the gap of its Size between the items. Orientation, Align and Wrap write the items frame.
-// Not built: separator (a Divider would have to turn with the orientation), stretch align, a custom number size (change the variable), Space.Compact and Space.Addon.
+// Not built: separator (a Divider would have to turn with the orientation), a custom number size (change the variable), Space.Compact and Space.Addon.
 
 /** @type {TemplateSchema} */
 export const SPACE = {
@@ -22,7 +22,7 @@ export const SPACE = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: 'sm', standard: true },
         orientation: { source: 'literal', type: 'enum', options: ['horizontal', 'vertical'], labels: { horizontal: 'Horizontal', vertical: 'Vertical' }, default: 'horizontal', node: { key: 'items', field: 'layout' } },
         // antd's unset Align centres a row and leaves a column at the start.
-        align: { source: 'literal', type: 'enum', options: ['auto', 'start', 'center', 'end', 'baseline'], labels: { auto: 'Auto', start: 'Start', center: 'Center', end: 'End', baseline: 'Baseline' }, default: 'auto', node: { key: 'items', field: 'counterAlign', values: { auto: { prop: 'orientation', values: { horizontal: 'center', vertical: 'start' } }, start: 'start', center: 'center', end: 'end', baseline: 'baseline' } } },
+        align: { source: 'literal', type: 'enum', options: ['auto', 'start', 'center', 'end', 'baseline', 'stretch'], labels: { auto: 'Auto', start: 'Start', center: 'Center', end: 'End', baseline: 'Baseline', stretch: 'Stretch' }, default: 'auto', node: { key: 'items', field: 'counterAlign', values: { auto: { prop: 'orientation', values: { horizontal: 'center', vertical: 'start' } }, start: 'start', center: 'center', end: 'end', baseline: 'baseline', stretch: 'stretch' } } },
         wrap: { source: 'literal', type: 'boolean', default: false, node: { key: 'items', field: 'layoutWrap' } },
         // antd's size=[horizontal, vertical]: the gap between wrapped rows, Same = the Size.
         rowSize: { source: 'variable', collection: 'Row Size', modes: ['same', ...SIZE_MODES], defaultMode: 'same' },
