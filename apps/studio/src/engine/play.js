@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, cascadePick, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, cascadePick, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -212,6 +212,13 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         hydrateRasters(el);
     }
 
+    /** The node ids of the layers under the pointer, innermost first. */
+    function layersUnder(target) {
+        const path = [];
+        for (let el = target.closest?.('[data-node-id]'); el; el = el.parentElement?.closest('[data-node-id]')) path.push(el.dataset.nodeId);
+        return path;
+    }
+
     /**
      * A descriptor as a DOM element. Elements of a node listen to its mouse events; the player decides what they do. A disabled layer,
      * and the scrollbar of a scrolling layer, trigger nothing.
@@ -236,8 +243,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
             if (ctx.interactionsOf(desc.nodeId).length) el.classList.add('play-hotspot');
             for (const type of ['click', 'mouseenter', 'mouseleave', 'mousedown', 'mouseup']) {
                 el.addEventListener(type, e => {
-                    // A click reaches every layer on its path: only the innermost layer under the pointer answers.
-                    if (e.target.closest?.('[data-node-id]') !== el)
+                    // A click reaches every layer on its path: only one of them answers (answeringNode).
+                    if (answeringNode(layersUnder(e.target), ctx.interactionsOf) !== desc.nodeId)
                         return;
                     if (isDisabledTarget(desc, ancestors) || onScrollbar(el, e))
                         return;

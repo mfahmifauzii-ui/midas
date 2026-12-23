@@ -684,8 +684,8 @@ function renderTemplate(n, template, parent, scope) {
     // The stroke overlay is absolutely positioned, so it is not a laid-out child.
     // A top-level component that hugs its content is inline-flex, so it keeps its natural width in the frame (as the export's root does).
     const flowCount = children.length - (strokeEl ? 1 : 0);
-    // The component class carries the master's fixed width; an instance that fills or hugs takes its node's sizing instead (the same rule the export reads).
-    const ownWidth = rootClassWidth(master) !== null && ownSizingOf(n, 'h') !== 'fixed' ? { width: 'auto' } : {};
+    // The component class carries the master's fixed width; an instance that fills or hugs takes its node's sizing instead (the same rule the export reads), and so does a grid child, whose columns give its width.
+    const ownWidth = rootClassWidth(master) !== null && (ownSizingOf(n, 'h') !== 'fixed' || parent?.layout === 'grid') ? { width: 'auto' } : {};
     const style = { display: ownSizingOf(n, 'h') === 'hug' && !parent ? 'inline-flex' : 'flex', boxSizing: 'border-box', ...fields.vars, ...fields.style, ...placement(n, parent, scope.responsive), ...ownWidth, ...rootLayoutOf(instanceLayoutOf(master, n), flowCount) };
     // The host draws its own border, and the box is positioned for it.
     if (hasStroke) {

@@ -72,7 +72,7 @@ Source of truth for the Prototype feature (phase 1: Figma-style interactions and
 ### Known limitations
 
 - Midas has no constraints (left, right, centre, stretch) in the data model. An absolutely positioned child keeps its x, y and fixed size in responsive mode; it does not follow the frame width. Implement constraints first, then map them in `toDomTree`.
-- A click on a child layer does not reach its parent's on-click (the innermost layer answers). Separate defect, not fixed in this pass.
+- The pointer is answered by the innermost layer under it that has an interaction (`answeringNode`), so a click on a Button's label runs the Button's on-click.
 - The overflow warning uses the children's stored x, y, w and h. It does not model auto layout gaps or padding.
 - Every frame clips by default. The `clip` flag of a frame no longer decides clipping.
 - Connector arrows are intentionally not built. A Navigate to can cross pages, so an arrow between two frames would break or mislead when the target is on another page. The target is chosen in the Prototype panel, and the picker shows a target on another page as "Page / Frame".
@@ -98,7 +98,7 @@ Source of truth for the Prototype feature (phase 1: Figma-style interactions and
 
 Phase 1 pure core and the editor wiring listed in `docs/manual-test.md` are in. The items under "Not in phase 1" are not built. Known debt from review: the top-level frame rule is still spelled in validate.js and dom-tree.js as well as play.js; the managed-layer check repeats the `slot` test in three places; the Play listener list is spelled in play.js and events.js.
 
-Round 2 (disabled layers, scaling modes, chrome visibility, Scroll behaviour) is built and checked in `docs/manual-test.md`. Known debt from review, still open: the top-level frame rule is spelled in validate.js and dom-tree.js as well as play.js; a click on a child layer does not reach its parent's on-click; the constraints model is missing.
+Round 2 (disabled layers, scaling modes, chrome visibility, Scroll behaviour) is built and checked in `docs/manual-test.md`. Known debt from review, still open: the top-level frame rule is spelled in validate.js and dom-tree.js as well as play.js; the constraints model is missing.
 
 Round 3 (fidelity and chrome) is in: a text layer draws its fill as its text colour, with no box, and rich text draws one span per style run; a template instance is refused a scroll behaviour, and Play ignores one; the overflow warning ignores hidden children and reports each axis; the bottom bar pins the pill to the centre column and Restart to the right; the Responsive menu says what it adapts. Not done, and the DOM preview still lists these as not drawn or drawn wrong: lines, paths, polygons, stars, vectors, boolean results, masks, image layers, image fills, gradients other than linear, per-corner radius, inside and outside stroke alignment, dashes, text stroke, text shadow, text truncation, effects other than the legacy drop shadow, blend modes, and arc and donut ellipses. Round 4 moved the geometry into builder-core (see below). A pixel parity pass between the canvas and Play has not been run.
 

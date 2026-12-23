@@ -98,3 +98,8 @@ test('Play carries the italic and decoration of the label from the same node fie
     assert.equal(label.style.fontStyle, 'italic');
     assert.equal(label.style.textDecoration, 'underline');
 });
+
+// A browser gives a heading its own margins, which pushed every layer after a Title down in a page (Play and the export).
+test('the root resets the browser margin of a heading', () => {
+    assert.match(exported.files['Title.css'], /\.antd-title \{\n(?:  .*\n)*?  margin: 0;\n/);
+});

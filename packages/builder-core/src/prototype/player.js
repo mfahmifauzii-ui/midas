@@ -65,6 +65,16 @@ export function respond(state, event, ctx) {
 }
 
 /**
+ * The layer that answers the pointer, of those under it (innermost first): the innermost with an interaction, else the innermost.
+ * @param {string[]} path
+ * @param {(nodeId: string) => any[]} interactionsOf
+ * @returns {string}
+ */
+export function answeringNode(path, interactionsOf) {
+    return path.find(id => interactionsOf(id).length) ?? path[0];
+}
+
+/**
  * Runs an interaction's actions in order, top to bottom (decision 18). A frame change ends the list: the actions after a navigation do not run.
  * @param {PlayerState} state
  * @param {{ actions: any[] }} interaction

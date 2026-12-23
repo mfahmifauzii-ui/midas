@@ -844,6 +844,8 @@ function displayRules(template, master, childrenOf, geometry) {
         const decls = kind === 'glyph' ? ['  display: block;\n', '  flex-shrink: 0;\n'] : key === 'root'
             ? ['  display: inline-flex;\n', '  box-sizing: border-box;\n', ...cssDecls(rootLayoutOf(master, 0)), ...(rootClassWidth(master) !== null ? [`  width: ${rootClassWidth(master)}px;\n`] : [])]
             : kind === 'text' ? cssDecls(labelLayoutOf(entryFor(key)?.node, entryFor(key)?.parent ?? master)) : [];
+        // A heading has margins of the browser's own, which the canvas does not draw.
+        if (key === 'root' && Object.values(template.element.tagBy?.tags ?? { '': template.element.tag }).some(tag => /^(h[1-6]|p)$/.test(tag))) decls.push('  margin: 0;\n');
         // A container pinned to the right edge is out of the flow: it starts on the box's top border line (the padding box starts inside the border, so top is minus the border)
         // and its height is the box's height token, so it is as tall as the box at every Size mode.
         if (template.anatomy.find(s => s.id === key)?.edge === 'right') decls.push('  position: absolute;\n', `  top: calc(-1 * var(${cssVarOf(template.id, template.display.root.strokeWidth)}));\n`, '  right: 0;\n');
