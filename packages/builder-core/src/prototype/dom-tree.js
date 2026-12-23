@@ -9,6 +9,7 @@
 //
 // Anything the DOM does not draw is listed in `unsupported`, never drawn silently: a boolean group with no stored result, masks inside an
 // auto layout, image fills on vector layers and effects with no DOM form (glass).
+import { orderedCols } from '../geometry/grid.js';
 import { TEMPLATES, variableProps } from '../behavior-engine/registry.js';
 import { cssVarOf, THEME_COLLECTION } from '../behavior-engine/tokens.js';
 import { emptySlotFloor, slotHolderLayout } from '../behavior-engine/content-slots.js';
@@ -209,7 +210,9 @@ function renderChildren(n, scope, icon = false) {
     // The flow order of an auto layout's children is the canvas's (a Figma import stores them back to front); the DOM order is the paint
     // order, so a flow position is a CSS `order` and the paint order is reversed when the frame paints its first child on top.
     const stored = scope.childrenOf(n.id);
-    const flowPosition = new Map(layoutOrder(n, stored).filter(c => c.layoutPositioning !== 'absolute' && c.visible !== false).map((c, i) => [c.id, i]));
+    const flow = layoutOrder(n, stored).filter(c => c.layoutPositioning !== 'absolute' && c.visible !== false);
+    // A Row places its columns by their own order.
+    const flowPosition = new Map((n.columnRow ? orderedCols(flow) : flow).map((c, i) => [c.id, i]));
     // Which mask clips each sibling: the canvas reads a flipped frame's children back to front, and a visible mask clips every sibling
     // after it in that reading. A mask is not in the flow, so it sits at its stored place even in an auto layout.
     const maskFor = new Map();
@@ -690,7 +693,7 @@ function renderTemplate(n, template, parent, scope) {
     // A top-level component that hugs its content is inline-flex, so it keeps its natural width in the frame (as the export's root does).
     const flowCount = children.length - (strokeEl ? 1 : 0);
     // The component class carries the master's fixed width; an instance that fills or hugs takes its node's sizing instead (the same rule the export reads), and so does a grid child, whose columns give its width.
-    const ownWidth = rootClassWidth(master) !== null && (ownSizingOf(n, 'h') !== 'fixed' || parent?.layout === 'grid') ? { width: 'auto' } : {};
+    const ownWidth = rootClassWidth(master) !== null && (ownSizingOf(n, 'h') !== 'fixed' || parent?.layout === 'grid' || parent?.columnRow === true) ? { width: 'auto' } : {};
     const style = { display: ownSizingOf(n, 'h') === 'hug' && !parent ? 'inline-flex' : 'flex', boxSizing: 'border-box', ...fields.vars, ...fields.style, ...placement(n, parent, scope.responsive, scope.childrenOf(n.id)), ...ownWidth, ...rootLayoutOf(instanceLayoutOf(master, n), flowCount) };
     // The host draws its own border, and the box is positioned for it.
     if (hasStroke) {

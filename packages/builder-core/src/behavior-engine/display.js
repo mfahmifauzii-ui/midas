@@ -1,3 +1,4 @@
+import { GRID_COLUMNS, colSpanPatch } from '../geometry/grid.js';
 // Display mapping. A template's `display` says which token drives which property of which node. A literal prop writes its node field
 // (`node` in the prop's schema). The code generator and the diagnostics both read these tables.
 
@@ -102,7 +103,7 @@ export const NODE_PROPERTIES = {
 export const LOADING_OPACITY = 0.65;
 
 export const NODE_FIELDS = {
-    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
+    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
     // fontStyle: a boolean writes italic or normal. textDecoration: flags, each boolean prop that names one adds it to the one value (underline and line-through compose
     // as `underline line-through`, none is `none`).
     text: {
@@ -600,6 +601,9 @@ export function literalFieldNames(template) {
     return nodeWritersOf(template).flatMap(({ key, field }) => (OWNED_NODE_FIELDS[field] ?? [field]).map(name => ({ key, field: name })));
 }
 
+/** The node fields of a column besides its span (see geometry/grid.js). */
+const COLUMN_MOVES = ['colOffset', 'colOrder', 'colPush', 'colPull'];
+
 /** The node fields a prop's field writes: `width` is a fixed width (or hug), so it owns the width, its sizing and, for a text, whether it measures itself. */
 const OWNED_NODE_FIELDS = { justify: ['primaryAlign', 'gapAuto', 'gapKeep', 'gapMode'], counterAlign: ['counterAlign', 'alignBaseline'], width: ['w', 'layoutSizingH', 'autoW'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'] };
 
@@ -646,6 +650,9 @@ export function nodeFieldPatch(field, value, type, node, assets) {
         const spread = String(value).startsWith('space-');
         return { primaryAlign: spread ? 'start' : value, gapAuto: spread, gapKeep: spread, gapMode: spread ? String(value).slice('space-'.length) : 'between' };
     }
+    // A column of a Row: a whole row of 24, and no offset, order, push or pull, are no key on the node.
+    if (field === 'colSpan') return { colSpan: value == null ? undefined : colSpanPatch(value) };
+    if (COLUMN_MOVES.includes(field)) return { [field]: value || undefined };
     if (field === 'heightSizing') return { layoutSizingV: value };
     if (field === 'widthSizing') return { layoutSizingH: value };
     if (field === 'gap') return { gap: value == null ? 0 : value };
@@ -677,6 +684,7 @@ export function fieldStyleOf(template, props, assets = {}) {
         else if (field === 'fontStyle' || writer.flag !== undefined) { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'textTruncate') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'layoutWrap') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
+        else if (field === 'colSpan' || COLUMN_MOVES.includes(field)) vars[`--${kebabOf(field)}`] = String(props[prop] ?? (field === 'colSpan' ? GRID_COLUMNS : 0));
         else if (field === 'maxLines') { if (props[prop] != null) vars[`--${template.id}-${kebabOf(prop)}`] = String(props[prop]); }
         else if (field === 'widthSizing' && writer.key !== 'root') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if ((field === 'gap' || field === 'width') && props[prop] != null) vars[`--${template.id}-${prop}`] = `${props[prop]}px`;
@@ -695,7 +703,7 @@ export function fieldStyleOf(template, props, assets = {}) {
  */
 export function fieldWritersOf(template) {
     // A nested layer's Fixed sizing is a data attribute too (its width is the layer's own `width` writer); a root's sizing is the instance's own.
-    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutWrap', 'justify', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
+    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutWrap', 'colSpan', ...COLUMN_MOVES, 'justify', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
 }
 
 /**

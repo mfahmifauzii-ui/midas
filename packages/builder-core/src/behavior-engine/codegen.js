@@ -34,6 +34,7 @@ function alignExprOf(writer) {
 
 /** A camelCase name as kebab-case (the custom properties and data attributes a prop is written as). */
 const kebabCase = name => name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
+import { GRID_COLUMNS } from '../geometry/grid.js';
 import { rootLayoutOf, labelLayoutOf, flexOf, flowSizing, fillShareCount, rootClassWidth } from './layout.js';
 import { labelEntryOf } from './layers.js';
 import { managedContainerLayer, managedTextLayer, orbitCentre } from './template-master.js';
@@ -460,6 +461,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const none = template.props[w.prop].default === null ? `${w.prop} == null ? undefined : ` : '';
         return `'--${template.id}-${w.prop}': ${none}\`\${${w.prop}}px\``;
     });
+    // A column's numbers reach the Row's stylesheet (columnRules) on the Col's root.
+    for (const w of fieldWritersOf(template).filter(w => w.field.startsWith('col'))) varPairs.push(`'--${kebabCase(w.field)}': ${w.prop} ?? ${w.field === 'colSpan' ? GRID_COLUMNS : 0}`);
     // A picture reaches the stylesheet as a url() custom property (the export takes the source as a string), and a data attribute says it shows.
     for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "': " + prop + ' ? `url("${' + prop + '}")` : undefined');
     for (const prop of imageFitPropsOf(template)) {
@@ -1089,6 +1092,19 @@ function listResetRules(template) {
     const root = ['ol', 'ul'].includes(template.element?.tag) ? [reset(`.${template.id}`)] : [];
     // A list item is a flex box, so the browser's line strut (the inherited line height) does not make it taller than the layer inside it, as the canvas has it.
     return [...root, ...(template.slots ?? []).filter(s => s.between && s.box !== undefined).flatMap(s => [reset(`.${template.id}-${s.box}`), `.${template.id}-${s.box} > li {\n  display: flex;\n}\n`])];
+}
+
+/**
+ * The columns of a Row (an anatomy frame with `columnRow`): each child takes its share of the row and the gutter from the numbers its own root
+ * carries (`--col-span` and the rest, see geometry/grid.js).
+ * @param {import('../templates/schema.js').TemplateSchema} template
+ */
+function columnRules(template) {
+    return template.anatomy.filter(slot => slot.columnRow === true).map(slot => {
+        const share = k => `calc((100% + var(--col-gutter)) * ${k} / ${GRID_COLUMNS})`;
+        const width = `calc((100% + var(--col-gutter)) * var(--col-span, ${GRID_COLUMNS}) / ${GRID_COLUMNS} - var(--col-gutter))`;
+        return `.${template.id}-${slot.id} > * {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  flex: 0 0 ${width};\n  max-width: ${width};\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset, 0)')};\n  order: var(--col-order, 0);\n  position: relative;\n  left: ${share('(var(--col-push, 0) - var(--col-pull, 0))')};\n}\n`;
+    });
 }
 
 /**
@@ -1778,7 +1794,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

@@ -60,3 +60,18 @@ export const gridColumnWidth = (inner, gutter) => Math.max(0, (inner - gutter * 
  * @param {number} gutter
  */
 export const gridSpanWidth = (span, colW, gutter) => span * colW + (span - 1) * gutter;
+
+// antd Row and Col (a `columnRow` flex frame): the gutter is the flex gap, and a column is its share of the row plus one gutter, less the
+// gutter, which lays out as antd's padding gutters with their negative margin.
+
+/** @param {number} span @param {number} inner the row's width inside its padding @param {number} gutter */
+export const colWidth = (span, inner, gutter) => Math.max(0, ((inner + gutter) * span) / GRID_COLUMNS - gutter);
+
+/** The room a column leaves before it (`colOffset`). */
+export const colLead = (col, inner, gutter) => ((inner + gutter) * (col.colOffset ?? 0)) / GRID_COLUMNS;
+
+/** How far a column is moved from its place (`colPush` right, `colPull` left); its neighbours stay. */
+export const colShift = (col, inner, gutter) => ((inner + gutter) * ((col.colPush ?? 0) - (col.colPull ?? 0))) / GRID_COLUMNS;
+
+/** The columns as they are laid out: by `colOrder`, equal ones as they are. @param {any[]} cols */
+export const orderedCols = cols => [...cols].sort((a, b) => (a.colOrder ?? 0) - (b.colOrder ?? 0));

@@ -60,6 +60,10 @@ const CASES = [
     { name: 'Flex space around wrap', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { justify: 'space-around', wrap: true, gap: 'small' } },
     { name: 'Flex end vertical', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, props: { orientation: 'vertical', align: 'end', gap: 'large' } },
     { name: 'Flex stretch vertical', id: 'antd-flex', deps: ['button'], pixelShare: 0.08, width: 200, props: { orientation: 'vertical', gap: 'small' } },
+    { name: 'Row', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 600, props: { gutter: 'medium' } },
+    { name: 'Row middle center', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 400, props: { justify: 'center', align: 'middle' } },
+    { name: 'Row space between', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 400, props: { justify: 'space-between', gutter: 'small' } },
+    { name: 'Row offset push order', id: 'antd-row', deps: ['antd-text', 'antd-col'], pixelShare: 0.08, width: 480, props: { gutter: 'medium' }, childProps: [{ span: 6, offset: 4, order: 2 }, { span: 8, push: 2, order: 1 }] },
     { name: 'Space wrap', id: 'antd-space', deps: ['button'], pixelShare: 0.08, width: 200, props: { wrap: true, rowSize: 'lg' } },
     { name: 'Breadcrumb', id: 'antd-breadcrumb', deps: ['antd-breadcrumb-item'] },
     // Batch of 2026-12-22 (tests written, not yet run in a browser; unit tests only before). Pixel shares start at the text default: raise one only for text anti-aliasing, as the cases above.
@@ -113,8 +117,18 @@ for (const c of CASES) {
             await page.evaluate(id => window.midas.select([id]), id);
             await setProp(page, name, value);
         }
+        // The props of the instances a box slot holds, by place (a Row's Cols).
+        for (const [index, props] of (c.childProps ?? []).entries()) {
+            const child = await page.evaluate(([id, index]) => { const doc = window.midas.doc; const box = doc.descendants(id).find(n => n.columnRow); return doc.children(box.id)[index].id; }, [id, index]);
+            for (const [name, value] of Object.entries(props)) {
+                await page.evaluate(id => window.midas.select([id]), child);
+                await setProp(page, name, value);
+            }
+        }
         await settle(page, 4);
         if (c.width) {
+            // Selected, as a designer resizes it: an instance keeps a change as its override only on a selected layer.
+            await page.evaluate(id => window.midas.select([id]), id);
             await page.evaluate(([id, w]) => window.midas.transaction('Narrow the component', () => { const inst = window.midas.doc.get(id); inst.w = w; inst.layoutSizingH = 'fixed'; window.midas.doc.touch(inst); }), [id, c.width]);
             await settle(page, 4);
         }

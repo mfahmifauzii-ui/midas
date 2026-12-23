@@ -21,7 +21,7 @@ import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
-import { keepsGridWidth, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
+import { keepsGridWidth, colWidth, colLead, colShift, orderedCols, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
@@ -169,11 +169,11 @@ function runLayout(d) {
             v = 'fixed';
         return v;
     };
-    const breakLines = (fl, inner, gap, horiz = true) => {
+    const breakLines = (fl, inner, gap, horiz = true, lead = () => 0) => {
         const lines = [];
         let line = [], run = 0;
         for (const c of fl) {
-            const cs = sizeOn(c, horiz ? 'h' : 'v');
+            const cs = sizeOn(c, horiz ? 'h' : 'v') + lead(c);
             if (line.length && run + gap + cs > inner + .001) {
                 lines.push(line);
                 line = [];
@@ -241,7 +241,8 @@ function runLayout(d) {
         if (prim)
             total = fl.reduce((s, c) => s + sizeOn(c, axis), 0) + gap * Math.max(0, fl.length - 1);
         else if (wrap) {
-            const lines = breakLines(fl, Math.max(0, horiz ? n.w - P.l - P.r : n.h - P.t - P.b), gap, horiz);
+            const rowInner = Math.max(0, horiz ? n.w - P.l - P.r : n.h - P.t - P.b);
+            const lines = breakLines(n.columnRow ? orderedCols(fl) : fl, rowInner, gap, horiz, n.columnRow ? c => colLead(c, rowInner, gap) : undefined);
             total = lines.reduce((s, l) => s + Math.max(0, ...l.map(c => sizeOn(c, axis))), 0) + (lyGapCross(n, gap)) * Math.max(0, lines.length - 1);
         }
         else
@@ -317,7 +318,10 @@ function runLayout(d) {
         else if (isAutoLayout(n)) {
             const horiz = n.layout === 'horizontal', wrap = !!n.layoutWrap, P = lyPads(n), gap = lyGap(n), fl = ch.filter(inFlow);
             const prim = (axis === 'h') === horiz, inner = axis === 'h' ? Math.max(0, n.w - P.l - P.r) : Math.max(0, n.h - P.t - P.b);
-            if (prim && !wrap) {
+            if (n.columnRow && axis === 'h') {
+                for (const c of fl) assign(c, 'h', colWidth(colSpanOf(c), inner, gap));
+            }
+            else if (prim && !wrap) {
                 const fills = fl.filter(c => sizingOf(c, axis) === 'fill');
                 if (fills.length) {
                     const gapUse = n.gapAuto && !n.gapKeep ? 0 : gap, fixedTot = fl.reduce((s, c) => s + (sizingOf(c, axis) === 'fill' ? 0 : sizeOn(c, axis)), 0);
@@ -337,7 +341,8 @@ function runLayout(d) {
                 }
             }
             else if (!prim) {
-                const lines = wrap ? breakLines(fl, Math.max(0, horiz ? n.w - P.l - P.r : n.h - P.t - P.b), gap, horiz) : [fl];
+                const rowInner = Math.max(0, horiz ? n.w - P.l - P.r : n.h - P.t - P.b);
+                const lines = wrap ? breakLines(n.columnRow ? orderedCols(fl) : fl, rowInner, gap, horiz, n.columnRow ? c => colLead(c, rowInner, gap) : undefined) : [fl];
                 for (const line of lines) {
                     const lineCross = wrap ? Math.max(0, ...line.map(c => sizeOn(c, axis))) : inner;
                     for (const c of line)
@@ -383,8 +388,11 @@ function runLayout(d) {
         }
         const horiz = n.layout === 'horizontal', wrap = !!n.layoutWrap, P = lyPads(n), gap = lyGap(n), gapC = lyGapCross(n, gap), fl = ch.filter(inFlow);
         const innerW = Math.max(0, n.w - P.l - P.r), innerH = Math.max(0, n.h - P.t - P.b), innerP = horiz ? innerW : innerH, innerC = horiz ? innerH : innerW;
-        const prim = c => (horiz ? c.w : c.h) + 2 * ext(c), crossOf = c => (horiz ? c.h : c.w) + 2 * ext(c);
-        const lines = wrap ? breakLines(fl, innerP, gap, horiz) : [fl];
+        // A Row's column also takes the room of its offset, in the order its `colOrder` says.
+        const lead = c => (n.columnRow ? colLead(c, innerP, gap) : 0);
+        const prim = c => (horiz ? c.w : c.h) + 2 * ext(c) + lead(c), crossOf = c => (horiz ? c.h : c.w) + 2 * ext(c);
+        const placed = n.columnRow ? orderedCols(fl) : fl;
+        const lines = wrap ? breakLines(placed, innerP, gap, horiz, lead) : [placed];
         const pAlign = n.primaryAlign || 'start', cAlign = n.counterAlign || n.layoutAlign || 'start', between = !!n.gapAuto;
         let crossAt = 0;
         for (const line of lines) {
@@ -412,7 +420,7 @@ function runLayout(d) {
                 const cs = crossOf(c), e = ext(c);
                 const co = baseline !== null ? baseline - baselineOf(c) - e : cAlign === 'center' ? (lineCross - cs) / 2 : cAlign === 'end' ? lineCross - cs : 0;
                 if (!c._drag) {
-                    if (horiz) { c.x = P.l + at + e; c.y = P.t + crossAt + co + e; }
+                    if (horiz) { c.x = P.l + at + lead(c) + e + (n.columnRow ? colShift(c, innerP, gap) : 0); c.y = P.t + crossAt + co + e; }
                     else { c.x = P.l + crossAt + co + e; c.y = P.t + at + e; }
                 }
                 at += prim(c) + g;

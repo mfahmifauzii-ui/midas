@@ -28,6 +28,7 @@ export function rootClassWidth(master) {
  */
 export function flowSizing(n, parent, shares = 1, children = []) {
     if (parent.layout === 'grid') return gridChildSizing(n, parent, children);
+    if (parent.columnRow === true) return columnSizing(n, parent);
     const vertical = parent.layout === 'vertical';
     const mainAxis = vertical ? { sizing: ownSizingOf(n, 'v'), size: 'height', length: n.h, min: 'minHeight' } : { sizing: ownSizingOf(n, 'h'), size: 'width', length: n.w, min: 'minWidth' };
     const crossAxis = vertical ? { sizing: ownSizingOf(n, 'h'), size: 'width', length: n.w } : { sizing: ownSizingOf(n, 'v'), size: 'height', length: n.h };
@@ -53,6 +54,28 @@ export function flowSizing(n, parent, shares = 1, children = []) {
     }
     const outside = strokeOutside(n, parent);
     if (outside) style.margin = `${outside}px`;
+    return style;
+}
+
+/**
+ * A column of a Row (a `columnRow` frame): its width, the room before it, its place and its move, each a share of the row and the gutter
+ * (geometry/grid.js, `colWidth`). A fixed height is kept, a fill one stretches over the line.
+ * @param {any} n
+ * @param {any} parent a column row
+ * @returns {Record<string, string>}
+ */
+function columnSizing(n, parent) {
+    const gutter = Math.max(0, layoutGap(parent)), share = k => `calc((100% + ${gutter}px) * ${k} / ${GRID_COLUMNS})`;
+    const width = `calc((100% + ${gutter}px) * ${colSpanOf(n)} / ${GRID_COLUMNS} - ${gutter}px)`;
+    /** @type {Record<string, string>} */
+    const style = { flex: `0 0 ${width}`, maxWidth: width, minWidth: '0px' };
+    if (n.colOffset) style.marginLeft = share(n.colOffset);
+    if (n.colOrder) style.order = String(n.colOrder);
+    const move = (n.colPush ?? 0) - (n.colPull ?? 0);
+    if (move) Object.assign(style, { position: 'relative', left: share(move) });
+    const v = ownSizingOf(n, 'v');
+    if (v === 'fill') style.alignSelf = 'stretch';
+    else if (v !== 'hug') style.height = `${n.h}px`;
     return style;
 }
 

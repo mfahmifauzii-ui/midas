@@ -1,0 +1,64 @@
+// Grid (antd Row and Col): a Row is a wrapping flex row of Cols with the gutter as its gap; a Col is span/24 of the row plus the gutter, less
+// the gutter, which is antd's padding gutter with its negative margin.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { TEMPLATES } from '../src/behavior-engine/registry.js';
+import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
+import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
+import { fieldStyleOf } from '../src/behavior-engine/display.js';
+import { flowSizing } from '../src/behavior-engine/layout.js';
+import { colWidth, colLead, colShift, orderedCols } from '../src/geometry/grid.js';
+import { modelFor, instanceFor } from './helpers/box-template.js';
+
+const row = TEMPLATES.get('antd-row'), col = TEMPLATES.get('antd-col');
+const rowModel = modelFor(row), colModel = modelFor(col);
+const cols = props => instanceFor(rowModel, props).find(n => n.name === 'cols');
+const colRoot = props => instanceFor(colModel, props)[0];
+const files = (t, m) => generateComponent(t, m.binding, m.variables, componentNameOf(t), m.frame, () => []).files;
+
+test('Row and Col are registered and valid, with the antd props and no Size', () => {
+    for (const t of [row, col]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    assert.deepEqual(Object.keys(row.props).sort(), ['align', 'gutter', 'justify', 'rowGutter', 'wrap']);
+    assert.deepEqual(Object.keys(col.props).sort(), ['offset', 'order', 'pull', 'push', 'span']);
+    assert.deepEqual(row.slots[0].accepts, ['antd-col']);
+});
+
+test('a column is its share of the row and the gutter, less the gutter', () => {
+    assert.equal(colWidth(12, 400, 16), 192);
+    assert.equal(colWidth(24, 400, 16), 400);
+    assert.equal(colWidth(6, 400, 0), 100);
+    assert.equal(colLead({ colOffset: 6 }, 400, 16), 104);
+    assert.equal(colShift({ colPush: 6, colPull: 2 }, 400, 16), (416 * 4) / 24);
+    assert.deepEqual(orderedCols([{ id: 'a', colOrder: 2 }, { id: 'b' }, { id: 'c', colOrder: 1 }, { id: 'd' }]).map(c => c.id), ['b', 'd', 'c', 'a']);
+});
+
+test('the Row props write the columns frame', () => {
+    const n = cols({});
+    assert.deepEqual([n.columnRow, n.layoutWrap, n.counterAlign], [true, true, 'stretch']);
+    assert.equal(cols({ align: 'middle' }).counterAlign, 'center');
+    assert.equal(cols({ wrap: false }).layoutWrap, false);
+});
+
+test('the Col props write its own root', () => {
+    const n = colRoot({ span: 8, offset: 4, order: 2, push: 3, pull: 1 });
+    assert.deepEqual([n.colSpan, n.colOffset, n.colOrder, n.colPush, n.colPull], [8, 4, 2, 3, 1]);
+    const whole = colRoot({});
+    assert.deepEqual([whole.colSpan, whole.colOffset], [undefined, undefined]);
+});
+
+test('Play sizes a column of a Row from its span', () => {
+    const style = flowSizing({ type: 'frame', colSpan: 12, colOffset: 6, colOrder: 1, colPush: 2, w: 0, h: 0, layoutSizingV: 'hug' }, { columnRow: true, layout: 'horizontal', gap: 16 });
+    assert.equal(style.flex, '0 0 calc((100% + 16px) * 12 / 24 - 16px)');
+    assert.equal(style.maxWidth, 'calc((100% + 16px) * 12 / 24 - 16px)');
+    assert.equal(style.marginLeft, 'calc((100% + 16px) * 6 / 24)');
+    assert.equal(style.order, '1');
+    assert.equal(style.left, 'calc((100% + 16px) * 2 / 24)');
+});
+
+test('the export: the Col says its numbers and the Row sizes its children by them', () => {
+    assert.equal(fieldStyleOf(col, { span: 8, offset: 0, order: 0, push: 0, pull: 0 }).vars['--col-span'], '8');
+    assert.match(files(col, colModel)['Col.tsx'], /'--col-span': span/);
+    const css = files(row, rowModel)['Row.css'];
+    assert.match(css, /\.antd-row-cols > \* \{[^}]*--col-gutter: var\(--antd-row-gutter\)/);
+    assert.match(css, /flex: 0 0 calc\(\(100% \+ var\(--col-gutter\)\) \* var\(--col-span, 24\) \/ 24 - var\(--col-gutter\)\)/);
+});

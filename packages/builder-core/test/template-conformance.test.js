@@ -77,6 +77,8 @@ const MODELS = {
     'antd-space-addon': generated('antd-space-addon'),
     'antd-space-compact': generated('antd-space-compact'),
     'antd-flex': generated('antd-flex'),
+    'antd-col': generated('antd-col'),
+    'antd-row': generated('antd-row'),
     'antd-content': generated('antd-content'),
     'antd-footer': generated('antd-footer'),
     'antd-layout': generated('antd-layout'),
