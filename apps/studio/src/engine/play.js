@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOutsidePopups, hoverPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, cascadePick, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, previewFill, popupKey, chipsKey, suggestInput, suggestPick, cascadePick, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -642,8 +642,9 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     // A hover popup (a Tooltip's bubble) shows while the pointer or the focus is inside its root (see hoverPopup).
     overlay.addEventListener('pointerover', e => hoverPopup(e.target, e.relatedTarget, true));
     overlay.addEventListener('pointerout', e => hoverPopup(e.target, e.relatedTarget, false));
-    overlay.addEventListener('focusin', e => hoverPopup(e.target, e.relatedTarget, true));
-    overlay.addEventListener('focusout', e => hoverPopup(e.target, e.relatedTarget, false));
+    overlay.addEventListener('focusin', e => hoverPopup(e.target, e.relatedTarget, true, true));
+    overlay.addEventListener('focusout', e => hoverPopup(e.target, e.relatedTarget, false, true));
+    overlay.addEventListener('contextmenu', e => { if (contextPopup(e.target)) e.preventDefault(); });
     // The pointer over a star previews the rating a click would give (see fill-play.js).
     overlay.addEventListener('pointerover', e => previewFill(e.target, true));
     overlay.addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('[data-fill-by]')) previewFill(e.target, false); });
@@ -678,6 +679,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         if (toggle && !e.target.closest?.('[data-press]')) suggestPick(toggle);
         if (toggle && !e.target.closest?.('[data-press]')) closeOnPick(toggle);
         // A pressable glyph (a password's eye, a number input's arrows) acts on its control (see applyPress).
+        closeOnPress(e.target);
         closeOutsidePopups(overlay, e.target);
         applyPress(e.target);
         // A calendar's arrows, title and month or year cells move its view (see calendar-play.js).

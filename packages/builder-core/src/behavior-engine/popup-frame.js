@@ -22,6 +22,10 @@ export function popupOffsetOf(placement, root, box, gap) {
         case 'bottom-right': return { x: root.w - box.w, y: below };
         case 'left': return { x: left, y: centreY };
         case 'right': return { x: right, y: centreY };
+        case 'left-top': return { x: left, y: 0 };
+        case 'left-bottom': return { x: left, y: root.h - box.h };
+        case 'right-top': return { x: right, y: 0 };
+        case 'right-bottom': return { x: right, y: root.h - box.h };
         default: return null;
     }
 }

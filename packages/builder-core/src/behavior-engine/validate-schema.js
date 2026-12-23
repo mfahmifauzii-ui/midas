@@ -259,7 +259,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...shareProblems(schema));
     out.push(...toggleProblems(schema), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema));
     out.push(...pressProblems(schema));
-    out.push(...popupProblems(schema));
+    out.push(...popupProblems(schema), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
     out.push(...revealProblems(schema));
     out.push(...nodeProblems(schema));
@@ -878,6 +878,19 @@ function ratioProblems(schema) {
  * Problems in the popups: each names a box slot of the template, and the toggleState press that flips the local state which shows the box (a root attribute).
  * @returns {string[]}
  */
+/** Problems in the composed slots (`compose`, compose.js): props of the composed component written from this template's props, and the modes by one of them. */
+function composeProblems(schema) {
+    const out = [];
+    for (const slot of (Array.isArray(schema.slots) ? schema.slots : []).filter(s => isPlainObject(s) && s.compose !== undefined)) {
+        const { compose } = slot, own = prop => schema.props?.[prop] !== undefined;
+        if (slot.accepts?.length !== 1) out.push(`slot "${slot.id}" composes a component, so it accepts exactly one template`);
+        if (!['confirm', 'cancel'].includes(compose.press)) out.push(`slot "${slot.id}" compose press must be confirm or cancel`);
+        if (!Object.values(compose.props ?? {}).every(own)) out.push(`slot "${slot.id}" compose props must name props of this template`);
+        if (compose.modes !== undefined && !(own(compose.modes.prop) && schema.props[compose.modes.prop].options?.every(o => compose.modes.map?.[o]))) out.push(`slot "${slot.id}" compose modes must map every option of one of this template's enum props`);
+    }
+    return out;
+}
+
 function popupProblems(schema) {
     if (schema.popups === undefined) return [];
     if (!Array.isArray(schema.popups)) return ['popups must be a list'];
@@ -896,6 +909,9 @@ function popupProblems(schema) {
         if (popup.layer !== undefined && !['dropdown', 'popover', 'tooltip'].includes(popup.layer)) out.push(`popup on "${popup.slot}" layer must be dropdown, popover or tooltip`);
         if (popup.closeOnPick !== undefined && typeof popup.closeOnPick !== 'boolean') out.push(`popup on "${popup.slot}" closeOnPick must be true or false`);
         if (popup.matchTrigger !== undefined && typeof popup.matchTrigger !== 'boolean') out.push(`popup on "${popup.slot}" matchTrigger must be true or false`);
+        if (popup.controlled !== undefined && typeof popup.controlled !== 'boolean') out.push(`popup on "${popup.slot}" controlled must be true or false`);
+        if (popup.triggerBy !== undefined && !(schema.props?.[popup.triggerBy]?.type === 'enum' && schema.props[popup.triggerBy].options.every(o => ['click', 'hover', 'focus', 'contextMenu'].includes(o)))) out.push(`popup on "${popup.slot}" triggerBy must name an enum prop of click, hover, focus or contextMenu`);
+        if (popup.arrowIf !== undefined && (popup.arrow === undefined || schema.props?.[popup.arrowIf]?.type !== 'boolean')) out.push(`popup on "${popup.slot}" arrowIf must name a boolean prop, on a popup with an arrow`);
     }
     return out;
 }

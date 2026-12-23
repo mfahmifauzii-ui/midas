@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import ts from 'typescript';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { generateComponent } from '../src/behavior-engine/codegen.js';
+import { composedWrites } from '../src/behavior-engine/compose.js';
+import { closeOnPress } from '../src/prototype/popup.js';
 import { modelFor } from './helpers/box-template.js';
 
 const popconfirm = TEMPLATES.get('antd-popconfirm');
@@ -13,7 +15,8 @@ const buttonBinding = variables => {
     for (const prop of ['variant', 'color', 'size']) {
         const def = TEMPLATES.get('button').props[prop];
         const id = `button-${prop}`;
-        variables.collections.push({ id, name: `Button ${prop}`, modes: def.modes.map(name => ({ id: `${id}-${name}`, name })) });
+        // Mode names as the file has them: capitalised.
+        variables.collections.push({ id, name: `Button ${prop}`, modes: def.modes.map(name => ({ id: `${id}-${name}`, name: name[0].toUpperCase() + name.slice(1) })) });
         out.variables[prop] = id;
     }
     return out;
@@ -53,4 +56,27 @@ test('the panel is not a list of options, and the arrow and the twelve placement
     for (const option of popconfirm.props.placement.options) assert.ok(css.includes(`[data-popup-placement="${option}"]`), option);
     assert.match(css, /\[data-popup-placement="left-top"\] \.antd-popconfirm-panelBox \{ right: 100%; top: 0;/);
     assert.match(css, /\.antd-popconfirm\[data-no-arrow\] \.antd-popconfirm-panelBox::after \{ display: none; \}/);
+});
+
+test('a composed slot says what the Popconfirm writes on its Button: the text, and the Variant and Color of okType', () => {
+    const [cancel, ok] = popconfirm.slots.filter(s => s.compose);
+    assert.deepEqual(composedWrites(ok, { okText: 'Yes', okType: 'dashed' }), { props: { label: 'Yes' }, modes: { variant: 'dashed', color: 'default' } });
+    assert.deepEqual(composedWrites(cancel, { cancelText: 'No' }), { props: { label: 'No' }, modes: {} });
+});
+
+test('a click on a Cancel or OK closes the panel that holds it, and only that', () => {
+    const root = { removed: [], removeAttribute(a) { this.removed.push(a); }, hasAttribute: () => true };
+    const box = { getAttribute: () => 'data-open', contains: () => false, closest: sel => (sel === '[data-press-root]' ? root : null) };
+    const target = hit => ({ closest: sel => (sel === '[data-popup]' ? box : hit ? {} : null) });
+    closeOnPress(target(false));
+    assert.deepEqual(root.removed, []);
+    closeOnPress(target(true));
+    assert.deepEqual(root.removed, ['data-open']);
+});
+
+test('an export used with no Size still has one: the variable props default to the master\'s mode', () => {
+    const { out, model } = generate();
+    const sizes = model.variables.collections.find(c => c.id === model.binding.variables.size);
+    const md = sizes.modes.find(m => m.name.toLowerCase() === popconfirm.props.size.defaultMode);
+    assert.ok(out.files['Popconfirm.tsx'].includes(`size = "${md.id}",`));
 });

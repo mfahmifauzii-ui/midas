@@ -2,6 +2,7 @@
 // component (JSX) and its stylesheet out. Both come from the schema and the same resolver the preview uses, so the same inputs
 // give the same text. If any token is unresolved for any mode, nothing is written: the result has no files and lists the reasons.
 import { previewOf } from './preview.js';
+import { modeNamed } from './compose.js';
 import { getFills, gradientCss, imageAdjustFilter, imageFillLayout, imageRotationOf, isGradientFill, patternLayout, topFillOf, videoObjectFit, videoObjectPosition } from '../geometry/fills.js';
 import { TEMPLATES, variableProps } from './registry.js';
 export { gradientLayerOf, patternLayerOf } from './export-fill.js';
@@ -196,6 +197,16 @@ function fillSurfaceKeys(template) {
     return ['root', ...template.anatomy.filter(s => s.kind === 'frame').map(s => s.id)];
 }
 
+/** The mode each variable prop takes when the host says none: the master's own, else the template's default, else the first (the stylesheet keys its values on a mode). */
+function defaultModesOf(template, binding, variables, master) {
+    return Object.fromEntries(variableProps(template).flatMap(([prop, def]) => {
+        const id = binding.variables?.[prop];
+        const collection = (variables.collections ?? []).find(c => c.id === id);
+        const mode = collection?.modes.find(m => m.id === master.varModes?.[id]) ?? (def.defaultMode === undefined ? undefined : modeNamed(collection, def.defaultMode)) ?? collection?.modes[0];
+        return mode ? [[prop, mode.id]] : [];
+    }));
+}
+
 /**
  * How each composed slot draws its component: the component's name, the mode ids of its variable props per mode of the host's prop (`sizes`, `looks`).
  * `bindingOf(templateId)` gives the composed template's binding, whose modes are found by name.
@@ -207,7 +218,7 @@ function composedOf(template, binding, variables, bindingOf, problems) {
         const child = TEMPLATES.get(slot.accepts[0]);
         const own = bindingOf?.(child.id);
         if (!own) { problems.push({ slot: slot.id, reason: 'no-composed-binding', template: child.id }); continue; }
-        const modeId = (prop, name) => collectionOf(own.variables?.[prop])?.modes.find(m => m.name === name)?.id;
+        const modeId = (prop, name) => modeNamed(collectionOf(own.variables?.[prop]), name)?.id;
         const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeId('size', m.name)]));
         const map = slot.compose.modes;
         const looks = map && Object.fromEntries(Object.entries(map.map).map(([value, modes]) => [value, Object.fromEntries(Object.entries(modes).map(([prop, name]) => [prop, modeId(prop, name)]))]));
@@ -238,6 +249,23 @@ function composedConstLines(composed) {
         `const ${slot.id.toUpperCase()}_SIZES: Record<string, string | undefined> = ${JSON.stringify(sizes)};`,
         ...(looks ? [`const ${slot.id.toUpperCase()}_LOOKS = ${JSON.stringify(looks)} as const;`] : []),
     ]);
+}
+
+/** The root handlers of a popup whose way of opening is a prop (`triggerBy`), as popup.js opens it in Play; `click` is the trigger's own press. */
+function triggerByAttrs(template) {
+    return (template.popups ?? []).filter(p => p.triggerBy !== undefined).flatMap(popup => {
+        const set = setterOf(popup.state), by = popup.triggerBy;
+        const off = (template.press ?? []).find(p => p.toggleState === popup.state)?.disabledBy;
+        const when = kind => `${by} === '${kind}'${off ? ` && !${off}` : ''}`;
+        return [
+            `data-popup-trigger={${by}}`,
+            `onMouseEnter={${when('hover')} ? () => ${set}(true) : undefined}`,
+            `onMouseLeave={${when('hover')} ? () => ${set}(false) : undefined}`,
+            `onFocus={${when('hover')} || ${when('focus')} ? () => ${set}(true) : undefined}`,
+            `onBlur={${when('hover')} || ${when('focus')} ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); } : undefined}`,
+            `onContextMenu={${when('contextMenu')} ? (e) => { e.preventDefault(); ${set}(true); } : undefined}`,
+        ];
+    });
 }
 
 /** The popups a host may drive (`popup.controlled`): the export takes their state as a prop and reports each change. */
@@ -489,8 +517,9 @@ function pressHandlerJsx(template, slot) {
     const entry = (template.press ?? []).find(p => p.slot === slot.id);
     if (!entry) return '';
     const disabled = disabledPropsOf(template);
+    const triggerBy = (template.popups ?? []).find(p => p.state === entry.toggleState && p.triggerBy !== undefined)?.triggerBy;
     if (entry.copy !== undefined) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { ` : '{ '}navigator.clipboard?.writeText(String(${entry.copy} ?? "")); onCopy?.(${entry.copy}); } }}`;
-    if (entry.toggleState !== undefined) return ` onClick={() => { ${disabled || entry.disabledBy ? `if (!(${[disabled, entry.disabledBy].filter(Boolean).join(' || ')})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
+    if (entry.toggleState !== undefined) return ` onClick={() => { ${disabled || entry.disabledBy ? `if (!(${[disabled, entry.disabledBy, triggerBy && `${triggerBy} !== 'click'`].filter(Boolean).join(' || ')})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
     if (entry.dismiss) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { setDismissed(true); onClose?.(); }` : 'setDismissed(true); onClose?.();'} }}`;
     // A sort is Play only: the export has no sort state, so the glyph takes no handler (shortcut: export sort, when a sort state is wanted in code).
     if (entry.sort) return '';
@@ -524,8 +553,8 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = []) {
-    const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined).map(([prop, def]) => (def.source === 'variable' || prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}) {
+    const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
     for (const prop of imageFitPropsOf(template)) params.push(`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`);
@@ -782,6 +811,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A hover popup opens on the pointer or the focus inside its root and closes when both leave.
         ...(template.popups ?? []).filter(p => p.openOn === 'hover').flatMap(p => { const set = `set${p.state[0].toUpperCase()}${p.state.slice(1)}`; return [`onMouseEnter={() => ${set}(true)}`, `onMouseLeave={() => ${set}(false)}`, `onFocus={() => ${set}(true)}`, `onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); }}`]; }),
         ...(popupPlacementOf(template) ? [`data-popup-placement={${popupPlacementOf(template).prop}}`] : []),
+        ...triggerByAttrs(template),
         ...(template.popups ?? []).filter(p => p.arrowIf !== undefined).map(p => `data-no-arrow={!${p.arrowIf} || undefined}`),
         // A toggle control says its state to assistive technology: true, false, or mixed while the state it clears holds.
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
@@ -1495,6 +1525,7 @@ function popupRules(template) {
             const sideOf = o => (o.startsWith('top') ? 'top' : o.startsWith('left') ? 'left' : o.startsWith('right') ? 'right' : 'bottom');
             const margin = { top: 'margin-bottom', bottom: 'margin-top', left: 'margin-right', right: 'margin-left' };
             const out = [...rules, `${box} { position: absolute; z-index: var(--z-${popup.layer ?? 'dropdown'}); width: max-content; }`, ...popupPlacementOf(template).options.map(o => `${sel(o)} { ${at[o]} ${margin[sideOf(o)]}: ${off}; }`), `${sel('auto')}[data-popup-side="above"] { top: auto; bottom: 100%; margin-top: 0; margin-bottom: ${off}; }`];
+            if (popup.triggerBy !== undefined) out.push(`${box}::before { content: ""; position: absolute; inset: calc(-1 * ${off}); z-index: -1; }`);
             if (popup.arrow !== undefined) {
                 const s = `var(--${template.id}-${kebabCase(popup.arrow)})`;
                 const arrowAt = { top: `top: 100%; margin-top: calc(${s} / -2); `, bottom: `bottom: 100%; margin-bottom: calc(${s} / -2); `, left: `left: 100%; margin-left: calc(${s} / -2); `, right: `right: 100%; margin-right: calc(${s} / -2); ` };
@@ -2064,7 +2095,8 @@ function tagMapOf(template, binding, variables) {
  * @param {string} name the component name, e.g. `Button`
  * @param {any} master the master's node: the root's layout comes from its fields
  * @param {(id: string) => any[]} childrenOf how to reach the master's subtree, for the label layer
- * @param {{ themes?: boolean }} [options] `themes`: the stylesheet also carries the rules of every theme mode but the first, and the component takes a `theme` prop (the mode's id) that writes `data-theme` on its root
+ * @param {{ themes?: boolean, cssOnly?: boolean, composed?: (templateId: string) => any }} [options] `themes`: the stylesheet also carries the rules of every theme mode but the first, and the component takes a `theme` prop (the mode's id) that writes `data-theme` on its root.
+ * `composed` gives the binding of a composed template (a Popconfirm's Button), whose mode ids the .tsx passes on; `cssOnly` (Play) reads the stylesheet alone and needs none.
  * @returns {{ files: Record<string, string> | null, problems: Record<string, unknown>[] }}
  */
 export function generateComponent(template, binding, variables, name, master, childrenOf, options = {}) {
@@ -2073,9 +2105,10 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (typeof childrenOf !== 'function') throw new Error('generateComponent needs a childrenOf lookup');
     /** @type {any[]} */
     const problems = [];
-    const composed = composedOf(template, binding, variables, options.composed, problems);
+    // Play reads the stylesheet only: it draws composed components from their own nodes, so it needs no binding for them.
+    const composed = options.cssOnly === true ? [] : composedOf(template, binding, variables, options.composed, problems);
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
-    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed);
+    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master));
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
     return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: css }, problems: [] };

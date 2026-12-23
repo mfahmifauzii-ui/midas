@@ -104,6 +104,21 @@ export function closeOnPick(toggle) {
     if (box?.getAttribute?.('data-popup-pick') === 'close' && attr && toggle.hasAttribute(attr)) closeBox(box);
 }
 
+/** A click on a component that answers a confirm panel (its box says `data-popup-close`: a Popconfirm's Cancel and OK) closes the popup that holds it. */
+export function closeOnPress(target) {
+    const box = target.closest?.('[data-popup]');
+    if (box && target.closest?.('[data-popup-close]')) closeBox(box);
+}
+
+/** A right click opens the popups that open that way (`data-popup-context`), and keeps the browser's menu away. Returns whether one did. */
+export function contextPopup(target) {
+    for (let root = target.closest?.('[data-press-root]'); root; root = root.parentElement?.closest?.('[data-press-root]')) {
+        const box = [...root.querySelectorAll('[data-popup-context]')].find(b => rootOf(b) === root);
+        if (box) { root.setAttribute(box.getAttribute('data-popup'), ''); placePopup(root, box); return true; }
+    }
+    return false;
+}
+
 /**
  * A key in Play while a popup is shown: Escape closes it; ArrowUp and ArrowDown move the focus through its options; Enter picks the focused option. A focused
  * toggle that is not in a popup (a Select's trigger) opens on Enter or Space through its own press. Returns whether the key was taken.
@@ -157,9 +172,9 @@ function clampPopup(box, win) {
  * @param {any} related the element it came from or went to (null when outside the page)
  * @param {boolean} on true for enter or focus, false for leave or blur
  */
-export function hoverPopup(target, related, on) {
+export function hoverPopup(target, related, on, focus = false) {
     for (let root = target.closest?.('[data-press-root]'); root; root = root.parentElement?.closest?.('[data-press-root]')) {
-        for (const box of root.querySelectorAll('[data-popup-hover]')) {
+        for (const box of root.querySelectorAll(focus ? '[data-popup-hover], [data-popup-focus]' : '[data-popup-hover]')) {
             if (rootOf(box) !== root) continue;
             const attr = box.getAttribute('data-popup');
             if (on && !root.hasAttribute(attr)) { root.setAttribute(attr, ''); placePopup(root, box); }

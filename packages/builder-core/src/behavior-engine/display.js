@@ -227,7 +227,10 @@ export function pressAttrsOf(template, slot) {
  * group key (behavior.group) identifies it, so no managed slot is needed. It is focusable, so a key can act on it (popup.js).
  * @returns {Record<string, string>}
  */
-export function groupPressAttrsOf(template, group) {
+export function groupPressAttrsOf(template, group, props = {}) {
+    // A press that a prop turns off (`disabledBy`), or whose popup the props open another way (`triggerBy`), is not there.
+    const off = (template.press ?? []).some(p => p.slot === group && p.toggleState !== undefined && (props[p.disabledBy] === true || (template.popups ?? []).some(popup => popup.state === p.toggleState && popup.triggerBy !== undefined && props[popup.triggerBy] !== 'click')));
+    if (off) return {};
     const entry = (template.press ?? []).find(p => p.slot === group && p.toggleState !== undefined);
     return { ...pressAttrsOf(template, group), ...(entry ? { tabindex: '0' } : {}) };
 }
@@ -245,10 +248,13 @@ export function popupBoxOf(template, popup) {
  * closes it. The canvas draws the box always; Play and the export show it only while the root carries that attribute (codegen popupRules).
  * @returns {Record<string, string>}
  */
-export function popupAttrsOf(template, box) {
+export function popupAttrsOf(template, box, props = {}) {
     const popup = (template.popups ?? []).find(p => popupBoxOf(template, p) === box);
     if (!popup) return {};
-    return { 'data-popup': localAttrOf(popup.state), ...(popup.closeOnPick ? { 'data-popup-pick': 'close' } : {}), ...(popup.openOn === 'hover' ? { 'data-popup-hover': '' } : {}), ...(popup.openOn === 'input' ? { 'data-popup-input': '' } : {}), ...(popup.flow ? { 'data-popup-flow': '' } : {}) };
+    // A popup whose way of opening is a prop (`triggerBy`: click, hover, focus or contextMenu): the box says it for popup.js.
+    const by = popup.triggerBy === undefined ? undefined : String(props[popup.triggerBy]);
+    const opens = { hover: 'data-popup-hover', focus: 'data-popup-focus', contextMenu: 'data-popup-context' }[by];
+    return { ...(opens ? { [opens]: '' } : {}), 'data-popup': localAttrOf(popup.state), ...(popup.closeOnPick ? { 'data-popup-pick': 'close' } : {}), ...(popup.openOn === 'hover' ? { 'data-popup-hover': '' } : {}), ...(popup.openOn === 'input' ? { 'data-popup-input': '' } : {}), ...(popup.flow ? { 'data-popup-flow': '' } : {}) };
 }
 
 /** The popup that is placed by an enum prop (`placement`): the prop's name and its options, or null. The root carries the value as `data-popup-placement`; the stylesheet and Play place the box from it. */

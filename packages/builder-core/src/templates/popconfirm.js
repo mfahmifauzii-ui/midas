@@ -45,6 +45,7 @@ export const POPCONFIRM = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         placement: { source: 'literal', type: 'enum', options: POPCONFIRM_PLACEMENTS, default: 'top' },
         arrow: { source: 'literal', type: 'boolean', default: true },
+        trigger: { source: 'literal', type: 'enum', options: ['click', 'hover', 'focus', 'contextMenu'], default: 'click' },
         title: { source: 'literal', type: 'string', default: 'Delete this task?', node: { key: 'title', field: 'text' } },
         description: { source: 'literal', type: 'string', default: 'This cannot be undone.', node: { key: 'description', field: 'text' } },
         hasIcon: { source: 'literal', type: 'boolean', default: true },
@@ -58,8 +59,8 @@ export const POPCONFIRM = {
     slots: [
         { id: 'triggerContent', name: 'Trigger', description: 'The Button that asks to confirm', holds: 'instance', accepts: ['button', 'icon-button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'trigger', seed: [{ template: 'button', props: { label: 'Delete' }, follow: { size: 'size' } }], seedOnCreate: true },
         { id: 'panel', name: 'Panel', description: 'The panel that opens', holds: 'content', min: 0, showEmpty: true, layout: 'vertical', box: 'panelBox' },
-        { id: 'cancelButton', name: 'Cancel button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'actions', shownWhen: { prop: 'showCancel', is: true }, seed: buttonSeed('Cancel', 'outlined', 'default'), compose: { props: { label: 'cancelText' }, press: 'cancel' } },
-        { id: 'okButton', name: 'OK button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'actions', seed: buttonSeed('OK', 'solid', 'primary'), compose: { props: { label: 'okText' }, modes: { prop: 'okType', map: OK_TYPES }, press: 'confirm' } },
+        { id: 'cancelButton', name: 'Cancel button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'actions', shownWhen: { prop: 'showCancel', is: true }, seed: buttonSeed('Cancel', 'outlined', 'default'), seedOnCreate: true, compose: { props: { label: 'cancelText' }, press: 'cancel' } },
+        { id: 'okButton', name: 'OK button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'actions', seed: buttonSeed('OK', 'solid', 'primary'), seedOnCreate: true, compose: { props: { label: 'okText' }, modes: { prop: 'okType', map: OK_TYPES }, press: 'confirm' } },
     ],
     tokens: {
         fromSize: ['bg', 'fg', 'fgSecondary', 'iconColor', 'border', 'borderWidth', 'shadow', 'padding', 'gap', 'gapTrigger', 'gapText', 'radius', 'iconSize', 'arrowSize', 'titleTypography', 'bodyTypography'],
@@ -103,6 +104,6 @@ export const POPCONFIRM = {
         description: { fill: 'fgSecondary', typography: 'bodyTypography' },
     },
     press: [{ slot: 'trigger', toggleState: 'open', disabledBy: 'disabled' }],
-    popups: [{ slot: 'panel', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', controlled: true }],
+    popups: [{ slot: 'panel', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', controlled: true, triggerBy: 'trigger' }],
     events: [],
 };

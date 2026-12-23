@@ -180,7 +180,9 @@ function renderNode(n, parent, scope, icon = false) {
     if (html !== undefined) style.position = style.position ?? 'relative';
     // An anatomy frame a toggleState press names (a Select's trigger) is pressable by its group key, as a managed glyph is by its slot.
     const owner = n.behavior?.group !== undefined ? owningTemplateOf(n, scope) : null;
-    return { tag: 'div', nodeId: n.id, attrs: owner ? groupPressAttrsOf(owner, n.behavior.group) : {}, style, ...(html !== undefined ? { html } : {}), children };
+    // The layer of a composed slot (a Popconfirm's Cancel) answers its panel: a click on what it holds closes the popup (popup.js closeOnPress).
+    const composed = n.propBind?.slot !== undefined && owningTemplateOf(n, scope)?.slots?.some(s => s.compose && s.id === n.propBind.slot);
+    return { tag: 'div', nodeId: n.id, attrs: { ...(owner ? groupPressAttrsOf(owner, n.behavior.group) : {}), ...(composed ? { 'data-popup-close': '' } : {}) }, style, ...(html !== undefined ? { html } : {}), children };
 }
 
 /**
@@ -294,7 +296,7 @@ function templateOf(n, scope) {
     if (!template) return null;
     if (!scope.styles.has(template.id)) {
         const name = componentNameOf(template);
-        const generated = generateComponent(template, binding, scope.variables, name, master, scope.childrenOf, { themes: true });
+        const generated = generateComponent(template, binding, scope.variables, name, master, scope.childrenOf, { themes: true, cssOnly: true });
         if (!generated.files) {
             scope.problems.push(...generated.problems.map(p => ({ ...p, nodeId: n.id })));
             return undefined;
@@ -429,6 +431,7 @@ function renderTemplate(n, template, parent, scope) {
     // A popup placed by a prop: the root says where (the stylesheet places the box; `auto` is measured by popup.js).
     const popupPlace = popupPlacementOf(template);
     if (popupPlace) attrs['data-popup-placement'] = String(props[popupPlace.prop]);
+    for (const popup of template.popups ?? []) if (popup.arrowIf !== undefined && props[popup.arrowIf] !== true) attrs['data-no-arrow'] = true;
     // A dismiss key the prop turns on: Play dismisses this root on that key (see dismissByKey).
     const dismissKey = dismissKeyOf(template);
     if (dismissKey && props[dismissKey.prop] === true) attrs[dismissKey.attr] = dismissKey.key;
@@ -453,7 +456,7 @@ function renderTemplate(n, template, parent, scope) {
         // An empty hug slot keeps the canvas's floor (emptySlotFloor), as the export's :empty rule does.
         const floorH = emptySlotFloor(layer, 'h', layer.layoutSizingV ?? 'hug', kids.length, slotHolderLayout(template, slot));
         const style = floorH === null ? {} : { minHeight: `${floorH}px` };
-        return { tag: 'div', nodeId: layer.id, attrs: { class: `${template.id}-${slot.id}` }, style, children: kids };
+        return { tag: 'div', nodeId: layer.id, attrs: { class: `${template.id}-${slot.id}`, ...(slot.compose ? { 'data-popup-close': '' } : {}) }, style, children: kids };
     }
     // The frame parts (the Button's spinner) sit before the text, as the master draws them; a template with no text slot draws them after its slots (as the export does).
     let framePartsDrawn = false;
@@ -622,7 +625,9 @@ function renderTemplate(n, template, parent, scope) {
         // A mirrored box (a Select's options): Play copies the label of the item clicked into the owner's mirror text (mirror.js).
         const mirrored = (template.slots ?? []).find(s => s.mirror !== undefined && s.box === slot.id);
         // A popup box's options take focus by script (the arrows), not in the tab order: tabindex -1 (popup.js).
-        const popupAttrs = popupAttrsOf(template, slot.id);
+        const popupAttrs = popupAttrsOf(template, slot.id, props);
+        // A disabled popup opens in no way.
+        if ((template.press ?? []).some(p => p.disabledBy !== undefined && props[p.disabledBy] === true)) for (const key of ['data-popup-hover', 'data-popup-focus', 'data-popup-context']) delete popupAttrs[key];
         // A fill box (a rating's stars) says the attribute of its items' filled state while it is not read only: a click fills up to the item (fill-play.js).
         const fillSlot = (template.slots ?? []).find(s => s.fillBy !== undefined && s.box === slot.id);
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true) popupAttrs['data-fill-by'] = `data-${fillSlot.fillBy.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
@@ -643,7 +648,7 @@ function renderTemplate(n, template, parent, scope) {
         if (Object.keys(popupAttrs).length) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
         // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
-        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored) : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
+        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored) : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
         // The drop area of an upload: a click picks files, a drop brings them (upload.js).
         if ((template.slots ?? []).some(s => s.upload?.area === slot.id)) {
             el.attrs['data-upload-area'] = '';
