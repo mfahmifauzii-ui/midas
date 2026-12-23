@@ -21,7 +21,7 @@ import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
-import { keepsGridWidth, colWidth, colLead, colShift, orderedCols, colAt, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
+import { keepsGridWidth, colLead, colShift, orderedCols, colAt, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
@@ -327,7 +327,9 @@ const columnsAt = (row, cols) => {
             const prim = (axis === 'h') === horiz, inner = axis === 'h' ? Math.max(0, n.w - P.l - P.r) : Math.max(0, n.h - P.t - P.b);
             if (n.columnRow && axis === 'h') {
                 const at = columnsAt(n, fl);
-                for (const c of fl) assign(c, 'h', colWidth(colSpanOf(at.get(c.id)), inner, gap));
+                const cols = orderedCols(fl);
+                const widths = colWidths(cols.map(c => ({ col: at.get(c.id), natural: at.get(c.id).colFlex ? naturalOn(c, 'h') : 0 })), inner, gap, wrap);
+                cols.forEach((c, i) => assign(c, 'h', widths[i]));
             }
             else if (prim && !wrap) {
                 const fills = fl.filter(c => sizingOf(c, axis) === 'fill');

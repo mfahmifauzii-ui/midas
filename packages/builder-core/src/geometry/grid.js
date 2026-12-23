@@ -90,3 +90,50 @@ export function colAt(col, width) {
     }
     return at;
 }
+
+/**
+ * A column's `flex` as antd reads it: a number grows and shrinks from its content, `auto` is 1, `none` neither, a length is a fixed width (px
+ * only here). Null for none said (or one not read), so the span rules.
+ * @returns {{ grow: number, shrink: number, basis: number | null } | null}
+ */
+export function parseColFlex(flex) {
+    const text = String(flex ?? '').trim();
+    if (text === 'auto') return { grow: 1, shrink: 1, basis: null };
+    if (text === 'none') return { grow: 0, shrink: 0, basis: null };
+    if (/^\d+(\.\d+)?$/.test(text)) return { grow: Number(text), shrink: Number(text), basis: null };
+    const px = /^(\d+(?:\.\d+)?)px$/.exec(text);
+    return px ? { grow: 0, shrink: 0, basis: Number(px[1]) } : null;
+}
+
+/** The CSS `flex` of a column that says one, else null. */
+export function colFlexCss(flex) {
+    const f = parseColFlex(flex);
+    return f && `${f.grow} ${f.shrink} ${f.basis == null ? 'auto' : `${f.basis}px`}`;
+}
+
+/**
+ * The widths of a row's columns in their laid order: each starts at its basis (its span, its flex length, or `natural`, its content's width),
+ * lines break by those, and a line's spare room goes by grow and its lack by shrink times basis, as CSS flex does.
+ * @param {{ col: any, natural: number }[]} items
+ */
+export function colWidths(items, inner, gutter, wrap) {
+    const all = items.map(({ col, natural }) => {
+        const f = parseColFlex(col.colFlex);
+        return f ? { ...f, size: f.basis ?? natural, lead: colLead(col, inner, gutter) } : { grow: 0, shrink: 0, size: colWidth(colSpanOf(col), inner, gutter), lead: colLead(col, inner, gutter) };
+    });
+    const lines = [];
+    let line = [], run = 0;
+    for (const item of all) {
+        const outer = item.size + item.lead;
+        if (wrap && line.length && run + gutter + outer > inner + 0.001) { lines.push(line); line = []; run = 0; }
+        run += (line.length ? gutter : 0) + outer;
+        line.push(item);
+    }
+    if (line.length) lines.push(line);
+    return lines.flatMap(items => {
+        const free = inner - items.reduce((sum, i) => sum + i.size + i.lead, 0) - gutter * (items.length - 1);
+        const weight = i => (free > 0 ? i.grow : i.shrink * i.size);
+        const total = items.reduce((sum, i) => sum + weight(i), 0);
+        return items.map(i => Math.max(0, i.size + (total ? (free * weight(i)) / total : 0)));
+    });
+}

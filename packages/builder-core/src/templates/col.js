@@ -4,7 +4,8 @@ import { BREAKPOINTS } from '../geometry/grid.js';
 
 // Col (antd Col): a column of a Row, `span` of its 24 columns wide, holding anything. Offset leaves room before it, Order moves its place in the
 // row, Push and Pull move it without moving the others. It has no Size. `spanMd` and the like take over from their
-// breakpoint's width up (antd's xs to xxl; geometry/grid.js). Not built: `flex`, and order, push and pull per breakpoint.
+// breakpoint's width up (antd's xs to xxl; geometry/grid.js). `flex` (a number, auto, none or a px length) takes
+// over from the span. Not built: other CSS flex strings and units, and order, push, pull and flex per breakpoint.
 
 const columnProp = (field, value) => ({ source: 'literal', type: 'number', default: value, node: { key: 'root', field } });
 
@@ -23,6 +24,7 @@ export const COL = {
     rootWidth: 200,
     props: {
         span: columnProp('colSpan', 24),
+        flex: { source: 'literal', type: 'string', default: '', node: { key: 'root', field: 'colFlex' } },
         offset: columnProp('colOffset', 0),
         order: columnProp('colOrder', 0),
         push: columnProp('colPush', 0),

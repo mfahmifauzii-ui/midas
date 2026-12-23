@@ -31,7 +31,7 @@ Urut pengerjaan:
 
 QRCode dan Watermark tetap di luar plan (keputusan 2026-12-22).
 
-**Grid (user, 2026-12-23):** ikut antd `Row`/`Col`: 24 kolom, `gutter`, `justify`, `align`, `wrap`, `span`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxl`. Menggantikan grid 12 kolom (desktop) / 4 (mobile) dari 2026-11-25. Sebagian (2026-12-23): 24 kolom di canvas, Play dan export. Belum: prop `Row`/`Col` lainnya dan gutter berupa padding (sekarang gap: 23 gutter yang lebih lebar dari frame meluber).
+**Grid (user, 2026-12-23):** ikut antd `Row`/`Col`: 24 kolom, `gutter`, `justify`, `align`, `wrap`, `span`, `offset`, `push`, `pull`, `order`, `flex`, breakpoint `xs` sampai `xxl`. Menggantikan grid 12 kolom (desktop) / 4 (mobile) dari 2026-11-25. Komponen `Row` + `Col` selesai (2026-12-23): breakpoint dibaca dari lebar frame teratas di canvas dan lebar jendela di Play/export. Belum: order/push/pull/flex per breakpoint, `span` 0, `flex` selain angka/auto/none/px. Grid frame lama (Content) masih memakai gap, bukan Row.
 
 ### 0.2 Component yang sudah ada tapi belum selengkap antd
 

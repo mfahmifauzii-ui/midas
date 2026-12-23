@@ -463,6 +463,12 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     });
     // A column's numbers reach the Row's stylesheet (columnRules) on the Col's root.
     for (const w of fieldWritersOf(template).filter(w => w.field.startsWith('col'))) {
+        if (w.field === 'colFlex') {
+            // colFlexCss, as an expression: the export reads the flex it is given at run time.
+            const css = `${w.prop} === 'auto' ? '1 1 auto' : ${w.prop} === 'none' ? '0 0 auto' : /^\\d+(\\.\\d+)?$/.test(${w.prop} ?? '') ? ${w.prop} + ' ' + ${w.prop} + ' auto' : /^\\d+(\\.\\d+)?px$/.test(${w.prop} ?? '') ? '0 0 ' + ${w.prop} : 'initial'`;
+            varPairs.push(`'--col-flex': ${css}`, `'--col-max': /^(auto|none|\\d+(\\.\\d+)?(px)?)$/.test(${w.prop} ?? '') ? 'none' : 'initial'`);
+            continue;
+        }
         const unset = BREAKPOINT_FIELDS.includes(w.field) ? "'initial'" : w.field === 'colSpan' ? GRID_COLUMNS : 0;
         varPairs.push(`'--${kebabCase(w.field)}': ${w.prop} ?? ${unset}`);
     }
@@ -1111,7 +1117,7 @@ function columnRules(template) {
         const now = (field, base, count) => BREAKPOINTS.slice(0, count).reduce((rest, [name]) => `var(--col-${field}-${name.toLowerCase()}, ${rest})`, `var(--col-${field}, ${base})`);
         const at = count => `--col-span-now: ${now('span', GRID_COLUMNS, count)};\n  --col-offset-now: ${now('offset', 0, count)};`;
         const media = BREAKPOINTS.slice(1).map(([, min], i) => `@media (min-width: ${min}px) {\n${cols} {\n  ${at(i + 2)}\n}\n}\n`).join('');
-        return `${cols} {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  ${at(1)}\n  flex: 0 0 ${width};\n  max-width: ${width};\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset-now)')};\n  order: var(--col-order, 0);\n  position: relative;\n  left: ${share('(var(--col-push, 0) - var(--col-pull, 0))')};\n}\n${media}`;
+        return `${cols} {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  ${at(1)}\n  flex: var(--col-flex, 0 0 ${width});\n  max-width: var(--col-max, ${width});\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset-now)')};\n  order: var(--col-order, 0);\n  position: relative;\n  left: ${share('(var(--col-push, 0) - var(--col-pull, 0))')};\n}\n${media}`;
     });
 }
 

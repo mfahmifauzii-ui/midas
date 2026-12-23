@@ -7,7 +7,7 @@ import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.j
 import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
 import { fieldStyleOf } from '../src/behavior-engine/display.js';
 import { flowSizing } from '../src/behavior-engine/layout.js';
-import { colWidth, colLead, colShift, orderedCols, colAt } from '../src/geometry/grid.js';
+import { colWidth, colLead, colShift, orderedCols, colAt, colWidths, parseColFlex } from '../src/geometry/grid.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 
 const row = TEMPLATES.get('antd-row'), col = TEMPLATES.get('antd-col');
@@ -19,7 +19,7 @@ const files = (t, m) => generateComponent(t, m.binding, m.variables, componentNa
 test('Row and Col are registered and valid, with the antd props and no Size', () => {
     for (const t of [row, col]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
     assert.deepEqual(Object.keys(row.props).sort(), ['align', 'gutter', 'justify', 'rowGutter', 'wrap']);
-    assert.deepEqual(Object.keys(col.props).sort(), ['offset', 'offsetLg', 'offsetMd', 'offsetSm', 'offsetXl', 'offsetXs', 'offsetXxl', 'order', 'pull', 'push', 'span', 'spanLg', 'spanMd', 'spanSm', 'spanXl', 'spanXs', 'spanXxl']);
+    assert.deepEqual(Object.keys(col.props).sort(), ['flex', 'offset', 'offsetLg', 'offsetMd', 'offsetSm', 'offsetXl', 'offsetXs', 'offsetXxl', 'order', 'pull', 'push', 'span', 'spanLg', 'spanMd', 'spanSm', 'spanXl', 'spanXs', 'spanXxl']);
     assert.deepEqual(row.slots[0].accepts, ['antd-col']);
 });
 
@@ -60,7 +60,7 @@ test('the export: the Col says its numbers and the Row sizes its children by the
     assert.match(files(col, colModel)['Col.tsx'], /'--col-span': span/);
     const css = files(row, rowModel)['Row.css'];
     assert.match(css, /\.antd-row-cols > \* \{[^}]*--col-gutter: var\(--antd-row-gutter\)/);
-    assert.match(css, /flex: 0 0 calc\(\(100% \+ var\(--col-gutter\)\) \* var\(--col-span-now\) \/ 24 - var\(--col-gutter\)\)/);
+    assert.match(css, /flex: var\(--col-flex, 0 0 calc\(\(100% \+ var\(--col-gutter\)\) \* var\(--col-span-now\) \/ 24 - var\(--col-gutter\)\)/);
 });
 
 test('breakpoints take over from their width up, the smaller ones first', () => {
@@ -77,4 +77,24 @@ test('a Col writes its breakpoints, and the stylesheet applies them by window wi
     assert.match(css, /@media \(min-width: 768px\)[\s\S]*--col-span-now: var\(--col-span-md, var\(--col-span-sm, var\(--col-span-xs, var\(--col-span, 24\)\)\)\)/);
     const flex = flowSizing({ colSpan: 24, colSpanMd: 8, w: 100, h: 20 }, { columnRow: true, layout: 'horizontal', gap: 16 });
     assert.equal(flex.flex, undefined);
+});
+
+test('a Col flex is read as antd reads it', () => {
+    assert.deepEqual(['', '2', 'auto', 'none', '100px'].map(parseColFlex), [null, { grow: 2, shrink: 2, basis: null }, { grow: 1, shrink: 1, basis: null }, { grow: 0, shrink: 0, basis: null }, { grow: 0, shrink: 0, basis: 100 }]);
+});
+
+test('flex columns share what a line has left over, as CSS does', () => {
+    const flex = f => ({ colFlex: f });
+    assert.deepEqual(colWidths([{ col: flex('100px'), natural: 20 }, { col: flex('1'), natural: 40 }, { col: flex('3'), natural: 40 }], 500, 0, true), [100, 120, 280]);
+    // Too little room on one line: they give up in proportion to their basis.
+    assert.deepEqual(colWidths([{ col: flex('auto'), natural: 300 }, { col: flex('auto'), natural: 100 }], 200, 0, false), [150, 50]);
+    // With wrap a column that does not fit starts a new line.
+    assert.deepEqual(colWidths([{ col: flex('auto'), natural: 300 }, { col: flex('auto'), natural: 100 }], 300, 0, true), [300, 300]);
+});
+
+test('Play and the export say the flex of a Col', () => {
+    assert.equal(flowSizing({ colFlex: '2', colSpan: 24, w: 100, h: 20 }, { columnRow: true, layout: 'horizontal', gap: 0 }).flex, '2 2 auto');
+    const vars = fieldStyleOf(col, { span: 24, flex: '100px' }).vars;
+    assert.deepEqual([vars['--col-flex'], vars['--col-max']], ['0 0 100px', 'none']);
+    assert.match(files(row, rowModel)['Row.css'], /flex: var\(--col-flex, 0 0 calc/);
 });
