@@ -26,6 +26,7 @@ const CASES = [
     { name: 'Time Picker', id: 'antd-time-picker', deps: ['button', 'antd-time-option', 'antd-time-panel'] },
     { name: 'Progress', id: 'antd-progress', deps: [], props: { value: 50 } },
     { name: 'Timeline', id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08 },
+    { name: 'Descriptions', id: 'antd-descriptions', deps: ['antd-descriptions-item'] },
     { name: 'Tree', id: 'antd-tree', deps: ['antd-tree-node'] },
     { name: 'Tree checkable', id: 'antd-tree', deps: ['checkbox', 'antd-tree-node'], props: { checkable: true } },
     { name: 'Table', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },

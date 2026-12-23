@@ -19,7 +19,7 @@ import { kv, settings as localStore, projectStorage, auth, getSignedInUser, libr
 import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
-import { planChart, tokenItemOf } from '@midas/builder-core';
+import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
@@ -11719,6 +11719,20 @@ function syncShare(inst, template) {
         doc.touch(item); syncInstance(item);
     }
 }
+/** A slot's `rowSpans`: each item takes its share of the row (a Col span), from its own span and the owner's column count. Runs inside the edit. */
+function syncRowSpans(inst, template, values) {
+    for (const def of (template.slots ?? []).filter(s => s.rowSpans)) {
+        const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.accepts[0]);
+        if (!layer || !itemMaster) continue;
+        const items = doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
+        const spans = items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[def.rowSpans.span]);
+        descriptionColSpans(spans, Number(values[def.rowSpans.column])).forEach((colSpan, i) => {
+            if (items[i].colSpan === colSpan) return;
+            items[i].colSpan = colSpan;
+            doc.touch(items[i]);
+        });
+    }
+}
 function syncStatuses(inst, template) {
     syncSorted(inst, template);
     const values = resolveProps(template, inst.behavior?.props ?? {});
@@ -11731,6 +11745,7 @@ function syncStatuses(inst, template) {
         charBy: (by, own) => charsByIndex(values[by.value], by.mask ? values[by.mask] : false, own.length),
         fillBy: (by, own) => filledByValue(values[by.value], own.length),
     };
+    syncRowSpans(inst, template, values);
     for (const def of template.slots ?? []) {
         for (const [kind, write] of Object.entries(writers).filter(([kind]) => def[kind] !== undefined)) {
             const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);

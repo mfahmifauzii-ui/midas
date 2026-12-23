@@ -100,3 +100,4 @@ export declare const TEMPLATES: Map<string, any>;
 export declare const BUILT_IN_TEMPLATES: Map<string, any>;
 export declare function createTemplateRegistry(schemas: any[]): Map<string, any>;
 export declare function slotListOf(template: any, values: Record<string, unknown>): { id: string; name: string; kind: string; accepts?: string[]; addable?: boolean; addTemplate?: string }[];
+export function descriptionColSpans(spans: string[], column: number): number[];
