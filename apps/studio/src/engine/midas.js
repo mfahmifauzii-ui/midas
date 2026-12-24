@@ -98,7 +98,8 @@ function placePopupBoxes(d) {
             const placement = root.behavior.props?.[popup.placement] ?? template.props[popup.placement]?.default;
             const values = resolveProps(template, root.behavior.props ?? {});
             const arrow = popup.centerIf !== undefined && values[popup.centerIf] === true && values[popup.arrowIf] !== false ? tokenItemOf(template, binding, varStore().items, popup.arrow) : null;
-            const at = popupOffsetOf(placement, { w: root.w, h: root.h }, { w: layer.w, h: layer.h }, root.gap ?? 0, arrow ? 2 * Number(varValue(d, arrow, root)) : undefined);
+            // A popup in place while its state holds (a SubMenu inline) is not placed.
+            const at = popup.flowWhen !== undefined && values[popup.flowWhen] === true ? null : popupOffsetOf(placement, { w: root.w, h: root.h }, { w: layer.w, h: layer.h }, root.gap ?? 0, arrow ? 2 * Number(varValue(d, arrow, root)) : undefined);
             // Out of the flow a box keeps its own size: a fill would have no parent to fill, so it hugs its content, as the popup does in Play.
             if (at && (layer.layoutPositioning !== 'absolute' || layer.x !== at.x || layer.y !== at.y || layer.layoutSizingH !== 'hug' || layer.layoutSizingV !== 'hug')) {
                 Object.assign(layer, { layoutPositioning: 'absolute', x: at.x, y: at.y, layoutSizingH: 'hug', layoutSizingV: 'hug' });
@@ -11795,6 +11796,7 @@ function syncRowSpans(inst, template, values) {
 function syncStatuses(inst, template) {
     syncSorted(inst, template);
     syncSelectedWithin(inst);
+    syncBoxItemSizing(inst, template);
     const values = resolveProps(template, inst.behavior?.props ?? {});
     // What a slot writes into its items by their place; one slot may write several (a Leaderboard highlights and numbers its entries).
     const writers = {
@@ -11832,6 +11834,8 @@ function syncPropagated(inst, template) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
         // Mode maps ({ prop, map }) reach a component of any accepted template; the other entries the seeded one's.
         if (layer) propagateModes(layer, def, values, modeNames);
+        // The components of another accepted template pass on what they took too (a SubMenu in a Menu gives its items the mode).
+        if (layer) for (const other of doc.children(layer.id).filter(c => c.isInstance && c.sourceId !== itemMaster?.id)) { const t = templateOfInstance(other); if (t) syncPropagated(other, t); }
         if (!layer || !itemMaster) continue;
         for (const item of doc.children(layer.id).filter(c => c.sourceId === itemMaster.id)) {
             const itemValues = resolveProps(templateOfInstance(item), item.behavior?.props ?? {});
@@ -11861,8 +11865,8 @@ function syncPropagated(inst, template) {
 /** An owner's enum option picks the mode, by name, of its items' variable prop (a FormItem's status sets its Input's Status). */
 function propagateModes(layer, def, values, modeNames = {}) {
     for (const [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map !== undefined)) {
-        // The owner's value: a variable prop by its mode's name (a Menu's Theme), a literal by its value (a SubMenu's level).
-        const own = modeNames[from] ?? values[from];
+        // The owner's value: a variable prop by its mode's name (a Menu's Theme), a literal by its value (a SubMenu's level); an entry may read another prop (`from`).
+        const source = spec.from ?? from, own = modeNames[source] ?? values[source];
         for (const item of doc.children(layer.id).filter(c => c.isInstance)) {
             const master = componentById(item.sourceId), collectionId = master?.behavior?.variables?.[spec.prop];
             const itemTemplate = templateOfInstance(item);
@@ -11882,7 +11886,7 @@ function propagateModes(layer, def, values, modeNames = {}) {
             // A second, literal prop the same option sets while a switch of the owner is on (a FormItem's feedback icon).
             const also = spec.also;
             if (!also || !itemTemplate?.props[also.prop]) continue;
-            const value = values[also.when] ? also.map[values[from]] : itemTemplate.props[also.prop].default;
+            const value = values[also.when] ? also.map[values[source]] : itemTemplate.props[also.prop].default;
             if (resolveProps(itemTemplate, item.behavior?.props ?? {})[also.prop] === value) continue;
             item.behavior = planInstanceEdit({ instance: item, master, prop: also.prop, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds() } }).behavior;
             doc.touch(item); syncInstance(item);
@@ -12538,6 +12542,22 @@ function setInstanceValueTo(inst, prop, value) {
     if (reason) toast(`Managed layers were not updated: ${reason}.`);
     return !reason;
 }
+/**
+ * A box slot whose items fill across it (`fillCounter`): they take its width while it is a column and their own width while it is a row (a Menu's horizontal mode), as
+ * an override the sync keeps. Runs inside the edit.
+ */
+function syncBoxItemSizing(inst, template) {
+    for (const def of (template.slots ?? []).filter(s => s.box !== undefined && s.fillCounter === true)) {
+        const layer = slotLayerOf(inst, def.id);
+        if (!layer || (layer.layout !== 'vertical' && layer.layout !== 'horizontal')) continue;
+        const want = layer.layout === 'vertical' ? 'fill' : 'hug';
+        for (const item of doc.children(layer.id).filter(c => c.isInstance && c.layoutSizingH !== want)) {
+            item.layoutSizingH = want;
+            item.overrides = { ...(item.overrides || {}), layoutSizingH: want };
+            doc.touch(item);
+        }
+    }
+}
 /** The instances a layer sits in, nearest first. */
 function ancestorInstancesOf(n) {
     const out = [];
@@ -12648,6 +12668,14 @@ function followNestedModes(owner, prop) {
             const follow = Object.fromEntries(Object.entries(map ?? {}).filter(([, ownerProp]) => ownerProp === prop));
             if (Object.keys(follow).length) setFollowedModes(owner, doc.children(layer.id).filter(c => componentById(c.sourceId)?.behavior?.templateId === templateId), follow);
         }
+        // What the slot propagates from this prop by a map reaches every instance it holds, not only its seeds (a SubMenu put in a Menu takes the Menu's Size), and on down.
+        const entries = Object.entries(def.propagate ?? {}).filter(([key, spec]) => spec.map !== undefined && (spec.from ?? key) === prop);
+        if (!entries.length) continue;
+        transaction('Follow', () => {
+            const binding = componentById(owner.sourceId)?.behavior;
+            propagateModes(layer, { propagate: Object.fromEntries(entries) }, resolveProps(template, owner.behavior?.props ?? {}), binding ? instanceModeNamesOf(owner, binding) : {});
+        });
+        for (const child of doc.children(layer.id).filter(c => c.isInstance)) for (const [, spec] of entries) followNestedModes(child, spec.prop);
     }
 }
 /** Sets each instance's own variable modes from its owner's: `follow` maps the instance's prop to the owner's, and the mode of the same name is taken. Runs in a transaction. */

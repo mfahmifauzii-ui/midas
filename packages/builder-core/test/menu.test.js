@@ -30,8 +30,8 @@ test('both schemas are valid; the Menu holds Menu Items, three to start, the fir
 });
 
 test('a Menu Item takes the brand text and fill while selected, is exclusive in its box, turns red when danger, and disabled wins', () => {
-    assert.deepEqual(item.persistentStates.selected.tokens, { bg: 'bg-selected', fg: 'fg-selected' });
-    assert.deepEqual(Object.keys(item.persistentStates), ['level2', 'level3', 'selected', 'danger', 'disabled']);
+    assert.deepEqual(item.persistentStates.selected.tokens, { bg: 'bg-selected', fg: 'fg-selected', underline: 'underline-selected' });
+    assert.deepEqual(Object.keys(item.persistentStates), ['level2', 'level3', 'selected', 'horizontal', 'danger', 'disabled']);
     assert.deepEqual(item.toggle, { prop: 'selected', once: true, exclusive: true, within: 'antd-menu', aria: 'selected' });
     // antd's themes: light is the quiet row, dark the brand panel (white text, brand fill on hover and when selected).
     assert.deepEqual(item.props.menuTheme.modes, ['light', 'dark']);
@@ -49,7 +49,7 @@ test('the Menu Item export is a menuitem with its extra text, whose selected loo
     const jsx = files['MenuItem.tsx'];
     assert.match(jsx, /role="menuitem"/);
     assert.match(jsx, /\(String\(extra \?\? ""\) !== ""\) && <span className="antd-menu-item-extraText">\{extra\}<\/span>/);
-    assert.match(files['MenuItem.css'], /\.antd-menu-item\[data-menuTheme="[^"]+"\]\[data-size="[^"]+"\]\[data-selected\]:not\(\[aria-disabled="true"\]\) \{\n  --antd-menu-item-bg: #[0-9a-f]+;/);
+    assert.match(files['MenuItem.css'], /\.antd-menu-item\[data-menuTheme="[^"]+"\]\[data-size="[^"]+"\]\[data-selected\]:not\(\[aria-disabled="true"\]\) \{\n  --antd-menu-item-underline: #[0-9a-f]+;\n  --antd-menu-item-bg: #[0-9a-f]+;/);
     assert.match(files['MenuItem.css'], /transition: background-color var\(--motion-duration-base\) var\(--motion-easing-out\)/);
 });
 
@@ -67,4 +67,21 @@ test('the Layout Sider is antd\'s: a Sider Theme (dark by default) is its fill a
     const order = layout.anatomy.filter(a => a.parent === 'siderBox').map(a => a.id);
     assert.deepEqual(order, ['logoBox']);
     assert.ok(layout.slots.findIndex(s => s.id === 'logo') < layout.slots.findIndex(s => s.id === 'sider'), 'the logo comes before the menu');
+});
+
+test('a SubMenu folds in place while inline and floats otherwise: the placed rules hold only off inline, and its chevron turns only in place', () => {
+    const sub = TEMPLATES.get('antd-submenu');
+    assert.deepEqual(validateTemplateSchema(sub, { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
+    assert.deepEqual(sub.popups[0], { slot: 'items', state: 'open', placement: 'popupPlacement', flowWhen: 'inline', turn: ['chevron'] });
+    const css = exportOf(sub, 'SubMenu')['SubMenu.css'];
+    assert.match(css, /\.antd-submenu:not\(\[data-inline\]\) \.antd-submenu-itemsBox \{ position: absolute;/);
+    assert.match(css, /\.antd-submenu:not\(\[data-inline\]\)\[data-popup-placement="right-top"\] \.antd-submenu-itemsBox \{/);
+    assert.match(css, /\.antd-submenu\[data-open\]\[data-inline\] \.antd-submenu-chevron \{ transform: rotate\(180deg\); \}/);
+    assert.match(css, /\.antd-submenu:not\(\[data-open\]\) \.antd-submenu-chevron \{ transform: none; \}/);
+    // The Menu's mode reaches its sub menus with the side they open on: beside in vertical, under in a horizontal row; a nested one always beside.
+    assert.deepEqual(menu.slots[0].propagate.popupPlacement.map, { inline: 'right-top', vertical: 'right-top', horizontal: 'bottom-left' });
+    assert.deepEqual(sub.slots[0].propagate.popupPlacement.map, { inline: 'right-top', vertical: 'right-top', horizontal: 'right-top' });
+    // A horizontal row hugs its items (antd): the box, the Menu's own layer, takes the width; the items keep theirs.
+    assert.deepEqual(menu.props.mode.nodes, [{ key: 'itemsBox', field: 'layout', values: { inline: 'vertical', vertical: 'vertical', horizontal: 'horizontal' } }, { key: 'itemsBox', field: 'widthSizing', values: { inline: 'fill', vertical: 'fill', horizontal: 'hug' } }]);
+    assert.deepEqual(validateTemplateSchema({ ...sub, popups: [{ ...sub.popups[0], flowWhen: 'label' }] }, { templateIds: new Set(TEMPLATES.keys()) }).filter(p => /flowWhen/.test(p)).length, 1);
 });

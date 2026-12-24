@@ -25,6 +25,8 @@ export const MENU_ITEM = {
     rootLayout: 'horizontal',
     rootAlign: 'center',
     rootPrimaryAlign: 'start',
+    // The underline of a horizontal item: the root draws its bottom side alone (its width is 0 off the horizontal mode).
+    rootStrokeSides: 'bottom',
     props: {
         // antd's `theme`: named apart from the export's own `theme` (the Light or Dark mode, written as data-theme).
         menuTheme: { source: 'variable', collection: 'Theme', modes: ['light', 'dark'], defaultMode: 'light' },
@@ -35,17 +37,21 @@ export const MENU_ITEM = {
         extra: { source: 'literal', type: 'string', default: '', node: { key: 'extraText', field: 'text' } },
         // antd's inline indent: a level 2 or 3 item sits in a sub menu (its SubMenu sets it), indented one step further each (24 at the middle Size).
         level: { source: 'literal', type: 'enum', options: ['1', '2', '3'], default: '1' },
-        isLevel2: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'level', is: '2' } } },
-        isLevel3: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'level', is: '3' } } },
+        // The Menu's mode (written by what holds it): only an inline item indents; in a horizontal row an item is underlined, not filled, while selected.
+        mode: { source: 'literal', type: 'enum', options: ['inline', 'vertical', 'horizontal'], default: 'inline'  },
+        isHorizontal: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'mode', is: 'horizontal' } } },
+        isLevel2: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'level', is: '2' }, { prop: 'mode', is: 'inline' }] } } },
+        isLevel3: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'level', is: '3' }, { prop: 'mode', is: 'inline' }] } } },
         selected: { source: 'literal', type: 'boolean', default: false },
         danger: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography'],
-        fromMenuTheme: ['bg', 'bg-hover', 'bg-selected', 'fg', 'fg-extra', 'fg-selected', 'fg-danger', 'bg-danger-selected', 'fg-disabled'],
+        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'radiusNone', 'labelTypography', 'underlineWidth', 'underlineWidthOn'],
+        fromMenuTheme: ['underline', 'underline-selected', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-extra', 'fg-selected', 'fg-danger', 'bg-danger-selected', 'fg-disabled'],
     },
     tokenKinds: {
+        radiusNone: 'length', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
         paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography',
         bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-extra': 'color', 'fg-selected': 'color', 'fg-danger': 'color', 'bg-danger-selected': 'color', 'fg-disabled': 'color',
     },
@@ -69,17 +75,25 @@ export const MENU_ITEM = {
         'fg-danger': { light: 'preset-danger-text', dark: 'preset-danger-solid', default: 'preset-danger-text' },
         'bg-danger-selected': { light: 'preset-danger-subtle', dark: 'preset-danger-solid', default: 'preset-danger-subtle' },
         'fg-disabled': 'fg-disabled',
+        radiusNone: 'radius-none',
+        // antd's horizontal item: a 2 px line along its bottom, the brand colour while selected.
+        underlineWidth: 'border-width-none',
+        underlineWidthOn: 'tab-indicator-height',
+        underline: 'transparent',
+        'underline-selected': { light: 'preset-primary-solid', dark: 'solid-text', default: 'preset-primary-solid' },
     },
     // Selected takes the brand text and fill; danger turns the text red (and a selected danger item its fill); disabled is declared last, so it wins.
     persistentStates: {
         level2: { prop: 'isLevel2', tokens: { indent: 'indent2' }, marker: true },
         level3: { prop: 'isLevel3', tokens: { indent: 'indent3' }, marker: true },
-        selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
+        selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected', underline: 'underline-selected' } },
+        // After Selected: a horizontal item is underlined, never filled, selected or not (antd).
+        horizontal: { prop: 'isHorizontal', tokens: { bg: 'bg', 'bg-hover': 'bg', radius: 'radiusNone', underlineWidth: 'underlineWidthOn' } },
         danger: { prop: 'danger', tokens: { fg: 'fg-danger', 'bg-selected': 'bg-danger-selected', 'fg-selected': 'fg-danger' }, marker: true },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled', 'fg-extra': 'fg-disabled' } },
     },
     previewStates: { hover: { bg: 'bg-hover' } },
-    statePseudo: { level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
+    statePseudo: { horizontal: '[data-is-horizontal]', level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
     // One item is selected in the whole Menu (antd), sub menus included: the rivals are the items of the same main component inside the Menu.
     toggle: { prop: 'selected', once: true, exclusive: true, within: 'antd-menu', aria: 'selected' },
     cursor: [{ value: 'pointer' }],
@@ -89,7 +103,7 @@ export const MENU_ITEM = {
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },
     ],
     display: {
-        root: { fill: 'bg', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', gap: 'gap', radius: 'radius' },
+        root: { fill: 'bg', stroke: 'underline', strokeWidth: 'underlineWidth', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', gap: 'gap', radius: 'radius' },
         label: { fill: 'fg', typography: 'labelTypography' },
         extraText: { fill: 'fg-extra', typography: 'labelTypography' },
         leading: { size: 'iconSize' },

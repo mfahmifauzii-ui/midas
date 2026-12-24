@@ -1,5 +1,5 @@
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
-import { MENU_PARTS, menuPropagate } from './submenu.js';
+import { MENU_MODES, MENU_PARTS, menuPropagate } from './submenu.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
@@ -23,6 +23,8 @@ export const MENU = {
     rootWidth: 240,
     props: {
         // antd's `theme`: named apart from the export's own `theme` (the Light or Dark mode, written as data-theme).
+        // antd's mode: inline folds sub menus in place, vertical floats them beside, horizontal lays the items in a row (its sub menus float below).
+        mode: { source: 'literal', type: 'enum', options: MENU_MODES, default: 'inline', nodes: [{ key: 'itemsBox', field: 'layout', values: { inline: 'vertical', vertical: 'vertical', horizontal: 'horizontal' } }, { key: 'itemsBox', field: 'widthSizing', values: { inline: 'fill', vertical: 'fill', horizontal: 'hug' } }] },
         menuTheme: { source: 'variable', collection: 'Theme', modes: ['light', 'dark'], defaultMode: 'light' },
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
     },
@@ -33,7 +35,7 @@ export const MENU = {
             // The first item is selected at creation, and stays selected until another is picked: the box keeps one of its items selected.
             selected: 'selected',
             // Every part takes the Menu's Theme and Size; the Menu's own items stand at level 1.
-            propagate: menuPropagate({}),
+            propagate: menuPropagate(null, { inline: 'right-top', vertical: 'right-top', horizontal: 'bottom-left' }),
         },
     ],
     tokens: {

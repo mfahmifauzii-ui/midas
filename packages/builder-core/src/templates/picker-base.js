@@ -6,7 +6,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 // The Date Picker and the Time Picker share one shape (the Select's): a trigger that shows the chosen value (or its placeholder) with an icon and, while Clearable is on, a clear
 // button; under it the popup, an instance content slot the designer fills. Like the Select, the trigger opens the popup (a local `open` state, popup.js); the popup is drawn on the
-// canvas always. Status (default | error) colours the trigger's border; Appearance is box (a full border, a radius, a fill) or underline (the bottom border alone); Size is the five
+// canvas always. Status (default | error | warning, antd's) colours the trigger's border; Appearance is box (a full border, a radius, a fill) or underline (the bottom border alone); Size is the five
 // Midas steps. Disabled and Read only do not open it. Ant Design structure only; the label and the hint are the FormItem's.
 
 const ICON = { colour: 'fg-icon', disabledColour: 'fg-disabled', size: 'iconSize' };
@@ -48,7 +48,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
         props: {
             size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
             appearance: { source: 'variable', collection: 'Appearance', modes: ['box', 'underline'], defaultMode: 'box', control: 'segmented' },
-            status: { source: 'variable', collection: 'Status', modes: ['default', 'error'], defaultMode: 'default' },
+            status: { source: 'variable', collection: 'Status', modes: ['default', 'error', 'warning'], defaultMode: 'default' },
             icon: { source: 'literal', type: 'iconComponent', default: null },
             feedback: FEEDBACK_PROP,
             clearable: { source: 'literal', type: 'boolean', default: true },
@@ -93,8 +93,8 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             borderTopWidth: { box: 'border-width', underline: 'border-width-none' },
             borderRightWidth: { box: 'border-width', underline: 'border-width-none' },
             borderBottomWidth: 'border-width',
-            'trigger-border': { default: 'border', error: 'error' },
-            'border-open': { default: presetRole('primary', 'solid'), error: 'error' },
+            'trigger-border': { default: 'border', error: 'error', warning: 'warning' },
+            'border-open': { default: presetRole('primary', 'solid'), error: 'error', warning: 'warning' },
         },
         persistentStates: {
             disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled', bg: 'bg-disabled' } },

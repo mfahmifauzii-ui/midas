@@ -27,12 +27,13 @@ export const MENU_GROUP = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         title: { source: 'literal', type: 'string', default: 'Group', node: { key: 'title', field: 'text' } },
         level: { source: 'literal', type: 'enum', options: ['1', '2', '3'], default: '1' },
+        mode: { source: 'literal', type: 'enum', options: ['inline', 'vertical', 'horizontal'], default: 'inline'  },
     },
     slots: [{
         id: 'items', name: 'Item', description: 'The items of the group', holds: 'instance', accepts: MENU_PARTS, onlyAccepts: true, min: 0, start: 2, showEmpty: true, layout: 'vertical', fillCounter: true, box: 'groupBox',
         seed: [{ template: 'antd-menu-item', props: { label: 'Menu item' }, follow: { size: 'size', menuTheme: 'menuTheme' } }],
         // The group's items stand at the group's level.
-        propagate: menuPropagate({ 1: '1', 2: '2', 3: '3' }),
+        propagate: menuPropagate({ 1: '1', 2: '2', 3: '3' }, { inline: 'right-top', vertical: 'right-top', horizontal: 'right-top' }),
     }],
     tokens: { fromSize: ['paddingX', 'paddingY', 'titleTypography'], fromMenuTheme: ['fg'] },
     tokenKinds: { paddingX: 'length', paddingY: 'length', titleTypography: 'typography', fg: 'color' },

@@ -130,3 +130,83 @@ test('in Play the SubMenu title opens and closes its items, its items stand a le
     assert.equal(await items.isVisible(), false, 'the title closes it');
     assert.deepEqual(errors, [], 'console errors');
 });
+
+for (const mode of ['vertical', 'horizontal']) {
+    test(`a ${mode} Menu with a SubMenu measures the same on the canvas and in Play, and in Play its sub menu floats ${mode === 'vertical' ? 'beside' : 'under'} its title`, async t => {
+        const { page, browser, errors } = await open(t, `menu-${mode}.midas`);
+        const menu = await templateAlone(page, 'antd-menu');
+        const sub = await insertInto(page, menu, 'itemsBox', 'antd-submenu');
+        await page.evaluate(id => window.midas.select([id]), menu);
+        await page.locator('#inspector-tab-behavior').click();
+        await page.locator('select[data-bp-prop="mode"]').selectOption(mode);
+        await settle(page, 6);
+        // A horizontal menu is a row across its holder (antd), so it hugs its items here.
+        if (mode === 'horizontal') await page.evaluate(id => { window.midas.select([id]); window.midas.setProperty('w', 720); }, menu);
+        await frameComponent(page, menu, { fill: '#ffffff' });
+        await settle(page, 6);
+        const props = await page.evaluate(sub => window.midas.doc.get(sub).behavior.props, sub);
+        assert.equal(props.mode, mode, 'the sub menu takes the mode');
+        // Its items are a column in a floating panel: vertical, and not indented (antd indents only inline).
+        const inner = await page.evaluate(sub => window.midas.doc.descendants(sub).filter(n => n.isInstance && n.behavior?.props?.level === '2').map(n => n.behavior.props.mode ?? 'inline'), sub);
+        assert.deepEqual(inner, ['vertical', 'vertical']);
+        // right-top is the default: a value equal to it is not stored.
+        assert.equal(props.popupPlacement ?? 'right-top', mode === 'vertical' ? 'right-top' : 'bottom-left');
+        const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), menu);
+        const sizeColl = master.behavior.variables.size;
+        const modes = await page.evaluate(c => window.midas.doc.data.variables.collections.find(x => x.id === c).modes, sizeColl);
+        const failures = [];
+        for (const m of modes) {
+            await page.evaluate(id => window.midas.select([id]), menu);
+            await page.locator('[data-inspector-tab="design"]').click();
+            await page.selectOption(`select[data-var-mode="${sizeColl}"]`, m.id);
+            await page.evaluate(() => document.fonts.ready);
+            await settle(page, 6);
+            const r = await measurePair(page, browser, menu, `menu ${mode} ${m.name}`, `pair-antd-menu-${mode}-${m.name.toLowerCase()}`, { outline: false, matchBackdrop: true, maskEdges: true });
+            failures.push(...r.failures);
+        }
+        assert.deepEqual(failures, [], 'canvas and Play differ');
+        await page.evaluate(id => window.midas.select([id]), menu);
+        await page.locator('#play').click();
+        const root = page.locator(`.play-overlay [data-node-id="${menu}"]`);
+        await root.waitFor({ state: 'attached' });
+        await settle(page, 6);
+        const subEl = root.locator(`[data-node-id="${sub}"]`), title = subEl.locator('.antd-submenu-titleBox'), box = subEl.locator('.antd-submenu-itemsBox');
+        const before = await root.boundingBox();
+        await title.click();
+        await page.waitForTimeout(400);
+        const t0 = await title.boundingBox(), b0 = await box.boundingBox();
+        assert.ok(b0 && b0.width > 0, 'the popup shows');
+        if (mode === 'vertical') assert.ok(b0.x >= t0.x + t0.width - 1 && Math.abs(b0.y - t0.y) < 2, `beside the title (${JSON.stringify([t0, b0])})`);
+        else assert.ok(b0.y >= t0.y + t0.height - 1 && Math.abs(b0.x - t0.x) < 2, `under the title (${JSON.stringify([t0, b0])})`);
+        assert.deepEqual(await root.boundingBox(), before, 'a floating sub menu takes no room in the menu');
+        // antd's popup: a raised panel of the menu's fill, its items a column with no underline.
+        const panel = await box.evaluate(el => { const s = getComputedStyle(el); return { shadow: s.boxShadow, bg: s.backgroundColor, layout: s.flexDirection }; });
+        assert.notEqual(panel.shadow, 'none', JSON.stringify(panel));
+        assert.notEqual(panel.bg, 'rgba(0, 0, 0, 0)', JSON.stringify(panel));
+        assert.equal(await box.locator('.antd-menu-item').first().evaluate(el => getComputedStyle(el).borderBottomWidth), '0px', 'no underline in the panel');
+        const pads = await Promise.all([box.locator('.antd-menu-item').first(), root.locator('.antd-menu-itemsBox > .antd-menu-item').nth(1)].map(l => l.evaluate(el => getComputedStyle(el).paddingInlineStart)));
+        assert.equal(pads[0], pads[1], 'an item in the panel is not indented');
+        await page.screenshot({ path: resolve(ARTIFACTS, `menu-${mode}-open.png`) });
+        const firstItem = root.locator('.antd-menu-itemsBox > .antd-menu-item').first();
+        const look = await firstItem.evaluate(el => { const s = getComputedStyle(el); return { border: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].join(' '), outline: s.outlineStyle === 'none' ? 'none' : s.outlineWidth, bg: s.backgroundColor }; });
+        // antd: a selected item has no edge but a horizontal one's underline; a horizontal one has no fill.
+        assert.deepEqual([look.border, look.outline], [mode === 'horizontal' ? '0px 0px 2px 0px' : '0px 0px 0px 0px', 'none'], JSON.stringify(look));
+        if (mode === 'horizontal') assert.equal(look.bg, 'rgba(0, 0, 0, 0)', 'a horizontal item is not filled');
+        // The sub menu takes the Menu's Size (it was put in after the Menu was made): its title reads at the items' size.
+        const font = loc => loc.evaluate(el => getComputedStyle(el).fontSize);
+        assert.equal(await font(title.locator('.antd-submenu-label')), await font(firstItem.locator('.antd-menu-item-label')));
+        if (mode === 'horizontal') {
+            const first = root.locator('.antd-menu-itemsBox > .antd-menu-item').first();
+            const line = await first.evaluate(el => getComputedStyle(el).getPropertyValue('--antd-menu-item-underline').trim());
+            assert.notEqual(line, '', 'the selected item is underlined');
+            const second = root.locator('.antd-menu-itemsBox > .antd-menu-item').nth(1);
+            const [a, b] = [await first.boundingBox(), await second.boundingBox()];
+            assert.ok(Math.abs(a.y - b.y) < 1 && b.x > a.x, 'the items are a row');
+        }
+        // A click outside closes it.
+        await page.mouse.click(5, 300);
+        await page.waitForTimeout(400);
+        assert.equal(await box.isVisible(), false, 'an outside click closes it');
+        assert.deepEqual(errors, [], 'console errors');
+    });
+}

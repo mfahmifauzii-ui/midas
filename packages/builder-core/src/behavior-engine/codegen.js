@@ -1612,6 +1612,8 @@ function displayRules(template, master, childrenOf, geometry) {
             const width = `var(${cssVarOf(template.id, template.display.root.strokeWidth)})`;
             decls.push(`  border-width: 0px;\n`, `  border-style: none;\n`, `  outline: ${width} solid var(${cssVarOf(template.id, template.display.root.stroke)});\n`, `  outline-offset: calc(-1 * ${width});\n`);
         }
+        // A side whose width a state changes (a Menu Item's underline, 0 until the horizontal mode) reads it from its custom property.
+        else if (rootSideOf(master) !== undefined && stateSwaps(template, 'root', 'strokeWidth')) decls.push('  border-style: none;\n', `  border-${rootSideOf(master)}-width: var(${cssVarOf(template.id, template.display.root.strokeWidth)});\n`, `  border-${rootSideOf(master)}-style: ${lineStyleOf(master)};\n`);
         else if (rootSideOf(master) !== undefined) decls.push('  border-style: none;\n', `  border-${rootSideOf(master)}-width: ${w}px;\n`, `  border-${rootSideOf(master)}-style: ${w === 0 ? 'none' : lineStyleOf(master)};\n`);
         else decls.push(`  border-width: ${swapped ? `var(${cssVarOf(template.id, template.display.root.strokeWidth)})` : `${w}px`};\n`, `  border-style: ${w === 0 && !swapped ? 'none' : lineStyleOf(master)};\n`);
         decls.push(`  background-clip: border-box;\n`); }
@@ -1665,7 +1667,8 @@ function displayRules(template, master, childrenOf, geometry) {
             if (perMember) { for (const name of css) decls.push(`  ${name}: var(${cssVarOf(template.id, source)}-${name});\n`); continue; }
             for (const name of [css].flat()) { if (key === 'root' && rootSideOf(master) === undefined && (prop === 'paddingX' || prop === 'paddingY' || prop === 'paddingStart' || prop === 'paddingEnd')) { const bw = rootBorderWidthOf(master); if (stateSwaps(template, 'root', 'strokeWidth')) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, template.display.root.strokeWidth)})));\n`); continue; } if (bw > 0) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${bw}px));\n`); continue; } } decls.push(`  ${name}: var(${cssVarOf(template.id, source)});\n`); }
             // A root stroke on one side takes its width out of that side's padding only, so the box is as big as the canvas's (its stroke takes no room).
-            if (key === 'root' && rootSideOf(master) !== undefined && (prop === 'paddingX' || prop === 'paddingY') && rootBorderWidthOf(master) > 0 && ((prop === 'paddingY') === ['top', 'bottom'].includes(rootSideOf(master)))) decls.push(`  padding-${prop === 'paddingY' ? 'block' : 'inline'}-${['top', 'left'].includes(rootSideOf(master)) ? 'start' : 'end'}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${rootBorderWidthOf(master)}px));\n`);
+            const sideSwaps = rootSideOf(master) !== undefined && stateSwaps(template, 'root', 'strokeWidth');
+            if (key === 'root' && rootSideOf(master) !== undefined && (prop === 'paddingX' || prop === 'paddingY') && (rootBorderWidthOf(master) > 0 || sideSwaps) && ((prop === 'paddingY') === ['top', 'bottom'].includes(rootSideOf(master)))) decls.push(`  padding-${prop === 'paddingY' ? 'block' : 'inline'}-${['top', 'left'].includes(rootSideOf(master)) ? 'start' : 'end'}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${sideSwaps ? `var(${cssVarOf(template.id, template.display.root.strokeWidth)})` : `${rootBorderWidthOf(master)}px`}));\n`);
             // A row line (`bottomBorder`) takes its width out of the bottom padding, so the box is as high as the canvas's (its stroke takes no room).
             if (key === 'root' && prop === 'paddingY' && props.bottomBorder !== undefined) decls.push(`  padding-block-end: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, props.bottomBorder)})));\n`);
         }
@@ -2070,12 +2073,19 @@ function popupRules(template) {
             `@starting-style { .${template.id}[${attr}] ${box} { opacity: 0; ${away} } }`);
         // Icons that turn over while the popup is shown (an accordion's chevron), over the Motion tokens; reduced motion keeps the turn, not the glide.
         if (popup.turn?.length) {
-            const turned = popup.turn.map(id => `.${template.id}[${attr}] .${template.id}-${id}`).join(', ');
+            // A popup that floats (flowWhen off) opens beside its title: its icons turn only while it folds in place.
+            const inPlace = popup.flowWhen === undefined ? '' : template.statePseudo[Object.entries(template.persistentStates).find(([, st]) => st.prop === popup.flowWhen)[0]];
+            const turned = popup.turn.map(id => `.${template.id}[${attr}]${inPlace} .${template.id}-${id}`).join(', ');
             const all = popup.turn.map(id => `.${template.id}-${id}`).join(', ');
-            rules.push(`${all} { transition: transform var(--motion-duration-slow) var(--motion-easing-in-out); }`, `${turned} { transform: rotate(180deg); }`, `@media (prefers-reduced-motion: reduce) { ${all} { transition: none; } }`);
+            // A closed one inside an open one of the same template (a SubMenu in a SubMenu) keeps its icons upright: written after, at the same weight.
+            const upright = popup.turn.map(id => `.${template.id}:not([${attr}]) .${template.id}-${id}`).join(', ');
+            rules.push(`${all} { transition: transform var(--motion-duration-slow) var(--motion-easing-in-out); }`, `${turned} { transform: rotate(180deg); }`, `${upright} { transform: none; }`, `@media (prefers-reduced-motion: reduce) { ${all} { transition: none; } }`);
         }
         // A flow popup (an Accordion's content) stays in the layout: shown or hidden by the root's attribute, never placed.
         if (popup.flow) return rules;
+        // A popup in place while its state holds (flowWhen): the placed rules hold only while it does not.
+        const floats = popup.flowWhen === undefined ? '' : `:not(${template.statePseudo[Object.entries(template.persistentStates).find(([, st]) => st.prop === popup.flowWhen)[0]]})`;
+        const placedOnly = list => (floats ? list.map(r => (r.startsWith(box) ? `.${template.id}${floats} ${r}` : r.replaceAll(`.${template.id}[data-popup-placement`, `.${template.id}${floats}[data-popup-placement`))) : list);
         // A popup placed by a prop: one rule per option on the root's data attribute (the corners line the box's edge up with the trigger's), `auto` is measured by popup.js.
         if (popup.placement !== undefined) {
             const sel = option => `.${template.id}[data-popup-placement="${option}"] ${box}`;
@@ -2101,7 +2111,7 @@ function popupRules(template) {
                 if (popup.arrowIf !== undefined) out.push(`.${template.id}[data-no-arrow] ${box}::after { display: none; }`);
                 out.push(`${sel('auto')}[data-popup-side="above"]::after { bottom: auto; top: 100%; margin-bottom: 0; margin-top: calc(${s} / -2); }`);
             }
-            return out;
+            return [...rules, ...placedOnly(out.slice(rules.length))];
         }
         // The search field of an open list stands in for the text it filters by.
         if (popup.search !== undefined) {
@@ -2284,6 +2294,8 @@ function fieldRules(template, master, childrenOf) {
         if (field === 'layoutWrap' || field === 'wrapReverse') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex-wrap: ${field === 'layoutWrap' ? 'wrap' : 'wrap-reverse'};\n}\n`];
         // Fixed on a nested layer: the layer keeps the width its `width` writer gives (the master class fills it otherwise, with flex 1 1 0).
         if (field === 'widthSizing') {
+            // An enum that maps its options to sizings (a Menu's mode: its row hugs its items): the options that hug drop the fill of the master's class.
+            if (values !== undefined && Object.values(values).includes('hug') && !Object.values(values).includes('fixed')) return (template.props[prop].options ?? Object.keys(values)).filter(option => values[option] === 'hug').map(option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target} {\n  flex: none;\n  align-self: auto;\n  width: auto;\n}\n`);
             const width = fieldWritersOf(template).find(w => w.field === 'width' && w.key === key);
             return width ? [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex: none;\n  width: var(--${template.id}-${width.prop}, auto);\n}\n`] : [];
         }
@@ -2598,7 +2610,15 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         const base = previewOf(template, binding, combo, variables, defaults, 'default', index);
         for (const u of base.unresolved) problems.push({ ...u, ...combo });
         if (Object.keys(base.vars).length) blocks.push(`${selector} {\n${declarations(base.vars)}}\n`);
-        for (const state of stateNames) emitState(state, selector, Object.fromEntries(Object.entries(changedOf(state, combo)).filter(([name, value]) => base.vars[name] !== value)));
+        // A state writes what differs from the base, and what an earlier state changed that it sets again (a horizontal Menu Item clears the fill Selected gave it).
+        // Only a token the state names itself, over one an earlier persistent state changed: the later rule must set it back.
+        const written = new Set();
+        for (const state of stateNames) {
+            const own = new Set(Object.keys(template.persistentStates[state]?.tokens ?? {}).map(token => cssVarOf(template.id, token)));
+            const delta = Object.fromEntries(Object.entries(changedOf(state, combo)).filter(([name, value]) => base.vars[name] !== value || (written.has(name) && own.has(name))));
+            if (template.persistentStates[state]) for (const name of Object.keys(delta)) written.add(name);
+            emitState(state, selector, delta);
+        }
     }
     // The theme: the first mode of the theme collection is what the rules above read; each other mode adds the values that differ from it, on the root that says its mode
     // (`data-theme`, written by Play from the node's resolved mode). A state's rule repeats what it changes in that mode, and what the mode changes under it.

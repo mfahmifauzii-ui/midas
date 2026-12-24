@@ -529,16 +529,24 @@ function propagateProblems(slot, props, schemas, tag) {
     if (!isPlainObject(map)) return [`${tag} propagate must be an object`];
     const child = schemas?.get(slot.seed?.[0]?.template ?? slot.accepts?.[0]);
     const out = [];
-    for (const [ownerProp, target] of Object.entries(map)) {
+    for (const [key, target] of Object.entries(map)) {
+        // An entry reads the owner prop it is keyed by, or the one it names (`from`: one owner prop may set several item props, a Menu's mode its sub menus' placement).
+        const ownerProp = isPlainObject(target) && target.from !== undefined ? target.from : key;
         if (!props?.[ownerProp]) { out.push(`${tag} propagates "${ownerProp}", which is not a prop of this template`); continue; }
         // A variable mode or an enum option may set a boolean: { prop, is } is true while the owner's mode or option is `is` (the Tabs' Type card sets the tabs' card).
-        // { prop, map }: the owner's enum option picks the mode (by name) of a variable prop of the item template (a FormItem's status sets its control's Status).
+        // { prop, map }: the owner's enum option or mode (by name) picks the mode (by name) of a variable prop, or the option of an enum, of the items (a FormItem's status sets
+        // its control's Status; a SubMenu's level its items' level).
         if (isPlainObject(target) && target.map !== undefined) {
             const owner = props[ownerProp];
-            if (!(owner.type === 'enum' && isPlainObject(target.map) && owner.options.every(o => typeof target.map[o] === 'string'))) out.push(`${tag} propagate "${ownerProp}" map must give a mode for every option of it`);
-            else for (const id of slot.accepts ?? []) {
-                const item = schemas?.get(id)?.props?.[target.prop];
-                if (schemas?.get(id) && !(item?.source === 'variable' && Object.values(target.map).every(m => item.modes.includes(m)))) out.push(`${tag} propagate "${ownerProp}" must set the modes of a variable prop of "${id}"`);
+            const choices = owner.source === 'variable' ? owner.modes : owner.type === 'enum' ? owner.options : null;
+            if (!(choices && isPlainObject(target.map) && choices.every(o => typeof target.map[o] === 'string'))) out.push(`${tag} propagate "${ownerProp}" map must give a value for every option or mode of it`);
+            else {
+                const known = (slot.accepts ?? []).map(id => [id, schemas?.get(id)]).filter(([, s]) => s);
+                for (const [id, schema] of known) {
+                    const item = schema.props?.[target.prop];
+                    if (item && !(item.source === 'variable' ? Object.values(target.map).every(m => item.modes.includes(m)) : item.type === 'enum' && Object.values(target.map).every(m => item.options.includes(m)))) out.push(`${tag} propagate "${ownerProp}" sets "${target.prop}" of "${id}" to a value it does not have`);
+                }
+                if (known.length && !known.some(([, schema]) => schema.props?.[target.prop])) out.push(`${tag} propagate "${ownerProp}" names "${target.prop}", which no template the slot takes has`);
             }
             continue;
         }
@@ -642,8 +650,8 @@ function slotProblems(schema, templateIds, schemas) {
             else if (slot.box === undefined) out.push(`${tag} separator needs a box: the Dividers sit between its instances`);
             if (sep.orient !== undefined && !(props[sep.orient]?.type === 'enum' && props[sep.orient].options?.join() === 'horizontal,vertical')) out.push(`${tag} separator orient names "${sep.orient}", which is not a horizontal | vertical prop`);
             out.push(...separatorFollowProblems(slot, props, schemas, tag));
-            out.push(...propagateProblems(slot, props, schemas, tag), ...checksProblems(slot, schemas, tag));
         }
+        out.push(...propagateProblems(slot, props, schemas, tag), ...checksProblems(slot, schemas, tag));
         // The items a box starts with: a whole number of seeds (a seed is one item, so the box makes `start` of them).
         if (slot.start !== undefined && !(Number.isInteger(slot.start) && slot.start >= (slot.chipsOf === undefined ? 1 : 0))) out.push(`${tag} start must be a whole number, 1 or more`);
         // Between the items: the separator layer (a text, or the icon a prop picks, by the kind prop); the box's gap layers are made by the studio's sync.
@@ -976,6 +984,8 @@ function popupProblems(schema) {
         if (popup.placement !== undefined && (schema.props?.[popup.placement]?.type !== 'enum' || !schema.props[popup.placement].options.includes('auto'))) out.push(`popup on "${popup.slot}" placement must be an enum prop with an "auto" option`);
         if (popup.columns !== undefined && !(Number.isInteger(popup.columns) && popup.columns >= 2)) out.push(`popup on "${popup.slot}" columns must be a whole number, 2 or more`);
         if (popup.flow !== undefined && (popup.flow !== true || popup.openOn !== undefined || popup.placement !== undefined)) out.push(`popup on "${popup.slot}" flow must be true, and cannot also be a hover or placed popup`);
+        // A popup in place while a state holds, placed by its placement otherwise (a SubMenu: inline it folds in place, vertical and horizontal it floats).
+        if (popup.flowWhen !== undefined && !(popup.flow === undefined && popup.placement !== undefined && schema.props?.[popup.flowWhen]?.type === 'boolean' && Object.values(schema.persistentStates ?? {}).some(st => st.prop === popup.flowWhen) && Object.entries(schema.persistentStates ?? {}).some(([name, st]) => st.prop === popup.flowWhen && schema.statePseudo?.[name]?.startsWith('[data-')))) out.push(`popup on "${popup.slot}" flowWhen must name a boolean prop with an attribute state, on a placed popup`);
         if (popup.arrow !== undefined && (popup.placement === undefined || schema.tokenKinds?.[popup.arrow] !== 'length')) out.push(`popup on "${popup.slot}" arrow must name a length token and the popup must be placed`);
         if (popup.gap !== undefined && (popup.placement !== undefined || schema.tokenKinds?.[popup.gap] !== 'length')) out.push(`popup on "${popup.slot}" gap must name a length token and the popup must not be placed`);
         if (popup.turn !== undefined && !(Array.isArray(popup.turn) && popup.turn.every(id => (Array.isArray(schema.anatomy) ? schema.anatomy : []).some(s => isPlainObject(s) && s.id === id && s.kind === 'icon')))) out.push(`popup on "${popup.slot}" turn must list icon slots of the anatomy`);
