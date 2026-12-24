@@ -18,6 +18,7 @@ export function applyMirror(root) {
         const on = Array.from(box.children).filter(item => item.hasAttribute(item.getAttribute('data-toggle') ?? ''));
         const labels = on.map(item => item.querySelector(`.${labelClass}`)?.textContent).filter(text => text !== undefined && text !== '');
         target.textContent = labels.length ? labels.join(box.getAttribute('data-mirror-join')) : box.getAttribute('data-mirror-empty');
+        if (labels.length) box.parentElement?.removeAttribute?.('data-blank'); else box.parentElement?.setAttribute?.('data-blank', '');
         return true;
     }
     // Only an item that is now selected writes: a disabled item the click did not select leaves the text as it was.
@@ -25,5 +26,6 @@ export function applyMirror(root) {
     const label = root.querySelector(`.${labelClass}`);
     if (!label) return false;
     target.textContent = label.textContent;
+    box.parentElement?.removeAttribute?.('data-blank');
     return true;
 }

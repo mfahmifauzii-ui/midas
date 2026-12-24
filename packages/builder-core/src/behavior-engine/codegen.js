@@ -468,7 +468,7 @@ function uploadAreaJsx(disabled) {
 
 function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = []) {
     const lines = [];
-    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined) lines.push(`  ${prop}?: ${prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
+    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal) lines.push(`  ${prop}?: ${prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : 'ReactNode'};`);
@@ -592,7 +592,7 @@ function counterJsx(template, slot) {
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
 function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = []) {
-    const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
+    const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined && !def.internal).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
     for (const prop of imageFitPropsOf(template)) params.push(`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`);
@@ -614,7 +614,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
-    const derivedLines = Object.entries(template.props).filter(([, def]) => def.derived !== undefined).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`);
+    const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal).map(p => `  const ${p} = false;`), ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
     // A control that is a textarea for one kind and an input for the others is one element chosen by the props.
     // A dismiss press keeps the element in local state: it is drawn until the click, then not at all (the export has no exit motion).
     const dismisses = (template.press ?? []).some(p => p.dismiss) || dismissKeyOf(template) !== null;

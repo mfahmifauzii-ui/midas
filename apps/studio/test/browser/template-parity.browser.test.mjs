@@ -34,6 +34,8 @@ const CASES = [
     { name: 'Tree checkable', id: 'antd-tree', deps: ['checkbox', 'antd-tree-node'], props: { checkable: true } },
     { name: 'Table', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
     { name: 'Select', id: 'antd-select', deps: ['antd-select-option'] },
+    { name: 'Select clear', id: 'antd-select', deps: ['antd-select-option'], props: { allowClear: true } },
+    { name: 'Select loading', id: 'antd-select', deps: ['antd-select-option'], props: { loading: true } },
     { name: 'Toast', id: 'antd-toast', deps: ['button'] },
     // Added 2026-12-14 (the batch that had no browser parity).
     { name: 'Tag', id: 'antd-tag', deps: [] },

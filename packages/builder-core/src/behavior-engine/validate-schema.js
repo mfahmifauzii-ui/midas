@@ -471,7 +471,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -679,6 +679,8 @@ function slotProblems(schema, templateIds, schemas) {
         if (slot.mirror !== undefined && (!isName(slot.mirror) || slot.selected === undefined || !(Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === slot.mirror && s.kind === 'text')))) out.push(`${tag} mirror must name an anatomy text of the template, and needs selected`);
         // multiple: any number of the box's items are selected; the mirror joins their labels, or says `empty` while none is.
         if (slot.multiple !== undefined && (!isPlainObject(slot.multiple) || typeof slot.multiple.separator !== 'string' || typeof slot.multiple.empty !== 'string' || slot.mirror === undefined)) out.push(`${tag} multiple must give a separator and an empty text, and needs a mirror`);
+        // emptyProp: the text prop the mirror shows while nothing is selected (a placeholder); emptyFlag: the boolean prop that is set then.
+        for (const [key, type] of [['emptyProp', 'string'], ['emptyFlag', 'boolean']]) if (slot[key] !== undefined && (slot.mirror === undefined || schema.props?.[slot[key]]?.type !== type)) out.push(`${tag} ${key} must name a ${type} prop, and needs a mirror`);
         // cascade: the box's items carry a level (`data-level`) and Play shows their children by the chosen path (cascade.js); it needs a mirror that joins the path.
         if (slot.cascade !== undefined && (slot.cascade !== true || slot.multiple === undefined || slot.box === undefined)) out.push(`${tag} cascade must be true, and needs a box and multiple`);
         if (slot.window !== undefined && (slot.count === undefined || slot.current === undefined || !isPlainObject(slot.window) || schema.props?.[slot.window.page]?.type !== 'number')) out.push(`${tag} window must name a number prop as its page, with count and current`);

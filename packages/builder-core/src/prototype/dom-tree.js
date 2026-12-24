@@ -200,9 +200,9 @@ function windowAttrsOf(slot, props) {
     return { 'data-window-max': WINDOW_MAX, 'data-window-total': countOf(props[slot.count]), 'data-window-page': clampPage(props[slot.count], props[slot.window.page]), 'data-window-label': `${item.id}-${item.primarySlot}` };
 }
 /** A mirrored box (a Select's options): the class of the label each item shows, which mirror.js reads on a click. */
-function mirrorAttrsOf(slot) {
+function mirrorAttrsOf(slot, props) {
     const item = TEMPLATES.get(slot.seed?.[0]?.template);
-    return { 'data-mirror-label': `${item.id}-${item.primarySlot}`, ...(slot.multiple ? { 'data-mirror-join': slot.multiple.separator, 'data-mirror-empty': slot.multiple.empty } : {}) };
+    return { 'data-mirror-label': `${item.id}-${item.primarySlot}`, ...(slot.multiple ? { 'data-mirror-join': slot.multiple.separator, 'data-mirror-empty': slot.multiple.empty } : {}), ...(slot.emptyProp !== undefined ? { 'data-mirror-empty': String(props[slot.emptyProp] ?? '') } : {}) };
 }
 /** The items of a windowed box, each with its index in the box. */
 const indexed = kids => kids.map((k, i) => (k?.attrs ? { ...k, attrs: { ...k.attrs, 'data-window-index': i } } : k));
@@ -649,7 +649,7 @@ function renderTemplate(n, template, parent, scope) {
         if (Object.keys(popupAttrs).length) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
         // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
-        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored) : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
+        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored, props) : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
         // The drop area of an upload: a click picks files, a drop brings them (upload.js).
         if ((template.slots ?? []).some(s => s.upload?.area === slot.id)) {
             el.attrs['data-upload-area'] = '';

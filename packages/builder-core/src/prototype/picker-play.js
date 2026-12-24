@@ -10,6 +10,10 @@ import { clearCalendar } from './calendar-play.js';
  */
 export function applyClear(target) {
     const button = target.closest?.('[data-press="clear"]');
+    // A Select: its clear deselects every option of the mirrored box and shows the placeholder.
+    const select = button?.closest('[data-press-root]');
+    const box = select?.querySelector('[data-mirror-label]');
+    if (box) return clearChoices(select, box);
     const field = button?.closest('[data-date-field]');
     if (!button || !field || field.hasAttribute('aria-disabled') || field.hasAttribute('readonly')) return false;
     field.removeAttribute('data-date-part');
@@ -17,5 +21,19 @@ export function applyClear(target) {
     composeField(field);
     for (const calendar of field.querySelectorAll('[data-cal-type]')) clearCalendar(calendar);
     for (const panel of field.querySelectorAll('[data-time-panel]')) for (const option of panel.querySelectorAll('[data-time-option]')) option.removeAttribute('data-selected');
+    return true;
+}
+
+function clearChoices(select, box) {
+    if (select.hasAttribute('aria-disabled')) return false;
+    for (const item of box.children) {
+        const attr = item.getAttribute('data-toggle');
+        if (!attr) continue;
+        item.removeAttribute(attr);
+        if (item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', 'false');
+    }
+    const text = select.querySelector('[data-mirror-to]');
+    if (text) text.textContent = box.getAttribute('data-mirror-empty') ?? '';
+    select.setAttribute('data-blank', '');
     return true;
 }

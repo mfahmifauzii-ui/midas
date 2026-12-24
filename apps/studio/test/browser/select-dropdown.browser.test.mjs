@@ -53,7 +53,24 @@ test('Select in Play: open, pick, outside click, Escape, keyboard, and disabled'
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'select-dropdown.midas' }));
     const id = await selectAlone(page);
     await settle(page, 4);
+    await setProp(page, 'allowClear', true);
+    await setProp(page, 'placeholder', 'Pick one');
     await playSelect(page, id);
+
+    // Nothing is selected at the start: the placeholder, greyed; a pick replaces it and the clear button brings it back.
+    const blank = () => page.evaluate(() => document.querySelector('.play-overlay [role="listbox"]').hasAttribute('data-blank'));
+    assert.equal(await triggerText(page), 'Pick one');
+    assert.equal(await blank(), true, 'the placeholder is flagged');
+    await trigger(page).click();
+    await page.locator('.play-overlay [data-popup] > [data-toggle]').first().click();
+    await settle(page, 2);
+    assert.equal(await blank(), false);
+    await page.locator('.play-overlay [data-press="clear"]').click();
+    await settle(page, 2);
+    assert.equal(await triggerText(page), 'Pick one', 'clear brings the placeholder back');
+    assert.equal(await blank(), true);
+    assert.equal(await page.locator('.play-overlay [data-popup] > [data-toggle][aria-selected="true"]').count(), 0);
+    if ((await popupState(page)).shown) await page.keyboard.press('Escape');
 
     // Drawn closed: the list is in the DOM and hidden until the trigger opens it.
     assert.equal((await popupState(page)).shown, false, 'the list starts hidden in Play');
