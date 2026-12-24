@@ -1070,6 +1070,8 @@ function displayRules(template, master, childrenOf, geometry) {
         if (stackKids.some(s => s.id === key)) decls.push('  position: relative;\n', `  z-index: ${stackKids.length - stackKids.findIndex(s => s.id === key)};\n`);
         // A template that clips its content (a Card's cover follows the rounded top) clips the root's children to its corners, as the canvas does.
         if (key === 'root' && template.clipsContent) decls.push('  overflow: hidden;\n');
+        // A rounded box that clips on the canvas (a bordered Descriptions) clips its children to its corners too.
+        if (clipsAtCorners(template, key)) decls.push('  overflow: hidden;\n');
         if (key === 'root' && template.outline) {
             // The outline width includes the border: the ring starts back at the border's inner edge (an inside stroke),
             // so the visible ring is the width minus the border with no gap. A border as wide as the outline leaves no ring.
@@ -1104,7 +1106,10 @@ function displayRules(template, master, childrenOf, geometry) {
             const side = box.strokeSides;
             // A box with a stroke on one side only (the handler column's inline-start and the divider above the down half) draws that side as an inset shadow of the width token. The canvas draws it without taking room, so a child is laid out on the full box.
             const bands = side === undefined && lineStyleOf(box) === 'solid' && !('shadow' in props) ? sideBandsOf(template, props) : null;
-            if (bands !== null) decls.push('  box-sizing: border-box;\n', `  box-shadow: ${bands};\n`, `  background-clip: border-box;\n`);
+            // A rounded box that clips is a real border: only that clips the children at the inner corners (positioned children paint over a shadow or an outline).
+            // Its padding gives the border's width back (clippedBorderRules), so the children sit where the canvas draws them.
+            if (clipsAtCorners(template, key)) decls.push('  box-sizing: border-box;\n', `  border-width: var(${cssVarOf(template.id, props.strokeWidth)});\n`, '  border-style: solid;\n', `  background-clip: border-box;\n`);
+            else if (bands !== null) decls.push('  box-sizing: border-box;\n', `  box-shadow: ${bands};\n`, `  background-clip: border-box;\n`);
             else if (['left', 'top', 'right', 'bottom'].includes(side)) decls.push('  box-sizing: border-box;\n', `  box-shadow: ${sideShadowOf(side,`var(${cssVarOf(template.id, props.strokeWidth)})`, `var(${cssVarOf(template.id, props.stroke)})`)};\n`);
             // A solid box stroke is drawn inside as an inset shadow: a border would add its width to a hugging box, which the canvas does not (its stroke takes no room).
             else if (w > 0 && lineStyleOf(box) === 'solid' && !('shadow' in props)) decls.push('  box-sizing: border-box;\n', `  box-shadow: inset 0 0 0 var(${cssVarOf(template.id, props.strokeWidth)}) var(${cssVarOf(template.id, props.stroke)});\n`, `  background-clip: border-box;\n`);
@@ -1812,6 +1817,18 @@ function fieldRules(template, master, childrenOf) {
     });
 }
 
+/** An anatomy box that is rounded, stroked and clips its children (a bordered Descriptions). */
+const clipsAtCorners = (template, key) => template.display[key]?.radius !== undefined && template.display[key]?.stroke !== undefined && template.anatomy.some(s => s.id === key && s.clip === true);
+
+/** The padding of such a box less its border's width, over the box's own padding rule. */
+function clippedBorderRules(template) {
+    return template.anatomy.filter(s => clipsAtCorners(template, s.id)).map(s => {
+        const { paddingX, paddingY, strokeWidth } = template.display[s.id];
+        const less = token => `calc(var(${cssVarOf(template.id, token)}) - var(${cssVarOf(template.id, strokeWidth)}))`;
+        return `.${template.id} .${template.id}-${s.id} {\n  padding-inline: ${less(paddingX)};\n  padding-block: ${less(paddingY)};\n}\n`;
+    });
+}
+
 /** The inset shadow that draws a stroke on one side of a box: the line the canvas paints inside the box, which takes no room in the layout. */
 function sideShadowOf(side, width, colour) {
     const offset = { left: [width, '0'], right: [`calc(-1 * ${width})`, '0'], top: ['0', width], bottom: ['0', `calc(-1 * ${width})`] }[side];
@@ -2058,7 +2075,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

@@ -1,3 +1,6 @@
+import { TEMPLATES } from '../src/behavior-engine/registry.js';
+import { generateComponent } from '../src/behavior-engine/codegen.js';
+import { modelFor } from './helpers/box-template.js';
 import { test } from 'node:test';
 import { colShare } from '../src/geometry/grid.js';
 import assert from 'node:assert/strict';
@@ -32,4 +35,12 @@ test('column and span say otherwise from a breakpoint up, until a later one says
     const [a, b] = descriptionColSpans([{ span: '1' }, { span: '1', spanLg: '2' }], { column: 3, columnXs: 1, columnMd: 4 });
     assert.deepEqual([a.colSpanXs, a.colSpanSm, a.colSpanMd, a.colSpanLg], [24, 24, 6, 6]);
     assert.deepEqual([b.colSpanXs, b.colSpanMd, b.colSpanLg], [24, 18, 18]);
+});
+
+test('the export clips the bordered box to its rounded corners with a real border', () => {
+    const m = modelFor(TEMPLATES.get('antd-descriptions'));
+    const { files } = generateComponent(m.template, m.binding, m.variables, 'Descriptions', m.frame, id => m.created.filter(n => n.parentId === id), { composed: id => modelFor(TEMPLATES.get(id)).binding });
+    const boxes = [...files['Descriptions.css'].matchAll(/\n\.antd-descriptions-itemsBox \{[^}]*\}/g)].map(x => x[0]).join('');
+    assert.match(boxes, /overflow: hidden;/);
+    assert.match(boxes, /border-width: var\(--antd-descriptions-grid-line\);/);
 });

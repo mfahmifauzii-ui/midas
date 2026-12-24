@@ -66,7 +66,7 @@ export const DESCRIPTIONS = {
     display: {
         root: { gap: 'gap' },
         title: { fill: 'fg', typography: 'titleTypography' },
-        itemsBox: { fill: 'gridBg', gap: 'columnGap', gapCross: 'rowGap', paddingX: 'gridLine', paddingY: 'gridLine', radius: 'radius' },
+        itemsBox: { fill: 'gridBg', stroke: 'gridBg', strokeWidth: 'gridLine', gap: 'columnGap', gapCross: 'rowGap', paddingX: 'gridLine', paddingY: 'gridLine', radius: 'radius' },
     },
     events: [],
 };
