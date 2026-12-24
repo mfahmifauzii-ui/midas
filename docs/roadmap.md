@@ -9,7 +9,7 @@ Diperbarui 2026-12-23. Sumber: [prioritas-p0-p3.md](prioritas-p0-p3.md) (bagian 
 | Bagian | Keadaan |
 |---|---|
 | P0 Foundations | Selesai (2026-12-14) |
-| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Belum selengkap antd (Tahap 1 sampai 7) |
+| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Tahap 1 sampai 3 selesai (2026-12-24); belum selengkap antd (Tahap 4 sampai 7) |
 | P2 dan P3 | Sebagian dibangun; status per komponen di `prioritas-p0-p3.md` 4.1a dan 6.1 |
 | Stabilisasi Button | Selesai |
 | Prototype + Play | Selesai (conditional, variable, overlay) |
@@ -39,7 +39,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 4. Popconfirm: **selesai** (2026-12-23)
 5. Descriptions: **selesai** (2026-12-24)
 
-### Tahap 3: Form
+### Tahap 3: Form (selesai 2026-12-24)
 6. Select: status, variant, placeholder, clear, search, loading, group, mode multiple dan tags (menggantikan ChipInput dan MultiSelect): **selesai** 2026-12-24 (status, variant, placeholder, clear, loading, search, group, mode multiple dan tags dengan chip, maxCount, maxTagCount, maxTagTextLength, tokenSeparators, listHeight, placement, prefix; MultiSelect dan ChipInput dihapus). Export juga menerima `open`/`onOpenChange`, `onSelect`/`onDeselect`, `filterSort`, `optionRender`/`tagRender`, `autoClearSearchValue`
 7. FormItem: help, extra, status validasi termasuk spinner validating, tooltip label (ikon, teks sebagai `title`), `hasFeedback` (ikon status di keluarga Input, Select dan picker): **selesai** (2026-12-24)
 8. Form dan validasi ([form-validation.md](form-validation.md)): **selesai** (2026-12-24; panel Behavior, Play, export; Button `htmlType` submit; semua control kirim nilai)

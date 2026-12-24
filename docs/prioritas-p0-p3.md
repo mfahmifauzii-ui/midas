@@ -24,7 +24,7 @@ Urut pengerjaan:
 | 1 | **Space** (+ `Space.Compact`, `Space.Addon`) | **Selesai (2026-12-23):** `antd-space` (Size + Row Size, Orientation, Align termasuk baseline dan stretch, Wrap, Separator), `antd-space-addon`, `antd-space-compact` (horizontal, vertical, Block); parity canvas vs Play lulus. Compact bersarang termasuk; ukuran angka bebas lewat variabel, contoh di docs site (Tahap 9) |
 | 2 | Popconfirm | **Selesai (2026-12-23):** `antd-popconfirm`; tombol Cancel/OK adalah instance Button dan export meng-import `Button`; 12 placement, arrow, trigger (click/hover/focus/contextMenu), disabled, `open`, `onConfirm` async dengan loading (export; Play tidak punya handler) |
 | 3 | Descriptions | **Selesai (2026-12-24):** `antd-descriptions` + `antd-descriptions-item`; `column`/`span` (termasuk `filled` dan responsif), bordered, vertical, colon, extra, export `items`. Beda dari antd: lebar kolom label bordered dari token minimum, bukan otomatis |
-| 4 | Form | wadah FormItem dan validasi (`docs/form-validation.md`) |
+| 4 | Form | **Selesai (2026-12-24):** FormItem (help, extra, status validasi dengan spinner validating, tooltip, `hasFeedback`, gap 4px ke hint), rules di panel Behavior, Play dan export (`docs/form-validation.md`), Button `htmlType` submit; semua control melaporkan nilainya; Checkbox Group, Input.OTP, InputNumber spinner, Select lengkap. Belum: rule lintas field |
 | 5 | Result | halaman sukses atau gagal |
 | 6 | TreeSelect, Image (+ preview), Notification, Message, Flex (selesai 2026-12-23) | |
 | 7 | ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry, Calendar jadwal | |
@@ -39,14 +39,12 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 
 | Komponen | Yang sudah diketahui kurang |
 |---|---|
-| Select | status, variant, placeholder, clear, search, loading, group |
-| FormItem | help, extra, status validasi |
 | Menu | submenu, group, horizontal, collapsed |
 | Table | filter kolom, baris expand |
 | Dropdown Menu | danger, divider, submenu, placement |
 | Tabs | isi panel, posisi |
 | Progress | teks persen, lingkaran |
-| Checkbox, Avatar, Badge | Checkbox Group, Avatar Group, badge di pojok elemen |
+| Avatar, Badge | Avatar Group, badge di pojok elemen |
 | Drawer, Pagination, Toast | placement, quick jumper dan mode simple, penempatan dan durasi |
 | Slider, Rating, Button | marks dan vertical, setengah bintang, shape dan ghost |
 | Lainnya | dicek satu per satu saat diaudit |

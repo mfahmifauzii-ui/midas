@@ -95,6 +95,8 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
+2026-12-24 (Tahap 3, Form, closed): FormItem rules are a prop of type `rules` (a list of one check plus a message each, `rulesProblem`; the one non-scalar behavior value), edited in the Behavior panel and run in Play (`prototype/form-play.js`: change, blur, and a Button with `htmlType: submit`, whose navigation waits for a pass) and in the export (`formRules.ts`, the same answers as `prototype/form-rules.js`). Every control a FormItem accepts reports its value; `hasFeedback` reaches the pickers and `validating` is a turning arc; the help sits 4px under the control (`helpGap`). Not built: cross-field rules. Browser: `form-rules.browser.test.mjs` (every control) and `formitem-parity` pass.
+
 
 2026-12-22 (chart export): the exported Chart draws the plot and the legend from its props, from the source and from a minified builder-core (`apps/studio/test/chartExport.test.js`). Looked at in Chromium for the 14 types; not measured against Play.
 2026-12-22 (empty content slot): the canvas gives an empty slot the room Play and the export give it (`emptySlotFloor`: 56 px high for a hugging non-box slot in a vertical holder, else none); the "+" badge of a slot with no room shows only while the slot or what holds it is selected.
