@@ -24,6 +24,7 @@ const BOXED = (() => {
     for (const k of ['helpText', 'extraText', 'labelBox', 'tooltipIcon']) delete t.display[k];
     delete t.tokenKinds.iconSize; delete t.tokenRoles.iconSize;
     delete t.tokenKinds.markGap; delete t.tokenRoles.markGap;
+    delete t.tokenKinds.helpGap; delete t.tokenRoles.helpGap; delete t.display.fieldBox;
     t.slots = [{ ...t.slots[0], parent: undefined, propagate: undefined }].map(s => JSON.parse(JSON.stringify(s)));
     t.persistentStates = { disabled: t.persistentStates.disabled };
     t.statePseudo = { disabled: ':disabled' };

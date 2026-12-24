@@ -36,6 +36,7 @@ export function formItemModel({ ids = {}, prefix = '', sizeModes = FORM_ITEM_SIZ
     each('fg-disabled', 'color', () => bank.ref('#a1a1aa'));
     each('mark', 'color', () => bank.ref('#ff4d4f'));
     each('markGap', 'number', () => bank.ref(4));
+    each('helpGap', 'number', () => bank.ref(4));
     each('iconSize', 'number', () => bank.ref(14));
     items.unshift(...bank.items(), ...text.items);
     return { collections, items, ids: { size, semantic, primitives }, binding: { version: 2, templateId: 'formitem', variables: { size } } };

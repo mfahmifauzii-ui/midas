@@ -63,8 +63,8 @@ export const FORM_ITEM = {
         isWarning: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'validateStatus', is: 'warning' } } },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
-    tokens: { fromSize: ['iconSize', 'labelTypography', 'descriptionTypography', 'fg', 'fg-help', 'fg-extra', 'fg-error', 'fg-warning', 'fg-disabled', 'mark', 'markGap'] },
-    tokenKinds: { iconSize: 'length', markGap: 'length', labelTypography: 'typography', descriptionTypography: 'typography', 'fg-help': 'color', 'fg-extra': 'color', 'fg-error': 'color', 'fg-warning': 'color', fg: 'color', 'fg-disabled': 'color', mark: 'color' },
+    tokens: { fromSize: ['iconSize', 'labelTypography', 'descriptionTypography', 'fg', 'fg-help', 'fg-extra', 'fg-error', 'fg-warning', 'fg-disabled', 'mark', 'markGap', 'helpGap'] },
+    tokenKinds: { iconSize: 'length', markGap: 'length', helpGap: 'length', labelTypography: 'typography', descriptionTypography: 'typography', 'fg-help': 'color', 'fg-extra': 'color', 'fg-error': 'color', 'fg-warning': 'color', fg: 'color', 'fg-disabled': 'color', mark: 'color' },
     tokenRoles: {
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         labelTypography: { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' },
@@ -79,6 +79,8 @@ export const FORM_ITEM = {
         mark: 'error',
         // The space between the label and its mark ("Email *").
         markGap: 'gap-xs',
+        // The space between the control and the texts under it: 4px at every Size.
+        helpGap: 'gap-xs',
     },
     persistentStates: {
         isError: { prop: 'isError', tokens: { 'fg-help': 'fg-error' } },
@@ -93,6 +95,7 @@ export const FORM_ITEM = {
     display: {
         root: {},
         labelBox: { gap: 'markGap' },
+        fieldBox: { gap: 'helpGap' },
         label: { fill: 'fg', typography: 'labelTypography' },
         requiredMark: { fill: 'mark', typography: 'labelTypography' },
         tooltipIcon: { size: 'iconSize' },
