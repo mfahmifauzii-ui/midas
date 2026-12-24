@@ -242,7 +242,8 @@ function rowItemsLines(template, { slot, name }) {
  * A slot whose selection the trigger mirrors (a Select's options): the export takes them as data, holds the chosen value (controlled or not) and draws each with the item component.
  */
 function choiceOf(template, binding, variables, bindingOf) {
-    const slot = (template.slots ?? []).find(s => s.mirror !== undefined && s.cascade !== true);
+    // A slot whose selection the export holds: a mirrored one (a Select) or a checked list (a Checkbox Group).
+    const slot = (template.slots ?? []).find(s => (s.mirror !== undefined && s.cascade !== true) || s.checks !== undefined);
     if (!slot) return null;
     const child = TEMPLATES.get(slot.accepts[0]);
     // Without the item's binding (no option master to read) the export takes the options as children only.
@@ -250,7 +251,7 @@ function choiceOf(template, binding, variables, bindingOf) {
     if (!own) return null;
     const collectionOf = id => variables.collections.find(c => c.id === id);
     const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
-    return { slot, name: componentNameOf(child), sizes, multiple: slot.multiple !== undefined };
+    return { slot, name: componentNameOf(child), sizes, multiple: slot.multiple !== undefined || slot.checks !== undefined };
 }
 
 /** The chosen value and the options drawn from it. */
@@ -262,14 +263,17 @@ function choiceLines(template, { slot, name, multiple }) {
         `  const [innerValue, setInnerValue] = useState(defaultValue ?? ${multiple ? '[]' : 'null'});`,
         `  const current = value !== undefined ? value : innerValue;`,
         `  const choose = (next: typeof current) => { setInnerValue(next); onChange?.(next${multiple ? ' as string[]' : ' as string | null'}); };`,
-        multiple
+        ...(slot.mirror === undefined ? [] : [multiple
             ? `  const chosen = (options ?? []).filter(o => (current as string[]).includes(o.value));`
-            : `  const chosen = (options ?? []).filter(o => o.value === current);`,
-        `  const blank = chosen.length === 0;`,
-        `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
+            : `  const chosen = (options ?? []).filter(o => o.value === current);`]),
+        // Only a mirrored choice shows its labels.
+        ...(slot.mirror === undefined ? [] : [
+            `  const blank = chosen.length === 0;`,
+            `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
+        ]),
         `  const items = options?.map(o => (`,
         multiple
-            ? `    <${name} key={o.value} label={o.label as string} ${slot.selected}={(current as string[]).includes(o.value)} disabled={o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { if (!o.disabled) choose((current as string[]).includes(o.value) ? (current as string[]).filter(v => v !== o.value) : [...(current as string[]), o.value]); }} />`
+            ? `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={(current as string[]).includes(o.value)} disabled={${template.props.disabled ? 'disabled || ' : ''}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { if (${template.props.disabled ? '!disabled && ' : ''}!o.disabled) choose((current as string[]).includes(o.value) ? (current as string[]).filter(v => v !== o.value) : [...(current as string[]), o.value]); }} />`
             : `    <${name} key={o.value} label={o.label as string} ${slot.selected}={o.value === current} disabled={o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { if (!o.disabled) { choose(o.value);${set ? ` ${set};` : ''} } }} />`,
         `  ));`,
     ];
@@ -536,7 +540,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? ['Fragment', 'useState'] : []), 'forwardRef', ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), 'forwardRef', ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set(used)].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),

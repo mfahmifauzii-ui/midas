@@ -35,6 +35,7 @@ const MODELS = {
     'antd-statistic': generated('antd-statistic'),
     'antd-list-item': generated('antd-list-item'),
     'antd-radio-group': generated('antd-radio-group'),
+    'antd-checkbox-group': generated('antd-checkbox-group'),
     'antd-pagination': generated('antd-pagination'),
     'antd-pagination-item': generated('antd-pagination-item'),
     'antd-select-option': generated('antd-select-option'),

@@ -471,7 +471,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -481,6 +481,16 @@ const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'only
  * @param {Set<string>} [templateIds] the templates a slot may accept, when they are known
  * @returns {string[]}
  */
+/**
+ * The problems of a slot's `checks` (the item prop its export's `value` turns on): a boolean prop of the item template.
+ * @param {any} slot @param {Map<string, any> | undefined} schemas @param {string} tag
+ */
+function checksProblems(slot, schemas, tag) {
+    if (slot.checks === undefined) return [];
+    const child = schemas?.get(slot.accepts?.[0]);
+    return typeof slot.checks !== 'string' || (child && child.props?.[slot.checks]?.type !== 'boolean') ? [`${tag} checks must name a boolean prop of the item template`] : [];
+}
+
 /**
  * The problems of a slot's `propagate` map (owner prop -> item prop): each key is a prop of this template and each value a prop of the item template,
  * the two with the same type. A value is checked only when the item template's schema is known (`schemas`).
@@ -603,7 +613,7 @@ function slotProblems(schema, templateIds, schemas) {
             else if (slot.box === undefined) out.push(`${tag} separator needs a box: the Dividers sit between its instances`);
             if (sep.orient !== undefined && !(props[sep.orient]?.type === 'enum' && props[sep.orient].options?.join() === 'horizontal,vertical')) out.push(`${tag} separator orient names "${sep.orient}", which is not a horizontal | vertical prop`);
             out.push(...separatorFollowProblems(slot, props, schemas, tag));
-            out.push(...propagateProblems(slot, props, schemas, tag));
+            out.push(...propagateProblems(slot, props, schemas, tag), ...checksProblems(slot, schemas, tag));
         }
         // The items a box starts with: a whole number of seeds (a seed is one item, so the box makes `start` of them).
         if (slot.start !== undefined && !(Number.isInteger(slot.start) && slot.start >= 1)) out.push(`${tag} start must be a whole number, 1 or more`);
