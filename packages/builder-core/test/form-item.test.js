@@ -20,11 +20,11 @@ const idOf = key => `f-${key}-${++seq}`;
 const frame = () => ({ id: 'master', name: 'FormItem', type: 'frame', parentId: null, fills: [] });
 const build = f => applyTemplateToFrame(formItem, { frame: f, children: [], binding: model.binding, variables, idOf });
 
-test('FormItem is a registered template, valid on its own: a label, no icon slot, one control slot that takes Input', () => {
+test('FormItem is a registered template, valid on its own: a label, its tooltip icon, one control slot that takes Input', () => {
     assert.ok(formItem, 'registered');
     assert.deepEqual(validateTemplateSchema(formItem, { templateIds: new Set(TEMPLATES.keys()) }), []);
     assert.deepEqual(formItem.slots.map(s => [s.id, s.accepts, s.onlyAccepts, s.layout]), [['control', ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rating'], true, 'vertical']]);
-    assert.deepEqual(layerSpecsOf(formItem).map(s => [s.key, s.role]), [['root', 'root'], ['labelBox', 'group'], ['label', 'text'], ['requiredMark', 'slot'], ['fieldBox', 'group'], ['controlBox', 'group'], ['helpText', 'slot'], ['extraText', 'slot'], ['control', 'content']]);
+    assert.deepEqual(layerSpecsOf(formItem).map(s => [s.key, s.role]), [['root', 'root'], ['labelBox', 'group'], ['label', 'text'], ['requiredMark', 'slot'], ['tooltipIcon', 'slot'], ['fieldBox', 'group'], ['controlBox', 'group'], ['helpText', 'slot'], ['extraText', 'slot'], ['control', 'content']]);
 });
 
 test('the generator builds the master: a vertical root, the label bound to its tokens, and the control slot with its property', () => {
@@ -48,7 +48,7 @@ test('an instance of the master copies the slot frame, and the Behavior panel li
     assert.equal(copies.find(n => n.propBind?.slot === 'control').sourceId, nodes.find(n => n.propBind?.slot === 'control').id);
     assert.equal(copies.find(n => n.name === 'label').text, 'Email');
     const panel = instancePanel({ ...copies[0], behavior: { version: 2, props: { label: 'Email' } } }, f, model.collections, { size: 'md' });
-    assert.deepEqual(panel.rows.map(r => r.prop), ['size', 'label', 'required', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'disabled']);
+    assert.deepEqual(panel.rows.map(r => r.prop), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'disabled']);
     assert.equal(panel.templateId, 'formitem');
 });
 
@@ -101,6 +101,6 @@ test('a template with no icons list (a Custom schema may leave it out) still has
     TEMPLATES.set('bare', bare);
     try {
         const f = { ...frame(), behavior: { version: 2, templateId: 'bare', variables: { ...model.binding.variables } } };
-        assert.deepEqual(instancePanel({ behavior: { version: 2, props: {} } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop), ['size', 'label', 'required', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'disabled']);
+        assert.deepEqual(instancePanel({ behavior: { version: 2, props: {} } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'disabled']);
     } finally { TEMPLATES.delete('bare'); }
 });

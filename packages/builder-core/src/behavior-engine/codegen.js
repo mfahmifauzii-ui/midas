@@ -1070,7 +1070,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
                 ];
                 // An always-visible icon has no condition: its span is drawn bare (`{ && <span>}` is not JSX).
                 const conds = [...(typeof def.show === 'string' ? [def.show] : def.show === undefined ? [] : [shownJsx(def.show)]), ...(def.hideWhenEmpty !== undefined ? [`${def.hideWhenEmpty} !== ''`] : []), ...(cond ? [cond] : []), ...replacedBy, ...(def.swap ? [swapCondJsx(def.swap)] : [])];
-                const span = `<span className="${template.id}-${slot.id}">{${def.component}}</span>`;
+                const span = `<span className="${template.id}-${slot.id}"${def.title ? ` title={${def.title}}` : ''}>{${def.component}}</span>`;
                 out.push(conds.length ? `{${conds.join(' && ')} && ${span}}` : span);
             }
         }

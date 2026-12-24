@@ -20,7 +20,9 @@ const T = (() => {
     t.id = 'fieldy';
     t.name = 'Fieldy';
     // The message texts and the status are not this test's: only the label and its box.
-    for (const p of ['labelAlign', 'help', 'extra', 'validateStatus', 'isError', 'isWarning']) delete t.props[p];
+    for (const p of ['labelAlign', 'help', 'extra', 'validateStatus', 'isError', 'isWarning', 'tooltip', 'hasTooltip', 'tooltipIcon']) delete t.props[p];
+    t.icons = [];
+    delete t.display.tooltipIcon; delete t.tokenKinds.iconSize; delete t.tokenRoles.iconSize;
     for (const k of ['helpText', 'extraText', 'labelBox']) delete t.display[k];
     delete t.tokenKinds.markGap; delete t.tokenRoles.markGap;
     t.slots = [{ ...t.slots[0], parent: undefined, propagate: undefined }].map(s => JSON.parse(JSON.stringify(s)));

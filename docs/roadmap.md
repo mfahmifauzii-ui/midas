@@ -41,7 +41,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 
 ### Tahap 3: Form
 6. Select: status, variant, placeholder, clear, search, loading, group, mode multiple dan tags (menggantikan ChipInput dan MultiSelect): **selesai** 2026-12-24 (status, variant, placeholder, clear, loading, search, group, mode multiple dan tags dengan chip, maxCount, maxTagCount, maxTagTextLength, tokenSeparators, listHeight, placement, prefix; MultiSelect dan ChipInput dihapus). Export juga menerima `open`/`onOpenChange`, `onSelect`/`onDeselect`, `filterSort`, `optionRender`/`tagRender`, `autoClearSearchValue`
-7. FormItem: help, extra, status validasi: **selesai** (2026-12-24)
+7. FormItem: help, extra, status validasi, tooltip label (ikon, teks sebagai `title`): **selesai** (2026-12-24). Belum: `hasFeedback`
 8. Form dan validasi ([form-validation.md](form-validation.md)): **selesai di export** (2026-12-24; panel dan Play menunggu Play dari TSX)
 9. Checkbox Group: **selesai** (2026-12-24)
 10. Input.OTP (menggantikan OTP dan PIN Input): **selesai** (2026-12-24; export bisa diketik dan di-autofill; `formatter`, separator node)
