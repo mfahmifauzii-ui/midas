@@ -355,6 +355,23 @@ function formStatusOf(template, binding, variables) {
 /** The file the FormItem and its controls share. */
 const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The validate status of the FormItem a control sits in. */\nexport const FormStatusContext = createContext<'error' | 'warning' | undefined>(undefined);\n";
 
+/** The popup of a choice that shows its value (a Select's): the export tells the host about single picks and lets it order and draw the options. */
+const listPopupOf = (template, choice) => (choice?.slot.mirror === undefined ? undefined : (template.popups ?? []).find(p => p.slot === choice.slot.id));
+
+/** The props of a choice list the export adds beside value and onChange, each with its type (and, for one with a default, the parameter). */
+function choiceExtrasOf(template, choice, name) {
+    if (listPopupOf(template, choice) === undefined) return [];
+    const item = `${name}Item`, searched = searchedPopupOf(template, choice) !== undefined;
+    return [
+        ['onSelect', `(value: string, option: ${item}) => void`],
+        ['onDeselect', `(value: string) => void`],
+        ['filterSort', `(a: ${item}, b: ${item}) => number`],
+        ['optionRender', `(option: ${item}) => ReactNode`],
+        ...(choice.chips ? [['tagRender', '(tag: { value: string; label: ReactNode; closable: boolean; onClose: () => void }) => ReactNode']] : []),
+        ...(searched ? [['autoClearSearchValue', 'boolean', 'autoClearSearchValue = true']] : []),
+    ];
+}
+
 /** The chosen value and the options drawn from it. */
 function choiceLines(template, { slot, name, multiple, many, chips }) {
     const empty = slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '');
@@ -366,20 +383,24 @@ function choiceLines(template, { slot, name, multiple, many, chips }) {
     const list = many === undefined ? '(current as string[])' : '((current ?? []) as string[])';
     const disabled = template.props.disabled ? 'disabled || ' : '';
     const enabled = template.props.disabled ? '!disabled && ' : '';
-    const toggle = `choose(${list}.includes(o.value) ? ${list}.filter(v => v !== o.value) : [...${list}, o.value]);`;
-    const pick = `choose(o.value);${set ? ` ${set};` : ''}`;
+    const told = listPopupOf(template, { slot }) === undefined ? '' : ` if (${list}.includes(o.value)) onDeselect?.(o.value); else onSelect?.(o.value, o);`;
+    const toggle = told ? `{ choose(${list}.includes(o.value) ? ${list}.filter(v => v !== o.value) : [...${list}, o.value]);${told} }` : `choose(${list}.includes(o.value) ? ${list}.filter(v => v !== o.value) : [...${list}, o.value]);`;
+    const pick = `choose(o.value);${told ? ' onSelect?.(o.value, o);' : ''}${set ? ` ${set};` : ''}`;
     const on = either(`${list}.includes(o.value)`, 'o.value === current');
+    const rich = listPopupOf(template, { slot }) !== undefined;
+    const searched = rich && searchedPopupOf(template, { slot }) !== undefined;
     const clearTyped = popup?.tags === undefined ? '' : ` if (${popup.tags}) setQuery('');`;
     const capped = popup?.maxCount === undefined || many === undefined ? '' : `!(full && !${list}.includes(o.value)) && `;
     // A heading takes no click.
     const clickOf = body => (grouped ? `if (!o.heading) { ${body} }` : body);
-    const click = many !== undefined ? `if (${enabled}${capped}!o.disabled) { if (${many}) ${toggle} else { ${pick} }${clearTyped} }`
+    const click = many !== undefined ? `if (${enabled}${capped}!o.disabled) { if (${many}) ${toggle} else { ${pick} }${searched ? ` if (${many} && autoClearSearchValue) setQuery('');` : clearTyped} }`
         : multiple ? `if (${enabled}!o.disabled) ${toggle}`
             : `if (!o.disabled) { ${pick} }`;
     const valueType = many !== undefined ? 'string | string[] | null' : multiple ? 'string[]' : 'string | null';
     // Grouped options are drawn flat: a heading, then the group's own.
     const grouped = slot.group !== undefined;
-    const given = grouped ? 'flat' : 'options';
+    const given = grouped ? 'flat' : rich ? 'sorted' : 'options';
+    const listed = rich ? 'sorted' : 'options';
     const notHeading = grouped ? ' && !o.heading' : '';
     // The list a searchable choice draws from holds its tags too.
     const source = popup?.search === undefined ? `(${given} ?? [])` : '(all ?? [])';
@@ -388,7 +409,11 @@ function choiceLines(template, { slot, name, multiple, many, chips }) {
         `  const [innerValue, setInnerValue] = useState<${valueType}>(defaultValue ?? ${multiple && many === undefined ? '[]' : 'null'});`,
         `  const current = value !== undefined ? value : innerValue;`,
         `  const choose = (next: ${valueType}) => { setInnerValue(next); onChange?.(next${many !== undefined ? '' : ` as ${type}`}); };`,
-        ...(grouped ? [`  const flat = options?.flatMap(o => o.options ? [{ value: String(o.label), label: o.label, disabled: false, heading: true, members: o.options }, ...o.options.map(m => ({ ...m, heading: false, members: undefined }))] : [{ ...o, heading: false, members: undefined }]);`] : []),
+        // filterSort orders the options, and each group's own; a group keeps its place.
+        ...(rich ? [grouped
+            ? '  const sorted = filterSort && options ? options.map(o => (o.options ? { ...o, options: [...o.options].sort(filterSort) } : o)).sort((a, b) => (a.options || b.options ? 0 : filterSort(a, b))) : options;'
+            : '  const sorted = filterSort && options ? [...options].sort(filterSort) : options;'] : []),
+        ...(grouped ? [`  const flat = ${rich ? 'sorted' : 'options'}?.flatMap(o => o.options ? [{ value: String(o.label), label: o.label, disabled: false, heading: true, members: o.options }, ...o.options.map(m => ({ ...m, heading: false, members: undefined }))] : [{ ...o, heading: false, members: undefined }]);`] : []),
         // A searchable list draws the options that hold what is typed, else the "not found" line.
         ...(popup?.search === undefined ? [] : [
             `  const [query, setQuery] = useState('');`,
@@ -407,13 +432,17 @@ function choiceLines(template, { slot, name, multiple, many, chips }) {
         // Only a mirrored choice shows its labels.
         ...(slot.mirror === undefined ? [] : [
             `  const chosen = ${chosen};`,
-        ...(chips ? ['  const [closes, setCloses] = useState(0);'] : []),
+        ...(chips ? [
+            '  const [closes, setCloses] = useState(0);',
+            // The count of closes keys the chips, so one the host keeps chosen is drawn again.
+            `  const drop = (v: string) => { setCloses(n => n + 1); choose(((current ?? []) as string[]).filter(x => x !== v));${rich ? ' onDeselect?.(v);' : ''} };`,
+        ] : []),
             `  const blank = chosen.length === 0;`,
             `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
         ]),
         ...(popup?.maxCount === undefined || many === undefined ? [] : [`  const full = ${many} && ${popup.maxCount} > 0 && ${list}.length >= ${popup.maxCount};`]),
         popup?.search === undefined ? `  const items = ${given}?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
-        `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
+        `    <${name} key={o.value} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
         `  ));`,
     ];
 }
@@ -666,6 +695,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (choice) {
         const value = choice.many !== undefined ? 'string | string[] | null' : choice.multiple ? 'string[]' : 'string | null';
         lines.push(`  options?: ${name}Item[];`, `  value?: ${value};`, `  defaultValue?: ${value};`, `  onChange?: (value: ${value}) => void;`);
+        for (const [prop, type] of choiceExtrasOf(template, choice, name)) lines.push(`  ${prop}?: ${type};`);
         if (searchedPopupOf(template, choice)) lines.push(`  filterOption?: boolean | ((input: string, option: ${name}Item) => boolean);`, '  onSearch?: (value: string) => void;');
     }
     // The calendar's arrows and title report their action to the host.
@@ -688,7 +718,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
@@ -817,6 +847,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if ((template.press ?? []).some(p => p.clear)) params.push('onClear');
     if (uploadOf(template)) params.push('onFiles');
     if (choice && searchedPopupOf(template, choice)) params.push('filterOption', 'onSearch');
+    if (choice) params.push(...choiceExtrasOf(template, choice, componentNameOf(template)).map(([prop, , param]) => param ?? prop));
     for (const popup of controlledPopups(template)) params.push(`${popup.state}: ${popup.state}Prop`, `on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change`, 'onPopupClick');
     if (composed.length) params.push('onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps');
     if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
@@ -948,7 +979,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
                 : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
-            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()}${choice.many === undefined ? '' : ` onKeyDown={(e) => { if (e.key === "Backspace" && query === "" && ${choice.many} && !(${template.props.disabled ? 'disabled' : 'false'})) choose(((current ?? []) as string[]).filter(v => v !== chosen[chosen.length - 1]?.value)); }}`} />}`);
+            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()}${choice.many === undefined ? '' : ` onKeyDown={(e) => { if (e.key === "Backspace" && query === "" && ${choice.many} && !(${template.props.disabled ? 'disabled' : 'false'})) { const last = chosen[chosen.length - 1]?.value; choose(((current ?? []) as string[]).filter(v => v !== last)); if (last !== undefined) onDeselect?.(last); } }}`} />}`);
             // The control is always written: the input holds the value and the placeholder whether or not the canvas has a layer for them.
             out.push(isControl ? label : slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${label}}` : slot.optional ? `{${slot.id} && ${label}}` : label);
             if (!sidedAfterPlaced && !slot.parent) { out.push(...sidedAfter); sidedAfterPlaced = true; }
@@ -1019,7 +1050,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             // Past the count the rest hide behind one chip; past the length a chip's text is cut.
             const listed = count === undefined ? 'chosen' : `(${count} > 0 ? chosen.slice(0, ${count}) : chosen)`;
             const label = length === undefined ? 'o.label as string' : `${length} > 0 && typeof o.label === "string" && o.label.length > ${length} ? \`\${o.label.slice(0, ${length})}...\` : o.label as string`;
-            inner.push(`{${listed}.map(o => (`, `  <span key={\`\${o.value}-\${closes}\`} style={{ display: 'contents' }} onClick={(e) => e.stopPropagation()}>`, `    <${name} label={${label}}${tag} closable={!(${off})} onClose={() => { setCloses(n => n + 1); choose(((current ?? []) as string[]).filter(v => v !== o.value)); }} />`, '  </span>', '))}');
+            inner.push(`{${listed}.map(o => (`, `  <span key={\`\${o.value}-\${closes}\`} style={{ display: 'contents' }} onClick={(e) => e.stopPropagation()}>`, `    {tagRender ? tagRender({ value: o.value, label: o.label, closable: !(${off}), onClose: () => drop(o.value) }) : <${name} label={${label}}${tag} closable={!(${off})} onClose={() => drop(o.value)} />}`, '  </span>', '))}');
             if (count !== undefined) inner.push(`{${count} > 0 && chosen.length > ${count} && <${name} label={\`+ \${chosen.length - ${count}} ...\`}${tag} closable={false} />}`);
         }
         // A content slot named by this container is drawn in it, after its anatomy layers (as Play draws it).

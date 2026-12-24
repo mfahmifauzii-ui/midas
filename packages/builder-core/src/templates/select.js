@@ -167,6 +167,6 @@ export const SELECT = {
     },
     // The trigger's press flips the local `open` state; the options box is the popup it shows.
     press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'searchable', tags: 'tagging', separators: 'tokenSeparators', maxCount: 'maxCount', heightProp: 'listHeight', notFound: 'notFoundContent', gap: 'popupGap' }],
+    popups: [{ slot: 'options', state: 'open', controlled: true, closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'searchable', tags: 'tagging', separators: 'tokenSeparators', maxCount: 'maxCount', heightProp: 'listHeight', notFound: 'notFoundContent', gap: 'popupGap' }],
     events: [],
 };
