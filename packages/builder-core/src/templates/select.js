@@ -21,7 +21,7 @@ export const SELECT = {
         { id: 'prefixIcon', kind: 'icon', parent: 'trigger', optional: true, managed: true },
         { id: 'prefixText', kind: 'text', parent: 'trigger', optional: true, managed: true, typography: 'text', shownWhen: { all: [{ prop: 'hasPrefix', is: true }, { prop: 'prefixKind', is: 'text' }, { prop: 'prefixText', empty: false }] } },
         // In mode multiple the chosen options, as Tags: one for each option, shown while it is chosen.
-        { id: 'chipsBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'multi', is: true }, hideWhen: 'blank' },
+        { id: 'chipsBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', wrap: true, primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'multi', is: true }, hideWhen: 'blank' },
         // The trigger's text: no prop, the sync writes the selected option's label into it, or the placeholder while none is (see the slot's mirror).
         { id: 'triggerText', kind: 'text', parent: 'trigger', typography: 'text', defaultText: 'Select', fill: true, hideWhen: 'chipped' },
         // The clear button, there while Allow clear is on: the press deselects every option.

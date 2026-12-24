@@ -33,3 +33,16 @@ test('only a tags box names its separators', () => {
     assert.equal(attrs({ mode: 'tags', tokenSeparators: ',' })['data-token-separators'], ',');
     assert.equal(attrs({ mode: 'multiple', tokenSeparators: ',' })['data-token-separators'], undefined);
 });
+
+test('the chips box wraps: the trigger grows when the chips do not fit one line', () => {
+    assert.equal(TEMPLATES.get('antd-select').anatomy.find(a => a.id === 'chipsBox').wrap, true);
+});
+
+test('the export wraps the chips box too', async () => {
+    const { generateComponent } = await import('../src/index.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const model = modelFor(TEMPLATES.get('antd-select'));
+    const out = generateComponent(model.template, model.binding, model.variables, 'Select', model.frame, id => model.created.filter(n => n.parentId === id));
+    const rule = out.files["Select.css"];
+    assert.match(rule, /\.antd-select-chipsBox \{\n  display: flex;\n  flex-direction: row;\n  flex-wrap: wrap;/);
+});
