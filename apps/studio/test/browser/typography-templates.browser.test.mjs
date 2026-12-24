@@ -211,7 +211,9 @@ for (const dpr of (process.env.DPRS ?? '1,2').split(',').map(Number)) {
         await page.waitForTimeout(300);
         assert.equal(page.url(), url, 'a click does not leave the studio');
         assert.equal(await page.locator('.play-overlay').count(), 1, 'Play is still open');
-        await page.keyboard.press('Escape');
+        // Closed by its button: a Dialog or Drawer on the Design System page takes an Escape of its own first. The pointer at the top shows the bar.
+        await page.mouse.move(200, 4);
+        await page.locator('.play-overlay [aria-label="Close (Esc)"]').click();
         await page.waitForSelector('.play-overlay', { state: 'detached' });
         await setProp(page, 'disabled', true);
         await openPlay(page, id);
