@@ -121,6 +121,8 @@ const ELEMENT_TYPES = { button: ['ButtonHTMLAttributes', 'HTMLButtonElement'], i
  * @returns {{ prop: string, slot: any }[]}
  */
 /** The boolean prop whose separator the export takes as any node, between the content it is given (antd Space's separator). */
+/** A box that puts a text between its items (an Input OTP's cells): the export takes a node there, or a function of the place. */
+const textBetweenOf = template => (template.slots ?? []).find(s => s.between !== undefined && s.between.kind === undefined)?.between.text;
 const nodeSeparatorOf = template => (template.slots ?? []).find(s => s.separator?.orient !== undefined)?.separator.prop;
 const slotPropsOf = template => (template.slots ?? []).filter(slot => !slot.compose && slot.chipsOf === undefined).map((slot, _, all) => ({ prop: all.length === 1 ? 'children' : slot.id, slot }));
 /** The slots the template fills with another component of its own (a Popconfirm's Buttons), which the export imports and draws. */
@@ -307,27 +309,38 @@ function codeLines(template, { slot, name, modes }) {
     return [
         `  const [chars, setChars] = useState(() => Array.from(${value}));`,
         `  useEffect(() => { setChars(Array.from(${value})); }, [${value}]);`,
+        `  const [active, setActive] = useState(-1);`,
         `  const places = () => Array.from({ length: ${length} }, (_, n) => chars[n] ?? '');`,
-        '  const focusCell = (from: HTMLElement, at: number) => [...(from.parentElement?.querySelectorAll<HTMLElement>(\'[data-otp-cell]\') ?? [])][Math.max(0, Math.min(' + length + ' - 1, at))]?.focus();',
-        "  const write = (next: string[]) => { setChars(next); onChange?.(next.join('')); };",
-        '  const cellKey = (i: number) => (e: ReactKeyboardEvent<HTMLElement>) => {',
+        `  const focusCell = (from: HTMLElement, at: number) => from.closest('[role="group"]')?.querySelectorAll<HTMLInputElement>('[data-otp-field]')[Math.max(0, Math.min(${length} - 1, at))]?.focus();`,
+        `  const write = (next: string[]) => { const text = formatter ? formatter(next.join('')) : next.join(''); setChars(formatter ? Array.from(text) : next); onChange?.(text); };`,
+        `  const fill = (from: HTMLElement, i: number, typed: string[]) => { const next = places(); typed.slice(0, ${length} - i).forEach((c, n) => { next[i + n] = c; }); write(next); focusCell(from, i + typed.length); };`,
+        '  const cellKey = (i: number) => (e: ReactKeyboardEvent<HTMLInputElement>) => {',
         `    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); focusCell(e.currentTarget, i + (e.key === "ArrowLeft" ? -1 : 1)); return; }`,
-        `    if (${off}) return;`,
-        '    const next = places();',
-        `    if (e.key === "Backspace") { e.preventDefault(); const at = next[i] ? i : Math.max(0, i - 1); next[at] = ''; write(next); focusCell(e.currentTarget, at); return; }`,
-        `    if (Array.from(e.key).length !== 1 || e.key === " " || e.ctrlKey || e.metaKey || e.altKey) return;`,
-        '    e.preventDefault(); next[i] = e.key; write(next); focusCell(e.currentTarget, i + 1);',
+        `    if (${off} || e.key !== "Backspace") return;`,
+        `    e.preventDefault(); const next = places(); const at = next[i] ? i : Math.max(0, i - 1); next[at] = ''; write(next); focusCell(e.currentTarget, at);`,
         '  };',
-        '  const cellPaste = (i: number) => (e: ReactClipboardEvent<HTMLElement>) => {',
+        '  const cellType = (i: number) => (e: ReactChangeEvent<HTMLInputElement>) => {',
+        `    let typed = Array.from(e.target.value.replace(/\\s/g, ''));`,
+        '    // A character typed beside the one already there replaces it; more than that is a filled-in code.',
+        '    if (typed.length === 2 && typed[0] === chars[i]) typed = [typed[1]];',
+        `    if (!${off} && typed.length) fill(e.target, i, typed);`,
+        '  };',
+        '  const cellPaste = (i: number) => (e: ReactClipboardEvent<HTMLInputElement>) => {',
         '    e.preventDefault();',
-        `    if (${off}) return;`,
-        `    const pasted = Array.from(e.clipboardData.getData('text').replace(/\\s/g, '')).slice(0, ${length} - i);`,
-        '    if (!pasted.length) return;',
-        '    const next = places(); pasted.forEach((c, n) => { next[i + n] = c; }); write(next); focusCell(e.currentTarget, i + pasted.length);',
+        `    const pasted = Array.from(e.clipboardData.getData('text').replace(/\\s/g, ''));`,
+        `    if (!${off} && pasted.length) fill(e.currentTarget, i, pasted);`,
         '  };',
-        `  const cells = places().map((_, i) => <${name} key={i} data-otp-cell="" tabIndex={${off} ? -1 : 0} aria-label={\`Character \${i + 1}\`} char={chars[i] ? (${mask} ? "\\u2022" : chars[i]) : ""}${follow} disabled={${off}} onKeyDown={cellKey(i)} onPaste={cellPaste(i)} />);`,
+        `  const cells = places().map((_, i) => (`,
+        `    <span key={i} className="${template.id}-cell">`,
+        `      <${name} aria-hidden char={chars[i] ? (${mask} ? "\\u2022" : chars[i]) : ""}${follow} disabled={${off}} data-active={active === i || undefined} />`,
+        `      <input className="${template.id}-field" data-otp-field="" type={${mask} ? "password" : "text"} inputMode="text" autoComplete={i === 0 ? "one-time-code" : "off"} aria-label={\`Character \${i + 1}\`} value={chars[i] ?? ""} disabled={${off}} onFocus={(e) => { setActive(i); e.target.select(); }} onBlur={() => setActive(-1)} onChange={cellType(i)} onKeyDown={cellKey(i)} onPaste={cellPaste(i)} />`,
+        `    </span>`,
+        `  ));`,
     ];
 }
+
+/** The field lies over its cell: the cell draws the box and the character, the field takes the keys and shows the caret. */
+const codeCss = template => `\n.${template.id}-cell {\n  position: relative;\n  display: inline-flex;\n}\n\n.${template.id}-field {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  padding: 0;\n  border: 0;\n  outline: none;\n  background: transparent;\n  color: transparent;\n  caret-color: var(${cssVarOf(template.id, 'fg')});\n  text-align: center;\n  font: inherit;\n}\n`;
 
 /** The statuses a FormItem hands down to the control in it: every slot that sets its item's Status says which. */
 const providesStatus = template => (template.slots ?? []).flatMap(slot => Object.entries(slot.propagate ?? {}).filter(([, spec]) => spec.prop === 'status' && spec.map).map(([from, spec]) => ({ slot, from, map: spec.map })))[0] ?? null;
@@ -646,7 +659,7 @@ function uploadAreaJsx(disabled) {
 
 function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null, formStatus = null) {
     const lines = [];
-    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal) lines.push(`  ${prop}?: ${prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
+    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal) lines.push(`  ${prop}?: ${prop === textBetweenOf(template) ? 'ReactNode | ((index: number) => ReactNode)' : prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : 'ReactNode'};`);
@@ -659,7 +672,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
-    if (code) lines.push('  onChange?: (value: string) => void;');
+    if (code) lines.push('  onChange?: (value: string) => void;', '  formatter?: (value: string) => string;');
     for (const popup of controlledPopups(template)) lines.push(`  ${popup.state}?: boolean;`, `  on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change?: (${popup.state}: boolean) => void;`, `  onPopupClick?: MouseEventHandler<HTMLElement>;`);
     if (composed.length) lines.push('  onConfirm?: () => void | Promise<unknown>;', '  onCancel?: () => void;', '  okButtonProps?: ButtonProps;', '  cancelButtonProps?: ButtonProps;');
     for (const callback of callbacks) lines.push(`  ${callback}?: ${callbackType(callback)};`);
@@ -675,12 +688,12 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange'] : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
         `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null ? ['useContext'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
-        `import type { ${[...new Set([...used, ...(code ? ['ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
+        `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
         ...(rows.length ? ["import { descriptionsRuntime } from './descriptionsRuntime';"] : []),
@@ -782,7 +795,7 @@ export const glyphJsx = (template, slot) => `<span className="${template.id}-${s
 function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null, formStatus = null) {
     const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined && !def.internal).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     if (choice) params.push('options', 'value', 'defaultValue', 'onChange');
-    if (code) params.push('onChange');
+    if (code) params.push('onChange', 'formatter');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
     // A form control's status: its own when given, else its FormItem's.
@@ -975,8 +988,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     function betweenJsx({ prop, slot }) {
         const { between, overflow } = slot;
         const span = `<span className="${template.id}-${between.layer}">{${between.text}}</span>`;
+        const placed = `<span key={"sep" + i} className="${template.id}-${between.layer}">{typeof ${between.text} === "function" ? ${between.text}(i - 1) : ${between.text}}</span>`;
         // A text-only separator (Input OTP's) sits between the items as it is: no list, no truncation.
-        if (between.kind === undefined) return [`{[${code && slot === code.slot ? `${prop} ?? cells` : prop}].flat().filter(c => c !== null && c !== undefined && c !== false).flatMap((item, i) => (i > 0 && ${between.text} ? [<span key={"sep" + i} className="${template.id}-${between.layer}">{${between.text}}</span>, item] : [item]))}`];
+        if (between.kind === undefined) return [`{[${code && slot === code.slot ? `${prop} ?? cells` : prop}].flat().filter(c => c !== null && c !== undefined && c !== false).flatMap((item, i) => (i > 0 && ${between.text} ? [${placed}, item] : [item]))}`];
         const separator = `${between.kind} === "icon" ? ${between.icon} : ${span}`;
         return [
             '{(() => {',
@@ -2427,9 +2441,10 @@ export function generateComponent(template, binding, variables, name, master, ch
     // The clear button of a choice slot empties its value before it tells the host.
     if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.many !== undefined ? `${choice.many} ? [] : null` : choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
+    const styled = code ? css + codeCss(template) : css;
     if (problems.length) return { files: null, problems };
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.
     const helpers = rows.length ? { 'descriptionsRuntime.ts': `// @ts-nocheck\nexport ${typedSource('descriptionsRuntime', '')}\n` } : {};
     if (formStatus !== null || providesStatus(template)) helpers['formStatus.ts'] = FORM_STATUS_FILE;
-    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: css, ...helpers }, problems: [] };
+    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: styled, ...helpers }, problems: [] };
 }

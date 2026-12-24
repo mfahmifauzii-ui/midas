@@ -66,7 +66,7 @@ export const CODE_CELL = {
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled', bg: 'bg-disabled' } },
     },
     previewStates: { focus: { border: 'border-focus' } },
-    statePseudo: { filled: '[data-filled]', disabled: ':disabled', focus: ':is(:focus-visible, :has(:focus-visible))' },
+    statePseudo: { filled: '[data-filled]', disabled: ':disabled', focus: ':is(:focus-visible, :has(:focus-visible), [data-active])' },
     parts: [],
     playOnly: [],
     display: {

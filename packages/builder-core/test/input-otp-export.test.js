@@ -18,12 +18,20 @@ test('the export draws a Code Cell for each place, masked when mask is on', () =
     assert.match(code, /\[children \?\? cells\]/);
 });
 
-test('the export takes typing and paste and reports the value', () => {
+test('each cell has a field of its own, so a phone shows its keyboard and a code can be filled in', () => {
     const code = files()['InputOTP.tsx'];
     assert.match(code, /onChange\?: \(value: string\) => void;/);
-    assert.match(code, /'onChange'/);
-    assert.match(code, /onKeyDown=\{cellKey\(i\)\}/);
+    assert.match(code, /formatter\?: \(value: string\) => string;/);
+    assert.match(code, /<input className="antd-input-otp-field" data-otp-field=""/);
+    assert.match(code, /autoComplete=\{i === 0 \? "one-time-code" : "off"\}/);
     assert.match(code, /onPaste=\{cellPaste\(i\)\}/);
+    assert.match(files()['InputOTP.css'], /\.antd-input-otp-field \{[^}]*position: absolute;/);
+});
+
+test('the separator is a node, or a function of its place', () => {
+    const code = files()['InputOTP.tsx'];
+    assert.match(code, /separator\?: ReactNode \| \(\(index: number\) => ReactNode\);/);
+    assert.match(code, /typeof separator === "function" \? separator\(i - 1\) : separator/);
 });
 
 test('without a Code Cell master the export takes the cells as children only', () => {
