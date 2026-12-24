@@ -245,3 +245,29 @@ inStudio('Chart: every type draws marks on the canvas and in Play', 'antd-chart'
     assert.ok(drawn > 0, 'Play draws the marks');
     assert.ok(await root.locator('.antd-chart-legendBottom > *').count() > 0, 'Play draws the legend');
 });
+
+inStudio('Input OTP: typing fills the cells and moves on, Backspace clears, a paste spreads', 'antd-input-otp', [['antd-code-cell', 'Code Cell']], async (page, id) => {
+    const root = await play(page, id, 'otp');
+    const cells = root.locator('[data-otp] [tabindex]');
+    assert.equal(await cells.count(), 6);
+    const read = async () => (await cells.allTextContents()).join('|');
+    const border = () => cells.nth(1).evaluate(el => getComputedStyle(el).borderTopColor);
+    const rest = await border();
+    await cells.first().focus();
+    await page.keyboard.type('12');
+    assert.equal(await read(), '1|2||||');
+    await page.keyboard.press('ArrowLeft');
+    await settle(page, 20);
+    assert.notEqual(await border(), rest, 'the focused cell takes the focus border');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Backspace');
+    assert.equal(await read(), '1|||||');
+    await page.evaluate(() => {
+        const data = new DataTransfer();
+        data.setData('text', '34 56');
+        document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+    assert.equal(await read(), '1|3|4|5|6|');
+    await settle(page, 4);
+    await page.screenshot({ path: resolve(ARTIFACTS, 'play-otp.png') });
+});

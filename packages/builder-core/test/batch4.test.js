@@ -30,28 +30,26 @@ test('the Tree starts with four nodes, the first selected; a Tree Node selects e
     assert.deepEqual(get('antd-tree-node').toggle, { prop: 'selected', once: true, exclusive: true });
 });
 
-test('OTP Input and PIN Input: a row of Code Cells that spell the value, the PIN masked, the cells following Size, Appearance and Status', async () => {
+test('Input OTP: a row of Code Cells that spell the value, masked on demand, the cells following Size, Variant and Status', async () => {
     const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
     const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
     const { charsByIndex } = await import('../src/behavior-engine/box-status.js');
     assert.deepEqual(charsByIndex('123', false, 6), ['1', '2', '3', '', '', '']);
     assert.deepEqual(charsByIndex('12', true, 3), ['\u2022', '\u2022', '']);
     assert.deepEqual(charsByIndex(undefined, false, 2), ['', '']);
-    for (const id of ['antd-code-cell', 'antd-otp-input', 'antd-pin-input']) assert.deepEqual(validateTemplateSchema(TEMPLATES.get(id), { templateIds: new Set(TEMPLATES.keys()) }), [], id);
-    const otp = TEMPLATES.get('antd-otp-input'), pin = TEMPLATES.get('antd-pin-input');
-    assert.deepEqual([otp.props.length.default, pin.props.length.default], [6, 4]);
-    assert.equal(otp.props.masked, undefined);
-    assert.equal(pin.props.masked.default, true);
-    assert.deepEqual(otp.slots[0].charBy, { prop: 'char', value: 'value' });
-    assert.deepEqual(pin.slots[0].charBy, { prop: 'char', value: 'value', mask: 'masked' });
-    assert.deepEqual(otp.slots[0].seed[0].follow, { size: 'size', appearance: 'appearance', status: 'status' });
+    for (const id of ['antd-code-cell', 'antd-input-otp']) assert.deepEqual(validateTemplateSchema(TEMPLATES.get(id), { templateIds: new Set(TEMPLATES.keys()) }), [], id);
+    assert.equal(TEMPLATES.get('antd-otp-input'), undefined);
+    assert.equal(TEMPLATES.get('antd-pin-input'), undefined);
+    const otp = TEMPLATES.get('antd-input-otp');
+    assert.deepEqual([otp.props.length.default, otp.props.mask.default, otp.props.separator.default], [6, false, '']);
+    assert.deepEqual(otp.slots[0].charBy, { prop: 'char', value: 'value', mask: 'mask' });
+    assert.deepEqual(otp.slots[0].seed[0].follow, { size: 'size', variant: 'variant', status: 'status' });
     assert.equal(otp.slots[0].propagate.disabled, 'disabled');
     const cell = TEMPLATES.get('antd-code-cell');
-    assert.deepEqual(cell.props.status.modes, ['default', 'error', 'success']);
-    assert.deepEqual(cell.props.appearance.modes, ['box', 'underline']);
+    assert.deepEqual(cell.props.status.modes, ['default', 'error', 'warning']);
+    assert.deepEqual(cell.props.variant.modes, ['outlined', 'filled', 'borderless', 'underlined']);
     assert.equal(cell.props.filled.derived.when.prop, 'char');
 });
-
 test('Stat Card: the change is green when it is good and red when it is bad, Inverse flips the direction, Bordered draws the border, the trend and the footer are slots', async () => {
     const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
     const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');

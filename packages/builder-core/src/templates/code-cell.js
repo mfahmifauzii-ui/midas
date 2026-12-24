@@ -3,9 +3,9 @@ import { presetRole } from './color-presets.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Code Cell (Modula WDS OtpInput and PinInput: one box of the row): a square that holds one character of a code. Appearance is box (a full border, a radius, a fill) or underline (the
-// bottom border alone), Status (default | error | success) colours the border, Size is the five Midas steps (the box's side and the character's text style). Filled (derived: the
-// character is not empty) darkens the border; the OTP or PIN Input sets the character by place (its value). Typing and focus moving between cells are not here yet. Ant Design structure only.
+// Code Cell (Modula WDS OtpInput and PinInput: one box of the row): a square that holds one character of a code. Variant is outlined, filled, borderless or underlined
+// (the bottom border alone), Status (default | error | warning) colours the border, Size is the five Midas steps (the box's side and the character's text style). Filled (derived: the
+// character is not empty) darkens the border; the Input OTP sets the character by place (its value). In Play the box takes focus and keys (see the Input OTP). Ant Design structure only.
 
 /** @type {TemplateSchema} */
 export const CODE_CELL = {
@@ -23,8 +23,8 @@ export const CODE_CELL = {
     rootPrimaryAlign: 'center',
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
-        appearance: { source: 'variable', collection: 'Appearance', modes: ['box', 'underline'], defaultMode: 'box', control: 'segmented' },
-        status: { source: 'variable', collection: 'Status', modes: ['default', 'error', 'success'], defaultMode: 'default' },
+        variant: { source: 'variable', collection: 'Variant', modes: ['outlined', 'filled', 'borderless', 'underlined'], defaultMode: 'outlined' },
+        status: { source: 'variable', collection: 'Status', modes: ['default', 'error', 'warning'], defaultMode: 'default' },
         char: { source: 'literal', type: 'string', default: '', node: { key: 'char', field: 'text' } },
         // The border is darker while a character is there (never stored).
         filled: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'char', empty: false } } },
@@ -32,13 +32,13 @@ export const CODE_CELL = {
     },
     tokens: {
         fromSize: ['height', 'textTypography', 'borderWidth', 'fg', 'fg-disabled'],
-        fromAppearance: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
-        fromStatus: ['border', 'border-filled', 'border-focus'],
+        fromVariant: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'border', 'border-filled', 'border-focus'],
+        fromStatus: ['status-border', 'status-border-filled', 'status-border-focus'],
     },
     tokenKinds: {
         height: 'length', textTypography: 'typography', borderWidth: 'length', radius: 'length',
         borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
-        bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-disabled': 'color', border: 'color', 'border-filled': 'color', 'border-focus': 'color',
+        bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-disabled': 'color', border: 'color', 'border-filled': 'color', 'border-focus': 'color', 'status-border': 'color', 'status-border-filled': 'color', 'status-border-focus': 'color',
     },
     tokenRoles: {
         height: { xs: 'height-xs', sm: 'height-sm', md: 'height', lg: 'height-lg', xl: 'height-xl', default: 'height' },
@@ -46,16 +46,20 @@ export const CODE_CELL = {
         borderWidth: 'border-width',
         fg: 'fg',
         'fg-disabled': 'fg-disabled',
-        bg: { box: 'bg', underline: 'transparent' },
-        'bg-disabled': { box: 'bg-disabled', underline: 'transparent' },
-        radius: { box: 'radius', underline: 'radius-none' },
-        borderLeftWidth: { box: 'border-width', underline: 'border-width-none' },
-        borderTopWidth: { box: 'border-width', underline: 'border-width-none' },
-        borderRightWidth: { box: 'border-width', underline: 'border-width-none' },
-        borderBottomWidth: 'border-width',
-        border: { default: 'border', error: 'error', success: 'success' },
-        'border-filled': { default: 'border-hover', error: 'error', success: 'success' },
-        'border-focus': { default: presetRole('primary', 'solid'), error: 'error', success: 'success' },
+        bg: { outlined: 'bg', filled: 'bg-subtle', borderless: 'transparent', underlined: 'transparent' },
+        'bg-disabled': { outlined: 'bg-disabled', filled: 'bg-disabled', borderless: 'transparent', underlined: 'transparent' },
+        radius: { outlined: 'radius', filled: 'radius', borderless: 'radius', underlined: 'radius-none' },
+        borderLeftWidth: { outlined: 'border-width', filled: 'border-width', borderless: 'border-width-none', underlined: 'border-width-none' },
+        borderTopWidth: { outlined: 'border-width', filled: 'border-width', borderless: 'border-width-none', underlined: 'border-width-none' },
+        borderRightWidth: { outlined: 'border-width', filled: 'border-width', borderless: 'border-width-none', underlined: 'border-width-none' },
+        borderBottomWidth: { outlined: 'border-width', filled: 'border-width', borderless: 'border-width-none', underlined: 'border-width' },
+        // Filled and borderless show no border at rest; filled shows the status colour while focused.
+        border: { outlined: './status-border', filled: 'transparent', borderless: 'transparent', underlined: './status-border' },
+        'border-filled': { outlined: './status-border-filled', filled: 'transparent', borderless: 'transparent', underlined: './status-border-filled' },
+        'border-focus': { outlined: './status-border-focus', filled: './status-border-focus', borderless: 'transparent', underlined: './status-border-focus' },
+        'status-border': { default: 'border', error: 'error', warning: 'warning' },
+        'status-border-filled': { default: 'border-hover', error: 'error', warning: 'warning' },
+        'status-border-focus': { default: presetRole('primary', 'solid'), error: 'error', warning: 'warning' },
     },
     persistentStates: {
         filled: { prop: 'filled', tokens: { border: 'border-filled' } },

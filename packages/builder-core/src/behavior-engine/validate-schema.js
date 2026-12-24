@@ -620,13 +620,17 @@ function slotProblems(schema, templateIds, schemas) {
         // Between the items: the separator layer (a text, or the icon a prop picks, by the kind prop); the box's gap layers are made by the studio's sync.
         if (slot.between !== undefined) {
             const b = slot.between;
-            if (!isPlainObject(b) || !isName(b.kind) || !isName(b.icon) || !isName(b.layer) || !isName(b.text) || !isName(b.size)) out.push(`${tag} between must name a kind, an icon, a layer, a text prop and a size token`);
-            else if (schema.tokenKinds?.[b.size] !== 'length') out.push(`${tag} between names size token "${b.size}", which is not a length token`);
+            // With a kind the separator is a text or an icon (Breadcrumb); without one it is a text that shows while it is not empty.
+            const text = !isPlainObject(b) || !isName(b.layer) || !isName(b.text);
+            if (text) out.push(`${tag} between must name a layer and a text prop`);
             else {
-                if (!(props[b.kind]?.source === 'literal' && props[b.kind]?.type === 'enum' && props[b.kind].options?.includes('text') && props[b.kind].options?.includes('icon'))) out.push(`${tag} between names "${b.kind}", which is not an enum of text and icon`);
-                if (props[b.icon]?.type !== 'iconComponent') out.push(`${tag} between names "${b.icon}", which is not an icon prop`);
                 if (!(props[b.text]?.source === 'literal' && props[b.text]?.type === 'string')) out.push(`${tag} between names "${b.text}", which is not a text prop`);
                 if (!(Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === b.layer && s.kind === 'text'))) out.push(`${tag} between names layer "${b.layer}", which is not an anatomy text`);
+                if (b.kind !== undefined) {
+                    if (!(props[b.kind]?.source === 'literal' && props[b.kind]?.type === 'enum' && props[b.kind].options?.includes('text') && props[b.kind].options?.includes('icon'))) out.push(`${tag} between names "${b.kind}", which is not an enum of text and icon`);
+                    if (!isName(b.icon) || props[b.icon]?.type !== 'iconComponent') out.push(`${tag} between names "${b.icon}", which is not an icon prop`);
+                    if (!isName(b.size) || schema.tokenKinds?.[b.size] !== 'length') out.push(`${tag} between names size token "${b.size}", which is not a length token`);
+                }
             }
             if (slot.box === undefined) out.push(`${tag} between needs a box: the separators sit between its instances`);
         }
@@ -807,7 +811,9 @@ function sampleProblems(schema) {
 function primarySlotProblems(schema) {
     const declared = schema.primarySlot;
     const anatomy = Array.isArray(schema.anatomy) ? schema.anatomy.filter(isPlainObject) : [];
-    const hasText = anatomy.some(s => (s.kind === 'text' || s.kind === 'control') && (!s.optional || s.managed));
+    // A layer the box makes between its items (a separator) is no text of a fresh instance.
+    const made = new Set((Array.isArray(schema.slots) ? schema.slots : []).flatMap(s => [s?.between?.layer, s?.overflow?.layer]));
+    const hasText = anatomy.some(s => !made.has(s.id) && (s.kind === 'text' || s.kind === 'control') && (!s.optional || s.managed));
     if (Array.isArray(declared)) return declared.length > 1 ? ['primarySlot is declared more than once'] : ['primarySlot must name one anatomy slot'];
     if (declared === undefined) return hasText ? ['primarySlot is missing: name the text part a fresh instance shows'] : [];
     if (typeof declared !== 'string') return ['primarySlot must name one anatomy slot'];

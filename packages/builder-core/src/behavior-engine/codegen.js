@@ -127,7 +127,7 @@ const slotPropsOf = template => (template.slots ?? []).filter(slot => !slot.comp
 const composedSlotsOf = template => (template.slots ?? []).filter(slot => slot.compose);
 const setterOf = state => `set${state[0].toUpperCase()}${state.slice(1)}`;
 /** A box whose items get separators between them (a Breadcrumb's) is a list: its container is an `ol` and each item an `li`. */
-const betweenBoxOf = template => slotPropsOf(template).some(p => p.slot.between);
+const betweenBoxOf = template => slotPropsOf(template).some(p => p.slot.between?.kind !== undefined);
 
 /**
  * The JSX of one content slot: its element (class <template>-<slot>) around the prop's content. A slot the props show while they hold is drawn exactly while its
@@ -822,7 +822,10 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     // ellipsis after the first separator with the middle items hidden. The rule is betweenPlan's (box-between.js), written here as the component's own code.
     function betweenJsx({ prop, slot }) {
         const { between, overflow } = slot;
-        const separator = `${between.kind} === "icon" ? ${between.icon} : <span className="${template.id}-${between.layer}">{${between.text}}</span>`;
+        const span = `<span className="${template.id}-${between.layer}">{${between.text}}</span>`;
+        // A text-only separator (Input OTP's) sits between the items as it is: no list, no truncation.
+        if (between.kind === undefined) return [`{[${prop}].flat().filter(c => c !== null && c !== undefined && c !== false).flatMap((item, i) => (i > 0 && ${between.text} ? [<span key={"sep" + i} className="${template.id}-${between.layer}">{${between.text}}</span>, item] : [item]))}`];
+        const separator = `${between.kind} === "icon" ? ${between.icon} : ${span}`;
         return [
             '{(() => {',
             `  const list = [${prop}].flat().filter(c => c !== null && c !== undefined && c !== false);`,
@@ -858,7 +861,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
         const body = choice && boxSlot?.slot === choice.slot ? [`{items ?? children ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
-        const tagName = boxSlot?.slot.between ? 'ol' : 'div';
+        const tagName = boxSlot?.slot.between?.kind !== undefined ? 'ol' : 'div';
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
         const focusable = !boxSlot && (template.press ?? []).some(p => p.slot === slot.id && p.toggleState !== undefined) ? ' tabIndex={0} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}' : '';
         const popupClick = controlledPopups(template).some(p => popupBoxOf(template, p) === slot.id) ? ' onClick={onPopupClick}' : '';
@@ -1345,7 +1348,7 @@ function listResetRules(template) {
     // A root that is a list (Timeline, Stepper, Tree) keeps the browser's list indent (40px) unless reset: the canvas has none.
     const root = ['ol', 'ul'].includes(template.element?.tag) ? [reset(`.${template.id}`)] : [];
     // A list item is a flex box, so the browser's line strut (the inherited line height) does not make it taller than the layer inside it, as the canvas has it.
-    return [...root, ...(template.slots ?? []).filter(s => s.between && s.box !== undefined).flatMap(s => [reset(`.${template.id}-${s.box}`), `.${template.id}-${s.box} > li {\n  display: flex;\n}\n`])];
+    return [...root, ...(template.slots ?? []).filter(s => s.between?.kind !== undefined && s.box !== undefined).flatMap(s => [reset(`.${template.id}-${s.box}`), `.${template.id}-${s.box} > li {\n  display: flex;\n}\n`])];
 }
 
 /**

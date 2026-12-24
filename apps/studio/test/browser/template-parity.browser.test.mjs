@@ -88,8 +88,8 @@ const CASES = [
     { name: 'Breadcrumb', id: 'antd-breadcrumb', deps: ['antd-breadcrumb-item'] },
     // Batch of 2026-12-22 (tests written, not yet run in a browser; unit tests only before). Pixel shares start at the text default: raise one only for text anti-aliasing, as the cases above.
     // Pinned columns, Fixed layout and Always show scrollbar of the Table are Play and export only (the canvas draws every column in place), so they are not compared here.
-    { name: 'OTP Input', id: 'antd-otp-input', deps: ['antd-code-cell'] },
-    { name: 'PIN Input', id: 'antd-pin-input', deps: ['antd-code-cell'] },
+    { name: 'Input OTP', id: 'antd-input-otp', deps: ['antd-code-cell'] },
+    { name: 'Input OTP separator', id: 'antd-input-otp', deps: ['antd-code-cell'], props: { value: '123', separator: '-' }, pixelShare: 0.06 },
     { name: 'Stat Card', id: 'antd-stat-card', deps: [] },
     { name: 'Activity Feed', id: 'antd-activity-feed', deps: ['antd-avatar', 'icon-button', 'antd-badge', 'antd-activity-item'] },
     { name: 'Mini Table', id: 'antd-mini-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },

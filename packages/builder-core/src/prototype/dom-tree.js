@@ -597,7 +597,7 @@ function renderTemplate(n, template, parent, scope) {
         const chartBoxes = template.chart ? [template.chart.plot, ...Object.values(template.chart.legends)] : [];
         if (group && (chartBoxes.includes(slot.id) || (template.slots ?? []).some(s => [s.box ?? []].flat().includes(slot.id)))) inner.splice(0, inner.length, ...renderChildren(group, scope));
         // A box of separators is a list (as the export writes it): each item, separator and ellipsis is an li.
-        const listBox = (template.slots ?? []).some(s => s.between && [s.box ?? []].flat().includes(slot.id));
+        const listBox = (template.slots ?? []).some(s => s.between?.kind !== undefined && [s.box ?? []].flat().includes(slot.id));
         if (listBox) inner.splice(0, inner.length, ...inner.map(child => ({ tag: 'li', attrs: {}, style: {}, children: [child] })));
         // A swap icon has no canvas layer: draw the component's own vectors in the slot colour (currentColor, like a bound nested icon).
         for (const def of swapDefsOf(template, slot.id)) {
@@ -644,9 +644,23 @@ function renderTemplate(n, template, parent, scope) {
             if (Number(props[chipsSlot.chips.max]) > 0) popupAttrs['data-chips-max'] = String(props[chipsSlot.chips.max]);
             if (props[chipsSlot.chips.duplicates] === true) popupAttrs['data-chips-duplicates'] = '';
         }
+        // The box of a code's cells (Input OTP): Play types into them (otp.js). Each cell's box takes the focus.
+        const codeSlot = (template.slots ?? []).find(s => s.charBy !== undefined && s.box === slot.id);
+        if (codeSlot) {
+            const item = TEMPLATES.get(codeSlot.seed?.[0]?.template);
+            popupAttrs['data-otp'] = '';
+            popupAttrs['data-otp-char'] = `${item.id}-${codeSlot.charBy.prop}`;
+            if (props[codeSlot.charBy.mask] === true) popupAttrs['data-otp-mask'] = '';
+            if (props.disabled === true) popupAttrs['data-otp-disabled'] = '';
+            else for (const child of inner) if (child.children?.[0]) {
+                // The cell's focus look is its border (the focus preview state), not the browser's ring.
+                child.children[0].attrs = { ...child.children[0].attrs, tabindex: '0' };
+                child.children[0].style = { ...child.children[0].style, outline: 'none' };
+            }
+        }
         // An upload's card list: Play adds a copy of a card for each file (upload.js).
         if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';
-        if (Object.keys(popupAttrs).length) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
+        if (Object.keys(popupAttrs).length && !codeSlot) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
         // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
         const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored, props) : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };

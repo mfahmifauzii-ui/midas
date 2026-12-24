@@ -11880,7 +11880,7 @@ function syncBetween(inst, template) {
                 item.overrides = { ...(item.overrides ?? {}), visible };
                 doc.touch(item);
             }
-            if (i >= 1 && plan.gaps[i].visible && (!iconKind || icon)) {
+            if (i >= 1 && plan.gaps[i].visible && (def.between.kind === undefined ? values[def.between.text] !== '' : !iconKind || icon)) {
                 const text = String(values[def.between.text] ?? '');
                 const reused = takeSpare(def.between.layer, c => iconKind ? c.sourceId === icon : !c.sourceId);
                 if (reused && !iconKind && reused.text !== text) { reused.text = text; doc.touch(reused); }
