@@ -494,6 +494,16 @@ function propagateProblems(slot, props, schemas, tag) {
     for (const [ownerProp, target] of Object.entries(map)) {
         if (!props?.[ownerProp]) { out.push(`${tag} propagates "${ownerProp}", which is not a prop of this template`); continue; }
         // A variable mode or an enum option may set a boolean: { prop, is } is true while the owner's mode or option is `is` (the Tabs' Type card sets the tabs' card).
+        // { prop, map }: the owner's enum option picks the mode (by name) of a variable prop of the item template (a FormItem's status sets its control's Status).
+        if (isPlainObject(target) && target.map !== undefined) {
+            const owner = props[ownerProp];
+            if (!(owner.type === 'enum' && isPlainObject(target.map) && owner.options.every(o => typeof target.map[o] === 'string'))) out.push(`${tag} propagate "${ownerProp}" map must give a mode for every option of it`);
+            else for (const id of slot.accepts ?? []) {
+                const item = schemas?.get(id)?.props?.[target.prop];
+                if (schemas?.get(id) && !(item?.source === 'variable' && Object.values(target.map).every(m => item.modes.includes(m)))) out.push(`${tag} propagate "${ownerProp}" must set the modes of a variable prop of "${id}"`);
+            }
+            continue;
+        }
         if (isPlainObject(target)) {
             const owner = props[ownerProp];
             const modeOk = owner.source === 'variable' ? Array.isArray(owner.modes) && owner.modes.includes(target.is) : owner.type === 'enum' && Array.isArray(owner.options) && owner.options.includes(target.is);

@@ -3,6 +3,7 @@ import { SIZE_MODES } from '../packages/builder-core/src/templates/size-modes.js
 // label's typography and its two colours, and the required mark's colour (the gap between the label and the control is the labelGap prop, not a variable). Every literal sits in a Primitive and is reached through a Semantic alias (see literal-bank.mjs).
 import { literalBank, textStyleBank } from './literal-bank.mjs';
 
+const HELP_STYLE = { xs: 'textXs', sm: 'textXs', md: 'textSm', lg: 'textBase', xl: 'textLg' };
 export const FORM_ITEM_SIZES = SIZE_MODES.map(id => ({ id, name: id }));
 const LABEL_STYLE = { xs: 'textXs', sm: 'textSm', md: 'textBase', lg: 'textLg', xl: 'textXl' };
 
@@ -26,6 +27,11 @@ export function formItemModel({ ids = {}, prefix = '', sizeModes = FORM_ITEM_SIZ
     const items = [];
     const each = (token, type, valueOf) => items.push({ id: `${prefix}s-${token}`, name: token, type, collectionId: size, values: Object.fromEntries(sizeModes.map(m => [m.id, { alias: valueOf(m.id) }])) });
     each('labelTypography', 'typography', mode => text.ref(LABEL_STYLE[mode]));
+    each('descriptionTypography', 'typography', mode => text.ref(HELP_STYLE[mode]));
+    each('fg-help', 'color', () => bank.ref('#52525b'));
+    each('fg-extra', 'color', () => bank.ref('#52525b'));
+    each('fg-error', 'color', () => bank.ref('#ff4d4f'));
+    each('fg-warning', 'color', () => bank.ref('#faad14'));
     each('fg', 'color', () => bank.ref('#18181b'));
     each('fg-disabled', 'color', () => bank.ref('#a1a1aa'));
     each('mark', 'color', () => bank.ref('#ff4d4f'));

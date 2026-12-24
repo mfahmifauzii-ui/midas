@@ -11784,10 +11784,12 @@ function syncPropagated(inst, template) {
     const binding = componentById(inst.sourceId)?.behavior, modeNames = binding ? instanceModeNamesOf(inst, binding) : {};
     for (const def of (template.slots ?? []).filter(s => s.propagate)) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
+        // Mode maps ({ prop, map }) reach a component of any accepted template; the other entries the seeded one's.
+        if (layer) propagateModes(layer, def, values);
         if (!layer || !itemMaster) continue;
         for (const item of doc.children(layer.id).filter(c => c.sourceId === itemMaster.id)) {
             const itemValues = resolveProps(templateOfInstance(item), item.behavior?.props ?? {});
-            for (const [from, spec] of Object.entries(def.propagate)) {
+            for (const [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map === undefined)) {
                 // A mode or an enum option may set a boolean: { prop, is } is true while the owner's mode (or option) is `is`.
                 const to = typeof spec === 'string' ? spec : spec.prop, value = typeof spec === 'string' ? values[from] : (modeNames[from] ?? values[from]) === spec.is;
                 if (itemValues[to] === value) continue;
@@ -11801,6 +11803,18 @@ function syncPropagated(inst, template) {
             if (itemTemplate) syncPropagated(item, itemTemplate);
             // A calendar that took its owner's limits (a Date Picker's Min and Max) draws its cells again.
             if (itemTemplate) syncCalendar(item, itemTemplate);
+        }
+    }
+}
+/** An owner's enum option picks the mode, by name, of its items' variable prop (a FormItem's status sets its Input's Status). */
+function propagateModes(layer, def, values) {
+    for (const [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map !== undefined)) {
+        for (const item of doc.children(layer.id).filter(c => c.isInstance)) {
+            const master = componentById(item.sourceId), collectionId = master?.behavior?.variables?.[spec.prop];
+            const mode = collectionId && modeNamed(varColl(collectionId), spec.map[values[from]]);
+            if (!mode || item.varModes?.[collectionId] === mode.id) continue;
+            writeVarMode([item], collectionId, mode.id);
+            syncInstance(item);
         }
     }
 }

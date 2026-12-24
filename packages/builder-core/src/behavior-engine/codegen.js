@@ -685,7 +685,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
     const varPairs = fieldWritersOf(template).filter(w => w.field === 'gap' || w.field === 'width').map(w => {
         const none = template.props[w.prop].default === null ? `${w.prop} == null ? undefined : ` : '';
-        return `'--${template.id}-${w.prop}': ${none}\`\${${w.prop}}px\``;
+        // An enum prop writes the value its map gives the chosen option (a FormItem's layout is its width), never the option itself.
+        const value = w.values ? `(${JSON.stringify(w.values)} as Record<string, number>)[${w.prop}]` : w.prop;
+        return `'--${template.id}-${w.prop}': ${none}\`\${${value}}px\``;
     });
     // A column's numbers reach the Row's stylesheet (columnRules) on the Col's root.
     for (const w of fieldWritersOf(template).filter(w => w.field.startsWith('col'))) {
@@ -1796,7 +1798,8 @@ function fieldRules(template, master, childrenOf) {
         }
         if (field === 'layout') {
             // A slot that fills the width it is given takes the cross axis of a vertical root and what is left of the row in a horizontal one (flowSizing, per option).
-            const fills = key === 'root' ? (template.slots ?? []).filter(slot => slot.fill).map(slot => slot.id) : [];
+            // What fills the root's direct box follows the layout: a content slot, or a container of the anatomy, that says `fill` (a FormItem's column).
+            const fills = key === 'root' ? [...(template.slots ?? []).filter(slot => slot.fill && slot.parent === undefined).map(slot => slot.id), ...(values === undefined ? (template.anatomy ?? []).filter(a => a.kind === 'frame' && a.fill === true && a.parent === undefined).map(a => a.id) : [])] : [];
             const direction = option => `.${template.id}[data-${prop}="${option}"]${target} {\n  flex-direction: ${(values?.[option] ?? option) === 'horizontal' ? 'row' : 'column'};\n}\n`;
             const fill = (option, id) => `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${option === 'horizontal' ? '  flex: 1 1 0;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`;
             return template.props[prop].options.flatMap(option => [direction(option), ...fills.map(id => fill(option, id))]);

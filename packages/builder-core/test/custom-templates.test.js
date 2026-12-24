@@ -42,7 +42,7 @@ test('the built-in validator applies: a broken schema lists its own problems und
 });
 
 test('accepts resolves against the built-in templates and the other Custom templates, and itself; anything else is refused', () => {
-    const ok = id => customSchemaProblems(custom('custom-card', { slots: [{ id: 'body', name: 'Body', layout: 'vertical', accepts: [id], onlyAccepts: true }] }), { builtIns: BUILT_INS, others: new Set(['custom-field']) });
+    const ok = id => customSchemaProblems(custom('custom-card', { slots: [{ id: 'body', name: 'Body', layout: 'vertical', accepts: [id], onlyAccepts: true, parent: 'controlBox' }] }), { builtIns: BUILT_INS, others: new Set(['custom-field']) });
     assert.deepEqual(ok('input'), []);
     assert.deepEqual(ok('custom-field'), []);
     assert.deepEqual(ok('custom-card'), []);
@@ -85,7 +85,7 @@ test('a node bound to a Custom template opens only once the document\'s template
 });
 
 test('a Custom template goes through the generator, the Diagnostics and the export like a built-in one', () => {
-    const schema = custom('custom-card', { slots: [{ id: 'body', name: 'Body', layout: 'vertical', min: 1, max: 1, accepts: ['custom-field'], onlyAccepts: true, showEmpty: true }] });
+    const schema = custom('custom-card', { slots: [{ id: 'body', name: 'Body', layout: 'vertical', min: 1, max: 1, accepts: ['custom-field'], onlyAccepts: true, showEmpty: true, parent: 'controlBox' }] });
     const field = custom('custom-field');
     activateDocumentTemplates(behaviorOf(schema, field));
     const model = formItemModel();

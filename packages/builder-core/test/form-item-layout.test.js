@@ -23,7 +23,7 @@ const build = f => applyTemplateToFrame(fi, { frame: f, children: [], binding: {
 
 test('the schema: a label box with the mark and the label, props for required, layout, labelWidth and labelGap, and no gap token', () => {
     assert.deepEqual(validateTemplateSchema(fi, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(layerSpecsOf(fi).map(s => [s.key, s.parentKey ?? null]), [['root', null], ['labelBox', null], ['requiredMark', 'labelBox'], ['label', 'labelBox'], ['control', null]]);
+    assert.deepEqual(layerSpecsOf(fi).map(s => [s.key, s.parentKey ?? null]), [['root', null], ['labelBox', null], ['requiredMark', 'labelBox'], ['label', 'labelBox'], ['colonMark', 'labelBox'], ['fieldBox', null], ['controlBox', 'fieldBox'], ['helpText', 'fieldBox'], ['extraText', 'fieldBox'], ['control', 'controlBox']]);
     assert.equal(fi.props.required.default, false);
     assert.deepEqual([fi.props.layout.options, fi.props.layout.default], [['vertical', 'horizontal'], 'vertical']);
     assert.equal(fi.props.labelWidth.default, null);
@@ -41,10 +41,11 @@ test('the generator builds a vertical master: the label box (mark and label in i
     assert.equal(f.layout, 'vertical');
     assert.deepEqual(out.problems, []);
     const by = Object.fromEntries(out.created.map(n => [n.name, n]));
-    assert.deepEqual(out.created.map(n => n.name), ['labelBox', 'label', 'Control']);
+    assert.deepEqual(out.created.map(n => n.name), ['labelBox', 'label', 'fieldBox', 'controlBox', 'Control']);
     assert.equal(by.label.parentId, by.labelBox.id);
     assert.equal(('requiredMark' in by), false, 'no mark layer while required is off: it is added, not hidden');
-    assert.equal(by.Control.layoutSizingH, 'fill');
+    assert.equal(by.fieldBox.layoutSizingH, 'fill', 'the control column fills what is left');
+    assert.equal(by.Control.parentId, by.controlBox.id);
     assert.ok(by.label.vars.typography, 'the label follows its typography');
     assert.ok(boundMark().vars['fills.0'], 'the mark has its own colour variable');
 });
@@ -52,9 +53,9 @@ test('the generator builds a vertical master: the label box (mark and label in i
 test('Behavior lists required, layout and labelGap, and labelWidth only in Horizontal', () => {
     const f = { ...frame(), behavior: { version: 2, templateId: 'formitem', variables: { ...model.binding.variables } } };
     const rows = props => instancePanel({ behavior: { version: 2, props } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop);
-    assert.deepEqual(rows({}), ['size', 'label', 'required', 'layout', 'labelGap', 'disabled']);
-    assert.deepEqual(rows({ layout: 'horizontal' }), ['size', 'label', 'required', 'layout', 'labelWidth', 'labelGap', 'disabled']);
-    assert.deepEqual(rows({ required: true }), ['size', 'label', 'required', 'requiredMark', 'layout', 'labelGap', 'disabled']);
+    assert.deepEqual(rows({}), ['size', 'label', 'required', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'disabled']);
+    assert.deepEqual(rows({ layout: 'horizontal' }), ['size', 'label', 'required', 'layout', 'labelWidth', 'labelGap', 'labelAlign', 'colon', 'help', 'extra', 'validateStatus', 'disabled']);
+    assert.deepEqual(rows({ required: true }), ['size', 'label', 'required', 'requiredMark', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'disabled']);
     assert.equal(resolveProps(fi, { layout: 'vertical', labelWidth: 90 }).labelWidth, null, 'hidden: the stored width is not used');
 });
 
@@ -93,15 +94,16 @@ test('the export: typed props, the label box, the mark, the layout rules, and th
     assert.deepEqual(problems, []);
     const tsx = files['FormItem.tsx'];
     for (const line of ['required?: boolean;', "layout?: 'vertical' | 'horizontal';", 'labelWidth?: number | null;', 'labelGap?: number;', 'requiredMark?: string;', 'children?: ReactNode;']) assert.ok(tsx.includes(line), line);
-    assert.match(tsx, /<div className="formitem-labelBox">\n\s*\{\(required === true\) && <span className="formitem-requiredMark">\{requiredMark\}<\/span>\}\n\s*<span className="formitem-label">\{label\}<\/span>\n\s*<\/div>/);
+    assert.match(tsx, /<div className="formitem-labelBox">\n\s*\{\(required === true\) && <span className="formitem-requiredMark">\{requiredMark\}<\/span>\}\n\s*<span className="formitem-label">\{label\}<\/span>\n\s*\{\(\(colon === true\) && \(layout === "horizontal"\)\) && <span className="formitem-colonMark">\{":"\}<\/span>\}\n\s*<\/div>/);
     assert.ok(tsx.indexOf('formitem-labelBox') < tsx.indexOf('formitem-control'), 'the label before the control');
+    assert.ok(tsx.indexOf('<div className="formitem-control">') < tsx.indexOf('formitem-helpText'), 'the control before its message');
     const css = files['FormItem.css'];
     assert.match(css, /\.formitem\[data-layout="horizontal"\] \{\n  flex-direction: row;\n\}/);
     assert.match(css, /\.formitem\[data-layout="vertical"\] \{\n  flex-direction: column;\n\}/);
     assert.match(css, /\.formitem \{\n(?:.*\n)*?\s*gap: var\(--formitem-labelGap\);/);
     assert.match(css, /\.formitem-labelBox \{\n(?:.*\n)*?\s*width: var\(--formitem-labelWidth, auto\);/);
-    assert.match(css, /\.formitem\[data-layout="horizontal"\] \.formitem-control \{\n  flex: 1 1 0;\n  min-width: 0px;\n  align-self: auto;\n\}/);
-    assert.match(css, /\.formitem\[data-layout="vertical"\] \.formitem-control \{\n  flex: none;\n  align-self: stretch;\n\}/);
+    assert.match(css, /\.formitem\[data-layout="horizontal"\] \.formitem-fieldBox \{\n  flex: 1 1 0;\n  min-width: 0px;\n  align-self: auto;\n\}/);
+    assert.match(css, /\.formitem\[data-layout="vertical"\] \.formitem-fieldBox \{\n  flex: none;\n  align-self: stretch;\n\}/);
     assert.doesNotMatch(css, /--formitem-gap\b/, 'no gap token');
 });
 
@@ -114,7 +116,7 @@ test('Play: the box with the mark and the label, the layout attribute, the gap a
     assert.equal(el.style['--formitem-labelGap'], '16px');
     assert.equal(el.style['--formitem-labelWidth'], '96px');
     const box = el.children.find(c => c.attrs?.class === 'formitem-labelBox');
-    assert.deepEqual(box.children.map(c => c.text), ['*', 'Email']);
+    assert.deepEqual(box.children.map(c => c.text), ['*', 'Email', ':']);
 });
 
 test('the control slot keeps its rules in both layouts: the property is the same and the diagnostics do not look at the layout', () => {
@@ -127,4 +129,14 @@ test('the control slot keeps its rules in both layouts: the property is the same
         const doc = { variables, pages: [{ name: 'p', nodes: [{ ...m, behavior: { version: 2, templateId: 'formitem', variables: model.binding.variables } }, ...created, inst, ...copies.map(n => (n.parentId === root.id ? { ...n, parentId: 'inst' } : n))] }] };
         assert.deepEqual(diagnoseDocument(doc).filter(x => x.code.startsWith('slot-')).map(x => x.code), ['slot-below-min'], layout);
     }
+});
+
+test('the width of a layout is its mapped number, never the option (export and Play)', () => {
+    const { f, created, root, copies } = instance({ layout: 'horizontal' });
+    const { files } = generateComponent(fi, model.binding, variables, 'FormItem', f, id => [f, ...created].filter(n => n.parentId === id));
+    assert.ok(files['FormItem.tsx'].includes('"horizontal":800'), 'the export maps the option');
+    const inst = { ...root, id: 'inst', x: 0, y: 0, w: 800, h: 60 };
+    const kids = copies.map(n => (n.parentId === root.id ? { ...n, parentId: 'inst' } : n));
+    const { root: el } = toDomTree({ pages: [{ id: 'p', name: 'S', nodes: [f, ...created, inst, ...kids] }], variables }, 'inst');
+    assert.equal(el.style['--formitem-layout'], '800px');
 });

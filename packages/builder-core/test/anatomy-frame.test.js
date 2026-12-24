@@ -18,6 +18,14 @@ const BOXED = (() => {
     const t = structuredClone(FORM_ITEM);
     t.id = 'boxitem';
     t.name = 'BoxItem';
+    // The message texts, the colon and the status are not this test's: only the label and its box.
+    for (const p of ['labelAlign', 'colon', 'help', 'extra', 'validateStatus', 'isError', 'isWarning']) delete t.props[p];
+    for (const k of ['colonMark', 'helpText', 'extraText']) delete t.display[k];
+    t.slots = [{ ...t.slots[0], parent: undefined, propagate: undefined }].map(s => JSON.parse(JSON.stringify(s)));
+    t.persistentStates = { disabled: t.persistentStates.disabled };
+    t.statePseudo = { disabled: ':disabled' };
+    t.tokens = { fromSize: ['labelTypography', 'fg', 'fg-disabled', 'mark'] };
+    for (const k of ['descriptionTypography', 'fg-help', 'fg-extra', 'fg-error', 'fg-warning']) { delete t.tokenKinds[k]; delete t.tokenRoles[k]; }
     t.anatomy = [
         { id: 'labelBox', kind: 'frame', layout: 'horizontal' },
         { id: 'requiredMark', kind: 'text', optional: true, parent: 'labelBox', typography: 'label', shownWhen: { prop: 'required', is: true } },

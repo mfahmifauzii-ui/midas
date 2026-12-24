@@ -50,6 +50,21 @@ test('a created FormItem with an Input measures the same on the canvas and in Pl
         const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: true });
         failures.push(...m.failures);
     }
+    // Horizontal with a colon, a required mark, the message and the extra text, in the error status: the Input takes the status.
+    for (const [prop, value] of [['layout', 'horizontal'], ['required', true], ['help', 'Required field'], ['extra', 'As on your passport'], ['validateStatus', 'error'], ['labelWidth', 120], ['labelAlign', 'right']]) {
+        await setProp(page, prop, value);
+        await settle(page, 4);
+    }
+    const status = await page.evaluate(({ id, inputId }) => {
+        const doc = window.midas.doc, all = doc.data.pages.flatMap(p => p.nodes), input = doc.get(inputId), coll = all.find(n => n.component && n.behavior?.templateId === 'input').behavior.variables.status;
+        return doc.data.variables.collections.find(c => c.id === coll).modes.find(m => m.id === input.varModes?.[coll])?.name;
+    }, { id, inputId });
+    assert.equal(status?.toLowerCase(), 'error', 'the Input took the status');
+    // The horizontal item is 800 wide: centre it again in a frame wide enough not to clip it.
+    await page.evaluate(id => window.midas.transaction('Centre', () => { const doc = window.midas.doc, item = doc.get(id), frame = doc.get(item.parentId); frame.w = 1400; item.x = 300; doc.touch(frame); doc.touch(item); }), id);
+    await page.evaluate(() => document.fonts.ready);
+    await settle(page, 6);
+    failures.push(...(await measurePair(page, browser, id, 'antd-formitem horizontal', 'pair-antd-formitem-horizontal', { outline: false, matchBackdrop: true })).failures);
     assert.deepEqual(errors, [], 'console errors while measuring');
     assert.deepEqual(failures, [], 'canvas and Play differ');
 });
