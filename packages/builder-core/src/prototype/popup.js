@@ -76,7 +76,7 @@ export function placePopup(root, box) {
     const rect = root.getBoundingClientRect();
     const height = box.getBoundingClientRect().height;
     const side = popupSide({ spaceBelow: (win?.innerHeight ?? 0) - rect.bottom, spaceAbove: rect.top, height });
-    box.style.top = side === 'below' ? '100%' : '';
+    box.style.top = side === 'below' ? '100%' : 'auto';
     box.style.bottom = side === 'above' ? '100%' : '';
     box.setAttribute('data-popup-side', side);
     const width = box.getBoundingClientRect().width;

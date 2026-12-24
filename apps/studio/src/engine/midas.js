@@ -11149,7 +11149,7 @@ function onBehaviorClick(e) {
     const generate = (t, master) => generateComponent(t, master.behavior, varStore(), componentNameOf(t), master, id => doc.children(id), { themes: true, composed: id => templateMasterOf(id)?.behavior });
     const results = [generate(template, n)];
     // A component that draws another (a Popconfirm's Buttons) is downloaded with it, from the file's own master of it.
-    for (const id of new Set((template.slots ?? []).filter(s => s.compose || s.rowSpans).map(s => s.accepts[0]))) {
+    for (const id of new Set((template.slots ?? []).filter(s => s.compose || s.rowSpans || (s.mirror !== undefined && s.cascade !== true)).map(s => s.accepts[0]))) {
         const master = templateMasterOf(id);
         if (master) results.push(generate(BEHAVIOR_TEMPLATES.get(id), master));
     }
@@ -11547,7 +11547,9 @@ function syncMirror(inst, template) {
         if (def.emptyFlag !== undefined && inst.isInstance && !!own()[def.emptyFlag] !== blank) {
             inst.behavior = setInstanceValue(inst, componentById(inst.sourceId), def.emptyFlag, blank);
             doc.touch(inst);
-            syncInstance(inst);
+            // Written straight to the layers: this runs inside a sync, which would not run again.
+            applyLiteralFields(inst);
+            applyStateBindings(inst, stateBindingsOf(inst));
         }
     }
 }
@@ -12158,6 +12160,11 @@ function groupLayersOf(inst, master) {
     for (const m of masterDescendantsOf(master)) {
         if (m.behavior?.group) out[m.behavior.group] = copies.find(c => c.sourceId === m.id);
     }
+    // A conditional container the instance made itself (a Select's clear box) has no master layer: it is found by its own marker.
+    for (const c of copies) {
+        const key = c.behavior?.group ?? c.behavior?.slot;
+        if (key !== undefined && c.sourceId === undefined && c.type === 'frame' && !c.isInstance && out[key] === undefined) out[key] = c;
+    }
     return out;
 }
 /** The instance's copy of each text slot of the master (an affix text, by slot id; the label is written through its own key). */
@@ -12279,7 +12286,9 @@ function applyLiteralFields(inst) {
     // A managed slot that shows while its value is set (the clear icon) is shown or hidden as the value changes.
     for (const layer of managedLayersOf(inst, template)) {
         if (layer.behavior?.slot === undefined) continue;
-        const shown = slotShown(template, layer.behavior.slot, props);
+        // A container with `hideWhen` stays hidden while that state holds (partWrites).
+        const hideWhen = template.anatomy.find(a => a.id === layer.behavior.slot)?.hideWhen;
+        const shown = slotShown(template, layer.behavior.slot, props) && !(hideWhen !== undefined && props[hideWhen] === true);
         if (layer.visible !== shown) {
             layer.visible = shown;
             doc.touch(layer);

@@ -20,12 +20,12 @@ export const SELECT = {
         // The trigger's text: no prop, the sync writes the selected option's label into it, or the placeholder while none is (see the slot's mirror).
         { id: 'triggerText', kind: 'text', parent: 'trigger', typography: 'text', defaultText: 'Select', fill: true },
         // The clear button, there while Allow clear is on: the press deselects every option.
-        { id: 'clearBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'allowClear', is: true } },
+        { id: 'clearBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'allowClear', is: true }, hideWhen: 'blank' },
         { id: 'clear', kind: 'icon', parent: 'clearBox', optional: true, managed: true },
         // While loading the spinner stands where the chevron does.
         { id: 'chevron', kind: 'icon', parent: 'trigger', optional: true, managed: true },
         // The list starts hidden on the canvas (the eye shows it); Play and the export draw it as the trigger's popup.
-        { id: 'optionsBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, startHidden: true },
+        { id: 'optionsBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, startHidden: true, clip: true },
     ],
     icons: [
         { show: { prop: 'loading', is: false }, slot: 'chevron', component: 'chevronIcon', label: 'Chevron icon', role: 'chevronDown', tokens: { colour: 'fg-icon', disabledColour: 'fg-disabled', size: 'iconSize' } },

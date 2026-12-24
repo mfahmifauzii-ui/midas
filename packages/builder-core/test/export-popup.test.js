@@ -31,7 +31,7 @@ test('the open listeners close on an outside pointer-down, on Escape, and on a p
     assert.match(jsx, /document\.addEventListener\("pointerdown", onDown\)/);
     assert.match(jsx, /if \(!root\?\.contains\(e\.target as Node\)\) setOpen\(false\);/);
     assert.match(jsx, /if \(e\.key === "Escape"\) \{ setOpen\(false\); root\?\.querySelector<HTMLElement>\("\.antd-select-trigger"\)\?\.focus\(\); return; \}/, 'Escape returns the focus to the trigger');
-    assert.match(jsx, /const onPick = \(\) => \{ if \(true\) \{ setOpen\(false\); root\?\.querySelector<HTMLElement>\("\.antd-select-trigger"\)\?\.focus\(\); \} \};/, 'a pick returns the focus to the trigger');
+    assert.match(jsx, /const onPick = \(e: Event\) => \{ if \(true && !\(e\.target as Element\)\.closest\('\[aria-disabled="true"\]'\)\) \{ setOpen\(false\);/, 'a pick returns the focus to the trigger; a disabled option is no pick');
     assert.match(jsx, /boxEl\(\)\?\.removeEventListener\("click", onPick\);/, 'the listeners are removed when it closes');
 });
 
@@ -55,7 +55,7 @@ test('the stylesheet hides the options box until the root carries the open attri
     const css = select().files['Select.css'];
     assert.match(css, /\.antd-select \{ position: relative; \}/);
     assert.match(css, /\.antd-select:not\(\[data-open\]\) \.antd-select-optionsBox \{ display: none; opacity: 0;/);
-    assert.match(css, /\.antd-select-optionsBox \{ position: absolute; z-index: var\(--z-dropdown\); left: 0; right: 0; \}/);
+    assert.match(css, /\.antd-select-optionsBox \{ position: absolute; z-index: var\(--z-dropdown\); top: 100%; left: 0; right: 0; \}/);
 });
 
 test('Play and the export resolve the popup to the same box, the one the slot names', () => {

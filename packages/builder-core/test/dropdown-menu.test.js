@@ -47,5 +47,5 @@ test('the export holds the open state and the popup listeners, and the box is as
     assert.match(jsx, /const \[open, setOpen\] = useState\(false\);/);
     assert.match(jsx, /document\.addEventListener\("pointerdown", onDown\)/);
     assert.match(jsx, /antd-dropdown-menu-menuBox/);
-    assert.match(out.files['DropdownMenu.css'], /\.antd-dropdown-menu-menuBox \{ position: absolute; z-index: var\(--z-dropdown\); left: 0; min-width: 100%; width: max-content; \}/, 'at least the trigger width, and as wide as its items');
+    assert.match(out.files['DropdownMenu.css'], /\.antd-dropdown-menu-menuBox \{ position: absolute; z-index: var\(--z-dropdown\); top: 100%; left: 0; min-width: 100%; width: max-content; \}/, 'at least the trigger width, and as wide as its items');
 });

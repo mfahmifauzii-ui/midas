@@ -239,6 +239,43 @@ function rowItemsLines(template, { slot, name }) {
 }
 
 /**
+ * A slot whose selection the trigger mirrors (a Select's options): the export takes them as data, holds the chosen value (controlled or not) and draws each with the item component.
+ */
+function choiceOf(template, binding, variables, bindingOf) {
+    const slot = (template.slots ?? []).find(s => s.mirror !== undefined && s.cascade !== true);
+    if (!slot) return null;
+    const child = TEMPLATES.get(slot.accepts[0]);
+    // Without the item's binding (no option master to read) the export takes the options as children only.
+    const own = bindingOf?.(child.id);
+    if (!own) return null;
+    const collectionOf = id => variables.collections.find(c => c.id === id);
+    const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
+    return { slot, name: componentNameOf(child), sizes, multiple: slot.multiple !== undefined };
+}
+
+/** The chosen value and the options drawn from it. */
+function choiceLines(template, { slot, name, multiple }) {
+    const empty = slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '');
+    const popup = (template.popups ?? []).find(p => p.slot === slot.id);
+    const set = popup ? `set${popup.state[0].toUpperCase()}${popup.state.slice(1)}(false)` : '';
+    return [
+        `  const [innerValue, setInnerValue] = useState(defaultValue ?? ${multiple ? '[]' : 'null'});`,
+        `  const current = value !== undefined ? value : innerValue;`,
+        `  const choose = (next: typeof current) => { setInnerValue(next); onChange?.(next${multiple ? ' as string[]' : ' as string | null'}); };`,
+        multiple
+            ? `  const chosen = (options ?? []).filter(o => (current as string[]).includes(o.value));`
+            : `  const chosen = (options ?? []).filter(o => o.value === current);`,
+        `  const blank = chosen.length === 0;`,
+        `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
+        `  const items = options?.map(o => (`,
+        multiple
+            ? `    <${name} key={o.value} label={o.label as string} ${slot.selected}={(current as string[]).includes(o.value)} disabled={o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { if (!o.disabled) choose((current as string[]).includes(o.value) ? (current as string[]).filter(v => v !== o.value) : [...(current as string[]), o.value]); }} />`
+            : `    <${name} key={o.value} label={o.label as string} ${slot.selected}={o.value === current} disabled={o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { if (!o.disabled) { choose(o.value);${set ? ` ${set};` : ''} } }} />`,
+        `  ));`,
+    ];
+}
+
+/**
  * How each composed slot draws its component: the component's name, the mode ids of its variable props per mode of the host's prop (`sizes`, `looks`).
  * `bindingOf(templateId)` gives the composed template's binding, whose modes are found by name.
  */
@@ -425,7 +462,7 @@ function popupLinesOf(template) {
                 `      if (e.key === "Escape") { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); }`,
                 '    };',
             ]),
-            `    const onPick = () => { if (${popup.closeOnPick === true}) { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); } };`,
+            `    const onPick = (e: Event) => { if (${popup.closeOnPick === true} && !(e.target as Element).closest('[aria-disabled="true"]')) { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); } };`,
             '    document.addEventListener("pointerdown", onDown);',
             '    document.addEventListener("keydown", onKey);',
             '    boxEl()?.addEventListener("click", onPick);',
@@ -466,12 +503,16 @@ function uploadAreaJsx(disabled) {
     return ` role="button" tabIndex={${off} ? -1 : 0} style={{ cursor: ${off} ? undefined : 'pointer' }} onClick={pickFiles} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); } }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeFiles(e.dataTransfer.files); }}`;
 }
 
-function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = []) {
+function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null) {
     const lines = [];
     for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal) lines.push(`  ${prop}?: ${prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : 'ReactNode'};`);
+    if (choice) {
+        const value = choice.multiple ? 'string[]' : 'string | null';
+        lines.push(`  options?: ${name}Item[];`, `  value?: ${value};`, `  defaultValue?: ${value};`, `  onChange?: (value: ${value}) => void;`);
+    }
     // The calendar's arrows and title report their action to the host.
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
@@ -491,11 +532,11 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
-        `import { ${[...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), 'forwardRef', ...reactHooksOf(template)].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? ['Fragment', 'useState'] : []), 'forwardRef', ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set(used)].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -509,6 +550,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ]),
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
+        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean };`, ''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
         ...lines,
         '};',
@@ -591,8 +633,9 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = []) {
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null) {
     const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined && !def.internal).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
+    if (choice) params.push('options', 'value', 'defaultValue', 'onChange');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
     for (const prop of imageFitPropsOf(template)) params.push(`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`);
@@ -614,7 +657,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
-    const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal).map(p => `  const ${p} = false;`), ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
+    const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal && p !== choice?.slot.emptyFlag).map(p => `  const ${p} = false;`), ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
     // A control that is a textarea for one kind and an input for the others is one element chosen by the props.
     // A dismiss press keeps the element in local state: it is drawn until the click, then not at all (the export has no exit motion).
     const dismisses = (template.press ?? []).some(p => p.dismiss) || dismissKeyOf(template) !== null;
@@ -636,7 +679,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ];
     });
     const confirmLines = composed.length ? composedPressLines(template) : [];
-    const localLines = [...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
+    const localLines = [...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -734,7 +777,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             // A control slot is an input holding the value prop (and the placeholder beside it), not a span.
             const label = control && control.slot === slot.id
                 ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
-                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
+                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The control is always written: the input holds the value and the placeholder whether or not the canvas has a layer for them.
             out.push(isControl ? label : slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${label}}` : slot.optional ? `{${slot.id} && ${label}}` : label);
             if (!sidedAfterPlaced && !slot.parent) { out.push(...sidedAfter); sidedAfterPlaced = true; }
@@ -807,7 +850,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (template.chart && Object.values(template.chart.legends).includes(slot.id)) inner.push(chartEntriesJsx);
         for (const c of composed.filter(c => c.slot.parent === slot.id)) inner.push(composedJsx(template, c));
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
-        const body = rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
+        const body = choice && boxSlot?.slot === choice.slot ? [`{items ?? children ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
         const tagName = boxSlot?.slot.between ? 'ol' : 'div';
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
@@ -887,7 +930,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     return [
         // shortcut: the embedded chart code is untyped JavaScript, so its file is not checked inside; the props type stays. Type it when the chart code is.
         ...(chartSizes ? ['// @ts-nocheck'] : []),
-        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows),
+        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows, choice),
         ...(tagMap ? [`const TAGS: Record<string, string> = ${JSON.stringify(tagMap)};`, ''] : []),
         `${local ? `const ${local}` : `export const ${name}`} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${allParams.join(', ')} }, ref) {`,
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
@@ -1591,7 +1634,8 @@ function popupRules(template) {
             rules.push(`.${template.id}[${attr}] ${box} { display: grid; grid-auto-flow: dense; grid-auto-columns: max-content; align-items: start; }`);
             for (let level = 1; level <= popup.columns; level++) rules.push(`.${template.id}[${attr}] ${box} > [data-level="${level}"] { grid-column: ${level}; }`);
         }
-        return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); left: 0; ${popup.matchTrigger ? 'right: 0;' : 'min-width: 100%; width: max-content;'} }`];
+        // Under its trigger (Play's measure may flip it above), its options as wide as the list, as the canvas fills them.
+        return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); top: 100%; left: 0; ${popup.matchTrigger ? 'right: 0;' : 'min-width: 100%; width: max-content;'} }`, ...(popup.matchTrigger ? [`${box} > * { align-self: stretch; }`] : [])];
     });
 }
 /**
@@ -1820,12 +1864,16 @@ function fieldRules(template, master, childrenOf) {
 /** An anatomy box that is rounded, stroked and clips its children (a bordered Descriptions). */
 const clipsAtCorners = (template, key) => template.display[key]?.radius !== undefined && template.display[key]?.stroke !== undefined && template.anatomy.some(s => s.id === key && s.clip === true);
 
+/** A container with `hideWhen` is not drawn while the root says that state (dom-tree.js draws it in any case, so it can come back). */
+const hideWhenRules = template => template.anatomy.filter(s => s.hideWhen !== undefined).map(s => `.${template.id}${template.statePseudo[s.hideWhen]} .${template.id}-${s.id} {\n  display: none;\n}\n`);
+
 /** The padding of such a box less its border's width, over the box's own padding rule. */
 function clippedBorderRules(template) {
     return template.anatomy.filter(s => clipsAtCorners(template, s.id)).map(s => {
         const { paddingX, paddingY, strokeWidth } = template.display[s.id];
         const less = token => `calc(var(${cssVarOf(template.id, token)}) - var(${cssVarOf(template.id, strokeWidth)}))`;
-        return `.${template.id} .${template.id}-${s.id} {\n  padding-inline: ${less(paddingX)};\n  padding-block: ${less(paddingY)};\n}\n`;
+        // A box with no padding of its own has none to give back.
+        return paddingX === undefined ? '' : `.${template.id} .${template.id}-${s.id} {\n  padding-inline: ${less(paddingX)};\n  padding-block: ${less(paddingY)};\n}\n`;
     });
 }
 
@@ -2075,7 +2123,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...hideWhenRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');
@@ -2169,8 +2217,11 @@ export function generateComponent(template, binding, variables, name, master, ch
     // Play reads the stylesheet only: it draws composed components from their own nodes, so it needs no binding for them.
     const composed = options.cssOnly === true ? [] : composedOf(template, binding, variables, options.composed, problems);
     const rows = options.cssOnly === true ? [] : rowItemsOf(template, binding, variables, options.composed, problems);
+    const choice = options.cssOnly === true ? null : choiceOf(template, binding, variables, options.composed);
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
-    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows);
+    let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice);
+    // The clear button of a choice slot empties its value before it tells the host.
+    if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.

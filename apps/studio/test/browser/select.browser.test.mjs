@@ -16,7 +16,7 @@ test('Select: the trigger shows the selected option, on the canvas and after a c
     const selectId = await createFromPanel(page, 'antd-select');
     await settle(page, 4);
 
-    // A new Select starts with two options in its list; the first is selected, so the trigger reads its label.
+    // A new Select starts with two options in its list and none selected, so the trigger reads the placeholder.
     const options = () => page.evaluate(id => {
         const doc = window.midas.doc;
         const box = doc.descendants(id).find(n => n.propBind?.slot === 'options');
@@ -32,17 +32,17 @@ test('Select: the trigger shows the selected option, on the canvas and after a c
     assert.deepEqual(shape, { hidden: true, gap: null, sizing: 'fill', boundWidth: null }, 'a hidden list, no gap, a filling option');
     const trigger = () => page.evaluate(id => window.midas.doc.descendants(id).find(n => n.name === 'triggerText').text, selectId);
 
-    // The second option gets its own label; the trigger still shows the first (it is the selected one).
+    // The second option gets its own label; with nothing selected the trigger still shows the placeholder.
     await page.evaluate(id => window.midas.select([id]), second);
     await setProp(page, 'label', 'Pear');
-    assert.equal(await trigger(), 'Option', 'the trigger shows the selected option, not the edited one');
+    assert.equal(await trigger(), 'Select', 'the placeholder while nothing is selected');
 
     // On the canvas: selecting the second option writes its label into the trigger.
     await page.evaluate(id => window.midas.select([id]), second);
     await setProp(page, 'active', true);
     await settle(page, 4);
     assert.equal(await trigger(), 'Pear', 'the canvas trigger follows the pick');
-    assert.equal(await page.evaluate(id => window.midas.doc.get(id).behavior.props.active, first), false, 'the first option is cleared');
+    assert.notEqual(await page.evaluate(id => window.midas.doc.get(id).behavior.props.active, first), true, 'the first option is not selected');
 
     // Play starts at the top-level frame that holds the selection: give the Select a frame of its own, as the Radio Group test does.
     await page.evaluate(id => window.midas.transaction('Frame the select', () => {

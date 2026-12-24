@@ -574,7 +574,7 @@ function renderTemplate(n, template, parent, scope) {
         if (slot.shownWhen !== undefined && !conditionHolds(slot.shownWhen, props)) return;
         // The container's layer is the visible one: a hidden copy left by an earlier edit is not the container Play draws.
         // A popup list that starts hidden on the canvas (`startHidden`) is still the box Play draws, so its hidden layer is the one it reads.
-        const seen = c => slot.startHidden === true || c.visible !== false;
+        const seen = c => slot.startHidden === true || slot.hideWhen !== undefined || c.visible !== false;
         const group = below(n.id).find(c => seen(c) && c.behavior?.group === slot.id) ?? below(n.id).find(c => seen(c) && c.behavior?.slot === slot.id);
         const inner = [];
         for (const child of template.anatomy.filter(c => c.parent === slot.id)) emitSlot(child, inner);

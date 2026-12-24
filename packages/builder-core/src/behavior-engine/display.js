@@ -424,6 +424,8 @@ export function partWrites(template, props) {
         const slotText = derivedTextOf(slot.text, props);
         if (slotText !== undefined) out.push({ key: slot.id, field: 'text', value: slotText });
     }
+    // A container with `hideWhen` is there but not drawn while that state holds (a Select's clear button while nothing is chosen): the last word on its visibility.
+    for (const slot of (template.anatomy ?? []).filter(s => s.hideWhen !== undefined && props[s.hideWhen] === true)) out.push({ key: slot.id, field: 'visible', value: false });
     return out;
 }
 
