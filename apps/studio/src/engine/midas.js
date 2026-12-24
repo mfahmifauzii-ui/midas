@@ -11725,10 +11725,14 @@ function syncRowSpans(inst, template, values) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.accepts[0]);
         if (!layer || !itemMaster) continue;
         const items = doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
-        const spans = items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[def.rowSpans.span]);
-        descriptionColSpans(spans, Number(values[def.rowSpans.column])).forEach((colSpan, i) => {
-            if (items[i].colSpan === colSpan) return;
-            items[i].colSpan = colSpan;
+        const own = items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {}));
+        descriptionColSpans(own, values).forEach((fields, i) => {
+            const changed = Object.entries(fields).filter(([field, value]) => items[i][field] !== value);
+            if (!changed.length) return;
+            for (const [field, value] of changed) {
+                if (value === undefined) delete items[i][field];
+                else items[i][field] = value;
+            }
             doc.touch(items[i]);
         });
     }

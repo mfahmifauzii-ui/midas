@@ -1,3 +1,4 @@
+import { BREAKPOINTS } from '../geometry/grid.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -28,6 +29,7 @@ export const DESCRIPTIONS = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         title: { source: 'literal', type: 'string', default: 'Title', node: { key: 'title', field: 'text' } },
         column: { source: 'literal', type: 'number', default: 3 },
+        ...Object.fromEntries(BREAKPOINTS.map(([name, min]) => [`column${name}`, { source: 'literal', type: 'number', default: null, group: 'Column per width', label: `${name.toLowerCase()} · ≥ ${min}px` }])),
         hasExtra: { source: 'literal', type: 'boolean', default: false },
         bordered: { source: 'literal', type: 'boolean', default: false },
         layout: { source: 'literal', type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal' },

@@ -1,3 +1,4 @@
+import { BREAKPOINTS } from '../geometry/grid.js';
 import { typographyBase } from './typography-base.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
 
@@ -6,9 +7,11 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // Descriptions Item (antd Descriptions.Item): a label over or beside its content. `span` is the places it takes in a row ('filled' takes the rest of it);
 // the Descriptions that holds it lays the rows out. Layout, colon and Size follow the Descriptions.
 
+const DESCRIPTIONS_SPANS_BASE = ['1', '2', '3', '4', 'filled'];
+const atBreakpoints = Object.fromEntries(BREAKPOINTS.map(([name, min]) => [`span${name}`, { source: 'literal', type: 'enum', options: ['', ...DESCRIPTIONS_SPANS_BASE], labels: { '': 'inherit' }, default: '', group: `Span · ≥ ${min}px`, label: name.toLowerCase() }]));
+
 const base = typographyBase({ dimension: 'size' });
 
-export const DESCRIPTIONS_SPANS = ['1', '2', '3', '4', 'filled'];
 
 /** @type {TemplateSchema} */
 export const DESCRIPTIONS_ITEM = {
@@ -33,7 +36,8 @@ export const DESCRIPTIONS_ITEM = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         label: { source: 'literal', type: 'string', default: 'Label', node: { key: 'label', field: 'text' } },
         content: { source: 'literal', type: 'string', default: 'Content', node: { key: 'content', field: 'text' } },
-        span: { source: 'literal', type: 'enum', options: DESCRIPTIONS_SPANS, default: '1' },
+        span: { source: 'literal', type: 'enum', options: DESCRIPTIONS_SPANS_BASE, default: '1' },
+        ...atBreakpoints,
         layout: { source: 'literal', type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal', node: { key: 'root', field: 'layout' }, nodes: [{ key: 'labelBox', field: 'widthSizing', values: { horizontal: 'hug', vertical: 'fill' } }] },
         colon: { source: 'literal', type: 'boolean', default: true },
         bordered: { source: 'literal', type: 'boolean', default: false },

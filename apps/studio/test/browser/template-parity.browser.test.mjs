@@ -28,6 +28,7 @@ const CASES = [
     { name: 'Timeline', id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08 },
     { name: 'Descriptions', id: 'antd-descriptions', deps: ['antd-descriptions-item'] },
     { name: 'Descriptions bordered', id: 'antd-descriptions', deps: ['antd-descriptions-item'], props: { bordered: true, column: 2 } },
+    { name: 'Descriptions responsive', id: 'antd-descriptions', deps: ['antd-descriptions-item'], props: { columnXs: 2 } },
     { name: 'Descriptions vertical bordered', id: 'antd-descriptions', deps: ['antd-descriptions-item'], props: { bordered: true, layout: 'vertical' } },
     { name: 'Tree', id: 'antd-tree', deps: ['antd-tree-node'] },
     { name: 'Tree checkable', id: 'antd-tree', deps: ['checkbox', 'antd-tree-node'], props: { checkable: true } },

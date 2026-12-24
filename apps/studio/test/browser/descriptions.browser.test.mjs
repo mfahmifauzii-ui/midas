@@ -26,6 +26,11 @@ test('Descriptions: column counts split the row, bordered lines up, the extra is
     assert.equal(new Set(labels.map(String)).size, 1, `labels line up: ${labels}`);
     const tops = await page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.isInstance && n.colSpan !== undefined).map(n => Math.round(n.y)), id);
     assert.ok(tops[2] > tops[1] && tops[0] === tops[1], `the third item starts a new row: ${tops}`);
+    // Responsive: the frame on the canvas is 720 wide, so columnSm says one per row, and the window in Play (wider) keeps the last one said.
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'columnLg', 3);
+    await settle(page, 6);
+    assert.equal(await page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.isInstance && n.colSpanLg !== undefined).length, id), 3);
     await page.evaluate(id => window.midas.transaction('Frame it', () => {
         const doc = window.midas.doc, inst = doc.get(id);
         const frame = doc.add({ id: 'd-frame', type: 'frame', name: 'Frame', parentId: null, x: 0, y: 0, w: 800, h: 320, fills: [{ type: 'solid', color: '#ffffffff' }], clip: true, component: false });

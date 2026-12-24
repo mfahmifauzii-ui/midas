@@ -73,6 +73,9 @@ function columnSizing(n, parent) {
     /** @type {Record<string, string>} */
     const style = { minWidth: '0px' };
     // With breakpoints the column follows the window, which only the stylesheet knows (codegen columnRules).
+    if (BREAKPOINT_FIELDS.some(f => n[f] != null)) {
+        for (const f of ['colSpan', ...BREAKPOINT_FIELDS]) if (f.startsWith('colSpan') && n[f] != null) style[`--col-span${f.slice('colSpan'.length) && `-${f.slice('colSpan'.length).toLowerCase()}`}`] = String(n[f]);
+    }
     if (!BREAKPOINT_FIELDS.some(f => n[f] != null) && !saysRowBreakpoints(parent)) {
         const flex = colFlexCss(n.colFlex, `${gutter}px`);
         Object.assign(style, flex ? { flex } : { flex: `0 0 ${width}`, maxWidth: width });
