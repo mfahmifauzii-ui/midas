@@ -174,7 +174,8 @@ export async function playTree(page, rootId, name, clipSize = null, background =
     await page.mouse.click(centre.x + centre.width - 8, centre.y + centre.height - 8);
     await page.waitForSelector('.play-overlay.chrome-hidden');
     // The click above left the pointer over the component (its hover colour would be measured) and focus on it (an Input's focus ring); the canvas has neither.
-    await page.mouse.move(2, 2);
+    // To the far corner: the top edge is the zone that shows the top bar again (prototype chrome), which would be drawn over a component at the top.
+    await page.mouse.move(centre.x + centre.width - 8, centre.y + centre.height - 8);
     // A popup the canvas draws is open in Play when measured: a hover popup (a Tooltip's bubble) while the pointer is on its root, a press popup (a Popover's
     // panel) after a click on its trigger. The canvas draws it always, so Play must show it too.
     if (open === 'hover') { const r = await page.locator(`.play-overlay [data-node-id="${rootId}"]`).boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await settle(page, 4); }

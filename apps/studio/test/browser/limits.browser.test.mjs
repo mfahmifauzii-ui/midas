@@ -41,9 +41,9 @@ test('Min length and Max length from the panel: a Min above the Max is refused, 
     await page.evaluate(id => window.midas.select([id]), id);
     await page.locator('#play').click();
     await page.waitForSelector('.play-overlay');
-    // The Input's own value input: the frame Play opens may hold the stage's InputNumber, which has its own input.
-    const input = page.locator('.play-overlay input.input-value[data-role="value"]');
-    const counter = page.locator('.play-overlay [data-role="count"]');
+    // The Input's own value input: the frame Play opens holds other fields too.
+    const input = page.locator(`.play-overlay [data-node-id="${id}"] input.input-value[data-role="value"]`);
+    const counter = page.locator(`.play-overlay [data-node-id="${id}"] [data-role="count"]`);
     await input.click();
     await page.keyboard.type('ab');
     assert.equal(await input.evaluate(el => el.validity.tooShort), true, 'two characters are too short');
@@ -55,8 +55,9 @@ test('Min length and Max length from the panel: a Min above the Max is refused, 
     assert.equal(await input.evaluate(el => el.validity.tooLong), false, 'the value is at the limit, not over it');
     assert.equal((await counter.textContent()).trim(), '5 / 5', 'the counter reads 5 / 5');
     await page.locator(`.play-overlay [data-node-id="${id}"]`).screenshot({ path: `${ARTIFACTS}/limits-play.png` });
-    // The close button hides while the field has focus: Escape closes Play.
-    await page.keyboard.press('Escape');
+    // Closed by its button (in the top bar): a Dialog or Drawer on the page takes an Escape of its own first.
+    await page.mouse.move(200, 4);
+    await page.locator('.play-overlay [aria-label="Close (Esc)"]').click();
     await page.waitForSelector('.play-overlay', { state: 'detached' });
 
     // Clearing a limit in the panel with the keys a user presses: an empty field is no limit, stored as null, and the counter drops its maximum.
