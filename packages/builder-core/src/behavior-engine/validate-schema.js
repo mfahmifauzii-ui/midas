@@ -499,7 +499,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -583,6 +583,7 @@ function slotProblems(schema, templateIds, schemas) {
     if (!Array.isArray(schema.slots)) return ['slots must be a list'];
     const out = [];
     const props = isPlainObject(schema.props) ? schema.props : {};
+    const allTokens = isPlainObject(schema.tokens) ? Object.values(schema.tokens).flat() : [];
     const anatomy = new Set((Array.isArray(schema.anatomy) ? schema.anatomy : []).filter(isPlainObject).map(s => s.id));
     const parts = new Set((Array.isArray(schema.parts) ? schema.parts : []).filter(isPlainObject).map(p => p.id));
     const ids = new Set(), names = new Map();
@@ -674,6 +675,11 @@ function slotProblems(schema, templateIds, schemas) {
             else if (schema.props?.[sb.when]?.type !== 'boolean' || schema.props?.[sb.when]?.source !== 'literal') out.push(`${tag} stripeBy switch "${sb.when}" is not a boolean prop of the owner`);
             if (slot.box === undefined) out.push(`${tag} stripeBy needs a box: the stripe follows the items' place`);
         }
+        // selectedWithin: the owner's boolean prop says whether an item held in the slot, at any depth, has its selection prop on (a SubMenu's title).
+        if (slot.selectedWithin !== undefined) {
+            const sw = slot.selectedWithin;
+            if (!isPlainObject(sw) || !isName(sw.item) || schema.props?.[sw.prop]?.type !== 'boolean' || schema.props?.[sw.prop]?.source !== 'literal') out.push(`${tag} selectedWithin must name a boolean prop of the owner and the items' selection prop`);
+        }
         if (slot.highlightBy !== undefined) {
             const hb = slot.highlightBy;
             if (!isPlainObject(hb) || !isName(hb.prop) || schema.props?.[hb.count]?.type !== 'number' || schema.props?.[hb.count]?.source !== 'literal') out.push(`${tag} highlightBy must name the item's boolean prop and a number prop of the owner as count`);
@@ -757,6 +763,13 @@ function slotProblems(schema, templateIds, schemas) {
         if (slot.seed !== undefined) {
             if (!Array.isArray(slot.seed)) out.push(`${tag} seed must be a list`);
             else slot.seed.forEach((entry, i) => {
+                // A placeholder shape (a logo's rectangle): its size, corners and fill are tokens of the owner.
+                if (isPlainObject(entry) && entry.shape !== undefined) {
+                    if (entry.shape !== 'rect') out.push(`${tag} seed ${i + 1} shape must be rect`);
+                    for (const field of ['h', 'fill', 'radius']) if (!allTokens.includes(entry[field])) out.push(`${tag} seed ${i + 1} ${field} must name a token of the template`);
+                    for (const field of Object.keys(entry)) if (!['shape', 'name', 'h', 'fill', 'radius'].includes(field)) out.push(`${tag} seed ${i + 1} has no field "${field}"`);
+                    return;
+                }
                 if (!isPlainObject(entry) || !isName(entry.template)) { out.push(`${tag} seed ${i + 1} must name a template`); return; }
                 for (const field of ['props', 'modes', 'follow']) if (entry[field] !== undefined && !isPlainObject(entry[field])) out.push(`${tag} seed ${i + 1} ${field} must be an object`);
                 if (entry.icon !== undefined && !isName(entry.icon)) out.push(`${tag} seed ${i + 1} icon must be an icon role`);

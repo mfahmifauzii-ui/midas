@@ -76,6 +76,21 @@ test('in Play the SubMenu title opens and closes its items, its items stand a le
     // What is put in a menu fills its width, as its items do (antd's sub menu title reaches the menu's edge, its chevron at the end).
     const widths = await page.evaluate(ids => ids.map(id => window.midas.doc.get(id).layoutSizingH), [sub, group]);
     assert.deepEqual(widths, ['fill', 'fill']);
+    // On the canvas, selecting an item inside the sub menu marks the sub menu (its title takes the selected colour there too).
+    const firstChild = await page.evaluate(sub => window.midas.doc.descendants(sub).find(n => n.isInstance && n.behavior?.props?.level === '2').id, sub);
+    await page.evaluate(id => window.midas.select([id]), firstChild);
+    await page.locator('#inspector-tab-behavior').click();
+    await page.locator('[data-bp-prop="selected"]').click({ force: true });
+    await settle(page, 6);
+    assert.equal(await page.evaluate(sub => window.midas.doc.get(sub).behavior.props.childSelected, sub), true, 'the canvas marks the sub menu');
+    await page.locator('[data-bp-prop="selected"]').click({ force: true });
+    await settle(page, 6);
+    assert.notEqual(await page.evaluate(sub => window.midas.doc.get(sub).behavior.props.childSelected, sub), true, 'and lets go when it is deselected');
+    // The Menu keeps one selected: select its first item again for Play.
+    const firstTop = await page.evaluate(menu => window.midas.doc.children(window.midas.doc.descendants(menu).find(n => n.behavior?.group === 'itemsBox').id)[0].id, menu);
+    await page.evaluate(id => window.midas.select([id]), firstTop);
+    if (!(await page.locator('[data-bp-prop="selected"]').isChecked())) await page.locator('[data-bp-prop="selected"]').click({ force: true });
+    await settle(page, 6);
     await frameComponent(page, menu, { fill: '#ffffff' });
     await page.evaluate(id => window.midas.select([id]), menu);
     await page.locator('#play').click();
@@ -93,6 +108,11 @@ test('in Play the SubMenu title opens and closes its items, its items stand a le
     const top = root.locator('.antd-menu-itemsBox > .antd-menu-item').first(), child = items.locator('.antd-menu-item').first();
     assert.ok(await pad(child) > await pad(top), `level 2 is indented (${await pad(child)} > ${await pad(top)})`);
     await page.screenshot({ path: resolve(ARTIFACTS, 'submenu-play-open.png') });
+    // The chevron has finished its turn: upright, half a turn.
+    await page.waitForTimeout(500);
+    const turn = await subEl.locator('.antd-submenu-chevron').evaluate(el => getComputedStyle(el).transform + ' ' + getComputedStyle(el).rotate);
+    if (process.env.CHEVRON_DEBUG) console.log('TURN', turn);
+    await subEl.locator('.antd-submenu-titleBox').screenshot({ path: resolve(ARTIFACTS, 'submenu-title-open.png') });
     const right = loc => loc.evaluate(el => el.getBoundingClientRect().right);
     assert.ok(Math.abs(await right(subEl.locator('.antd-submenu-titleBox')) - await right(top)) < 1, 'the sub menu title is as wide as an item');
     assert.notEqual(await top.getAttribute('data-selected'), null, 'the first item starts selected');
@@ -100,6 +120,11 @@ test('in Play the SubMenu title opens and closes its items, its items stand a le
     await settle(page, 4);
     assert.notEqual(await child.getAttribute('data-selected'), null, 'the sub menu item is selected');
     assert.equal(await top.getAttribute('data-selected'), null, 'and the top item is not: one selected in the whole Menu');
+    // antd: the title of the sub menu that holds the selected item takes the selected colour.
+    const colour = loc => loc.evaluate(el => getComputedStyle(el).color);
+    assert.equal(await colour(subEl.locator('.antd-submenu-label')), await colour(child.locator('.antd-menu-item-label')), 'the sub menu title takes the selected colour');
+    assert.notEqual(await colour(subEl.locator('.antd-submenu-label')), await colour(top.locator('.antd-menu-item-label')));
+    await subEl.locator('.antd-submenu-titleBox').screenshot({ path: resolve(ARTIFACTS, 'submenu-title-selected.png') });
     await subEl.locator('.antd-submenu-titleBox').click();
     await page.waitForTimeout(400);
     assert.equal(await items.isVisible(), false, 'the title closes it');

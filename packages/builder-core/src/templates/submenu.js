@@ -51,20 +51,23 @@ export const SUBMENU = {
         isLevel3: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'level', is: '3' } } },
         // antd's defaultOpenKeys: Play and the export start it open (the canvas starts closed).
         defaultOpen: { source: 'literal', type: 'boolean', default: false },
+        // antd's selected sub menu: one of its items (at any depth) is selected; the sync writes it, and Play follows the click by `:has()`.
+        childSelected: { source: 'literal', type: 'boolean', default: false, internal: true },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [{
         id: 'items', name: 'Item', description: 'The items of the sub menu', holds: 'instance', accepts: MENU_PARTS, onlyAccepts: true, min: 0, start: 2, showEmpty: true, layout: 'vertical', fillCounter: true, box: 'itemsBox',
         seed: [{ template: 'antd-menu-item', props: { label: 'Menu item', level: '2' }, follow: { size: 'size', menuTheme: 'menuTheme' } }],
         propagate: menuPropagate({ 1: '2', 2: '3', 3: '3' }),
+        selectedWithin: { prop: 'childSelected', item: 'selected' },
     }],
     tokens: {
         fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography', 'itemsGap'],
-        fromMenuTheme: ['bg', 'bg-hover', 'fg', 'fg-disabled'],
+        fromMenuTheme: ['bg', 'bg-hover', 'fg', 'fg-selected', 'fg-disabled'],
     },
     tokenKinds: {
         paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography', itemsGap: 'length',
-        bg: 'color', 'bg-hover': 'color', fg: 'color', 'fg-disabled': 'color',
+        bg: 'color', 'bg-hover': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
     },
     // The title row is a Menu Item's row: the same ladders.
     tokenRoles: {
@@ -81,16 +84,20 @@ export const SUBMENU = {
         bg: 'transparent',
         'bg-hover': { light: 'bg-subtle', dark: 'brand', default: 'bg-subtle' },
         fg: { light: 'fg', dark: 'solid-text', default: 'fg' },
+        // antd colours the title of the sub menu that holds the selected item (no fill: the item has it).
+        'fg-selected': { light: 'preset-primary-text', dark: 'solid-text', default: 'preset-primary-text' },
         'fg-disabled': 'fg-disabled',
     },
     persistentStates: {
         level2: { prop: 'isLevel2', tokens: { indent: 'indent2' }, marker: true },
         level3: { prop: 'isLevel3', tokens: { indent: 'indent3' }, marker: true },
+        childSelected: { prop: 'childSelected', tokens: { fg: 'fg-selected' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
     // The title row lights up under the pointer, not the whole sub menu.
     previewStates: { hover: { bg: 'bg-hover' } },
-    statePseudo: { level2: '[data-is-level2]', level3: '[data-is-level3]', disabled: ':disabled', hover: ':has(> .antd-submenu-titleBox:hover)' },
+    // In Play the click moves the selection without a sync: the title follows the item it holds, whatever the stored prop says.
+    statePseudo: { childSelected: ':has(.antd-menu-item[data-selected])', level2: '[data-is-level2]', level3: '[data-is-level3]', disabled: ':disabled', hover: ':has(> .antd-submenu-titleBox:hover)' },
     cursor: [{ value: 'pointer' }],
     parts: [],
     playOnly: [{ id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' }],

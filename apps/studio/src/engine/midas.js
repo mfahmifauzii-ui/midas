@@ -11794,6 +11794,7 @@ function syncRowSpans(inst, template, values) {
 }
 function syncStatuses(inst, template) {
     syncSorted(inst, template);
+    syncSelectedWithin(inst);
     const values = resolveProps(template, inst.behavior?.props ?? {});
     // What a slot writes into its items by their place; one slot may write several (a Leaderboard highlights and numbers its entries).
     const writers = {
@@ -12022,6 +12023,16 @@ function seedSlot(owner, layer, def) {
     const ownerBinding = componentById(owner.sourceId)?.behavior;
     const ownerModes = ownerBinding ? instanceModeNamesOf(owner, ownerBinding) : {};
     for (const seed of def.seed ?? []) {
+        // A placeholder shape (a Layout's logo): a rectangle across the slot, its height, corners and fill the owner's variables.
+        if (seed.shape === 'rect') {
+            const ownerTemplate = templateOfInstance(owner);
+            const item = token => ownerTemplate && ownerBinding ? tokenItemOf(ownerTemplate, ownerBinding, varStore().items, token) : null;
+            const [h, fill, radius] = [item(seed.h), item(seed.fill), item(seed.radius)];
+            const vars = { ...(h ? { h: h.id } : {}), ...(fill ? { 'fills.0': fill.id } : {}), ...(radius ? { radius: radius.id } : {}) };
+            const rect = doc.add(node('rect', { parentId: layer.id, name: seed.name ?? 'Placeholder', w: 1, h: h ? Number(varValue(doc, h, owner)) || 0 : 0, radius: radius ? Number(varValue(doc, radius, owner)) || 0 : 0, fills: paintOf('#000000'), layoutSizingH: 'fill', layoutSizingV: 'fixed', vars }));
+            doc.touch(rect);
+            continue;
+        }
         const master = doc.data.pages.flatMap(p => p.nodes).find(m => m.component && m.behavior && 'templateId' in m.behavior && m.behavior.templateId === seed.template);
         const template = BEHAVIOR_TEMPLATES.get(seed.template);
         if (!master || !template) continue;
@@ -12517,12 +12528,35 @@ function setInstanceValueTo(inst, prop, value) {
         for (const { id, behavior } of plan.deselect) { const sib = doc.get(id); sib.behavior = behavior; doc.touch(sib); syncInstance(sib); }
         const template = templateOfInstance(inst);
         if (template) syncSeparators(inst, template);
+        // A holder that says whether it holds a selected item (a SubMenu's title) follows the items this edit changed.
+        const holders = [inst, ...plan.deselect.map(d => doc.get(d.id))].filter(Boolean).flatMap(n => ancestorInstancesOf(n));
+        for (const holder of new Set(holders)) syncSelectedWithin(holder);
         // Alone (not inside a larger edit), this commit changed only these instances: the sync after it need not visit the others.
         if (transactionDepth === 1)
             commitOnly = new Set([inst, ...plan.deselect.map(d => doc.get(d.id))].filter(Boolean).flatMap(n => [n.id, ...doc.descendants(n.id).map(d => d.id)]));
     });
     if (reason) toast(`Managed layers were not updated: ${reason}.`);
     return !reason;
+}
+/** The instances a layer sits in, nearest first. */
+function ancestorInstancesOf(n) {
+    const out = [];
+    for (let p = doc.get(n.parentId); p; p = doc.get(p.parentId)) if (p.isInstance) out.push(p);
+    return out;
+}
+/** A slot's `selectedWithin`: the owner's prop is on while an item it holds, at any depth, is selected. Returns whether it changed. Runs inside the edit. */
+function syncSelectedWithin(owner) {
+    const template = templateOfInstance(owner);
+    let changed = false;
+    for (const def of (template?.slots ?? []).filter(s => s.selectedWithin)) {
+        const layer = slotLayerOf(owner, def.id);
+        const on = !!layer && doc.descendants(layer.id).some(n => n.isInstance && n.behavior?.props?.[def.selectedWithin.item] === true);
+        if (resolveProps(template, owner.behavior?.props ?? {})[def.selectedWithin.prop] === on) continue;
+        owner.behavior = setInstanceValue(owner, componentById(owner.sourceId), def.selectedWithin.prop, on);
+        doc.touch(owner); syncInstance(owner);
+        changed = true;
+    }
+    return changed;
 }
 /** The items an exclusive toggle chooses among: its box's, or every one inside the nearest instance of the template its toggle names (a Menu: its sub menus too). */
 function exclusiveScopeOf(inst, parent) {

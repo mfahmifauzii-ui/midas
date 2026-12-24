@@ -26,7 +26,7 @@ export function templateDependencies(template, all, { hardOnly = false } = {}) {
     const known = new Set(all.map(t => t.id));
     const out = [];
     // A slot's seeds and its separator are instances of other templates: those masters must come first. What it accepts should, for its preferred list.
-    for (const slot of template.slots ?? []) for (const id of [...(hardOnly ? [] : slot.accepts ?? []), ...(slot.seed ?? []).map(s => s.template), ...(slot.separator ? [slot.separator.template] : [])]) if (id !== template.id && known.has(id) && !out.includes(id)) out.push(id);
+    for (const slot of template.slots ?? []) for (const id of [...(hardOnly ? [] : slot.accepts ?? []), ...(slot.seed ?? []).filter(s => s.template).map(s => s.template), ...(slot.separator ? [slot.separator.template] : [])]) if (id !== template.id && known.has(id) && !out.includes(id)) out.push(id);
     return out;
 }
 

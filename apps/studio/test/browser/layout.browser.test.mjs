@@ -82,6 +82,9 @@ test('a PageHeader with a menu button and a truncated long title measures the sa
 test('a created Layout measures the same on the canvas and in Play, with each switch off in turn, within 0.5px', async t => {
     const { page, browser, id, errors } = await open(t, 'antd-layout');
     await page.evaluate(() => window.midas.setProperty('fill', '#ffffff'));
+    // The sider's logo slot starts with a placeholder rectangle: 32 high, across the sider (antd's demo logo).
+    const logo = await page.evaluate(id => { const n = window.midas.doc.descendants(id).find(x => x.name === 'Logo placeholder'); return n && { h: n.h, sizing: n.layoutSizingH, bound: Object.keys(n.vars ?? {}).sort() }; }, id);
+    assert.deepEqual(logo, { h: 32, sizing: 'fill', bound: ['fills.0', 'h', 'radius'] });
     await settle(page, 4);
     const failures = [];
     const cases = [['all', {}], ['no-header', { hasHeader: false }], ['no-sider', { hasHeader: true, hasSider: false }], ['no-footer', { hasSider: true, hasFooter: false }], ['only-content', { hasHeader: false, hasSider: false }], ['no-logo', { hasHeader: true, hasSider: true, hasFooter: true, hasLogo: false }], ['light-sider', { hasLogo: true, siderTheme: 'light' }]];

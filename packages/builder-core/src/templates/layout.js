@@ -40,15 +40,16 @@ export const LAYOUT = {
     },
     slots: [
         part('header', 'PageHeader', 'antd-page-header', 'headerBox', { shownWhen: { prop: 'hasHeader', is: true } }),
-        { id: 'logo', name: 'Logo', description: "The app's logo or name above the menu", holds: 'content', min: 0, showEmpty: true, layout: 'horizontal', parent: 'logoBox' },
+        // It starts with a placeholder rectangle (antd's demo logo: a 32 high bar across the sider, a lighter shade of its fill) for the designer to replace.
+        { id: 'logo', name: 'Logo', description: "The app's logo or name above the menu", holds: 'content', min: 0, showEmpty: true, layout: 'horizontal', fill: true, parent: 'logoBox', seedOnCreate: true, seed: [{ shape: 'rect', name: 'Logo placeholder', h: 'logoHeight', fill: 'logoPlaceholder', radius: 'logoRadius' }] },
         part('sider', 'Sider', 'antd-menu', 'siderBox', { shownWhen: { prop: 'hasSider', is: true }, fillCounter: false, seed: [{ template: 'antd-menu', follow: { menuTheme: 'siderTheme' } }] }),
         part('content', 'Content', 'antd-content', 'mainBox'),
         part('footer', 'Footer', 'antd-footer', 'footerBox', { shownWhen: { prop: 'hasFooter', is: true } }),
     ],
-    tokens: { fromSiderTheme: ['siderBg', 'logoPadding'] },
-    tokenKinds: { siderBg: 'color', logoPadding: 'length' },
+    tokens: { fromSiderTheme: ['siderBg', 'logoPadding', 'logoHeight', 'logoRadius', 'logoPlaceholder'] },
+    tokenKinds: { siderBg: 'color', logoPadding: 'length', logoHeight: 'length', logoRadius: 'length', logoPlaceholder: 'color' },
     // antd's Layout.Sider: its dark fill is the dark Menu's, so the logo and the menu read as one panel.
-    tokenRoles: { siderBg: { light: 'bg', dark: 'brand-active', default: 'brand-active' }, logoPadding: 'space-16' },
+    tokenRoles: { siderBg: { light: 'bg', dark: 'brand-active', default: 'brand-active' }, logoPadding: 'space-16', logoHeight: 'space-32', logoRadius: 'radius', logoPlaceholder: { light: 'bg-subtle', dark: 'brand', default: 'brand' } },
     persistentStates: {},
     previewStates: {},
     statePseudo: {},

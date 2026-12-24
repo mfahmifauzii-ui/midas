@@ -16,7 +16,7 @@ const exportOf = (template, name) => {
 test('the four schemas are valid and the Layout\'s one variable is its Sider Theme (antd Layout.Sider), the fill of the sider', () => {
     for (const id of ['antd-layout', 'antd-page-header', 'antd-content', 'antd-footer']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
     assert.deepEqual(Object.entries(get('antd-layout').props).filter(([, p]) => p.source === 'variable').map(([name]) => name), ['siderTheme']);
-    assert.deepEqual(get('antd-layout').tokens, { fromSiderTheme: ['siderBg', 'logoPadding'] });
+    assert.deepEqual(get('antd-layout').tokens, { fromSiderTheme: ['siderBg', 'logoPadding', 'logoHeight', 'logoRadius', 'logoPlaceholder'] });
     assert.deepEqual(get('antd-layout').display.siderBox, { fill: 'siderBg' });
 });
 

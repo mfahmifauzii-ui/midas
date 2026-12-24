@@ -2461,7 +2461,12 @@ ${on}:has(:disabled) ${glyph} {
 function slotRules(template, master, childrenOf) {
     return (template.slots ?? []).filter(slot => !boxesOf(slot).length).map(slot => {
         // A slot the master holds no layer for (a conditional one, off at the sample props) is styled as the layer an instance makes of it (no gap, no padding, hugging).
-        const node = childrenOf(master.id).find(c => c.propBind?.slot === slot.id) ?? { type: 'frame', layout: slot.layout, ...(slot.align === 'center' ? { primaryAlign: 'center', counterAlign: 'center' } : {}), w: 0, h: 0, gap: 0, padding: 0, layoutSizingH: slot.fill === true ? 'fill' : 'hug', layoutSizingV: slot.fillCross === true ? 'fill' : 'hug' };
+        // The slot's layer may sit in a container (a Layout's logo in its sider's logo box): it is found below the master, and it fills along its holder's axis.
+        const below = id => childrenOf(id).flatMap(c => [c, ...below(c.id)]);
+        const held = below(master.id).find(c => c.propBind?.slot === slot.id);
+        const holderSpec = slot.parent === undefined ? null : template.anatomy.find(a => a.id === slot.parent);
+        const holder = held ? (held.parentId === master.id ? master : below(master.id).find(c => c.id === held.parentId) ?? master) : holderSpec ? { layout: holderSpec.layout, layoutSizingH: holderSpec.fill === true ? 'fill' : 'hug', layoutSizingV: 'hug' } : master;
+        const node = held ?? { type: 'frame', layout: slot.layout, ...(slot.align === 'center' ? { primaryAlign: 'center', counterAlign: 'center' } : {}), w: 0, h: 0, gap: 0, padding: 0, layoutSizingH: slot.fill === true ? 'fill' : 'hug', layoutSizingV: slot.fillCross === true ? 'fill' : 'hug' };
         // An empty hug slot keeps the canvas's floor (emptySlotFloor): `:empty` is the canvas's childCount 0.
         const floorH = emptySlotFloor({ propBind: { slot: slot.id }, sourceId: slot.id }, 'h', node.layoutSizingV ?? 'hug', 0, slotHolderLayout(template, slot));
         const floor = floorH === null ? '' : `.${template.id}-${slot.id}:empty {
@@ -2469,7 +2474,7 @@ function slotRules(template, master, childrenOf) {
 }
 `;
         return `.${template.id}-${slot.id} {
-${cssDecls({ ...flexOf(node, 0), ...flowSizing(node, master) }).join('')}}
+${cssDecls({ ...flexOf(node, 0), ...flowSizing(node, holder) }).join('')}}
 ${floor}`;
     });
 }
