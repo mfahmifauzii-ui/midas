@@ -210,6 +210,7 @@
   "space-28": { "base": "Semantic/space28", "derive": { "from": "Primitives/size/28" } },
   "space-32": { "base": "Semantic/space32", "derive": { "from": "Primitives/size/32" } },
   "space-40": { "base": "Semantic/space40", "derive": { "from": "Primitives/size/40" } },
+  "space-48": { "base": "Semantic/space48", "derive": { "from": "Primitives/size/48" } },
   "space-56": { "base": "Semantic/space56", "derive": { "from": "Primitives/size/56" } },
   "space-64": { "base": "Semantic/space64", "derive": { "from": "Primitives/size/64" } },
   "space-72": { "base": "Semantic/space72", "derive": { "from": "Primitives/size/72" } },

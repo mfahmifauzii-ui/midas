@@ -25,7 +25,7 @@ Urut pengerjaan:
 | 2 | Popconfirm | **Selesai (2026-12-23):** `antd-popconfirm`; tombol Cancel/OK adalah instance Button dan export meng-import `Button`; 12 placement, arrow, trigger (click/hover/focus/contextMenu), disabled, `open`, `onConfirm` async dengan loading (export; Play tidak punya handler) |
 | 3 | Descriptions | **Selesai (2026-12-24):** `antd-descriptions` + `antd-descriptions-item`; `column`/`span` (termasuk `filled` dan responsif), bordered, vertical, colon, extra, export `items`. Beda dari antd: lebar kolom label bordered dari token minimum, bukan otomatis |
 | 4 | Form | **Selesai (2026-12-24):** FormItem (help, extra, status validasi dengan spinner validating, tooltip, `hasFeedback`, gap 4px ke hint), rules di panel Behavior, Play dan export (`docs/form-validation.md`), Button `htmlType` submit; semua control melaporkan nilainya; Checkbox Group, Input.OTP, InputNumber spinner, Select lengkap. Belum: rule lintas field |
-| 5 | Result | halaman sukses atau gagal |
+| 5 | Result | **Selesai (2026-12-24):** `antd-result`; status antd (404/403/500 tanpa ilustrasi, keputusan user), ikon, title, subTitle, extra (Button), content; Size xs..xl; parity lulus |
 | 6 | TreeSelect, Image (+ preview), Notification, Message, Flex (selesai 2026-12-23) | |
 | 7 | ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry, Calendar jadwal | |
 

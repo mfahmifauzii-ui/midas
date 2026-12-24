@@ -1861,8 +1861,9 @@ const CHEV_SVG = icon('chevronDown', 10);
 function clampMM(n, dim, v) {
     let lo = dim === 'w' ? n.minW : n.minH;
     const hi = dim === 'w' ? n.maxW : n.maxH;
-    // An empty slot of an instance takes the room Play gives it (emptySlotFloor); its "+" badge is drawn over it either way.
-    const slotFloor = isContentSlot(n) ? emptySlotFloor(n, dim, sizingOf(n, dim === 'w' ? 'h' : 'v'), doc.children(n.id).length, doc.get(n.parentId)?.layout) : null;
+    // An empty slot of an instance takes the room Play gives it (emptySlotFloor); its "+" badge is drawn over it either way. A slot the sync made inside the
+    // instance (in a container a prop shows) has no copy of the main component's, so no sourceId: it is the instance's all the same. The main component's own slot keeps none.
+    const slotFloor = n.propBind?.slot && (isContentSlot(n) || ownerInstanceOf(n)) ? emptySlotFloor(n, dim, sizingOf(n, dim === 'w' ? 'h' : 'v'), doc.children(n.id).length, doc.get(n.parentId)?.layout) : null;
     if (slotFloor !== null)
         lo = Math.max(lo ?? 0, slotFloor);
     const imp = dim === 'w' ? n.implicitW : n.implicitH;

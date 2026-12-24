@@ -1435,6 +1435,8 @@ function displayRules(template, master, childrenOf, geometry) {
         // A root that paints its first child on top (the master's Canvas stacking, as the canvas does) stacks its children by their place: a line under the tabs stays under the active tab.
         const stackKids = master.layoutReverseZ ? template.anatomy.filter(s => !s.parent) : [];
         if (stackKids.some(s => s.id === key)) decls.push('  position: relative;\n', `  z-index: ${stackKids.length - stackKids.findIndex(s => s.id === key)};\n`);
+        // A text the anatomy centres (a Result's title, a Time Option's label) is centred in the export and Play as on the canvas (its node's textAlign).
+        if (template.anatomy.some(s => s.id === key && (s.kind === 'text' || s.kind === 'control') && s.align === 'center')) decls.push('  text-align: center;\n');
         // A template that clips its content (a Card's cover follows the rounded top) clips the root's children to its corners, as the canvas does.
         if (key === 'root' && template.clipsContent) decls.push('  overflow: hidden;\n');
         // A rounded box that clips on the canvas (a bordered Descriptions) clips its children to its corners too.

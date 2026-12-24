@@ -53,6 +53,9 @@ const CASES = [
     { name: 'Icon Button', id: 'icon-button', deps: [], pixelShare: 0.08 },
     { name: 'Radio Group', id: 'antd-radio-group', deps: ['radio'], pixelShare: 0.12 },
     { name: 'Checkbox Group', id: 'antd-checkbox-group', deps: ['checkbox'], pixelShare: 0.12 },
+    { name: 'Result', id: 'antd-result', deps: ['button'], pixelShare: 0.08 },
+    { name: 'Result error with content', id: 'antd-result', deps: ['button'], props: { status: 'error', title: 'Submission Failed', subTitle: 'Please check and modify the following information before resubmitting.', hasContent: true }, pixelShare: 0.08 },
+    { name: 'Result 404', id: 'antd-result', deps: ['button'], props: { status: '404', title: '404', subTitle: 'Sorry, the page you visited does not exist.' } },
     { name: 'Space', id: 'antd-space', deps: ['button'], pixelShare: 0.08 },
     { name: 'Space vertical', id: 'antd-space', deps: ['button'], pixelShare: 0.04, props: { orientation: 'vertical', align: 'end' } },
     { name: 'Space baseline', id: 'antd-space', deps: ['button'], pixelShare: 0.08, props: { align: 'baseline' } },
@@ -194,6 +197,15 @@ for (const c of CASES) {
                     await page.evaluate(() => document.fonts.ready);
                     await settle(page, 6);
                 }
+                // A component that grows with its Size or its props (a Result with content at xl) would be clipped by the frame it was framed in at its first size:
+                // the frame takes the room it needs, no more (a frame taller than the window makes Play scale it).
+                const grown = await page.evaluate(id => window.midas.transaction('Fit the frame', () => {
+                    const doc = window.midas.doc, inst = doc.get(id), frame = doc.get(inst.parentId);
+                    if (inst.y + inst.h + 60 <= frame.h) return false;
+                    frame.h = Math.round(inst.h + 120); inst.y = 60; doc.touch(frame); doc.touch(inst);
+                    return true;
+                }), id);
+                if (grown) await settle(page, 6);
                 const label = `${c.name}${placement ? ' ' + placement : ''} ${mode?.name ?? 'default'}`;
                 const pair = `pair-${c.id}${c.props ? '-' + c.name.replace(/\W+/g, '-').toLowerCase() : ''}${placement ? '-' + placement : ''}-${(mode?.name ?? 'default').toLowerCase()}`;
                 const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: c.matchBackdrop !== false, open: c.open ?? null, pixelShare: c.pixelShare });

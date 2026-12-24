@@ -66,7 +66,7 @@ test('an empty slot keeps a floor only where Play and the export do: its height,
     assert.equal(emptySlotFloor(slot, 'h', 'hug', 1, 'vertical'), null, 'with content it hugs the content');
     assert.equal(emptySlotFloor(slot, 'h', 'fixed', 0, 'vertical'), null, 'a sized slot keeps its size');
     assert.equal(emptySlotFloor(slot, 'h', 'fill', 0, 'vertical'), null);
-    assert.equal(emptySlotFloor({ propBind: { slot: 'p' } }, 'h', 'hug', 0, 'vertical'), null, 'the main component\'s frame is not a content slot');
+    assert.equal(emptySlotFloor({ behavior: { group: 'x' } }, 'h', 'hug', 0, 'vertical'), null, 'a layer that is no slot keeps none');
 });
 
 test('the instance owns a slot once it edits it, and an owned slot keeps exactly what the instance put there', () => {

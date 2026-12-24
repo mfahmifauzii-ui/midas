@@ -76,7 +76,8 @@ export function slotHolderLayout(template, slot) {
 
 /**
  * The least height an empty content slot keeps, or null when it keeps none: only a slot that hugs, holds nothing and sits in a vertical
- * holder. A slot in a row takes no room, and no slot has a width floor. A box slot (an anatomy frame) has none either.
+ * holder. A slot in a row takes no room, and no slot has a width floor. A box slot (an anatomy frame) has none either. The caller passes an instance's slot layer only:
+ * a copy of the main component's slot, or one the sync made inside the instance (a slot in a container a prop shows has no copy, so no sourceId).
  * @param {any} n
  * @param {'w' | 'h'} dim
  * @param {'hug' | 'fill' | 'fixed'} sizing the slot's sizing on that axis
@@ -85,7 +86,7 @@ export function slotHolderLayout(template, slot) {
  * @returns {number | null}
  */
 export function emptySlotFloor(n, dim, sizing, childCount, holderLayout) {
-    return dim === 'h' && holderLayout === 'vertical' && isContentSlot(n) && !n.behavior?.group && sizing === 'hug' && childCount === 0 ? EMPTY_SLOT_FLOOR : null;
+    return dim === 'h' && holderLayout === 'vertical' && !!n?.propBind?.slot && !n.behavior?.group && sizing === 'hug' && childCount === 0 ? EMPTY_SLOT_FLOOR : null;
 }
 
 /**
