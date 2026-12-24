@@ -675,6 +675,9 @@ export function nodeFieldPatch(field, value, type, node, assets) {
     if (BREAKPOINT_FIELDS.includes(field)) return { [field]: value === '' ? undefined : value ?? undefined };
     if (COLUMN_MOVES.includes(field)) return { [field]: value || undefined };
     if (field === 'heightSizing') return { layoutSizingV: value };
+    // A width that gives way to hug comes back when the layer is fixed again (a Menu collapsed and opened keeps its 240).
+    if (field === 'widthSizing' && value === 'hug' && node?.layoutSizingH === 'fixed') return { layoutSizingH: 'hug', fixedW: node.w };
+    if (field === 'widthSizing' && value === 'fixed' && node?.layoutSizingH === 'hug' && node.fixedW !== undefined) return { layoutSizingH: 'fixed', w: node.fixedW, fixedW: undefined };
     if (field === 'widthSizing') return { layoutSizingH: value };
     if (field === 'gap') return { gap: value == null ? 0 : value };
     // A row count is at least one (the canvas never holds none).
@@ -716,6 +719,7 @@ export function fieldStyleOf(template, props, assets = {}) {
         else if (BREAKPOINT_FIELDS.includes(field)) vars[`--${kebabOf(field)}`] = String(props[prop] ?? 'initial');
         else if (field === 'maxLines') { if (props[prop] != null) vars[`--${template.id}-${kebabOf(prop)}`] = String(props[prop]); }
         else if (field === 'widthSizing' && writer.key !== 'root') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
+        else if (rootSizingByMap(writer)) { if (template.props[prop].type === 'boolean') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; } else attrs[`data-${prop}`] = String(props[prop]); }
         else if ((field === 'gap' || field === 'width') && props[prop] != null) vars[`--${template.id}-${prop}`] = `${writer.values ? mappedValue(writer.values, props[prop], props) : props[prop]}px`;
         // A picture is a data attribute that clears the colour under it, and the asset's source as the root's own background image: not a custom property, which Chrome drops
         // above about 2 MB (a picture is a data URL of any size here). The export carries a short URL as a custom property the stylesheet reads.
@@ -739,6 +743,11 @@ export function fieldStyleOf(template, props, assets = {}) {
 export function fieldWritersOf(template) {
     // A nested layer's Fixed sizing is a data attribute too (its width is the layer's own `width` writer); a root's sizing is the instance's own.
     return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
+}
+/** A root whose sizing a prop maps (a Menu that hugs while collapsed): the stylesheet says it too, so the export follows. */
+const rootSizingByMap = writer => writer.field === 'widthSizing' && writer.key === 'root' && writer.values !== undefined && Object.values(writer.values).includes('hug');
+export function rootSizingWritersOf(template) {
+    return nodeWritersOf(template).filter(rootSizingByMap);
 }
 
 /**

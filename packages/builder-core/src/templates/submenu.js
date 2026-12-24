@@ -17,11 +17,13 @@ export const SUBMENU_PLACEMENTS = ['right-top', 'bottom-left', 'auto'];
  * @param {Record<string, string>} levels the items' level by the holder's
  * @param {Record<string, string>} placements a sub menu's placement by the holder's mode
  */
-export const menuPropagate = (levels, placements, modes = Object.fromEntries(MENU_MODES.map(m => [m, m]))) => ({
+export const menuPropagate = (levels, placements, modes = Object.fromEntries(MENU_MODES.map(m => [m, m])), modeFrom = 'mode', collapses = false) => ({
     menuTheme: { prop: 'menuTheme', map: { light: 'light', dark: 'dark' } },
     size: { prop: 'size', map: Object.fromEntries(SIZE_MODES.map(m => [m, m])) },
     ...(levels ? { level: { prop: 'level', map: levels } } : {}),
-    mode: { prop: 'mode', map: modes },
+    mode: { from: modeFrom, prop: 'mode', map: modes },
+    // antd's inlineCollapsed reaches the menu's own items and groups, never a floating panel's.
+    ...(collapses ? { collapsed: { from: collapses, prop: 'collapsed', map: { true: true, false: false } } } : {}),
     popupPlacement: { from: 'mode', prop: 'popupPlacement', map: placements },
     triggerSubMenuAction: { prop: 'triggerSubMenuAction', map: { hover: 'hover', click: 'click' } },
 });
@@ -41,7 +43,7 @@ export const SUBMENU = {
         // Its bottom side is the underline of a horizontal menu's sub menu (0 wide off that mode).
         { id: 'titleBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, strokeSides: 'bottom' },
         { id: 'leading', kind: 'icon', parent: 'titleBox', optional: true, managed: true },
-        { id: 'label', kind: 'text', parent: 'titleBox', fill: true, typography: 'label' },
+        { id: 'label', kind: 'text', parent: 'titleBox', fill: true, typography: 'label', hideWhen: 'collapsed' },
         { id: 'chevron', kind: 'icon', parent: 'titleBox', optional: true, managed: true },
         // The items: shown in place while the sub menu is open (Play and the export); the canvas starts it closed, the eye shows it.
         { id: 'itemsBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, startHidden: true },
@@ -67,10 +69,13 @@ export const SUBMENU = {
         popupPlacement: { source: 'literal', type: 'enum', options: SUBMENU_PLACEMENTS, default: 'right-top' },
         // antd's triggerSubMenuAction: a floating sub menu opens on hover (default) or on a click; an inline one always on a click.
         triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
-        inline: { source: 'literal', type: 'boolean', default: true, derived: { when: { prop: 'mode', is: 'inline' } } },
-        floating: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'vertical' }, { prop: 'mode', is: 'horizontal' }] } } },
+        // antd's inlineCollapsed, written by what holds it: the label goes, the icon stands centred, a sub menu floats beside.
+        collapsed: { source: 'literal', type: 'boolean', default: false },
+        // A collapsed inline sub menu floats as a vertical one does.
+        inline: { source: 'literal', type: 'boolean', default: true, derived: { when: { all: [{ prop: 'mode', is: 'inline' }, { prop: 'collapsed', is: false }] } } },
+        floating: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'vertical' }, { prop: 'mode', is: 'horizontal' }, { prop: 'collapsed', is: true }] } } },
         isHorizontal: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'mode', is: 'horizontal' } } },
-        chevronShown: { source: 'literal', type: 'boolean', default: true, derived: { when: { any: [{ prop: 'mode', is: 'inline' }, { prop: 'mode', is: 'vertical' }] } } },
+        chevronShown: { source: 'literal', type: 'boolean', default: true, derived: { when: { all: [{ any: [{ prop: 'mode', is: 'inline' }, { prop: 'mode', is: 'vertical' }] }, { prop: 'collapsed', is: false }] } } },
         // Only an inline sub menu indents.
         isLevel2: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'level', is: '2' }, { prop: 'mode', is: 'inline' }] } } },
         isLevel3: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'level', is: '3' }, { prop: 'mode', is: 'inline' }] } } },
@@ -84,18 +89,19 @@ export const SUBMENU = {
         id: 'items', name: 'Item', description: 'The items of the sub menu', holds: 'instance', accepts: MENU_PARTS, onlyAccepts: true, min: 0, start: 2, showEmpty: true, layout: 'vertical', fillCounter: true, box: 'itemsBox',
         seed: [{ template: 'antd-menu-item', props: { label: 'Menu item', level: '2' }, follow: { size: 'size', menuTheme: 'menuTheme' } }],
         // A floating panel is a column (antd): the items of a horizontal menu's sub menu are vertical ones.
-        propagate: menuPropagate({ 1: '2', 2: '3', 3: '3' }, NESTED, { inline: 'inline', vertical: 'vertical', horizontal: 'vertical' }),
+        // A floating panel is a column: its items are vertical ones whatever the menu (inline only while this one folds in place).
+        propagate: menuPropagate({ 1: '2', 2: '3', 3: '3' }, NESTED, { true: 'inline', false: 'vertical' }, 'inline'),
         selectedWithin: { prop: 'childSelected', item: 'selected' },
     }],
     tokens: {
-        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography', 'itemsGap', 'popupPadding', 'popupPaddingFloat', 'popupRadius', 'popupRadiusFloat', 'radiusNone', 'underlineWidth', 'underlineWidthOn'],
+        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography', 'itemsGap', 'popupPadding', 'popupPaddingFloat', 'popupRadius', 'popupRadiusFloat', 'radiusNone', 'underlineWidth', 'underlineWidthOn', 'collapsedPadding'],
         fromMenuTheme: ['bg', 'bg-hover', 'fg', 'fg-selected', 'fg-disabled', 'popupBg', 'popupBgFloat', 'popupShadow', 'popupShadowFloat', 'underline', 'underline-selected'],
     },
     tokenKinds: {
         paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography', itemsGap: 'length',
         bg: 'color', 'bg-hover': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
         popupPadding: 'length', popupPaddingFloat: 'length', popupRadius: 'length', popupRadiusFloat: 'length', popupBg: 'color', popupBgFloat: 'color', popupShadow: 'effect', popupShadowFloat: 'effect',
-        radiusNone: 'length', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
+        collapsedPadding: 'length', radiusNone: 'length', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
     },
     // The title row is a Menu Item's row: the same ladders.
     tokenRoles: {
@@ -126,6 +132,7 @@ export const SUBMENU = {
         popupShadowFloat: 'shadow-float',
         // A Menu Item's underline: the title of a horizontal sub menu that holds the selected item is underlined as the item would be.
         radiusNone: 'radius-none',
+        collapsedPadding: spaceLadder([12, 16, 24, 24, 28]),
         underlineWidth: 'border-width-none',
         underlineWidthOn: 'tab-indicator-height',
         underline: 'transparent',
@@ -135,6 +142,7 @@ export const SUBMENU = {
         // The attribute the in-place rules read (no tokens); a floating one is a raised panel.
         inline: { prop: 'inline', tokens: {}, marker: true },
         floating: { prop: 'floating', tokens: { popupBg: 'popupBgFloat', popupShadow: 'popupShadowFloat', popupPadding: 'popupPaddingFloat', popupRadius: 'popupRadiusFloat' }, marker: true },
+        collapsed: { prop: 'collapsed', tokens: { paddingX: 'collapsedPadding', indent: 'collapsedPadding' }, marker: true },
         level2: { prop: 'isLevel2', tokens: { indent: 'indent2' }, marker: true },
         level3: { prop: 'isLevel3', tokens: { indent: 'indent3' }, marker: true },
         childSelected: { prop: 'childSelected', tokens: { fg: 'fg-selected', underline: 'underline-selected' } },
@@ -145,7 +153,7 @@ export const SUBMENU = {
     // The title row lights up under the pointer, not the whole sub menu.
     previewStates: { hover: { bg: 'bg-hover' } },
     // In Play the click moves the selection without a sync: the title follows the item it holds, whatever the stored prop says.
-    statePseudo: { horizontal: '[data-is-horizontal]', inline: '[data-inline]', floating: '[data-floating]', childSelected: ':has(.antd-menu-item[data-selected])', level2: '[data-is-level2]', level3: '[data-is-level3]', disabled: ':disabled', hover: ':has(> .antd-submenu-titleBox:hover)' },
+    statePseudo: { collapsed: '[data-collapsed]', horizontal: '[data-is-horizontal]', inline: '[data-inline]', floating: '[data-floating]', childSelected: ':has(.antd-menu-item[data-selected])', level2: '[data-is-level2]', level3: '[data-is-level3]', disabled: ':disabled', hover: ':has(> .antd-submenu-titleBox:hover)' },
     cursor: [{ value: 'pointer' }],
     parts: [],
     playOnly: [{ id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' }],

@@ -33,7 +33,7 @@ test('both schemas are valid; the Menu holds Menu Items, three to start, the fir
 
 test('a Menu Item takes the brand text and fill while selected, is exclusive in its box, turns red when danger, and disabled wins', () => {
     assert.deepEqual(item.persistentStates.selected.tokens, { bg: 'bg-selected', fg: 'fg-selected', underline: 'underline-selected' });
-    assert.deepEqual(Object.keys(item.persistentStates), ['level2', 'level3', 'selected', 'horizontal', 'danger', 'disabled']);
+    assert.deepEqual(Object.keys(item.persistentStates), ['level2', 'level3', 'collapsed', 'selected', 'horizontal', 'danger', 'disabled']);
     assert.deepEqual(item.toggle, { prop: 'selected', once: true, exclusive: true, within: 'antd-menu', aria: 'selected' });
     // antd's themes: light is the quiet row, dark the brand panel (white text, brand fill on hover and when selected).
     assert.deepEqual(item.props.menuTheme.modes, ['light', 'dark']);
@@ -50,7 +50,7 @@ test('the Menu Item export is a menuitem with its extra text, whose selected loo
     const files = exportOf(item, 'MenuItem');
     const jsx = files['MenuItem.tsx'];
     assert.match(jsx, /role="menuitem"/);
-    assert.match(jsx, /\(String\(extra \?\? ""\) !== ""\) && <span className="antd-menu-item-extraText">\{extra\}<\/span>/);
+    assert.match(jsx, /\(\(String\(extra \?\? ""\) !== ""\) && \(collapsed === false\)\) && <span className="antd-menu-item-extraText">\{extra\}<\/span>/);
     assert.match(files['MenuItem.css'], /\.antd-menu-item\[data-menuTheme="[^"]+"\]\[data-size="[^"]+"\]\[data-selected\]:not\(\[aria-disabled="true"\]\) \{\n  --antd-menu-item-underline: #[0-9a-f]+;\n  --antd-menu-item-bg: #[0-9a-f]+;/);
     assert.match(files['MenuItem.css'], /transition: background-color var\(--motion-duration-base\) var\(--motion-easing-out\)/);
 });
@@ -97,4 +97,22 @@ test('a floating sub menu opens on hover or on a click, as antd triggerSubMenuAc
     assert.equal(box({ ...resolveProps(sub, {}), mode: 'vertical', inline: false })['data-popup-hover'], '');
     assert.equal(box({ ...resolveProps(sub, {}), mode: 'inline', inline: true })['data-popup-hover'], undefined);
     assert.equal(box({ ...resolveProps(sub, {}), mode: 'vertical', inline: false, triggerSubMenuAction: 'click' })['data-popup-hover'], undefined);
+});
+
+test('an inline collapsed Menu: its items show their icons alone, centred, its groups lose their titles, its sub menus float beside with full items; the Menu hugs them', () => {
+    const m = TEMPLATES.get('antd-menu'), sub = TEMPLATES.get('antd-submenu'), group = TEMPLATES.get('antd-menu-group');
+    assert.deepEqual(m.props.inlineCollapsed.visibleIf, { prop: 'mode', is: 'inline' });
+    assert.deepEqual(m.props.inlineCollapsed.nodes, [{ key: 'root', field: 'widthSizing', values: { true: 'hug', false: 'fixed' } }]);
+    assert.deepEqual(m.slots[0].propagate.collapsed, { from: 'inlineCollapsed', prop: 'collapsed', map: { true: true, false: false } });
+    assert.deepEqual(group.slots[0].propagate.collapsed, { from: 'collapsed', prop: 'collapsed', map: { true: true, false: false } });
+    assert.equal(sub.slots[0].propagate.collapsed, undefined, 'the floating panel keeps its labels');
+    assert.equal(item.anatomy.find(a => a.id === 'label').hideWhen, 'collapsed');
+    assert.equal(sub.anatomy.find(a => a.id === 'label').hideWhen, 'collapsed');
+    const subProps = resolveProps(sub, { collapsed: true });
+    assert.deepEqual([subProps.inline, subProps.floating, subProps.chevronShown], [false, true, false]);
+    assert.deepEqual(sub.slots[0].propagate.mode, { from: 'inline', prop: 'mode', map: { true: 'inline', false: 'vertical' } });
+    const files = exportOf(m, 'Menu');
+    assert.match(files['Menu.css'], /\.antd-menu\[data-inline-collapsed\] \{\n  flex: none;\n  align-self: auto;\n  width: auto;\n\}/);
+    assert.match(exportOf(item, 'MenuItem')['MenuItem.css'], /\.antd-menu-item\[data-collapsed\] \.antd-menu-item-label \{\n  display: none;/);
+    for (const t of [m, sub, group, item]) assert.deepEqual(validateTemplateSchema(t, TEMPLATES), [], t.id);
 });

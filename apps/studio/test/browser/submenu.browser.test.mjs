@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { frameComponent, templateAlone, isolatedStage, measurePair } from './parity-helpers.mjs';
+import { frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
 
 const DEPS = ['antd-divider', 'antd-menu-item', 'antd-submenu', 'antd-menu-group'];
 
@@ -221,3 +221,45 @@ for (const mode of ['vertical', 'horizontal']) {
         assert.deepEqual(errors, [], 'console errors');
     });
 }
+
+test('an inline collapsed Menu shows its icons alone and hugs them (80 wide at md), measures the same on the canvas and in Play, its sub menu floats beside with labelled items, and it opens back to its width', async t => {
+    const { page, browser, errors } = await open(t, 'menu-collapsed.midas');
+    const menu = await templateAlone(page, 'antd-menu');
+    const sub = await insertInto(page, menu, 'itemsBox', 'antd-submenu');
+    // antd's collapsed menu needs its icons: every item and the sub menu title show one.
+    const parts = await page.evaluate(([menu, sub]) => window.midas.doc.descendants(menu).filter(n => n.isInstance && (n.parentId === window.midas.doc.descendants(menu).find(b => b.behavior?.group === 'itemsBox').id)).map(n => n.id), [menu, sub]);
+    for (const id of parts) {
+        await page.evaluate(id => window.midas.select([id]), id);
+        await setProp(page, 'hasIcon', true);
+    }
+    await page.evaluate(id => window.midas.select([id]), menu);
+    await setProp(page, 'inlineCollapsed', true);
+    await settle(page, 6);
+    const w = await page.evaluate(id => window.midas.doc.get(id).w, menu);
+    assert.ok(Math.abs(w - 80) < 4, `about 80 wide at md (${w})`);
+    await frameComponent(page, menu, { fill: '#ffffff' });
+    await settle(page, 6);
+    const r = await measurePair(page, browser, menu, 'menu collapsed', 'pair-antd-menu-collapsed', { outline: false, matchBackdrop: true, maskEdges: true });
+    assert.deepEqual(r.failures, [], 'canvas and Play differ');
+    await page.evaluate(id => window.midas.select([id]), menu);
+    await page.locator('#play').click();
+    const root = page.locator(`.play-overlay [data-node-id="${menu}"]`);
+    await root.waitFor({ state: 'attached' });
+    await settle(page, 6);
+    assert.equal(await root.locator('.antd-menu-item-label').first().isVisible(), false, 'no label');
+    const subEl = root.locator(`[data-node-id="${sub}"]`), title = subEl.locator('.antd-submenu-titleBox'), box = subEl.locator('.antd-submenu-itemsBox');
+    await title.hover();
+    await page.waitForTimeout(400);
+    const [t0, b0] = [await title.boundingBox(), await box.boundingBox()];
+    assert.ok(b0 && b0.x >= t0.x + t0.width - 1, `the sub menu floats beside (${JSON.stringify([t0, b0])})`);
+    assert.equal(await box.locator('.antd-menu-item-label').first().isVisible(), true, 'its items keep their labels');
+    await page.screenshot({ path: resolve(ARTIFACTS, 'menu-collapsed-open.png') });
+    await page.keyboard.press('Escape');
+    await page.locator('button[aria-label="Close (Esc)"]').click().catch(() => {});
+    await settle(page, 4);
+    await page.evaluate(id => window.midas.select([id]), menu);
+    await setProp(page, 'inlineCollapsed', false);
+    await settle(page, 6);
+    assert.equal(await page.evaluate(id => window.midas.doc.get(id).w, menu), 240, 'it opens back to its width');
+    assert.deepEqual(errors, [], 'console errors');
+});

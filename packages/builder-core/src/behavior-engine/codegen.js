@@ -10,7 +10,7 @@ import { dimensionOfGroup } from './validate-schema.js';
 import { chartBodyLines, chartEntriesJsx, chartMarksJsx, chartModuleLines, chartRules } from '../charts/chart-export.js';
 import { emptySlotFloor, slotHolderLayout } from './content-slots.js';
 import { resolveProps } from './instance-props.js';
-import { popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
+import { popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldWritersOf, rootSizingWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
 import { pathCommands, svgPathD } from '../geometry/shapes.js';
 import { boxesOf, controlOf, iconDefsOf, placementsOfDef, slotDefsOf, swapDefsOf } from './anatomy.js';
 import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf, indexItems } from './tokens.js';
@@ -1372,6 +1372,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
         ...fieldWritersOf(template).filter(w => w.field === 'layout' || w.field === 'justify').map(w => `data-${w.prop}={${w.prop}}`),
+        ...rootSizingWritersOf(template).filter(w => !fieldWritersOf(template).some(f => (f.field === 'layout' || f.field === 'justify') && f.prop === w.prop)).map(w => template.props[w.prop].type === 'boolean' ? `data-${kebabCase(w.prop)}={${w.prop} || undefined}` : `data-${w.prop}={${w.prop}}`),
         ...hideAttrsOf(template),
         ...fieldWritersOf(template).filter(w => ROW_BREAKPOINT_FIELDS.includes(w.field)).map(w => `data-${kebabCase(w.prop)}={${w.prop} === 'inherit' ? undefined : ${w.prop}}`),
         ...imageFitPropsOf(template).map(prop => `data-${prop}={${prop} ? "" : undefined}`),
@@ -2278,7 +2279,7 @@ function boxSelector(template, key) {
 function fieldRules(template, master, childrenOf) {
     // The decoration lines of one layer compose: one rule per line on its own, then one for every pair (more specific, so it wins) with the value the node holds.
     const flagWriters = fieldWritersOf(template).filter(w => w.flag !== undefined);
-    return fieldWritersOf(template).flatMap(({ prop, key, field, values, flag }) => {
+    return [...fieldWritersOf(template), ...rootSizingWritersOf(template)].flatMap(({ prop, key, field, values, flag }) => {
         const target = key === 'root' ? '' : boxSelector(template, key);
         if (field === 'fontStyle') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  font-style: italic;\n}\n`];
         if (flag !== undefined) {
@@ -2300,7 +2301,7 @@ function fieldRules(template, master, childrenOf) {
         // Fixed on a nested layer: the layer keeps the width its `width` writer gives (the master class fills it otherwise, with flex 1 1 0).
         if (field === 'widthSizing') {
             // An enum that maps its options to sizings (a Menu's mode: its row hugs its items): the options that hug drop the fill of the master's class.
-            if (values !== undefined && Object.values(values).includes('hug') && !Object.values(values).includes('fixed')) return (template.props[prop].options ?? Object.keys(values)).filter(option => values[option] === 'hug').map(option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target} {\n  flex: none;\n  align-self: auto;\n  width: auto;\n}\n`);
+            if (values !== undefined && Object.values(values).includes('hug') && !fieldWritersOf(template).some(w => w.field === 'width' && w.key === key)) return (template.props[prop].options ?? Object.keys(values)).filter(option => values[option] === 'hug').map(option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target} {\n  flex: none;\n  align-self: auto;\n  width: auto;\n}\n`);
             const width = fieldWritersOf(template).find(w => w.field === 'width' && w.key === key);
             return width ? [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex: none;\n  width: var(--${template.id}-${width.prop}, auto);\n}\n`] : [];
         }

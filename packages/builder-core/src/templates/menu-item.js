@@ -16,8 +16,8 @@ export const MENU_ITEM = {
     element: { tag: 'div', attrs: { role: 'menuitem' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'leading', kind: 'icon', optional: true, managed: true },
-        { id: 'label', kind: 'text', fill: true, typography: 'label' },
-        { id: 'extraText', name: 'Extra', kind: 'text', optional: true, managed: true, typography: 'label', shownWhen: { prop: 'extra', empty: false } },
+        { id: 'label', kind: 'text', fill: true, typography: 'label', hideWhen: 'collapsed' },
+        { id: 'extraText', name: 'Extra', kind: 'text', optional: true, managed: true, typography: 'label', shownWhen: { all: [{ prop: 'extra', empty: false }, { prop: 'collapsed', is: false }] } },
     ],
     icons: [
         { show: 'hasIcon', slot: 'leading', component: 'icon', label: 'Icon', tokens: { colour: 'fg', disabledColour: 'fg-disabled', size: 'iconSize' } },
@@ -42,16 +42,18 @@ export const MENU_ITEM = {
         isHorizontal: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'mode', is: 'horizontal' } } },
         isLevel2: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'level', is: '2' }, { prop: 'mode', is: 'inline' }] } } },
         isLevel3: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'level', is: '3' }, { prop: 'mode', is: 'inline' }] } } },
+        // antd's inlineCollapsed, written by what holds it: the label goes, the icon stands centred, a sub menu floats beside.
+        collapsed: { source: 'literal', type: 'boolean', default: false },
         selected: { source: 'literal', type: 'boolean', default: false },
         danger: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'radiusNone', 'labelTypography', 'underlineWidth', 'underlineWidthOn'],
+        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'radiusNone', 'labelTypography', 'underlineWidth', 'underlineWidthOn', 'collapsedPadding'],
         fromMenuTheme: ['underline', 'underline-selected', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-extra', 'fg-selected', 'fg-danger', 'bg-danger-selected', 'fg-disabled'],
     },
     tokenKinds: {
-        radiusNone: 'length', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
+        radiusNone: 'length', collapsedPadding: 'length', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
         paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography',
         bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-extra': 'color', 'fg-selected': 'color', 'fg-danger': 'color', 'bg-danger-selected': 'color', 'fg-disabled': 'color',
     },
@@ -77,6 +79,8 @@ export const MENU_ITEM = {
         'fg-disabled': 'fg-disabled',
         radiusNone: 'radius-none',
         // antd's horizontal item: a 2 px line along its bottom, the brand colour while selected.
+        // antd's collapsed item: the icon centred in an 80 wide menu (at the middle Size).
+        collapsedPadding: spaceLadder([12, 16, 24, 24, 28]),
         underlineWidth: 'border-width-none',
         underlineWidthOn: 'tab-indicator-height',
         underline: 'transparent',
@@ -86,6 +90,7 @@ export const MENU_ITEM = {
     persistentStates: {
         level2: { prop: 'isLevel2', tokens: { indent: 'indent2' }, marker: true },
         level3: { prop: 'isLevel3', tokens: { indent: 'indent3' }, marker: true },
+        collapsed: { prop: 'collapsed', tokens: { paddingX: 'collapsedPadding', indent: 'collapsedPadding' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected', underline: 'underline-selected' } },
         // After Selected: a horizontal item is underlined, never filled, selected or not (antd).
         horizontal: { prop: 'isHorizontal', tokens: { bg: 'bg', 'bg-hover': 'bg', radius: 'radiusNone', underlineWidth: 'underlineWidthOn' } },
@@ -93,7 +98,7 @@ export const MENU_ITEM = {
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled', 'fg-extra': 'fg-disabled' } },
     },
     previewStates: { hover: { bg: 'bg-hover' } },
-    statePseudo: { horizontal: '[data-is-horizontal]', level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
+    statePseudo: { collapsed: '[data-collapsed]', horizontal: '[data-is-horizontal]', level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
     // One item is selected in the whole Menu (antd), sub menus included: the rivals are the items of the same main component inside the Menu.
     toggle: { prop: 'selected', once: true, exclusive: true, within: 'antd-menu', aria: 'selected' },
     cursor: [{ value: 'pointer' }],

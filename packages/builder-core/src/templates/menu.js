@@ -27,6 +27,8 @@ export const MENU = {
         // antd's triggerSubMenuAction: a floating sub menu opens on hover (default) or on a click; an inline one always on a click.
         triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
         mode: { source: 'literal', type: 'enum', options: MENU_MODES, default: 'inline', nodes: [{ key: 'itemsBox', field: 'layout', values: { inline: 'vertical', vertical: 'vertical', horizontal: 'horizontal' } }, { key: 'itemsBox', field: 'widthSizing', values: { inline: 'fill', vertical: 'fill', horizontal: 'hug' } }] },
+        // antd's inlineCollapsed (inline only): the items show their icons alone and the Menu hugs them (80 wide at the middle Size); sub menus float beside.
+        inlineCollapsed: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'mode', is: 'inline' }, nodes: [{ key: 'root', field: 'widthSizing', values: { true: 'hug', false: 'fixed' } }] },
         menuTheme: { source: 'variable', collection: 'Theme', modes: ['light', 'dark'], defaultMode: 'light' },
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
     },
@@ -37,7 +39,7 @@ export const MENU = {
             // The first item is selected at creation, and stays selected until another is picked: the box keeps one of its items selected.
             selected: 'selected',
             // Every part takes the Menu's Theme and Size; the Menu's own items stand at level 1.
-            propagate: menuPropagate(null, { inline: 'right-top', vertical: 'right-top', horizontal: 'bottom-left' }),
+            propagate: menuPropagate(null, { inline: 'right-top', vertical: 'right-top', horizontal: 'bottom-left' }, undefined, 'mode', 'inlineCollapsed'),
         },
     ],
     tokens: {

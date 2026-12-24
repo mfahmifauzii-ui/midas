@@ -538,13 +538,15 @@ function propagateProblems(slot, props, schemas, tag) {
         // its control's Status; a SubMenu's level its items' level).
         if (isPlainObject(target) && target.map !== undefined) {
             const owner = props[ownerProp];
-            const choices = owner.source === 'variable' ? owner.modes : owner.type === 'enum' ? owner.options : null;
-            if (!(choices && isPlainObject(target.map) && choices.every(o => typeof target.map[o] === 'string'))) out.push(`${tag} propagate "${ownerProp}" map must give a value for every option or mode of it`);
+            // A boolean owner maps its two values (a Menu's inlineCollapsed): to an enum's options, or to the item's boolean.
+            const choices = owner.source === 'variable' ? owner.modes : owner.type === 'enum' ? owner.options : owner.type === 'boolean' ? ['true', 'false'] : null;
+            const valueOk = v => typeof v === 'string' || (owner.type === 'boolean' && typeof v === 'boolean');
+            if (!(choices && isPlainObject(target.map) && choices.every(o => valueOk(target.map[o])))) out.push(`${tag} propagate "${ownerProp}" map must give a value for every option or mode of it`);
             else {
                 const known = (slot.accepts ?? []).map(id => [id, schemas?.get(id)]).filter(([, s]) => s);
                 for (const [id, schema] of known) {
                     const item = schema.props?.[target.prop];
-                    if (item && !(item.source === 'variable' ? Object.values(target.map).every(m => item.modes.includes(m)) : item.type === 'enum' && Object.values(target.map).every(m => item.options.includes(m)))) out.push(`${tag} propagate "${ownerProp}" sets "${target.prop}" of "${id}" to a value it does not have`);
+                    if (item && !(item.source === 'variable' ? Object.values(target.map).every(m => item.modes.includes(m)) : item.type === 'boolean' ? Object.values(target.map).every(m => typeof m === 'boolean') : item.type === 'enum' && Object.values(target.map).every(m => item.options.includes(m)))) out.push(`${tag} propagate "${ownerProp}" sets "${target.prop}" of "${id}" to a value it does not have`);
                 }
                 if (known.length && !known.some(([, schema]) => schema.props?.[target.prop])) out.push(`${tag} propagate "${ownerProp}" names "${target.prop}", which no template the slot takes has`);
             }
