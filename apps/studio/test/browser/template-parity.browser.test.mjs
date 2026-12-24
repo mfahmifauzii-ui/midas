@@ -94,7 +94,7 @@ const CASES = [
     { name: 'Activity Feed', id: 'antd-activity-feed', deps: ['antd-avatar', 'icon-button', 'antd-badge', 'antd-activity-item'] },
     { name: 'Mini Table', id: 'antd-mini-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
     { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
-    { name: 'Multi Select', id: 'antd-multi-select', deps: ['antd-multi-select-option'] },
+    { name: 'Select multiple', id: 'antd-select', deps: ['antd-select-option'], props: { mode: 'multiple' } },
     { name: 'Autocomplete', id: 'antd-autocomplete', deps: ['antd-select-option'] },
     { name: 'Cascader', id: 'antd-cascader', deps: ['antd-cascader-option'] },
     { name: 'Anchor', id: 'antd-anchor', deps: ['antd-anchor-link'], matchBackdrop: false },

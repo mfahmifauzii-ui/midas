@@ -101,7 +101,7 @@ export function closeOutsidePopups(scope, target) {
 export function closeOnPick(toggle) {
     const box = toggle.parentElement;
     const attr = toggle.getAttribute('data-toggle');
-    if (box?.getAttribute?.('data-popup-pick') === 'close' && attr && toggle.hasAttribute(attr)) closeBox(box);
+    if (box?.getAttribute?.('data-popup-pick') === 'close' && !box.hasAttribute?.('data-mirror-many') && attr && toggle.hasAttribute(attr)) closeBox(box);
 }
 
 /** A click on a component that answers a confirm panel (its box says `data-popup-close`: a Popconfirm's Cancel and OK) closes the popup that holds it. */

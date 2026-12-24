@@ -15,10 +15,11 @@ import { exclusiveRivals, isBoxSlot, turnsExclusiveOn } from './selection.js';
  * @param {unknown} args.value
  * @param {{ propBind?: { slot?: string } } | undefined} args.parent the instance's parent (a box slot holds items that select among each other)
  * @param {{ id: string, sourceId: string, behavior?: any }[]} args.siblings the parent's children
+ * @param {boolean} [args.many] the box takes several selected items (holdsMany), so nothing is deselected
  * @param {{ defaultIcon: string | null, roleIcons: object, modes: object }} args.iconDefaults what a newly shown icon slot takes
  * @returns {{ behavior: any, usesPlaceholder: boolean, deselect: { id: string, behavior: any }[] }}
  */
-export function planInstanceEdit({ instance, master, prop, value, parent, siblings, iconDefaults }) {
+export function planInstanceEdit({ instance, master, prop, value, parent, siblings, many = false, iconDefaults }) {
     let behavior = setInstanceValue(instance, master, prop, value);
     const template = master?.behavior?.templateId ? TEMPLATES.get(master.behavior.templateId) : null;
     let usesPlaceholder = false;
@@ -34,7 +35,7 @@ export function planInstanceEdit({ instance, master, prop, value, parent, siblin
         }
     }
     const items = siblings.map(node => ({ node, group: node.sourceId, on: node.behavior?.props?.[prop] === true }));
-    const rivals = turnsExclusiveOn(template, prop, value) && isBoxSlot(parent)
+    const rivals = turnsExclusiveOn(template, prop, value) && isBoxSlot(parent) && !many
         ? exclusiveRivals({ node: instance, group: instance.sourceId }, items)
         : [];
     const deselect = rivals.map(({ node }) => ({ id: node.id, behavior: setInstanceValue(node, master, prop, false) }));

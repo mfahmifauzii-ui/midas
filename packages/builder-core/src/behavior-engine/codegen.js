@@ -251,30 +251,41 @@ function choiceOf(template, binding, variables, bindingOf) {
     if (!own) return null;
     const collectionOf = id => variables.collections.find(c => c.id === id);
     const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
-    return { slot, name: componentNameOf(child), sizes, multiple: slot.multiple !== undefined || slot.checks !== undefined };
+    // A slot whose many is a mode (`multiple.when`) takes one value or a list, decided when the component runs.
+    return { slot, name: componentNameOf(child), sizes, many: slot.multiple?.when, multiple: slot.multiple !== undefined || slot.checks !== undefined };
 }
 
 /** The chosen value and the options drawn from it. */
-function choiceLines(template, { slot, name, multiple }) {
+function choiceLines(template, { slot, name, multiple, many }) {
     const empty = slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '');
     const popup = (template.popups ?? []).find(p => p.slot === slot.id);
     const set = popup ? `set${popup.state[0].toUpperCase()}${popup.state.slice(1)}(false)` : '';
+    // Which of the two shapes a line takes: fixed by the slot, or by the mode while the component runs.
+    const either = (list, one) => (many !== undefined ? `${many} ? ${list} : ${one}` : multiple ? list : one);
+    const type = either("string[]", "string | null");
+    const list = many === undefined ? '(current as string[])' : '((current ?? []) as string[])';
+    const disabled = template.props.disabled ? 'disabled || ' : '';
+    const enabled = template.props.disabled ? '!disabled && ' : '';
+    const toggle = `choose(${list}.includes(o.value) ? ${list}.filter(v => v !== o.value) : [...${list}, o.value]);`;
+    const pick = `choose(o.value);${set ? ` ${set};` : ''}`;
+    const on = either(`${list}.includes(o.value)`, 'o.value === current');
+    const click = many !== undefined ? `if (${enabled}!o.disabled) { if (${many}) ${toggle} else { ${pick} } }`
+        : multiple ? `if (${enabled}!o.disabled) ${toggle}`
+            : `if (!o.disabled) { ${pick} }`;
+    const valueType = many !== undefined ? 'string | string[] | null' : multiple ? 'string[]' : 'string | null';
+    const chosen = either(`(options ?? []).filter(o => ${list}.includes(o.value))`, '(options ?? []).filter(o => o.value === current)');
     return [
-        `  const [innerValue, setInnerValue] = useState(defaultValue ?? ${multiple ? '[]' : 'null'});`,
+        `  const [innerValue, setInnerValue] = useState<${valueType}>(defaultValue ?? ${multiple && many === undefined ? '[]' : 'null'});`,
         `  const current = value !== undefined ? value : innerValue;`,
-        `  const choose = (next: typeof current) => { setInnerValue(next); onChange?.(next${multiple ? ' as string[]' : ' as string | null'}); };`,
-        ...(slot.mirror === undefined ? [] : [multiple
-            ? `  const chosen = (options ?? []).filter(o => (current as string[]).includes(o.value));`
-            : `  const chosen = (options ?? []).filter(o => o.value === current);`]),
+        `  const choose = (next: ${valueType}) => { setInnerValue(next); onChange?.(next${many !== undefined ? '' : ` as ${type}`}); };`,
         // Only a mirrored choice shows its labels.
         ...(slot.mirror === undefined ? [] : [
+            `  const chosen = ${chosen};`,
             `  const blank = chosen.length === 0;`,
             `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
         ]),
         `  const items = options?.map(o => (`,
-        multiple
-            ? `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={(current as string[]).includes(o.value)} disabled={${template.props.disabled ? 'disabled || ' : ''}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { if (${template.props.disabled ? '!disabled && ' : ''}!o.disabled) choose((current as string[]).includes(o.value) ? (current as string[]).filter(v => v !== o.value) : [...(current as string[]), o.value]); }} />`
-            : `    <${name} key={o.value} label={o.label as string} ${slot.selected}={o.value === current} disabled={o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { if (!o.disabled) { choose(o.value);${set ? ` ${set};` : ''} } }} />`,
+        `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={${on}} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${click} }} />`,
         `  ));`,
     ];
 }
@@ -514,7 +525,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : 'ReactNode'};`);
     if (choice) {
-        const value = choice.multiple ? 'string[]' : 'string | null';
+        const value = choice.many !== undefined ? 'string | string[] | null' : choice.multiple ? 'string[]' : 'string | null';
         lines.push(`  options?: ${name}Item[];`, `  value?: ${value};`, `  defaultValue?: ${value};`, `  onChange?: (value: ${value}) => void;`);
     }
     // The calendar's arrows and title report their action to the host.
@@ -2237,7 +2248,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
     let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice);
     // The clear button of a choice slot empties its value before it tells the host.
-    if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
+    if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.many !== undefined ? `${choice.many} ? [] : null` : choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.

@@ -14,7 +14,7 @@ export function applyMirror(root) {
     const target = box.parentElement?.querySelector('[data-mirror-to]');
     if (!target) return false;
     // Several selected: the labels of every selected item, in order, or the empty text.
-    if (box.hasAttribute('data-mirror-join')) {
+    if (box.hasAttribute('data-mirror-join') || box.hasAttribute('data-mirror-many')) {
         const on = Array.from(box.children).filter(item => item.hasAttribute(item.getAttribute('data-toggle') ?? ''));
         const labels = on.map(item => item.querySelector(`.${labelClass}`)?.textContent).filter(text => text !== undefined && text !== '');
         target.textContent = labels.length ? labels.join(box.getAttribute('data-mirror-join')) : box.getAttribute('data-mirror-empty');

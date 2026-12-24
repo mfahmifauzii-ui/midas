@@ -3,7 +3,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Select (antd Select, single): a trigger that shows the selected option's text, with a chevron, and under it the list of Select Option instances.
+// Select (antd Select, mode single or multiple): a trigger that shows the selected option's text (their labels joined in mode multiple), with a chevron, and under it the list of Select Option instances.
 // The list is a layer that starts hidden on the canvas (`startHidden`) and sits flush under the trigger, as in Play (no gap). In Play and the export the trigger opens it (a local `open` state): it sits under the trigger, flips above it when there is
 // no room below, and closes on an outside click, Escape or a pick (popup.js). The list is real layers, made hidden.
 // The selected option is the one that is active (exclusive in the list); the trigger's text is that option's label, written by the sync (`mirror`) and,
@@ -39,6 +39,9 @@ export const SELECT = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         variant: { source: 'variable', collection: 'Variant', modes: ['outlined', 'filled', 'borderless', 'underlined'], defaultMode: 'outlined' },
         status: { source: 'variable', collection: 'Status', modes: ['default', 'error', 'warning'], defaultMode: 'default' },
+        // antd's mode: one value, or any number of them.
+        mode: { source: 'literal', type: 'enum', options: ['single', 'multiple'], default: 'single' },
+        multi: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'mode', is: 'multiple' } } },
         placeholder: { source: 'literal', type: 'string', default: 'Select' },
         allowClear: { source: 'literal', type: 'boolean', default: false },
         clearIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'allowClear', is: true }, remembered: true },
@@ -54,6 +57,8 @@ export const SELECT = {
             id: 'options', name: 'Option', description: 'The options of the list', holds: 'instance', accepts: ['antd-select-option'], onlyAccepts: true, min: 2, start: 2, showEmpty: true,
             layout: 'vertical', box: 'optionsBox', seed: [{ template: 'antd-select-option', props: { label: 'Option' }, follow: { size: 'size' } }],
             selected: 'active', mirror: 'triggerText', emptyProp: 'placeholder', emptyFlag: 'blank',
+            // In mode multiple the trigger joins the chosen labels, a click toggles an option and the list stays open.
+            multiple: { when: 'multi', separator: ', ' },
         },
     ],
     tokens: {

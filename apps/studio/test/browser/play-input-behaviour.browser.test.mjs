@@ -98,12 +98,13 @@ inStudio('Autocomplete: typing opens and filters the list, a pick writes the lab
     assert.equal(await page.locator('.play-overlay').count(), 1, 'Play stays open');
 });
 
-inStudio('Multi Select: several options stay active, the trigger joins their labels, the list stays open', 'antd-multi-select', [['antd-multi-select-option', 'Multi Select Option']], async (page, id) => {
-    const options = await partsOf(page, id, 'antd-multi-select-option');
+inStudio('Select multiple: several options stay active, the trigger joins their labels, the list stays open', 'antd-select', [['antd-select-option', 'Select Option']], async (page, id) => {
+    await setOn(page, id, 'mode', 'multiple');
+    const options = await partsOf(page, id, 'antd-select-option');
     assert.ok(options.length >= 2, `options: ${options.length}`);
     await setOn(page, options[0], 'label', 'One');
     await setOn(page, options[1], 'label', 'Two');
-    const root = await play(page, id, 'multi-select');
+    const root = await play(page, id, 'select');
     const box = root.locator('[data-popup]');
     const text = root.locator('[data-mirror-to]');
     await root.locator('[data-press="toggle"]').first().click();
@@ -115,7 +116,7 @@ inStudio('Multi Select: several options stay active, the trigger joins their lab
     await item(0).click();
     assert.equal(await text.textContent(), 'Two');
     await item(1).click();
-    assert.equal(await text.textContent(), 'Select options');
+    assert.equal(await text.textContent(), 'Select');
 });
 
 inStudio('Cascader: a choice opens the next column and a leaf closes the list with the path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {

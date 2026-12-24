@@ -14,7 +14,7 @@ import { cssVarOf, THEME_COLLECTION } from '../behavior-engine/tokens.js';
 import { emptySlotFloor, slotHolderLayout } from '../behavior-engine/content-slots.js';
 import { glyphFillRuleAttr, glyphPathD } from '../behavior-engine/glyphs.js';
 import { resolveMode } from '../behavior-engine/modes.js';
-import { isBoxSlot } from '../behavior-engine/selection.js';
+import { holdsMany, isBoxSlot } from '../behavior-engine/selection.js';
 import { resolveProps } from '../behavior-engine/instance-props.js';
 import { countOf } from '../behavior-engine/box-count.js';
 import { ratioShare } from '../behavior-engine/ratio.js';
@@ -202,7 +202,7 @@ function windowAttrsOf(slot, props) {
 /** A mirrored box (a Select's options): the class of the label each item shows, which mirror.js reads on a click. */
 function mirrorAttrsOf(slot, props) {
     const item = TEMPLATES.get(slot.seed?.[0]?.template);
-    return { 'data-mirror-label': `${item.id}-${item.primarySlot}`, ...(slot.multiple ? { 'data-mirror-join': slot.multiple.separator, 'data-mirror-empty': slot.multiple.empty } : {}), ...(slot.emptyProp !== undefined ? { 'data-mirror-empty': String(props[slot.emptyProp] ?? '') } : {}) };
+    return { 'data-mirror-label': `${item.id}-${item.primarySlot}`, ...(holdsMany(slot, props) ? { 'data-mirror-join': slot.multiple.separator, ...(slot.multiple.empty === undefined ? {} : { 'data-mirror-empty': slot.multiple.empty }), ...(slot.multiple.when === undefined ? {} : { 'data-mirror-many': '' }) } : {}), ...(slot.emptyProp !== undefined ? { 'data-mirror-empty': String(props[slot.emptyProp] ?? '') } : {}) };
 }
 /** The items of a windowed box, each with its index in the box. */
 const indexed = kids => kids.map((k, i) => (k?.attrs ? { ...k, attrs: { ...k.attrs, 'data-window-index': i } } : k));

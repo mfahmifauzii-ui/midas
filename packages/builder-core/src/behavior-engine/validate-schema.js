@@ -701,8 +701,8 @@ function slotProblems(schema, templateIds, schemas) {
         }
         // Mirror: the owner's text shows the label of the selected item (a Select's trigger); it needs the selection and an anatomy text to write.
         if (slot.mirror !== undefined && (!isName(slot.mirror) || slot.selected === undefined || !(Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === slot.mirror && s.kind === 'text')))) out.push(`${tag} mirror must name an anatomy text of the template, and needs selected`);
-        // multiple: any number of the box's items are selected; the mirror joins their labels, or says `empty` while none is.
-        if (slot.multiple !== undefined && (!isPlainObject(slot.multiple) || typeof slot.multiple.separator !== 'string' || typeof slot.multiple.empty !== 'string' || slot.mirror === undefined)) out.push(`${tag} multiple must give a separator and an empty text, and needs a mirror`);
+        // multiple: any number of the box's items are selected (while `when`, a boolean prop, holds); the mirror joins their labels, or says `empty` (or emptyProp) while none is.
+        if (slot.multiple !== undefined && (!isPlainObject(slot.multiple) || typeof slot.multiple.separator !== 'string' || !(typeof slot.multiple.empty === 'string' || slot.emptyProp !== undefined) || (slot.multiple.when !== undefined && schema.props?.[slot.multiple.when]?.type !== 'boolean') || slot.mirror === undefined)) out.push(`${tag} multiple must give a separator and an empty text (or emptyProp), a boolean prop as when, and needs a mirror`);
         // emptyProp: the text prop the mirror shows while nothing is selected (a placeholder); emptyFlag: the boolean prop that is set then.
         for (const [key, type] of [['emptyProp', 'string'], ['emptyFlag', 'boolean']]) if (slot[key] !== undefined && (slot.mirror === undefined || schema.props?.[slot[key]]?.type !== type)) out.push(`${tag} ${key} must name a ${type} prop, and needs a mirror`);
         // cascade: the box's items carry a level (`data-level`) and Play shows their children by the chosen path (cascade.js); it needs a mirror that joins the path.

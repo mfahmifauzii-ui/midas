@@ -12,6 +12,8 @@ export const CASCADER = {
     ...SELECT,
     id: 'antd-cascader',
     name: 'Cascader',
+    // Its own many: the chosen path, not antd's mode.
+    props: Object.fromEntries(Object.entries(SELECT.props).filter(([name]) => name !== 'mode' && name !== 'multi')),
     anatomy: SELECT.anatomy.map(a => (a.id === 'triggerText' ? { ...a, defaultText: 'Select' } : a)),
     slots: SELECT.slots.map(slot => ({
         ...slot,

@@ -40,8 +40,6 @@ const MODELS = {
     'antd-pagination-item': generated('antd-pagination-item'),
     'antd-select-option': generated('antd-select-option'),
     'antd-select': generated('antd-select'),
-    'antd-multi-select-option': generated('antd-multi-select-option'),
-    'antd-multi-select': generated('antd-multi-select'),
     'antd-autocomplete': generated('antd-autocomplete'),
     'antd-cascader-option': generated('antd-cascader-option'),
     'antd-cascader': generated('antd-cascader'),

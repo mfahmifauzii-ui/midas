@@ -366,7 +366,7 @@ Ditambahkan 2026-12-23:
 | Satu halaman penuh P1 | Lulus | `p1-page.browser.test.mjs`: Layout, navigasi, form, pilihan, Card, Table dengan Pagination, Dialog konfirmasi. Parity 0,5 px dan interaksi Play |
 | Tooltip sampai Input Number, Text, Title, Link, Icon Button, Radio Group, Breadcrumb | Lulus | `template-parity.browser.test.mjs` |
 | Input OTP, InputNumber spinner, Stat Card, Activity Feed, Activity Item, Mini Table, Filter Bar | Lulus | `template-parity.browser.test.mjs` |
-| Multi Select, Autocomplete, Cascader, Anchor, Leaderboard, Goal Card, Chart (column, pie, line) | Lulus | `template-parity` dan tes perilaku Play; Chart tipe lain hanya digambar (`play-input-behaviour`) |
+| Select mode multiple, Autocomplete, Cascader, Anchor, Leaderboard, Goal Card, Chart (column, pie, line) | Lulus | `template-parity` dan tes perilaku Play; Chart tipe lain hanya digambar (`play-input-behaviour`) |
 | Tab badge, Table plain header/Row numbers/Highlight, Table Pagination | Lulus | `template-parity.browser.test.mjs` |
 | Table Pinned dan Fixed layout, Table Toolbar filter | Perilaku Play lulus | `play-layout-behaviour`; canvas tidak menggambar pin |
 | CellValue Kind action, PageHeader tombol menu dan Truncate, Tree Checkable | Lulus (2026-12-23) | `cell-value` (Icon Button di slot aksi), `layout` (judul panjang di 360 px; dua bug diperbaiki: judul dua tingkat di dalam kontainer tertimpa teks master, dan canvas tidak memotong teks hug ber-Truncate) dan `template-parity` |
@@ -409,7 +409,7 @@ P2 semua nungguin P1. Jangan bikin P2 sebelum P1 lolos parity.
 
 | Komponen | Kenapa P2 | Tergantung ke |
 |---|---|---|
-| MultiSelect | Perluasan Select, frekuensi lebih rendah dari Select. Dibangun 2026-12-22 (`antd-multi-select`: opsi bebas aktif, teks trigger menggabungkan label, daftar tetap terbuka; belum chip di trigger; parity dan Play lulus di browser) | P1 Select, Badge, Input |
+| MultiSelect | Digabung ke Select lewat prop `mode` (2026-12-24); template Multi Select dihapus. Belum chip di trigger. |
 | Upload | Form file, perlu drag, preview, progress | P1 Button, Progress P2 |
 | Autocomplete / Combobox | Input + Dropdown, perilaku keyboard berat. Dibangun 2026-12-22 (`antd-autocomplete`: mengetik membuka daftar dan menyaring opsi, memilih menulis label ke field; belum sumber data, opsi teks bebas, sorot kecocokan, dan saran di export; parity dan Play lulus di browser) | P1 Input, DropdownMenu |
 | Tree | Navigasi hirarki, file tree, org tree | P0, Checkbox |

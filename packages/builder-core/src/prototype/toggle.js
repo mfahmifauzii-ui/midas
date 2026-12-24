@@ -34,14 +34,16 @@ export function applyToggle(root) {
     const unlessAttr = root.getAttribute('data-toggle-unless');
     if (unlessAttr && root.hasAttribute(unlessAttr)) return false;
     const clearsAttr = root.getAttribute('data-toggle-clears');
-    const next = nextToggle({ checked: root.hasAttribute(attr), indeterminate: clearsAttr ? root.hasAttribute(clearsAttr) : false }, { once: root.hasAttribute('data-toggle-once'), clears: clearsAttr !== null });
+    // In a box that takes several (a Select's mode multiple) an option toggles on and off and leaves the others.
+    const many = root.parentElement?.hasAttribute?.('data-mirror-many') === true;
+    const next = nextToggle({ checked: root.hasAttribute(attr), indeterminate: clearsAttr ? root.hasAttribute(clearsAttr) : false }, { once: !many && root.hasAttribute('data-toggle-once'), clears: clearsAttr !== null });
     const write = (name, on) => (on ? root.setAttribute(name, '') : root.removeAttribute(name));
     const aria = `aria-${root.getAttribute('data-toggle-aria') ?? 'checked'}`;
     write(attr, next.checked);
     if (clearsAttr) write(clearsAttr, next.indeterminate);
     root.setAttribute(aria, next.indeterminate ? 'mixed' : String(next.checked));
     // An exclusive toggle (a tab in its box) turns the state off on its siblings in the same box when it turns on.
-    if (next.checked && root.hasAttribute('data-toggle-exclusive')) {
+    if (next.checked && !many && root.hasAttribute('data-toggle-exclusive')) {
         // The same rule as the canvas (selection.js): only the items of the same master (data-toggle-group) select among each other.
         const items = Array.from(root.parentElement?.children ?? [], node => ({ node, group: node.getAttribute('data-toggle-group'), on: node.hasAttribute(attr) }));
         for (const { node } of exclusiveRivals({ node: root, group: root.getAttribute('data-toggle-group') }, items)) {

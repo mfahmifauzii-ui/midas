@@ -6,6 +6,11 @@ export function isBoxSlot(parent) {
     return parent?.propBind?.slot !== undefined;
 }
 
+/** Whether a box slot takes several selected items at these prop values (the slot's `multiple`, while its `when` holds). */
+export function holdsMany(slot, values) {
+    return slot?.multiple !== undefined && (slot.multiple.when === undefined || values?.[slot.multiple.when] === true);
+}
+
 /** Whether a prop write is the template's exclusive toggle turned on. */
 export function turnsExclusiveOn(template, prop, value) {
     return value === true && template?.toggle?.exclusive === true && template.toggle.prop === prop;
