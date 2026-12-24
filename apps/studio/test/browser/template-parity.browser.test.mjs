@@ -36,7 +36,11 @@ const CASES = [
     { name: 'Select', id: 'antd-select', deps: ['antd-select-option'] },
     { name: 'Select clear', id: 'antd-select', deps: ['antd-select-option'], props: { allowClear: true } },
     { name: 'Select loading', id: 'antd-select', deps: ['antd-select-option'], props: { loading: true } },
-    { name: 'Toast', id: 'antd-toast', deps: ['button'] },
+    { name: 'Notification', id: 'antd-notification', deps: ['button'] },
+    { name: 'Notification success with actions and progress', id: 'antd-notification', deps: ['button'], props: { type: 'success', action: true, showProgress: true } },
+    { name: 'Notification none', id: 'antd-notification', deps: ['button'], props: { type: 'none', closable: false } },
+    { name: 'Message', id: 'antd-message', deps: [] },
+    { name: 'Message loading', id: 'antd-message', deps: [], props: { type: 'loading', label: 'Action in progress..' }, pixelShare: 0.08 },
     // Added 2026-12-14 (the batch that had no browser parity).
     { name: 'Tag', id: 'antd-tag', deps: [] },
     { name: 'Badge', id: 'antd-badge', deps: [], pixelShare: 0.06 },

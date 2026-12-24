@@ -674,6 +674,8 @@ function renderTemplate(n, template, parent, scope) {
         }
         // An upload's card list: Play adds a copy of a card for each file (upload.js).
         if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';
+        // A notice's progress bar: Play shrinks it over the duration (prototype/notice.js).
+        if (template.notice?.progress === slot.id) popupAttrs['data-notice-progress'] = '';
         if (Object.keys(popupAttrs).length && !codeSlot) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
         // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
@@ -735,6 +737,17 @@ function renderTemplate(n, template, parent, scope) {
     // The host draws its own border, and the box is positioned for it.
     if (hasStroke) {
         Object.assign(style, useSvg ? { borderWidth: '0px', borderStyle: 'none', ...(template.display.root.paddingX ? { paddingInline: `var(${cssVarOf(template.id, template.display.root.paddingX)})` } : {}), ...(template.display.root.paddingY ? { paddingBlock: `var(${cssVarOf(template.id, template.display.root.paddingY)})` } : {}) } : (() => { if (!useSvg && lineStyle === 'solid' && strokeSidesUniform(shape) && shape.strokeSides === undefined && 'stroke' in (template.display.root ?? {}) && !('shadow' in template.display.root) && !('paddingX' in template.display.root) && !('paddingY' in template.display.root) && bw > 0) { const width = `var(${cssVarOf(template.id, template.display.root.strokeWidth)})`; return { borderWidth: '0px', borderStyle: 'none', outline: `${width} solid ${bound ? `var(${cssVarOf(template.id, template.display.root.stroke)})` : colorWithAlpha(shape.stroke, shape.strokeOpacity)}`, outlineOffset: `calc(-1 * ${width})`, backgroundClip: 'border-box' }; } const uniform = strokeSidesUniform(shape); if (!uniform) { const s = strokeSideWidths(shape); const per = {}; for (const [k, v] of [['Top', s.t], ['Right', s.r], ['Bottom', s.b], ['Left', s.l]]) { per[`border${k}Width`] = `${v}px`; per[`border${k}Style`] = v > 0 ? lineStyle : 'none'; if (!bound && v > 0) per[`border${k}Color`] = colorWithAlpha(shape.stroke, shape.strokeOpacity); } per.backgroundClip = 'border-box'; return per; } return bw > 0 ? { borderWidth: `${bw}px`, borderStyle: lineStyle, ...(bound ? {} : { borderColor: colorWithAlpha(shape.stroke, shape.strokeOpacity) }), backgroundClip: 'border-box' } : { borderWidth: '0px', borderStyle: 'none' }; })()); if (hasStroke && !style.position) style.position = 'relative';
+    }
+    // A notice (a Notification, a Message) says where Play floats it and how long it stays (prototype/notice.js).
+    if (template.notice) {
+        const n = template.notice;
+        attrs['data-notice'] = '';
+        attrs['data-notice-placement'] = template.props[n.placement] ? String(props[n.placement]) : n.placement;
+        attrs['data-notice-duration'] = String(props[n.duration] ?? 0);
+        if (n.pauseOnHover && props[n.pauseOnHover]) attrs['data-notice-pause'] = '';
+        // The stack's gap and its distance from the edge are the template's tokens: the custom properties the stylesheet gives the root.
+        attrs['data-notice-gap'] = cssVarOf(template.id, n.gap);
+        attrs['data-notice-inset'] = cssVarOf(template.id, n.inset);
     }
     // antd's htmlType: a submit button runs the rules of the FormItems around it (form-play.js).
     if (template.element.typeProp) {

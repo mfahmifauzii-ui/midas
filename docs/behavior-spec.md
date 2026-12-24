@@ -95,6 +95,8 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
+2026-12-24 (Tahap 4, Feedback, closed): Result (`antd-result`); Notification and Message (`antd-notification`, `antd-message`) with a schema `notice` (placement, duration, pause on hover, progress bar), shown in Play by the Prototype action Show notification and in the export by `use<Name>()`; Toast is deleted (Notification replaces it). Browser: `notification.browser.test.mjs` and the `template-parity` cases pass; the exported hook is type-checked, not run in a browser.
+
 2026-12-24 (Tahap 3, Form, closed): FormItem rules are a prop of type `rules` (a list of one check plus a message each, `rulesProblem`; the one non-scalar behavior value), edited in the Behavior panel and run in Play (`prototype/form-play.js`: change, blur, and a Button with `htmlType: submit`, whose navigation waits for a pass) and in the export (`formRules.ts`, the same answers as `prototype/form-rules.js`). Every control a FormItem accepts reports its value; `hasFeedback` reaches the pickers and `validating` is a turning arc; the help sits 4px under the control (`helpGap`). Not built: cross-field rules. Browser: `form-rules.browser.test.mjs` (every control) and `formitem-parity` pass.
 
 

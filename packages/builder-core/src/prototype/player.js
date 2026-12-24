@@ -7,7 +7,7 @@
 // (decision 15). The variables are the values Set variable has written in this Play session (decision 17): they override the document's values,
 // they are kept across navigation, and restart puts them back to the document's.
 // Effects: navigate { from, to, transition } · open-link { url } · schedule { nodeId, interactionId, delayMs } · open-overlay { ...overlay, transition }
-// · close-overlay { frameId }.
+// · close-overlay { frameId } · show-notification { frameId }.
 // A conditional runs the actions of its branch that holds when the trigger fires; variable values come from the state, then the context.
 import { chooseBranch } from './conditional.js';
 
@@ -119,6 +119,8 @@ function runAction(state, action, ctx, nodeId) {
     if (action?.type === 'open-link') return { state, effects: [{ type: 'open-link', url: action.url }] };
     if (action?.type === 'open-overlay') return openOverlay(state, action, nodeId);
     if (action?.type === 'close-overlay') return closeTop(state);
+    // A notice is drawn over the screen and leaves by itself: the frame does not change, so the state does not either.
+    if (action?.type === 'show-notification') return { state, effects: [{ type: 'show-notification', frameId: action.destinationId }] };
     if (action?.type === 'set-variable') return { state: { ...state, variables: { ...state.variables, [action.variableId]: action.value } }, effects: [] };
     return { state, effects: [] };
 }

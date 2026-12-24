@@ -20,7 +20,7 @@ export class PrototypeDataError extends Error {
 /** Triggers that hold while the pointer is over or down. Navigation and back cannot run on them (open-link can). */
 const CONTINUOUS = ['while-hovering', 'while-pressing'];
 /** Actions that change the frame. */
-const NAVIGATING = ['navigate-to', 'back', 'open-overlay', 'close-overlay'];
+const NAVIGATING = ['navigate-to', 'back', 'open-overlay', 'close-overlay', 'show-notification'];
 
 /** @param {unknown} v */
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -238,6 +238,14 @@ function checkPlainAction(action, where, id, add, refs) {
     }
     if (action.type === 'open-overlay') return checkOverlay(action, where, id, add, topLevelFrame);
     if (action.type === 'set-variable') return checkSetVariable(action, where, id, add, refs.variableOf);
+    // Show notification: a top-level frame that holds the notices (a Notification, a Message) Play floats at their placement.
+    if (action.type === 'show-notification') {
+        if (!onlyKeys(action, ['type', 'destinationId']) || !isNonEmptyString(action.destinationId)) return add(...where, id, 'action-shape', 'show-notification needs a destinationId');
+        const target = topLevelFrame(action.destinationId);
+        if (target === null) add(...where, id, 'destination-missing', `destination "${action.destinationId}" does not exist`);
+        else if (target === false) add(...where, id, 'destination-not-frame', 'a destination must be a top-level frame');
+        return;
+    }
     if (!onlyKeys(action, ['type', 'destinationId', 'transition']) || !isNonEmptyString(action.destinationId)) {
         return add(...where, id, 'action-shape', 'navigate-to needs a destinationId and a transition');
     }

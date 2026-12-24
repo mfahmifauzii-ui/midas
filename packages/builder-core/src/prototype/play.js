@@ -124,7 +124,7 @@ export function playStartOf(pages, activePageId, selectedId) {
 /** Triggers that hold while the pointer is over or down. Navigation and back cannot run on them. */
 const CONTINUOUS = ['while-hovering', 'while-pressing'];
 /** Actions that change the frame or the overlays on it: a continuous trigger cannot run them (decision 15). */
-const NAVIGATING = ['navigate-to', 'back', 'open-overlay', 'close-overlay'];
+const NAVIGATING = ['navigate-to', 'back', 'open-overlay', 'close-overlay', 'show-notification'];
 
 /**
  * A whole number from an edited field, at least `min`. Anything else is refused, so an invalid value is never written.
@@ -245,6 +245,10 @@ function actionOfType(type, { trigger, firstDestination, variables = [], nested 
             if (continuous) throw new Error('While hovering and while pressing cannot open an overlay.');
             needFrame();
             return { type: 'open-overlay', destinationId: firstDestination, placement: 'center', closeOnOutside: true, transition: { type: 'instant', durationMs: 0 } };
+        case 'show-notification':
+            if (continuous) throw new Error('While hovering and while pressing cannot show a notification.');
+            needFrame();
+            return { type: 'show-notification', destinationId: firstDestination };
         case 'set-variable': {
             const variable = defaultVariableOf(variables);
             if (!variable) throw new Error('There is no boolean, number or string variable to set.');

@@ -150,12 +150,37 @@ export function dimensionOfGroup(group, props) {
  *   Without it (a schema checked on its own) the ids are not checked.
  * @returns {string[]}
  */
+/**
+ * The problems of a template's `notice` (a box Play and the export float at an edge of the screen and close after a while): the placement is a literal enum prop or one
+ * fixed placement, the duration a number prop, the pause on hover a boolean prop, and the progress bar a frame of the anatomy.
+ * @param {any} schema
+ */
+function noticeProblems(schema) {
+    const n = schema.notice;
+    if (n === undefined) return [];
+    if (!isPlainObject(n)) return ['notice must be an object'];
+    const out = [], props = isPlainObject(schema.props) ? schema.props : {};
+    const placement = props[n.placement];
+    if (!(placement ? placement.type === 'enum' && placement.options.every(o => NOTICE_PLACEMENTS.includes(o)) : NOTICE_PLACEMENTS.includes(n.placement))) out.push(`notice placement must be one of ${NOTICE_PLACEMENTS.join(', ')}, or an enum prop of them`);
+    if (props[n.duration]?.type !== 'number') out.push('notice duration must name a number prop (seconds, 0 keeps it)');
+    if (n.content !== undefined && props[n.content]?.type !== 'string') out.push('notice content must name a string prop (the text the type methods take)');
+    if (n.pauseOnHover !== undefined && props[n.pauseOnHover]?.type !== 'boolean') out.push('notice pauseOnHover must name a boolean prop');
+    const tokens = Object.values(isPlainObject(schema.tokens) ? schema.tokens : {}).flat();
+    for (const key of ['gap', 'inset']) if (!tokens.includes(n[key])) out.push(`notice ${key} must name a length token (the stack's ${key === 'gap' ? 'space between notices' : 'distance from the edge'})`);
+    if (n.progress !== undefined && !(schema.anatomy ?? []).some(a => a.id === n.progress && a.kind === 'frame')) out.push('notice progress must name a frame of the anatomy');
+    return out;
+}
+
+/** Where a notice may stand: antd's notification placements. */
+export const NOTICE_PLACEMENTS = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight', 'top', 'bottom'];
+
 export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     if (!isPlainObject(schema)) return ['schema must be an object'];
     const out = [];
     if (!isName(schema.id)) out.push('schema has no id');
     if (!isName(schema.name)) out.push('schema has no name');
 
+    out.push(...noticeProblems(schema));
     const anatomy = Array.isArray(schema.anatomy) ? schema.anatomy : [];
     if (!Array.isArray(schema.anatomy)) out.push('anatomy must be a list');
     const seen = new Set();

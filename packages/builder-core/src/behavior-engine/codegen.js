@@ -621,6 +621,8 @@ function reactHooksOf(template) {
     if ((template.press ?? []).some(p => p.dismiss || p.toggleState) || toggleStatesOf(template).length || dismissKeyOf(template)) hooks.push('useState');
     if (dismissKeyOf(template) || (template.popups ?? []).some(p => !p.flow && p.openOn !== 'input')) hooks.push('useEffect');
     if ((template.popups ?? []).some(popupRef)) hooks.push('useRef');
+    // A notice's hook keeps the notices on screen and their timers.
+    if (template.notice) hooks.push('useState', 'useRef');
     return hooks;
 }
 
@@ -884,6 +886,108 @@ function pressHandlerJsx(template, slot) {
     return entry.toggle !== undefined ? ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${toggleCallback(entry.toggle)}?.(!${entry.toggle}); }}` : ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}onStep?.(${entry.pageStep !== undefined ? JSON.stringify(entry.pageStep) : entry.step}); }}`;
 }
 
+/**
+ * The stack a notice's hook draws (`use<Name>`): fixed at its placement over the page, the newest nearest the edge's middle. Each notice keeps its own distance from the
+ * edge and from the one before (the stack tokens are the notice's own custom properties, so they are margins of the notice); its progress bar shrinks over the
+ * duration and stops while the pointer holds a notice that pauses (as prototype/notice.js in Play).
+ */
+function noticeRules(template) {
+    if (!template.notice) return [];
+    const id = template.id, gap = `var(${cssVarOf(id, template.notice.gap)})`, inset = `var(${cssVarOf(id, template.notice.inset)})`, stack = `.${id}-stack`;
+    const rules = [
+        `${stack} {\n  position: fixed;\n  z-index: var(--z-toast);\n  display: flex;\n  flex-direction: column;\n  pointer-events: none;\n}\n`,
+        `${stack} > .${id} {\n  pointer-events: auto;\n}\n`,
+        `${stack}[data-stack^="top"] {\n  top: 0;\n}\n`,
+        `${stack}[data-stack^="top"] > .${id} {\n  margin-top: ${gap};\n}\n`,
+        `${stack}[data-stack^="top"] > .${id}:first-child {\n  margin-top: ${inset};\n}\n`,
+        `${stack}[data-stack^="bottom"] {\n  bottom: 0;\n  flex-direction: column-reverse;\n}\n`,
+        `${stack}[data-stack^="bottom"] > .${id} {\n  margin-bottom: ${gap};\n}\n`,
+        `${stack}[data-stack^="bottom"] > .${id}:first-child {\n  margin-bottom: ${inset};\n}\n`,
+        `${stack}[data-stack$="Left"] {\n  left: 0;\n  align-items: flex-start;\n}\n`,
+        `${stack}[data-stack$="Left"] > .${id} {\n  margin-left: ${inset};\n}\n`,
+        `${stack}[data-stack$="Right"] {\n  right: 0;\n  align-items: flex-end;\n}\n`,
+        `${stack}[data-stack$="Right"] > .${id} {\n  margin-right: ${inset};\n}\n`,
+        `${stack}:is([data-stack="top"], [data-stack="bottom"]) {\n  left: 50%;\n  transform: translateX(-50%);\n  align-items: center;\n}\n`,
+    ];
+    if (template.notice.progress) {
+        const bar = `.${id}-${template.notice.progress}`;
+        rules.push(`@keyframes ${id}-progress {\n  from { transform: scaleX(1); }\n  to { transform: scaleX(0); }\n}\n`, `${bar} {\n  transform-origin: left;\n  animation: ${id}-progress var(--${id}-notice-duration) linear forwards;\n}\n`, `.${id}[data-notice-pause]:hover ${bar} {\n  animation-play-state: paused;\n}\n`);
+    }
+    return rules;
+}
+
+/**
+ * A notice's hook, as antd's `notification.useNotification()` and `message.useMessage()`: `[api, contextHolder]`, the holder drawn once in the page. `open` takes the
+ * component's props (with a `key`, and `onClose`); one method per type of the template's `type` prop (none is `open` itself); `destroy` takes one away by key, or all. A
+ * notice with a content prop (`notice.content`, Message's text) takes `(content, duration?, onClose?)` in its type methods, as antd's message does. Each leaves after its
+ * duration; one that pauses on hover waits while the pointer holds it.
+ */
+function noticeApiLines(template, name) {
+    const n = template.notice;
+    if (!n) return [];
+    const types = (template.props.type?.options ?? []).filter(t => t !== 'none');
+    const placementType = template.props[n.placement] ? `${name}Props['${n.placement}']` : 'never';
+    const fallback = template.props[n.placement] ? `${n.placement} ?? ${JSON.stringify(template.props[n.placement].default)}` : JSON.stringify(n.placement);
+    const content = n.content;
+    // A notice with a close reports it (onClose); one with none only leaves by its clock.
+    const closes = (template.press ?? []).some(p => p.dismiss);
+    const placed = template.props[n.placement] !== undefined;
+    const typeMethod = t => content
+        ? `    ${t}: (${content}: string, ${n.duration}?: number, onClose?: () => void) => open({ type: ${JSON.stringify(t)}, ${content}, ${n.duration}, onClose }),`
+        : `    ${t}: (args: ${name}Args) => open({ ...args, type: ${JSON.stringify(t)} }),`;
+    return [
+        '',
+        `export type ${name}Args = Omit<${name}Props, 'onClose'> & { key?: string; onClose?: () => void };`,
+        `export type ${name}Api = { open: (args: ${name}Args) => string; ${types.map(t => `${t}: ${content ? `(${content}: string, ${n.duration}?: number, onClose?: () => void) => string` : `(args: ${name}Args) => string`}`).join('; ')}; destroy: (key?: string) => void };`,
+        '',
+        `export function use${name}(): [${name}Api, ReactNode] {`,
+        `  const [items, setItems] = useState<(${name}Args & { key: string })[]>([]);`,
+        '  const clocks = useRef(new Map<string, { timer?: ReturnType<typeof setTimeout>; left: number; since: number }>());',
+        '  const count = useRef(0);',
+        '  const destroy = (key?: string) => {',
+        '    for (const [k, c] of clocks.current) if (key === undefined || k === key) { clearTimeout(c.timer); clocks.current.delete(k); }',
+        '    setItems(list => (key === undefined ? [] : list.filter(i => i.key !== key)));',
+        '  };',
+        '  const close = (item: { key: string; onClose?: () => void }) => { destroy(item.key); item.onClose?.(); };',
+        '  const arm = (item: { key: string; onClose?: () => void }) => {',
+        '    const c = clocks.current.get(item.key);',
+        '    if (!c) return;',
+        '    c.since = Date.now();',
+        '    c.timer = setTimeout(() => close(item), c.left);',
+        '  };',
+        `  const open = (args: ${name}Args) => {`,
+        '    const key = args.key ?? `notice-${(count.current += 1)}`;',
+        '    destroy(key);',
+        '    const item = { ...args, key };',
+        '    setItems(list => [item, ...list]);',
+        `    const seconds = args.${n.duration} ?? ${JSON.stringify(template.props[n.duration].default)};`,
+        '    if (seconds > 0) { clocks.current.set(key, { left: seconds * 1000, since: Date.now() }); arm(item); }',
+        '    return key;',
+        '  };',
+        `  const api: ${name}Api = {`,
+        '    open,',
+        ...types.map(typeMethod),
+        '    destroy,',
+        '  };',
+        '  // The pointer holds a notice that pauses: its clock stops while it is over it.',
+        '  const hold = (key: string) => { const c = clocks.current.get(key); if (c) { clearTimeout(c.timer); c.left -= Date.now() - c.since; } };',
+        placed ? `  const places = [...new Set(items.map(({ ${n.placement} }) => ${fallback}))];` : `  const places = items.length ? [${JSON.stringify(n.placement)}] : [];`,
+        '  const holder = (',
+        '    <>',
+        '      {places.map(place => (',
+        `        <div key={place} className="${template.id}-stack" data-stack={place}>`,
+        `          {${placed ? `items.filter(i => (i.${fallback}) === place)` : 'items'}.map(({ key, onClose, ...props }) => (`,
+        `            <${name} key={key} {...props}${closes ? ' onClose={() => close({ key, onClose })}' : ''}${n.pauseOnHover ? ` onMouseEnter={() => props.${n.pauseOnHover} !== false && hold(key)} onMouseLeave={() => props.${n.pauseOnHover} !== false && arm({ key, onClose })}` : ''} />`,
+        '          ))}',
+        '        </div>',
+        '      ))}',
+        '    </>',
+        '  );',
+        '  return [api, holder];',
+        '}',
+    ];
+}
+
 /** `Input.Password`: a sub-component is the component with some props fixed, as antd names them. */
 function subcomponentLines(template, name) {
     const subs = template.subcomponents ?? [];
@@ -1016,6 +1120,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         varPairs.push(`'--${template.id}-${kebabCase(ml.rows)}': ${ml.rows}`);
         for (const key of [ml.minRows, ml.maxRows]) varPairs.push(`'--${template.id}-${kebabCase(key)}': ${ml.autoSize} && ${key} != null ? ${key} : undefined`);
     }
+    // A notice's duration reaches its progress bar's animation as seconds.
+    if (template.notice) varPairs.push(`'--${template.id}-notice-duration': \`\${${template.notice.duration}}s\``);
     // A line clamp reaches the stylesheet as its count (no count is no clamp).
     for (const w of fieldWritersOf(template).filter(w => w.field === 'maxLines')) varPairs.push(`'--${template.id}-${kebabCase(w.prop)}': ${w.prop} ?? undefined`);
     const varsExpr = varPairs.length ?`{ ${varPairs.join(', ')} }` : null;
@@ -1217,6 +1323,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.popups ?? []).filter(p => p.arrowIf !== undefined).map(p => `data-no-arrow={!${p.arrowIf} || undefined}`),
         ...(template.popups ?? []).filter(p => p.centerIf !== undefined).map(p => `data-point-center={${p.centerIf} || undefined}`),
         // A toggle control says its state to assistive technology: true, false, or mixed while the state it clears holds.
+        ...(template.notice?.pauseOnHover ? [`data-notice-pause={${template.notice.pauseOnHover} || undefined}`] : []),
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
         ...fieldWritersOf(template).filter(w => w.field === 'layout' || w.field === 'justify').map(w => `data-${w.prop}={${w.prop}}`),
@@ -1277,6 +1384,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         '  );',
         '});',
         ...subcomponentLines(template, name),
+        ...noticeApiLines(template, name),
         ...(chartSizes ? ['', ...chartModuleLines(template.id, template.chart, chartSizes.lengths)] : []),
         ...(controlOf(template)?.number ? ['', `const commitNumber = ${typedSource('commitNumber', 'typed: string, committed: string, { min, max, precision }: { min: number | null; max: number | null; precision: number | null }')};`] : []),
         ...((template.press ?? []).some(p => p.resize) ? [
@@ -2475,7 +2583,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...hideWhenRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

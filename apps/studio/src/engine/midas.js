@@ -10706,7 +10706,7 @@ function prototypeTabHtml(n) {
     const iconButton = (name, label, id, where, attrs = '') => `<button class="pt-icon" aria-label="${esc(label)}" title="${esc(label)}" data-pt-op="${name}" data-pt-id="${esc(id)}"${at(where)}${attrs}>${/-up$/.test(name) ? '↑' : /-down$/.test(name) ? '↓' : icon(/remove/.test(name) ? 'trash' : 'plus', 14)}</button>`;
     const textButton = (name, label, id, where) => `<button class="pt-text" data-pt-op="${name}" data-pt-id="${esc(id)}"${at(where)}>${icon('plus', 12)}<span>${esc(label)}</span></button>`;
     const triggers = [['on-click', 'On click'], ['mouse-enter', 'Mouse enter'], ['mouse-leave', 'Mouse leave'], ['mouse-down', 'Mouse down'], ['mouse-up', 'Mouse up'], ['while-hovering', 'While hovering'], ['while-pressing', 'While pressing'], ['after-delay', 'After delay']];
-    const actionTypes = [['navigate-to', 'Navigate to'], ['back', 'Back'], ['open-link', 'Open link'], ['conditional', 'Conditional'], ['open-overlay', 'Open overlay'], ['close-overlay', 'Close overlay'], ['set-variable', 'Set variable'], ['swap', 'Swap overlay (not yet)', true], ['scroll', 'Scroll to (not yet)', true]];
+    const actionTypes = [['navigate-to', 'Navigate to'], ['back', 'Back'], ['open-link', 'Open link'], ['conditional', 'Conditional'], ['open-overlay', 'Open overlay'], ['close-overlay', 'Close overlay'], ['set-variable', 'Set variable'], ['show-notification', 'Show notification'], ['swap', 'Swap overlay (not yet)', true], ['scroll', 'Scroll to (not yet)', true]];
     const nestedActionTypes = actionTypes.filter(([value]) => value !== 'conditional');
     const transitions = [['instant', 'Instant'], ['dissolve', 'Dissolve'], ['slide-in', 'Slide in'], ['push', 'Push']];
     const directions = [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']];
@@ -10728,6 +10728,7 @@ function prototypeTabHtml(n) {
             a.type === 'open-overlay' ? select('placement', 'Placement', id, [['center', 'Center'], ['below', 'Below trigger'], ['above', 'Above trigger']], a.placement, where) : '',
             a.type === 'open-overlay' ? select('close-outside', 'Close on outside click', id, [['true', 'Close on outside click'], ['false', 'Stay open']], String(a.closeOnOutside), where) : '',
             a.type === 'open-overlay' ? select('transition', 'Transition', id, [['instant', 'Instant'], ['dissolve', 'Dissolve']], t?.type ?? 'instant', where) : '',
+            a.type === 'show-notification' ? select('destination', 'Frame', id, destinationChoices(), a.destinationId, where) : '',
             a.type === 'set-variable' ? select('variable', 'Variable', id, variables.map(v => [v.id, v.name]), a.variableId, where) : '',
             a.type === 'set-variable' && boolean ? select('value', 'Value', id, [['true', 'True'], ['false', 'False']], String(a.value), where) : '',
             a.type === 'set-variable' && !boolean ? `<input class="pt-input" type="${variables.find(v => v.id === a.variableId)?.type === 'number' ? 'number' : 'text'}" aria-label="Value" title="Value" data-pt="value" data-pt-id="${esc(id)}"${at(where)} value="${esc(a.value)}">` : '',

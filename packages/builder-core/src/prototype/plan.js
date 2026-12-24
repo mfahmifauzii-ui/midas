@@ -93,7 +93,7 @@ export function setOverflow(prototype, overflow) {
  * @returns {any}
  */
 export function rewriteAction(action, rewrite, dropped) {
-    if (action?.type === 'navigate-to' || action?.type === 'open-overlay') {
+    if (action?.type === 'navigate-to' || action?.type === 'open-overlay' || action?.type === 'show-notification') {
         const next = rewrite(action.destinationId);
         if (next === null) {
             dropped.push(action.destinationId);

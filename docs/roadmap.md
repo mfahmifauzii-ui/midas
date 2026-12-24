@@ -47,10 +47,10 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 10. Input.OTP (menggantikan OTP dan PIN Input): **selesai** (2026-12-24; export bisa diketik dan di-autofill; `formatter`, separator node)
 11. InputNumber mode spinner (menggantikan Quantity Selector): **selesai** (2026-12-24)
 
-### Tahap 4: Feedback
+### Tahap 4: Feedback (selesai 2026-12-24)
 12. Result: **selesai** (2026-12-24; status success, error, info, warning, 404, 403, 500, ikon status, title, subTitle, extra berisi Button, content; 404/403/500 tanpa ilustrasi, keputusan user)
-13. Notification, Message
-14. Toast: penempatan dan durasi
+13. Notification, Message: **selesai** (2026-12-24; Notification menggantikan Toast, keputusan user: type, title, description, actions, closable, placement 6 posisi, duration, showProgress, pauseOnHover; Message: type termasuk loading, duration; aksi Prototype "Show notification"; export `useNotification`/`useMessage` seperti antd)
+14. Toast: **diganti Notification** (2026-12-24; penempatan dan durasi ada di Notification)
 
 ### Tahap 5: Navigasi dan data
 15. Menu: submenu, group, horizontal, collapsed (menggantikan SideNavbar dan NavItem, dengan Layout Sider)

@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -144,7 +144,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
             ${iconButton('fullscreen', 'Full screen')}
             ${iconButton('close', 'Close (Esc)')}
         </header>
-        <div class="play-viewport"><div class="play-sizer"><div class="play-stage"></div></div></div>
+        <div class="play-viewport"><div class="play-sizer"><div class="play-stage"></div><div class="play-stage play-notice-layer"></div></div></div>
         <footer class="play-bottom">
             <span class="play-badge" hidden></span>
             <div class="play-pill">
@@ -165,6 +165,10 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     const viewport = overlay.querySelector('.play-viewport');
     const sizer = overlay.querySelector('.play-sizer');
     const stage = overlay.querySelector('.play-stage');
+    // The notices (Show notification) float over the frame in a layer of their own, laid out as the stage is: a navigation replaces the stage's children, not theirs.
+    const noticeLayer = overlay.querySelector('.play-notice-layer');
+    const noticeStyles = new Map();
+    const noticeTimers = new Set();
     const counter = overlay.querySelector('.play-counter');
     const badge = overlay.querySelector('.play-badge');
     const toast = overlay.querySelector('.play-toast');
@@ -174,6 +178,10 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     const styleEl = document.createElement('style');
     styleEl.setAttribute('data-play', '');
     document.head.append(styleEl);
+    // The notices' stylesheets, apart from the frame's and the overlays' (which are rewritten on every draw).
+    const noticeStyleEl = document.createElement('style');
+    noticeStyleEl.setAttribute('data-play-notices', '');
+    document.head.append(noticeStyleEl);
     document.body.append(overlay);
     const resizeObserver = new ResizeObserver(() => onResize());
     resizeObserver.observe(viewport);
@@ -393,6 +401,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
             left: `${Math.round(placed.offsetX)}px`, top: `${Math.round(placed.offsetY)}px`, width: `${box.width}px`, height: `${box.height}px`,
             transformOrigin: '0 0', transform: placed.scale === 1 ? '' : `scale(${placed.scale})`,
         });
+        Object.assign(noticeLayer.style, { left: stage.style.left, top: stage.style.top, width: stage.style.width, height: stage.style.height, transformOrigin: '0 0', transform: stage.style.transform, pointerEvents: 'none' });
     }
 
     /** The value's own parts follow the value as it is typed: the counter shows its length, the clear shows while the value is not empty. */
@@ -447,6 +456,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         renderOverlays();
         for (const e of effects) {
             if (e.type === 'open-link') window.open(e.url, '_blank', 'noopener');
+            if (e.type === 'show-notification') showNotices(e.frameId);
         }
         for (const t of timersFor(effects)) {
             timers.set(t.key, setTimeout(() => {
@@ -467,8 +477,67 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         return result.effects.length > 0;
     }
 
+    /**
+     * Draws the notices a frame holds (its Notifications and Messages) in the stack of their placement, newest nearest the edge, each gone after its duration
+     * (the pointer holds one that pauses on hover; its progress bar shrinks over the time). The stack's gap and inset are the template's tokens (prototype/notice.js).
+     * @param {string} id the frame
+     */
+    function showNotices(id) {
+        const { root, styles: own } = toDomTree(data, id, { responsive: false });
+        if (!root) return;
+        noticeStyles.set(id, own ?? '');
+        noticeStyleEl.textContent = [...noticeStyles.values()].join('\n');
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        for (const el of [...mount(root).querySelectorAll('[data-notice]')]) {
+            const placement = el.dataset.noticePlacement;
+            let stack = noticeLayer.querySelector(`:scope > [data-stack="${placement}"]`);
+            if (!stack) {
+                stack = Object.assign(document.createElement('div'), { className: 'play-notice-stack' });
+                stack.dataset.stack = placement;
+                noticeLayer.append(stack);
+            }
+            Object.assign(el.style, { position: 'relative', left: '', top: '', pointerEvents: 'auto' });
+            stack.prepend(el);
+            const css = getComputedStyle(el);
+            Object.assign(stack.style, noticeStackStyle(placement, css.getPropertyValue(el.dataset.noticeInset).trim() || '0px', css.getPropertyValue(el.dataset.noticeGap).trim() || '0px'));
+            const clock = noticeClock(Number(el.dataset.noticeDuration), () => performance.now());
+            const bar = el.querySelector('[data-notice-progress]');
+            const total = clock.left();
+            const shrink = bar && total !== null && !reduced ? bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: total, fill: 'forwards' }) : null;
+            if (bar) bar.style.transformOrigin = 'left';
+            let timer = null;
+            const leave = () => {
+                noticeTimers.delete(timer);
+                el.style.transition = reduced ? '' : 'opacity 200ms ease';
+                el.style.opacity = '0';
+                setTimeout(() => { el.remove(); if (!stack.children.length) stack.remove(); }, reduced ? 0 : 200);
+            };
+            const arm = () => {
+                const left = clock.left();
+                if (left === null) return;
+                timer = setTimeout(leave, left);
+                noticeTimers.add(timer);
+            };
+            if (el.hasAttribute('data-notice-pause')) {
+                el.addEventListener('mouseenter', () => { clock.pause(); clearTimeout(timer); noticeTimers.delete(timer); shrink?.pause(); });
+                el.addEventListener('mouseleave', () => { clock.resume(); arm(); shrink?.play(); });
+            }
+            arm();
+        }
+    }
+
+    /** Clears the notices on screen (Restart, Close). */
+    function clearNotices() {
+        for (const t of noticeTimers) clearTimeout(t);
+        noticeTimers.clear();
+        noticeLayer.replaceChildren();
+        noticeStyles.clear();
+        noticeStyleEl.textContent = '';
+    }
+
     /** Restart goes back to the flow's start frame. The scroll position follows the Reset on restart setting. */
     function restart() {
+        clearNotices();
         dispatch({ type: 'restart', startFrameId: flowStart });
         if (prefs.resetOnRestart) viewport.scrollTop = 0;
     }
@@ -796,6 +865,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         if (!overlay.isConnected) return;
         for (const t of timers.values()) clearTimeout(t);
         timers.clear();
+        clearNotices();
         for (const t of transitions) clearTimeout(t);
         transitions.clear();
         clearTimeout(toastTimer);
@@ -808,6 +878,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         if (document.fullscreenElement) document.exitFullscreen?.();
         overlay.remove();
         styleEl.remove();
+        noticeStyleEl.remove();
     }
 
     renderFrame(startFrameId, null);

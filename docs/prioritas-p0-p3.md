@@ -26,7 +26,7 @@ Urut pengerjaan:
 | 3 | Descriptions | **Selesai (2026-12-24):** `antd-descriptions` + `antd-descriptions-item`; `column`/`span` (termasuk `filled` dan responsif), bordered, vertical, colon, extra, export `items`. Beda dari antd: lebar kolom label bordered dari token minimum, bukan otomatis |
 | 4 | Form | **Selesai (2026-12-24):** FormItem (help, extra, status validasi dengan spinner validating, tooltip, `hasFeedback`, gap 4px ke hint), rules di panel Behavior, Play dan export (`docs/form-validation.md`), Button `htmlType` submit; semua control melaporkan nilainya; Checkbox Group, Input.OTP, InputNumber spinner, Select lengkap. Belum: rule lintas field |
 | 5 | Result | **Selesai (2026-12-24):** `antd-result`; status antd (404/403/500 tanpa ilustrasi, keputusan user), ikon, title, subTitle, extra (Button), content; Size xs..xl; parity lulus |
-| 6 | TreeSelect, Image (+ preview), Notification, Message, Flex (selesai 2026-12-23) | |
+| 6 | TreeSelect, Image (+ preview), Notification dan Message (selesai 2026-12-24, menggantikan Toast), Flex (selesai 2026-12-23) | |
 | 7 | ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry, Calendar jadwal | |
 
 QRCode dan Watermark tetap di luar plan (keputusan 2026-12-22).
@@ -45,7 +45,7 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 | Tabs | isi panel, posisi |
 | Progress | teks persen, lingkaran |
 | Avatar, Badge | Avatar Group, badge di pojok elemen |
-| Drawer, Pagination, Toast | placement, quick jumper dan mode simple, penempatan dan durasi |
+| Drawer, Pagination | placement, quick jumper dan mode simple |
 | Slider, Rating, Button | marks dan vertical, setengah bintang, shape dan ghost |
 | Lainnya | dicek satu per satu saat diaudit |
 
@@ -331,7 +331,7 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 
 | Komponen | Status | Catatan |
 |---|---|---|
-| Toast | Lulus (commit dc115e6c) | Deskripsi mengisi kolom; xl sama dengan Play |
+| Notification, Message | Lulus (2026-12-24) | Menggantikan Toast; type, actions dan progress, none, loading |
 | Card | Lulus (b9745bc0) | |
 | Menu dan Nav Item | Lulus (cfbb22dd) | |
 | Skeleton | Lulus (8701c68a) | |

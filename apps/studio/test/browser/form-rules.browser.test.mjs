@@ -37,7 +37,6 @@ async function formInPlay(page, templateId, deps, { props = {}, rule, item = {} 
     await page.locator('#inspector-tab-behavior').click();
     await page.locator('[data-bp-action="rule-add"]').click();
     await settle(page, 4);
-    if (process.env.FORM_DEBUG) console.log('PANEL', await page.evaluate(() => [...document.querySelectorAll('[data-bp-prop="rules"]')].map(e => e.outerHTML).join('\n') + '\nTOAST ' + (document.querySelector('.toast')?.textContent ?? '')));
     await page.waitForSelector('[data-bp-field="check"]');
     if (rule) {
         await page.locator('[data-bp-field="check"]').selectOption(rule.check);
