@@ -727,7 +727,10 @@ function renderTemplate(n, template, parent, scope) {
     // A top-level component that hugs its content is inline-flex, so it keeps its natural width in the frame (as the export's root does).
     const flowCount = children.length - (strokeEl ? 1 : 0);
     // The component class carries the master's fixed width; an instance that fills or hugs takes its node's sizing instead (the same rule the export reads), and so does a grid child, whose columns give its width.
-    const ownWidth = rootClassWidth(master) !== null && (ownSizingOf(n, 'h') !== 'fixed' || parent?.layout === 'grid' || parent?.columnRow === true) ? { width: 'auto' } : {};
+    // A width a prop writes on the root (a FormItem's layout) is a class width too: a grid child and a filling one take their columns' or their holder's.
+    const propWidth = fieldWritersOf(template).some(w => w.field === 'width' && w.key === 'root');
+    const spanned = parent?.layout === 'grid' || parent?.columnRow === true;
+    const ownWidth = (rootClassWidth(master) !== null && (ownSizingOf(n, 'h') !== 'fixed' || spanned)) || (propWidth && (ownSizingOf(n, 'h') === 'fill' || spanned)) ? { width: 'auto' } : {};
     const style = { display: ownSizingOf(n, 'h') === 'hug' && !parent ? 'inline-flex' : 'flex', boxSizing: 'border-box', ...fields.vars, ...fields.style, ...placement(n, parent, scope.responsive, scope.childrenOf(n.id)), ...ownWidth, ...rootLayoutOf(instanceLayoutOf(master, n), flowCount) };
     // The host draws its own border, and the box is positioned for it.
     if (hasStroke) {
