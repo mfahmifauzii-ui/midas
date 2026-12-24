@@ -62,7 +62,6 @@ export const SELECT = {
         chevronIcon: { source: 'literal', type: 'iconComponent', default: null },
         disabled: { source: 'literal', type: 'boolean', default: false },
         loading: { source: 'literal', type: 'boolean', default: false },
-        // Set by the sync (and Play) while no option is selected: the trigger's text takes the placeholder colour.
         // Where the list opens (antd placement); Play flips it when there is no room on that side.
         placement: { source: 'literal', type: 'enum', options: ['bottom-left', 'bottom-right', 'top-left', 'top-right'], default: 'bottom-left' },
         // On, the list is as wide as the trigger; off, it is at least that wide and as wide as its options.
@@ -79,6 +78,7 @@ export const SELECT = {
         tokenSeparators: { source: 'literal', type: 'string', default: '', visibleIf: { prop: 'mode', is: 'tags' } },
         listHeight: { source: 'literal', type: 'number', default: 256 },
         notFoundContent: { source: 'literal', type: 'string', default: 'Not Found', visibleIf: { prop: 'showSearch', is: true } },
+        // Set by the sync (and Play) while no option is selected: the trigger's text takes the placeholder colour.
         blank: { source: 'literal', type: 'boolean', default: false, internal: true },
     },
     slots: [

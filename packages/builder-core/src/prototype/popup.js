@@ -2,6 +2,7 @@
 // below its trigger (the root) by default, flips above it when there is no room below, and is kept inside the window's width. Outside pointer, Escape, a pick
 // (closeOnPick) and the keys close it or move through its options. Element-like objects only, so a DOM-less test drives it; nothing here reads a template.
 
+import { capChoices } from './mirror.js';
 import { commitTyped } from './search.js';
 
 /** The side a popup opens to: below when it fits, else above when there is more room above. */
@@ -59,6 +60,7 @@ const optionsOf = box => [...box.children].filter(c => c.hasAttribute('data-togg
  * @param {any} box the popup box, shown now (laid out)
  */
 export function focusOnOpen(box) {
+    capChoices(box);
     const options = optionsOf(box);
     const picked = options.find(o => o.getAttribute('aria-selected') === 'true') ?? options.find(o => !o.hasAttribute('aria-disabled'));
     picked?.focus?.();
@@ -148,6 +150,12 @@ export function popupKey(scope, key, active) {
     if (active?.hasAttribute?.('data-popup-query')) {
         if (key === 'Home' || key === 'End') return false;
         if (key === 'Enter') { commitTyped(box, active); return true; }
+        // Backspace in an empty field takes the last chosen option off (the last chip).
+        if (key === 'Backspace' && active.value === '' && box.hasAttribute('data-mirror-many')) {
+            const chosen = options.filter(o => o.hasAttribute(o.getAttribute('data-toggle')) && !o.hasAttribute('aria-disabled'));
+            chosen.at(-1)?.click();
+            return false;
+        }
     }
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
         const to = nextOption(at, key, options.map(o => !o.hasAttribute('aria-disabled')));

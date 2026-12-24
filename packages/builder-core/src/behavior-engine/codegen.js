@@ -266,9 +266,11 @@ function holdsLine(name) {
 }
 
 /** The search field's change in a tags list with separators: each piece before one is chosen at once, the last stays typed. */
-function separatorChange({ tags, separators, maxCount }, { many }) {
+function separatorChange({ tags, separators, maxCount }, { many, slot }) {
+    const grouped = slot.group !== undefined;
+    const list = grouped ? 'flat' : 'options', heading = grouped ? '!o.heading && ' : '';
     const cap = maxCount === undefined ? '' : ` if (${maxCount} > 0) next.splice(${maxCount});`;
-    return `(e) => { const text = e.target.value; if (!(${many} && ${tags} && [...${separators}].some(c => text.includes(c)))) { setQuery(text); return; } const parts = [...text].reduce((a, c) => (${separators}.includes(c) ? [...a, ''] : [...a.slice(0, -1), a[a.length - 1] + c]), ['']); setQuery(parts.pop() ?? ''); const next = [...((current ?? []) as string[])]; for (const part of parts.map(p => p.trim()).filter(Boolean)) { const found = options?.find(o => String(o.label) === part)?.value ?? part; if (!next.includes(found)) next.push(found); }${cap} choose(next); }`;
+    return `(e) => { const text = e.target.value; if (!(${many} && ${tags} && [...${separators}].some(c => text.includes(c)))) { setQuery(text); return; } const parts = [...text].reduce((a, c) => (${separators}.includes(c) ? [...a, ''] : [...a.slice(0, -1), a[a.length - 1] + c]), ['']); setQuery(parts.pop() ?? ''); const next = [...((current ?? []) as string[])]; for (const part of parts.map(p => p.trim()).filter(Boolean)) { const found = ${list}?.find(o => ${heading}String(o.label).toLowerCase() === part.toLowerCase())?.value ?? part; if (!next.includes(found)) next.push(found); }${cap} choose(next); }`;
 }
 
 /** The chips the export draws for a slot's chosen options (a Select in mode multiple): the chip component, its colour and its sizes. */
@@ -284,7 +286,7 @@ function chipsOf(template, slot, binding, variables, bindingOf) {
 }
 
 /** The chosen value and the options drawn from it. */
-function choiceLines(template, { slot, name, multiple, many }) {
+function choiceLines(template, { slot, name, multiple, many, chips }) {
     const empty = slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '');
     const popup = (template.popups ?? []).find(p => p.slot === slot.id);
     const set = popup ? `set${popup.state[0].toUpperCase()}${popup.state.slice(1)}(false)` : '';
@@ -335,6 +337,7 @@ function choiceLines(template, { slot, name, multiple, many }) {
         // Only a mirrored choice shows its labels.
         ...(slot.mirror === undefined ? [] : [
             `  const chosen = ${chosen};`,
+        ...(chips ? ['  const [closes, setCloses] = useState(0);'] : []),
             `  const blank = chosen.length === 0;`,
             `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
         ]),
@@ -508,6 +511,8 @@ function popupLinesOf(template) {
         // Grouped options: a heading takes no focus and no pick.
         const headings = (template.slots ?? []).some(x => x.box === popup.slot && x.group !== undefined || x.id === popup.slot && x.group !== undefined);
         const headless = headings ? '.filter(c => !c.hasAttribute("data-heading"))' : '';
+        // A choice that may hold many keeps its list open after a pick.
+        const manyWhen = (template.slots ?? []).find(x => x.id === popup.slot)?.multiple?.when;
         // The trigger that opens the box: focus returns to it when the box closes by a key or a pick.
         const trigger = `.${template.id}-${(template.press ?? []).find(p => p.toggleState === state).slot}`;
         lines.push(
@@ -541,7 +546,7 @@ function popupLinesOf(template) {
                 `      if (e.key === "Escape") { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); }`,
                 '    };',
             ]),
-            `    const onPick = (e: Event) => { if (${popup.closeOnPick === true} && !(e.target as Element).closest('[aria-disabled="true"]${headings ? ', [data-heading]' : ''}')) { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); } };`,
+            `    const onPick = (e: Event) => { if (${popup.closeOnPick === true}${manyWhen === undefined ? '' : ` && !${manyWhen}`} && !(e.target as Element).closest('[aria-disabled="true"]${headings ? ', [data-heading]' : ''}')) { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); } };`,
             '    document.addEventListener("pointerdown", onDown);',
             '    document.addEventListener("keydown", onKey);',
             '    boxEl()?.addEventListener("click", onPick);',
@@ -864,7 +869,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
                 : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
-            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()} />}`);
+            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()}${choice.many === undefined ? '' : ` onKeyDown={(e) => { if (e.key === "Backspace" && query === "" && ${choice.many} && !(${template.props.disabled ? 'disabled' : 'false'})) choose(((current ?? []) as string[]).filter(v => v !== chosen[chosen.length - 1]?.value)); }}`} />}`);
             // The control is always written: the input holds the value and the placeholder whether or not the canvas has a layer for them.
             out.push(isControl ? label : slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${label}}` : slot.optional ? `{${slot.id} && ${label}}` : label);
             if (!sidedAfterPlaced && !slot.parent) { out.push(...sidedAfter); sidedAfterPlaced = true; }
@@ -933,8 +938,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             const tag = `${looks} size={CHIP_SIZES[size ?? ""]}`;
             // Past the count the rest hide behind one chip; past the length a chip's text is cut.
             const listed = count === undefined ? 'chosen' : `(${count} > 0 ? chosen.slice(0, ${count}) : chosen)`;
-            const label = length === undefined ? 'o.label as string' : `${length} > 0 && String(o.label).length > ${length} ? \`\${String(o.label).slice(0, ${length})}...\` : o.label as string`;
-            inner.push(`{${listed}.map(o => (`, `  <span key={o.value} style={{ display: 'contents' }} onClick={(e) => e.stopPropagation()}>`, `    <${name} label={${label}}${tag} closable={!(${off})} onClose={() => choose(((current ?? []) as string[]).filter(v => v !== o.value))} />`, '  </span>', '))}');
+            const label = length === undefined ? 'o.label as string' : `${length} > 0 && typeof o.label === "string" && o.label.length > ${length} ? \`\${o.label.slice(0, ${length})}...\` : o.label as string`;
+            inner.push(`{${listed}.map(o => (`, `  <span key={\`\${o.value}-\${closes}\`} style={{ display: 'contents' }} onClick={(e) => e.stopPropagation()}>`, `    <${name} label={${label}}${tag} closable={!(${off})} onClose={() => { setCloses(n => n + 1); choose(((current ?? []) as string[]).filter(v => v !== o.value)); }} />`, '  </span>', '))}');
             if (count !== undefined) inner.push(`{${count} > 0 && chosen.length > ${count} && <${name} label={\`+ \${chosen.length - ${count}} ...\`}${tag} closable={false} />}`);
         }
         // A content slot named by this container is drawn in it, after its anatomy layers (as Play draws it).

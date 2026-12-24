@@ -184,6 +184,27 @@ inStudio('Select groups: a heading is not chosen, and a search keeps it only ove
     assert.ok(!(await options()).includes('Asia'));
 });
 
+inStudio('Select Backspace and cap: the empty field takes the last chip off; a preset choice already counts for maxCount', 'antd-select', [['antd-tag', 'Tag'], ['antd-select-option', 'Select Option']], async (page, id) => {
+    await setOn(page, id, 'mode', 'multiple');
+    await setOn(page, id, 'showSearch', true);
+    await setOn(page, id, 'maxCount', 1);
+    const first = await page.evaluate(id => {
+        const doc = window.midas.doc, box = doc.descendants(id).find(c => c.name === 'optionsBox');
+        return doc.children(box.id)[0].id;
+    }, id);
+    await setOn(page, first, 'active', true);
+    const root = await play(page, id, 'select-backspace');
+    const chips = () => shownTexts(root.locator('[data-chips-of] > *'));
+    await root.locator('[data-press="toggle"]').first().click();
+    const box = root.locator('[data-popup]');
+    await settle(page, 4);
+    assert.equal(await box.locator('> *').nth(1).getAttribute('aria-disabled'), 'true');
+    assert.equal((await chips()).length, 1);
+    await root.locator('[data-popup-query]').press('Backspace');
+    await settle(page, 4);
+    assert.deepEqual(await chips(), []);
+});
+
 inStudio('Cascader: a choice opens the next column and a leaf closes the list with the path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {
     const options = await partsOf(page, id, 'antd-cascader-option');
     assert.equal(options.length, 3);

@@ -103,10 +103,17 @@ function partElement(n, id, scope, cls) {
     return el;
 }
 
+/**
+ * Whether a layer the canvas hides is drawn anyway: a column or a chip that Play shows again, and a text a state hides (`hideWhen`: a chosen
+ * Select's text), which the stylesheet hides and Play needs once the state ends.
+ */
+const drawnHidden = (n, scope) => !!(n.colHidden || n.chipOff || (n.type === 'text' && owningTemplateOf(n, scope)?.anatomy.some(a => a.hideWhen !== undefined && a.id === n.name)));
+
 function renderNode(n, parent, scope, icon = false) {
     // A column the canvas hides at its frame's width (`colHidden`) is drawn: in Play the window decides.
     // A chip of an option that is not chosen is drawn too, hidden: Play shows it when the option is picked.
-    if (n.visible === false && !n.colHidden && !n.chipOff) return null;
+    // A text a state hides (`hideWhen`: a chosen Select's text) is drawn too: the stylesheet hides it, and Play needs it once the state ends.
+    if (n.visible === false && !drawnHidden(n, scope)) return null;
     const template = templateOf(n, scope);
     if (template === undefined) return null;
     if (template) {
@@ -223,7 +230,7 @@ function renderChildren(n, scope, icon = false) {
     // The flow order of an auto layout's children is the canvas's (a Figma import stores them back to front); the DOM order is the paint
     // order, so a flow position is a CSS `order` and the paint order is reversed when the frame paints its first child on top.
     const stored = scope.childrenOf(n.id);
-    const flow = layoutOrder(n, stored).filter(c => c.layoutPositioning !== 'absolute' && (c.visible !== false || c.colHidden || c.chipOff));
+    const flow = layoutOrder(n, stored).filter(c => c.layoutPositioning !== 'absolute' && (c.visible !== false || drawnHidden(c, scope)));
     // A Row's columns are ordered by their own `order` (columnSizing and the stylesheet), per breakpoint.
     const flowPosition = new Map((n.columnRow ? [] : flow).map((c, i) => [c.id, i]));
     // Which mask clips each sibling: the canvas reads a flipped frame's children back to front, and a visible mask clips every sibling
@@ -538,7 +545,7 @@ function renderTemplate(n, template, parent, scope) {
                     // An optional text slot (an affix), or a static one (a Card's body line, no prop behind it) is drawn from its own layer, as the canvas draws it: shown while the layer is, with the text it holds.
                     // The layer is the slot's by its marker, or by its master layer's name (a layer renamed on the canvas keeps its slot).
                     const layer = below(n.id).find(c => c.type === 'text' && (c.behavior?.slot === slot.id || (c.name === slot.id && !c.behavior?.slot) || scope.byId.get(c.sourceId)?.name === slot.id));
-                    const el = layer && layer.visible !== false ? renderNode(layer, scope.byId.get(layer.parentId) ?? n, scope, false) : null;
+                    const el = layer && (layer.visible !== false || drawnHidden(layer, scope)) ? renderNode(layer, scope.byId.get(layer.parentId) ?? n, scope, false) : null;
                     // The counter is the text of its own layer, marked so Play can update it as the value is typed.
                     if (el) out.push(slot.text?.counter ? { ...el, attrs: { ...el.attrs, 'data-role': 'count' } } : el);
                 }
