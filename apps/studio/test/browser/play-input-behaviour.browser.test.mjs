@@ -147,6 +147,24 @@ inStudio('Select search: typing keeps the matching options, none left says so, E
     assert.equal(await field.isVisible(), false);
 });
 
+inStudio('Select tags: Enter makes a chip of typed text, closing it takes the tag away', 'antd-select', [['antd-tag', 'Tag'], ['antd-select-option', 'Select Option']], async (page, id) => {
+    await setOn(page, id, 'mode', 'tags');
+    const root = await play(page, id, 'select-tags');
+    const box = root.locator('[data-popup]');
+    const chips = () => shownTexts(root.locator('[data-chips-of] > *'));
+    await root.locator('[data-press="toggle"]').first().click();
+    const field = root.locator('[data-popup-query]');
+    await field.pressSequentially('New');
+    await field.press('Enter');
+    await settle(page, 4);
+    assert.deepEqual(await chips(), ['New']);
+    assert.equal(await field.inputValue(), '');
+    assert.equal((await shownTexts(box.locator(':scope > *'))).at(-1), 'New');
+    await root.locator('[data-chips-of] [data-press="dismiss"]:visible').first().click();
+    await settle(page, 4);
+    assert.deepEqual(await chips(), []);
+});
+
 inStudio('Cascader: a choice opens the next column and a leaf closes the list with the path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {
     const options = await partsOf(page, id, 'antd-cascader-option');
     assert.equal(options.length, 3);

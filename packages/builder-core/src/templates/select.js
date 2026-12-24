@@ -46,8 +46,10 @@ export const SELECT = {
         variant: { source: 'variable', collection: 'Variant', modes: ['outlined', 'filled', 'borderless', 'underlined'], defaultMode: 'outlined' },
         status: { source: 'variable', collection: 'Status', modes: ['default', 'error', 'warning'], defaultMode: 'default' },
         // antd's mode: one value, or any number of them.
-        mode: { source: 'literal', type: 'enum', options: ['single', 'multiple'], default: 'single' },
-        multi: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'mode', is: 'multiple' } } },
+        mode: { source: 'literal', type: 'enum', options: ['single', 'multiple', 'tags'], default: 'single' },
+        multi: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'multiple' }, { prop: 'mode', is: 'tags' }] } } },
+        // Mode tags also takes typed text as an option of its own, so it is always searchable.
+        tagging: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'mode', is: 'tags' } } },
         // Something is chosen in mode multiple: the chips stand where the text did.
         chipped: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'multi', is: true }, { prop: 'blank', is: false }] } } },
         placeholder: { source: 'literal', type: 'string', default: 'Select' },
@@ -67,6 +69,7 @@ export const SELECT = {
         popupMatchSelectWidth: { source: 'literal', type: 'boolean', default: true },
         // A field in the open trigger filters the options; none left shows notFoundContent (Play and the export).
         showSearch: { source: 'literal', type: 'boolean', default: false },
+        searchable: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'showSearch', is: true }, { prop: 'mode', is: 'tags' }] } } },
         notFoundContent: { source: 'literal', type: 'string', default: 'Not Found', visibleIf: { prop: 'showSearch', is: true } },
         blank: { source: 'literal', type: 'boolean', default: false, internal: true },
     },
@@ -154,6 +157,6 @@ export const SELECT = {
     },
     // The trigger's press flips the local `open` state; the options box is the popup it shows.
     press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'showSearch', notFound: 'notFoundContent', gap: 'popupGap' }],
+    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'searchable', tags: 'tagging', notFound: 'notFoundContent', gap: 'popupGap' }],
     events: [],
 };

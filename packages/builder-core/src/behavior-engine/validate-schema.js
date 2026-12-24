@@ -944,6 +944,7 @@ function popupProblems(schema) {
         if (popup.layer !== undefined && !['dropdown', 'popover', 'tooltip'].includes(popup.layer)) out.push(`popup on "${popup.slot}" layer must be dropdown, popover or tooltip`);
         // A searchable list: `search` names the switch, `notFound` the line shown when nothing matches.
         if (popup.search !== undefined && !(schema.props?.[popup.search]?.type === 'boolean' && schema.props?.[popup.notFound]?.type === 'string')) out.push(`popup on "${popup.slot}" search must name a boolean prop, with a text prop as notFound`);
+        if (popup.tags !== undefined && !(popup.search !== undefined && schema.props?.[popup.tags]?.type === 'boolean')) out.push(`popup on "${popup.slot}" tags must name a boolean prop, on a searchable popup`);
         if (popup.closeOnPick !== undefined && typeof popup.closeOnPick !== 'boolean') out.push(`popup on "${popup.slot}" closeOnPick must be true or false`);
         if (popup.matchTrigger !== undefined && typeof popup.matchTrigger !== 'boolean') out.push(`popup on "${popup.slot}" matchTrigger must be true or false`);
         // A list popup's side by a prop (`align`: an enum of top-/bottom- and -left/-right) and its width switch (`matchProp`).

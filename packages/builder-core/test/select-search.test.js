@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { popupAttrsOf } from '../src/behavior-engine/display.js';
+import { resolveProps } from '../src/index.js';
 import { filterOptions } from '../src/prototype/search.js';
 
 const option = label => {
@@ -41,8 +42,8 @@ test('no match shows notFoundContent, disabled, and it goes when something match
 
 test('the popup box says it is searchable only while showSearch is on', () => {
     const select = TEMPLATES.get('antd-select');
-    assert.equal(popupAttrsOf(select, 'optionsBox', { showSearch: false })['data-popup-search'], undefined);
-    const on = popupAttrsOf(select, 'optionsBox', { showSearch: true, notFoundContent: 'Kosong' });
+    assert.equal(popupAttrsOf(select, 'optionsBox', resolveProps(select, { showSearch: false }))['data-popup-search'], undefined);
+    const on = popupAttrsOf(select, 'optionsBox', resolveProps(select, { showSearch: true, notFoundContent: 'Kosong' }));
     assert.equal(on['data-popup-search'], '');
     assert.equal(on['data-popup-not-found'], 'Kosong');
 });

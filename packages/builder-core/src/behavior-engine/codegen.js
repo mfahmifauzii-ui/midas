@@ -281,26 +281,36 @@ function choiceLines(template, { slot, name, multiple, many }) {
     const toggle = `choose(${list}.includes(o.value) ? ${list}.filter(v => v !== o.value) : [...${list}, o.value]);`;
     const pick = `choose(o.value);${set ? ` ${set};` : ''}`;
     const on = either(`${list}.includes(o.value)`, 'o.value === current');
-    const click = many !== undefined ? `if (${enabled}!o.disabled) { if (${many}) ${toggle} else { ${pick} } }`
+    const clearTyped = popup?.tags === undefined ? '' : ` if (${popup.tags}) setQuery('');`;
+    const click = many !== undefined ? `if (${enabled}!o.disabled) { if (${many}) ${toggle} else { ${pick} }${clearTyped} }`
         : multiple ? `if (${enabled}!o.disabled) ${toggle}`
             : `if (!o.disabled) { ${pick} }`;
     const valueType = many !== undefined ? 'string | string[] | null' : multiple ? 'string[]' : 'string | null';
-    const chosen = either(`(options ?? []).filter(o => ${list}.includes(o.value))`, '(options ?? []).filter(o => o.value === current)');
+    // The list a searchable choice draws from holds its tags too.
+    const source = popup?.search === undefined ? '(options ?? [])' : '(all ?? [])';
+    const chosen = either(`${source}.filter(o => ${list}.includes(o.value))`, `${source}.filter(o => o.value === current)`);
     return [
         `  const [innerValue, setInnerValue] = useState<${valueType}>(defaultValue ?? ${multiple && many === undefined ? '[]' : 'null'});`,
         `  const current = value !== undefined ? value : innerValue;`,
         `  const choose = (next: ${valueType}) => { setInnerValue(next); onChange?.(next${many !== undefined ? '' : ` as ${type}`}); };`,
+        // A searchable list draws the options that hold what is typed, else the "not found" line.
+        ...(popup?.search === undefined ? [] : [
+            `  const [query, setQuery] = useState('');`,
+            `  useEffect(() => { if (!${popup.state}) setQuery(''); }, [${popup.state}]);`,
+            `  const typed = query.trim();`,
+            ...(popup.tags === undefined ? [`  const all = options;`] : [
+                // A tag is an option: the typed text, and every chosen value no option holds.
+                `  const own = ${popup.tags} ? ((current ?? []) as string[]).filter(v => !options?.some(o => o.value === v)).map(v => ({ value: v, label: v as ReactNode, disabled: false })) : [];`,
+                `  const offered = ${popup.tags} && typed !== "" && ![...(options ?? []), ...own].some(o => o.value === typed) ? [{ value: typed, label: typed as ReactNode, disabled: false }] : [];`,
+                `  const all = ${popup.tags} ? [...offered, ...(options ?? []), ...own] : options;`,
+            ]),
+            `  const found = all?.filter(o => !${popup.search} || String(o.label).toLowerCase().includes(typed.toLowerCase()));`,
+        ]),
         // Only a mirrored choice shows its labels.
         ...(slot.mirror === undefined ? [] : [
             `  const chosen = ${chosen};`,
             `  const blank = chosen.length === 0;`,
             `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
-        ]),
-        // A searchable list draws the options that hold what is typed, else the "not found" line.
-        ...(popup?.search === undefined ? [] : [
-            `  const [query, setQuery] = useState('');`,
-            `  useEffect(() => { if (!${popup.state}) setQuery(''); }, [${popup.state}]);`,
-            `  const found = options?.filter(o => !${popup.search} || String(o.label).toLowerCase().includes(query.trim().toLowerCase()));`,
         ]),
         popup?.search === undefined ? `  const items = options?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
         `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={${on}} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${click} }} />`,
