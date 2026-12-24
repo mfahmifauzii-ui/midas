@@ -106,6 +106,6 @@ test('a Custom template goes through the generator, the Diagnostics and the expo
     assert.deepEqual(report('bm'), ['slot-not-accepted']);
     const code = generateComponent(TEMPLATES.get('custom-card'), binding, variables, 'Card', { id: 'm', type: 'frame', layout: 'vertical' }, () => []);
     assert.deepEqual(code.problems, []);
-    assert.deepEqual(Object.keys(code.files).sort(), ['Card.css', 'Card.tsx']);
+    assert.deepEqual(Object.keys(code.files).sort(), ['Card.css', 'Card.tsx', 'formRules.ts']);
     assert.match(code.files['Card.tsx'], /children\?: ReactNode;/);
 });

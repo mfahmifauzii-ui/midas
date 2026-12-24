@@ -12,6 +12,8 @@ export const INPUT_OTP = {
     name: 'Input OTP',
     // Takes its FormItem's status in the export.
     formControl: true,
+    // Tells its FormItem its value in the export.
+    reportsValue: true,
     element: { tag: 'div', attrs: { role: 'group' }, blockClickProps: [] },
     anatomy: [
         { id: 'cellsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },

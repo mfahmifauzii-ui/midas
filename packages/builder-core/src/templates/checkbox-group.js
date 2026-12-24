@@ -10,6 +10,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 export const CHECKBOX_GROUP = {
     id: 'antd-checkbox-group',
     name: 'Checkbox Group',
+    // Tells its FormItem its value in the export.
+    reportsValue: true,
     element: { tag: 'div', attrs: { role: 'group' }, blockClickProps: [] },
     anatomy: [
         { id: 'options', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },

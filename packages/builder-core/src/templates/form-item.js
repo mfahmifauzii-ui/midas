@@ -14,6 +14,8 @@ export const FORM_ITEM = {
     name: 'FormItem',
     // The primary text part: the label text.
     primarySlot: 'label',
+    // Runs `rules` on its control's value in the export.
+    validation: true,
     element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'labelBox', kind: 'frame', layout: 'horizontal' },

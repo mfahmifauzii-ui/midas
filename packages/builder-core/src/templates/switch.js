@@ -24,6 +24,8 @@ export const SWITCH = {
     // The primary text part: the checked children a fresh instance shows.
     primarySlot: 'checkedChildren',
     isControl: true,
+    // Tells its FormItem its value in the export.
+    reportsValue: true,
     element: { tag: 'button', attrs: { type: 'button', role: 'switch', tabindex: '0' }, disabledState: 'disabled', blockClickProps: ['loading'] },
     anatomy: [
         { id: 'innerOn', kind: 'frame', layout: 'horizontal', managed: true, shownWhen: { all: [{ prop: 'checked', is: true }, { prop: 'checkedKind', is: 'text' }, { prop: 'checkedChildren', empty: false }] } },

@@ -141,8 +141,11 @@ const betweenBoxOf = template => slotPropsOf(template).some(p => p.slot.between?
  */
 function contentSlotJsx(template, prop, slot) {
     const provides = providesStatus(template);
-    const content = provides?.slot === slot ? `<FormStatusContext.Provider value={${Object.entries(provides.map).filter(([, to]) => to !== 'default').map(([from]) => `${provides.from} === "${from}"`).join(' || ')} ? ${provides.from} : undefined}>{${prop}}</FormStatusContext.Provider>` : `{${prop}}`;
-    const element = `<div className="${template.id}-${slot.id}">${content}</div>`;
+    const provided = provides?.slot === slot ? `<FormStatusContext.Provider value={${Object.entries(provides.map).filter(([, to]) => to !== 'default').map(([from]) => `${provides.from} === "${from}"`).join(' || ')} ? ${provides.from} : undefined}>{${prop}}</FormStatusContext.Provider>` : `{${prop}}`;
+    const validates = validatesOf(template) && provides?.slot === slot;
+    const content = validates ? `<FormValueContext.Provider value={report}>${provided}</FormValueContext.Provider>` : provided;
+    const events = validates ? ' ref={controlRef} onChange={typedValue} onBlur={leave}' : '';
+    const element = `<div className="${template.id}-${slot.id}"${events}>${content}</div>`;
     const guard = `filled(${prop})`;
     if (slot.shownWhen !== undefined) return `{(${shownJsx(slot.shownWhen)}) && ${element}}`;
     return slot.showEmpty === true ? element : `{${guard} && ${element}}`;
@@ -352,8 +355,11 @@ function formStatusOf(template, binding, variables) {
     return Object.fromEntries(['error', 'warning'].map(name => [name, modeNamed(collection, name)?.id]).filter(([, id]) => id !== undefined));
 }
 
+/** Whether the export runs rules for this template: it asks to, and has the status and the message to show them in. */
+const validatesOf = template => template.validation === true && template.props.validateStatus !== undefined && template.props.help !== undefined;
+
 /** The file the FormItem and its controls share. */
-const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The validate status of the FormItem a control sits in. */\nexport const FormStatusContext = createContext<'error' | 'warning' | undefined>(undefined);\n";
+const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The validate status of the FormItem a control sits in. */\nexport const FormStatusContext = createContext<'error' | 'warning' | undefined>(undefined);\n\n/** A control that holds its value in state (a Select, a Checkbox) tells its FormItem here. */\nexport const FormValueContext = createContext<((value: unknown) => void) | null>(null);\n";
 
 /** The popup of a choice that shows its value (a Select's): the export tells the host about single picks and lets it order and draw the options. */
 const listPopupOf = (template, choice) => (choice?.slot.mirror === undefined ? undefined : (template.popups ?? []).find(p => p.slot === choice.slot.id));
@@ -369,6 +375,53 @@ function choiceExtrasOf(template, choice, name) {
         ['optionRender', `(option: ${item}) => ReactNode`],
         ...(choice.chips ? [['tagRender', '(tag: { value: string; label: ReactNode; closable: boolean; onClose: () => void }) => ReactNode']] : []),
         ...(searched ? [['autoClearSearchValue', 'boolean', 'autoClearSearchValue = true']] : []),
+    ];
+}
+
+/** A FormItem's rules (antd Form.Item `rules`): data, checked in order, the first broken one gives the status and the message. */
+export const FORM_RULES_FILE = `export type FormRule = { required?: boolean; min?: number; max?: number; pattern?: string | RegExp; type?: 'number'; warningOnly?: boolean; message: string };
+export type FormCheck = { status: 'error' | 'warning'; message: string };
+
+const empty = (value: unknown) => value === undefined || value === null || value === '' || value === false || (Array.isArray(value) && value.length === 0);
+
+export function brokenRule(rules: FormRule[] | undefined, value: unknown): FormCheck | null {
+  for (const rule of rules ?? []) {
+    // A value that is not required passes every other rule while empty.
+    if (empty(value)) {
+      if (!rule.required) continue;
+    } else {
+      const size = rule.type === 'number' || typeof value === 'number' ? Number(value) : Array.isArray(value) ? value.length : String(value).length;
+      const tooSmall = rule.min !== undefined && size < rule.min, tooBig = rule.max !== undefined && size > rule.max;
+      const unmatched = rule.pattern !== undefined && !new RegExp(rule.pattern).test(String(value));
+      if (!tooSmall && !tooBig && !unmatched) continue;
+    }
+    return { status: rule.warningOnly ? 'warning' : 'error', message: rule.message };
+  }
+  return null;
+}
+`;
+
+/** The state a FormItem keeps to run its rules: on the control's change (or blur), and when the form around it is submitted. */
+function validationLines() {
+    return [
+        '  const [checked, setChecked] = useState<FormCheck | null>(null);',
+        '  const held = useRef<unknown>(undefined);',
+        '  const controlRef = useRef<HTMLDivElement | null>(null);',
+        '  const check = (value: unknown) => { const broken = brokenRule(rules, value); setChecked(broken); return broken; };',
+        '  // The first value a control reports is the one it starts with: nothing is checked before a change.',
+        '  const report = (value: unknown) => { const first = held.current === undefined; held.current = value; if (!first && validateTrigger.includes("change")) check(value); };',
+        '  const typedValue = (e: { target: EventTarget }) => { const t = e.target as HTMLInputElement; if (t.matches("[data-otp-field], [data-popup-query]")) return; held.current = t.type === "checkbox" ? t.checked : t.value; if (validateTrigger.includes("change")) check(held.current); };',
+        '  const leave = (e: { currentTarget: HTMLElement; relatedTarget: EventTarget | null }) => { if (validateTrigger.includes("blur") && !e.currentTarget.contains(e.relatedTarget as Node | null)) check(held.current ?? e.currentTarget.querySelector<HTMLInputElement>("input, textarea")?.value); };',
+        '  useEffect(() => {',
+        '    const form = controlRef.current?.closest("form");',
+        '    if (!form || !rules?.length) return;',
+        '    const onSubmit = (e: Event) => { const value = held.current ?? controlRef.current?.querySelector<HTMLInputElement>("input, textarea")?.value; if (check(value)?.status === "error") e.preventDefault(); };',
+        '    form.addEventListener("submit", onSubmit);',
+        '    return () => form.removeEventListener("submit", onSubmit);',
+        '  });',
+        '  // What the props say comes first; else what the rules found.',
+        '  const validateStatus = statusGiven !== "none" ? statusGiven : checked?.status ?? "none";',
+        '  const help = helpGiven !== "" ? helpGiven : checked?.message ?? "";',
     ];
 }
 
@@ -703,6 +756,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
     if (code) lines.push('  onChange?: (value: string) => void;', '  formatter?: (value: string) => string;');
+    if (validatesOf(template)) lines.push('  rules?: FormRule[];', "  validateTrigger?: ('change' | 'blur')[];");
     for (const popup of controlledPopups(template)) lines.push(`  ${popup.state}?: boolean;`, `  on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change?: (${popup.state}: boolean) => void;`, `  onPopupClick?: MouseEventHandler<HTMLElement>;`);
     if (composed.length) lines.push('  onConfirm?: () => void | Promise<unknown>;', '  onCancel?: () => void;', '  okButtonProps?: ButtonProps;', '  cancelButtonProps?: ButtonProps;');
     for (const callback of callbacks) lines.push(`  ${callback}?: ${callbackType(callback)};`);
@@ -718,11 +772,11 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null ? ['useContext'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(template.reportsValue === true && (choice || code || template.toggle) ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -736,7 +790,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ]),
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
-        ...(formStatus !== null || providesStatus(template) ? ["import { FormStatusContext } from './formStatus';"] : []),
+        ...(formStatus !== null || providesStatus(template) || template.reportsValue === true ? [`import { ${[...(formStatus !== null || providesStatus(template) ? ['FormStatusContext'] : []), ...(validatesOf(template) || template.reportsValue === true ? ['FormValueContext'] : [])].join(', ')} } from './formStatus';`] : []),
+        ...(validatesOf(template) ? ["import { brokenRule, type FormCheck, type FormRule } from './formRules';"] : []),
         ...(formStatus !== null ? [`const FORM_STATUS: Record<string, string> = ${JSON.stringify(formStatus)};`, ''] : []),
         ...(code ? [`import { ${code.name} } from './${code.name}';`, `const CELL_MODES: Record<string, Record<string, string | undefined>> = ${JSON.stringify(code.modes)};`, ''] : []),
         ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`} };`, ''] : []),
@@ -828,6 +883,14 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (code) params.push('onChange', 'formatter');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
+    if (validatesOf(template)) {
+        const rename = (name, to) => { const at = params.findIndex(x => x === name || x.startsWith(`${name} = `)); params[at] = params[at].replace(name, `${name}: ${to}`); };
+        rename('validateStatus', 'statusGiven');
+        rename('help', 'helpGiven');
+        params.push('rules', 'validateTrigger = ["change"]');
+    }
+    const ruleLines = validatesOf(template) ? validationLines() : [];
+    const reportLines = template.reportsValue !== true ? [] : ['  const report = useContext(FormValueContext);', ...(choice ? ['  useEffect(() => { report?.(current); }, [current]);'] : []), ...(code ? ["  useEffect(() => { report?.(chars.join('')); }, [chars]);"] : []), ...(template.toggle ? [`  useEffect(() => { report?.(${template.toggle.prop}); }, [${template.toggle.prop}]);`] : [])];
     // A form control's status: its own when given, else its FormItem's.
     const statusAt = formStatus === null ? -1 : params.findIndex(x => x === 'status' || x.startsWith('status = '));
     if (statusAt >= 0) params[statusAt] = 'status: statusProp';
@@ -1157,11 +1220,13 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(tagMap ? [`  const Tag = (TAGS[${template.element.tagBy.prop} ?? ""] ?? ${JSON.stringify(fixedTag)}) as '${fixedTag}';`] : []),
         ...(template.element.codeProps ? [`  const Tag = (component ?? '${fixedTag}') as '${fixedTag}';`] : []),
         ...statusLines,
+        ...ruleLines,
         ...derivedLines,
         ...controlLines,
         ...dismissLines,
         ...keyLines,
         ...localLines,
+        ...reportLines,
         ...dismissExitLines,
         ...(uploadOf(template) ? uploadLines(uploadOf(template), disabledAttr) : []),
         ...(chartSizes ? chartBodyLines(template.chart, chartSizes.dimension, chartSizes.fallback) : []),
@@ -2476,6 +2541,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (problems.length) return { files: null, problems };
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.
     const helpers = rows.length ? { 'descriptionsRuntime.ts': `// @ts-nocheck\nexport ${typedSource('descriptionsRuntime', '')}\n` } : {};
-    if (formStatus !== null || providesStatus(template)) helpers['formStatus.ts'] = FORM_STATUS_FILE;
+    if (formStatus !== null || providesStatus(template) || template.reportsValue === true) helpers['formStatus.ts'] = FORM_STATUS_FILE;
+    if (validatesOf(template)) helpers['formRules.ts'] = FORM_RULES_FILE;
     return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: styled, ...helpers }, problems: [] };
 }

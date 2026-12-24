@@ -80,12 +80,12 @@ test('an empty control slot is below its minimum, and a component that is not an
 test('the export is FormItem.tsx with the control as children, typed, and the label above it', () => {
     const { files, problems } = generateComponent(formItem, model.binding, variables, 'FormItem', { id: 'm', type: 'frame', layout: 'vertical' }, () => []);
     assert.deepEqual(problems, []);
-    assert.deepEqual(Object.keys(files).sort(), ['FormItem.css', 'FormItem.tsx', 'formStatus.ts']);
+    assert.deepEqual(Object.keys(files).sort(), ['FormItem.css', 'FormItem.tsx', 'formRules.ts', 'formStatus.ts']);
     const tsx = files['FormItem.tsx'];
     assert.match(tsx, /children\?: ReactNode;/);
     assert.match(tsx, /label\?: string;/);
     assert.ok(tsx.indexOf('formitem-label') < tsx.indexOf('formitem-control'));
-    assert.match(tsx, /<div className="formitem-control"><FormStatusContext\.Provider value=\{[^}]*\}>\{children\}<\/FormStatusContext\.Provider><\/div>/, 'showEmpty: always there');
+    assert.match(tsx, /<div className="formitem-control" ref=\{controlRef\}[^\n]*\{children\}[^\n]*<\/div>/, 'showEmpty: always there');
     assert.match(files['FormItem.css'], /\.formitem \{[^}]*flex-direction: column;/);
 });
 

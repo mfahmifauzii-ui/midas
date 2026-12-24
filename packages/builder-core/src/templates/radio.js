@@ -19,6 +19,8 @@ export const RADIO = {
     primarySlot: 'label',
     // What Generate Design System builds the demo instance with: a label that reads.
     sampleProps: { label: 'Radio label' },
+    // Tells its FormItem its value in the export.
+    reportsValue: true,
     element: { tag: 'label', attrs: { role: 'radio', tabindex: '0' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'box', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center' },

@@ -16,6 +16,8 @@ export const SELECT = {
     primarySlot: 'triggerText',
     // Takes its FormItem's status in the export.
     formControl: true,
+    // Tells its FormItem its value in the export.
+    reportsValue: true,
     element: { tag: 'div', attrs: { role: 'listbox' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'trigger', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },

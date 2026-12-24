@@ -1,6 +1,6 @@
 # FormItem rules and validation (design only)
 
-Status: design. **Nothing here is built.** The runtime waits for Play from TSX (`play-from-tsx.md`): the rules run in the generated component, so they need the component runtime (`runtime.tsx`) and the iframe Play that executes it. The order is locked: regression fixes, Play from TSX, Custom, validation. This document only fixes the shape so the data can be designed once. It extends `play-from-tsx.md` section 6 and keeps to `slots.md` (FormItem is a template with one content slot, `control`).
+Status (2026-12-24): **built in the React export**. `FormItem` takes `rules` and `validateTrigger` (`change`, `blur`; submit of the surrounding `<form>` always runs them and calls `preventDefault` on an error); `formRules.ts` holds the check, `formStatus.ts` the two contexts (status down, value up). Not built: rules on the canvas panel and in Play (both wait for Play from TSX, `play-from-tsx.md`), cross-field rules, Slider and Rating and the pickers reporting a value.
 
 ## 1. Rules are data
 
