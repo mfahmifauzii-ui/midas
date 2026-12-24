@@ -15,6 +15,7 @@ import { pathCommands, svgPathD } from '../geometry/shapes.js';
 import { boxesOf, controlOf, iconDefsOf, placementsOfDef, slotDefsOf, swapDefsOf } from './anatomy.js';
 import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf, indexItems } from './tokens.js';
 import { glyphFillRuleAttr, glyphPathD } from './glyphs.js';
+import { ICON_SET } from './icon-set.js';
 import { EXPORT_SOURCES } from './export-sources.js';
 import { glyphTests } from './validate-schema.js';
 import { stateSwaps } from './state-bindings.js';
@@ -988,6 +989,27 @@ function noticeApiLines(template, name) {
     ];
 }
 
+/** The SVG of a role's glyph in the icon set (24 units, in currentColor), or null when the set has none. */
+function roleGlyphSvg(role) {
+    const entry = ICON_SET.find(e => e.role === role);
+    if (!entry) return null;
+    const d = svgPathD(pathCommands({ type: 'path', closed: entry.closed, points: entry.points, contours: entry.contours, w: 24, h: 24, pathW: 24, pathH: 24 }), v => +v.toFixed(3));
+    // As a block: an inline svg sits on the text baseline, below the centre of its box.
+    return `<svg viewBox="0 0 24 24" width="100%" height="100%" display="block" aria-hidden="true"><path d="${d}" fill="currentColor"${entry.fillRule === 'evenodd' ? ' fillRule="evenodd"' : ''} /></svg>`;
+}
+
+/**
+ * What an icon slot draws while its prop holds no icon: the glyph of the role its definition names (a type's glyph follows the type), as the canvas starts it with the file's
+ * icon of that role. A definition with no role draws nothing of its own (the host passes the icon).
+ * @returns {string} the JSX after the prop (` ?? ...`), or nothing
+ */
+function roleGlyphFallback(def) {
+    if (def.role === undefined) return '';
+    if (typeof def.role === 'string') { const svg = roleGlyphSvg(def.role); return svg ? ` ?? ${svg}` : ''; }
+    const cases = Object.entries(def.role.map).map(([value, role]) => [value, roleGlyphSvg(role)]).filter(([, svg]) => svg);
+    return cases.length ? ` ?? (${cases.map(([value, svg]) => `${def.role.prop} === ${JSON.stringify(value)} ? ${svg} : `).join('')}null)` : '';
+}
+
 /** `Input.Password`: a sub-component is the component with some props fixed, as antd names them. */
 function subcomponentLines(template, name) {
     const subs = template.subcomponents ?? [];
@@ -1211,7 +1233,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
                 ];
                 // An always-visible icon has no condition: its span is drawn bare (`{ && <span>}` is not JSX).
                 const conds = [...(typeof def.show === 'string' ? [def.show] : def.show === undefined ? [] : [shownJsx(def.show)]), ...(def.hideWhenEmpty !== undefined ? [`${def.hideWhenEmpty} !== ''`] : []), ...(cond ? [cond] : []), ...replacedBy, ...(def.swap ? [swapCondJsx(def.swap)] : [])];
-                const span = `<span className="${template.id}-${slot.id}"${def.title ? ` title={${def.title}}` : ''}>{${def.component}}</span>`;
+                const span = `<span className="${template.id}-${slot.id}"${def.title ? ` title={${def.title}}` : ''}>{${def.component}${roleGlyphFallback(def)}}</span>`;
                 out.push(conds.length ? `{${conds.join(' && ')} && ${span}}` : span);
             }
         }
@@ -1263,7 +1285,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         for (const def of swapDefsOf(template, slot.id)) {
             if (def.slot === undefined || template.anatomy.some(s => s.id === def.slot && s.managed)) continue;
             const conds = [...(typeof def.show === 'string' ? [def.show] : def.show === undefined ? [] : [shownJsx(def.show)]), swapCondJsx(def.swap)];
-            inner.push(`{${conds.join(' && ')} && <span className="${template.id}-${def.slot}">{${def.component}}</span>}`);
+            inner.push(`{${conds.join(' && ')} && <span className="${template.id}-${def.slot}">{${def.component}${roleGlyphFallback(def)}}</span>}`);
         }
         // A container that is a content slot holds what its prop is given; with nothing given it draws its starting layers.
         for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill' && w.key === slot.id)) inner.unshift(`{${w.prop}Video && ${videoJsx(w.prop)}}`);

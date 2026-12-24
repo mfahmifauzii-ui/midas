@@ -80,7 +80,7 @@ test('Play: both eyes share the hover rule and the disabled behaviour', () => {
 });
 
 test('the export: one eye per state, each in the eye box, with the slot class', () => {
-    assert.match(jsx, /<div className="input-eyeBox" onClick=[^\n]*>\n\s*\{eyeShown && !revealed && <span className="input-eyeOff">\{eyeOffIcon\}<\/span>\}\n\s*\{eyeShown && revealed && <span className="input-eyeOn">\{eyeOnIcon\}<\/span>\}\n\s*<\/div>/, 'both eyes are children of the box, gated by the local state');
+    assert.match(jsx, /<div className="input-eyeBox" onClick=[^\n]*>\n\s*\{eyeShown && !revealed && <span className="input-eyeOff">\{eyeOffIcon \?\? <svg[^}]*\}<\/span>\}\n\s*\{eyeShown && revealed && <span className="input-eyeOn">\{eyeOnIcon \?\? <svg[^}]*\}<\/span>\}\n\s*<\/div>/, 'both eyes are children of the box, gated by the local state');
 });
 
 test('the export: a stylesheet hides the off-state eye of the same attribute, and nothing re-shows a displayed one', () => {

@@ -43,8 +43,8 @@ test('the export swaps the eyes by the local revealed state, and the box is the 
     assert.match(exported, /const \[revealed, setRevealed\] = useState\(false\);/);
     assert.match(exported, /const eyeShown = kind === "password";/);
     assert.match(exported, /data-revealed=\{revealed \|\| undefined\}/);
-    assert.match(exported, /\{eyeShown && !revealed && <span className="input-eyeOff">\{eyeOffIcon\}<\/span>\}/);
-    assert.match(exported, /\{eyeShown && revealed && <span className="input-eyeOn">\{eyeOnIcon\}<\/span>\}/);
+    assert.match(exported, /\{eyeShown && !revealed && <span className="input-eyeOff">\{eyeOffIcon \?\? <svg[^}]*\}<\/span>\}/);
+    assert.match(exported, /\{eyeShown && revealed && <span className="input-eyeOn">\{eyeOnIcon \?\? <svg[^}]*\}<\/span>\}/);
     assert.match(exported, /className="input-eyeBox" onClick=\{\(\) => \{ if \(!\(disabled \|\| readOnly\)\) setRevealed\(!revealed\); \}\}/);
     assert.match(exported, /type=\{\(kind === "password"\) && !revealed \? "password" : undefined\}/);
 });

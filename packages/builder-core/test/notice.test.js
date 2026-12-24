@@ -92,3 +92,12 @@ test('the export gives each notice antd\'s hook, the stack in the stylesheet, an
     assert.match(m.tsx, /const places = items\.length \? \["top"\] : \[\];/);
     assert.doesNotMatch(m.tsx, /<Message [^>]*onClose=/, 'a Message has no close');
 });
+
+test('an empty icon prop draws its role\'s glyph in the export: the type\'s glyph, the close', async () => {
+    const { generateComponent, componentNameOf } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const m = modelFor(notification);
+    const tsx = generateComponent(notification, m.binding, m.variables, 'Notification', m.frame, id => m.created.filter(x => x.parentId === id), { composed: id => modelFor(TEMPLATES.get(id)).binding }).files['Notification.tsx'];
+    assert.match(tsx, /\{icon \?\? \(type === "success" \? <svg viewBox="0 0 24 24"[^]*?type === "error" \? <svg[^]*?: null\)\}/);
+    assert.match(tsx, /\{closeIcon \?\? <svg viewBox="0 0 24 24"/);
+});
