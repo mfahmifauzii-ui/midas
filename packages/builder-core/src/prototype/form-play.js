@@ -15,8 +15,8 @@ export function formValue(item) {
     }
     const fill = box.querySelector('[data-fill-by]');
     if (fill) return [...fill.children].filter(star => star.hasAttribute(fill.getAttribute('data-fill-by'))).length;
-    const code = [...box.querySelectorAll('[data-otp-field]')];
-    if (code.length) return code.map(field => field.value).join('');
+    const code = box.querySelector('[data-otp]');
+    if (code) return [...code.querySelectorAll(`.${code.getAttribute('data-otp-char')}`)].map(el => el.textContent).join('');
     const picker = box.querySelector('[data-date-field]');
     if (picker) return [picker.getAttribute('data-date-part'), picker.getAttribute('data-time-part')].filter(Boolean).join(' ');
     const checkedOf = el => el.getAttribute('aria-checked') === 'true';
@@ -56,10 +56,11 @@ export function checkForm(item) {
         const status = broken?.status ?? 'success';
         item.toggleAttribute('data-is-error', status === 'error');
         item.toggleAttribute('data-is-warning', status === 'warning');
-        const control = item.querySelector('[data-status-modes]');
-        if (control) {
-            const modes = JSON.parse(control.getAttribute('data-status-modes'));
-            if (modes[status] !== undefined || modes.default !== undefined) control.setAttribute('data-status', modes[status] ?? modes.default);
+        // The control and every part of it with a Status of its own (an OTP's cells) take the mode of that name.
+        for (const el of item.querySelectorAll('.formitem-controlBox [data-status-modes]')) {
+            const modes = JSON.parse(el.getAttribute('data-status-modes'));
+            const mode = modes[status] ?? modes.default;
+            if (mode !== undefined) el.setAttribute('data-status', mode);
         }
         const feedback = item.hasAttribute('data-has-feedback') && item.querySelector('.formitem-controlBox [data-feedback]');
         if (feedback) feedback.setAttribute('data-feedback', status);

@@ -49,3 +49,29 @@ export function rulesProblem(rules) {
     }
     return null;
 }
+
+const DEFAULTS = { required: true, min: 1, max: 10, pattern: '.' };
+
+/** The check a rule makes: the one of its fields that says what it tests. */
+export const checkOf = rule => CHECKS.find(key => rule[key] !== undefined) ?? 'required';
+
+/**
+ * The rules after one edit of the panel: a rule added, removed, or one of its fields changed. The input is not changed.
+ * @param {FormRule[]} rules
+ * @param {{ add: true } | { remove: number } | { index: number, field: 'check' | 'value' | 'message' | 'warningOnly', value: any }} edit
+ * @returns {FormRule[]}
+ */
+export function editRules(rules, edit) {
+    if ('add' in edit) return [...rules, { required: true, message: 'This field is required' }];
+    if ('remove' in edit) return rules.filter((_, i) => i !== edit.remove);
+    return rules.map((rule, i) => {
+        if (i !== edit.index) return rule;
+        const { message, warningOnly } = rule, check = checkOf(rule);
+        const made = (name, value) => ({ [name]: value, message, ...(warningOnly ? { warningOnly } : {}) });
+        if (edit.field === 'check') return made(edit.value, DEFAULTS[edit.value]);
+        if (edit.field === 'value') return made(check, check === 'pattern' ? String(edit.value) : Number(edit.value));
+        if (edit.field === 'message') return { ...rule, message: String(edit.value) };
+        const { warningOnly: _, ...rest } = rule;
+        return edit.value ? { ...rest, warningOnly: true } : rest;
+    });
+}

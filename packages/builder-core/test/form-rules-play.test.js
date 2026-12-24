@@ -54,9 +54,31 @@ test('Play marks a FormItem with rules, and the export does not list them as pro
     assert.equal(tsx.match(/^  validateTrigger\?:/gm).length, 1);
 });
 
-test('a form control says which status mode is which, and a submit Button says so', () => {
+test('a component with a Status says which mode is which, and a submit Button says so', () => {
+    assert.deepEqual(Object.keys(JSON.parse(playRootOf(TEMPLATES.get('antd-code-cell'), {}).root.attrs['data-status-modes'])), ['default', 'error', 'warning']);
     const input = playRootOf(TEMPLATES.get('input'), {}).root;
     assert.deepEqual(Object.keys(JSON.parse(input.attrs['data-status-modes'])), ['default', 'error', 'warning']);
     assert.equal(playRootOf(TEMPLATES.get('button'), { htmlType: 'submit' }).root.attrs['data-submit'], true);
     assert.equal('data-submit' in playRootOf(TEMPLATES.get('button'), {}).root.attrs, false);
+});
+
+test('the panel adds, changes and removes rules', async () => {
+    const { editRules } = await import('../src/prototype/form-rules.js');
+    let rules = editRules([], { add: true });
+    assert.deepEqual(rules, [{ required: true, message: 'This field is required' }]);
+    rules = editRules(rules, { index: 0, field: 'check', value: 'min' });
+    rules = editRules(rules, { index: 0, field: 'value', value: '3' });
+    rules = editRules(rules, { index: 0, field: 'message', value: 'Too short' });
+    rules = editRules(rules, { index: 0, field: 'warningOnly', value: true });
+    assert.deepEqual(rules, [{ min: 3, message: 'Too short', warningOnly: true }]);
+    assert.deepEqual(editRules(rules, { index: 0, field: 'warningOnly', value: false }), [{ min: 3, message: 'Too short' }]);
+    assert.deepEqual(editRules(rules, { remove: 0 }), []);
+});
+
+test('a file may hold a list of rules on an instance, and nothing else that is a list', async () => {
+    const { assertBehaviorShape } = await import('../src/behavior-engine/data.js');
+    const file = props => ({ pages: [{ name: 'P', nodes: [{ id: 'i', name: 'Item', isInstance: true, behavior: { version: 2, props } }] }] });
+    assert.doesNotThrow(() => assertBehaviorShape(file({ rules: [{ required: true, message: 'Needed' }] })));
+    assert.throws(() => assertBehaviorShape(file({ rules: [{ required: true }] })), /list of rules/);
+    assert.throws(() => assertBehaviorShape(file({ label: ['a'] })), /list of rules/);
 });

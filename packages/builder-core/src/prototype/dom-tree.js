@@ -741,14 +741,14 @@ function renderTemplate(n, template, parent, scope) {
         attrs.type = String(props[template.element.typeProp]);
         if (attrs.type === 'submit') attrs['data-submit'] = true;
     }
-    // A FormItem's rules are read from its root; a form control says which mode of its Status collection is which, so a rule can switch it.
+    // A FormItem's rules are read from its root; a component with a Status says which of its modes is which, so a rule can switch it.
     if (template.validation && props.rules?.length) {
         Object.assign(attrs, { 'data-form-rules': JSON.stringify(props.rules), 'data-validate-trigger': props.validateTrigger });
         if (props.hasFeedback) attrs['data-has-feedback'] = true;
         if (props.help !== '') attrs['data-help-given'] = true;
         if (props.validateStatus !== 'none') attrs['data-status-given'] = true;
     }
-    if (template.formControl && binding.variables.status !== undefined) {
+    if (binding.variables.status !== undefined && template.props.status?.source === 'variable') {
         const modes = (scope.variables.collections || []).find(c => c.id === binding.variables.status)?.modes ?? [];
         attrs['data-status-modes'] = JSON.stringify(Object.fromEntries(modes.map(m => [m.name.toLowerCase(), m.id])));
     }

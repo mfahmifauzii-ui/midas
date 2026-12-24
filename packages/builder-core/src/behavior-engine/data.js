@@ -1,6 +1,7 @@
 // Load rules for the `behavior` key of a node (see AGENTS.md). A file with no behavior data opens normally. Data whose
 // version or shape does not match fails with an explicit error. Nothing is repaired and nothing is partially loaded.
 // Phase 1 (this file) checks one node at a time. Phase 2 (document-check.js) checks instances against their masters.
+import { rulesProblem } from '../prototype/form-rules.js';
 import { TEMPLATES, variableProps } from './registry.js';
 import { isPlainObject } from './validate-schema.js';
 
@@ -28,8 +29,8 @@ export function behaviorError(node, problem, page) {
     return new BehaviorDataError(`Cannot open this file: behavior data on "${node.name}" (${node.id}) on page "${page}" is invalid: ${problem}. This build reads behavior version ${BEHAVIOR_DATA_VERSION}.`, { name: String(node.name), problem });
 }
 
-/** @param {unknown} v */
-const isValue = v => v === null || typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
+/** A value is a scalar, or a FormItem's list of rules (each one check and a message). @param {unknown} v */
+const isValue = v => v === null || typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (Array.isArray(v) && rulesProblem(v) === null);
 
 /**
  * The first problem with a node's behavior data, or null when it is valid. Master = binding, instance = props.
@@ -86,7 +87,7 @@ function problemOf(node) {
     if (!node.isInstance) return 'instance props on a node that is not an instance';
     if (!isPlainObject(b.props)) return 'props must be an object';
     if ('held' in b && !(Array.isArray(b.held) && b.held.every(p => typeof p === 'string'))) return 'held must list prop names';
-    for (const [prop, v] of Object.entries(b.props)) if (!isValue(v)) return `prop "${prop}" holds a value that is not text, a number, boolean or null`;
+    for (const [prop, v] of Object.entries(b.props)) if (!isValue(v)) return `prop "${prop}" holds a value that is not text, a number, boolean, null or a list of rules`;
     return null;
 }
 

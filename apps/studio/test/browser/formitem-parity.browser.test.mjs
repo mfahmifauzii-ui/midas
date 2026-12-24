@@ -2,21 +2,9 @@
 // (the same comparison as tabs-parity). The Input is dropped into the control holder, as the Design tab does.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
-
-// The stage without testing.midas's own components and variables: its Input variables hold colours of their own, so the Input and the
-// FormItem would not be on the same ones, as they are in a file the product made. The icons stay.
-function cleanStage(file) {
-    const data = JSON.parse(readFileSync(file, 'utf8'));
-    const components = data.pages.find(p => p.name === 'Components');
-    const icons = new Set(components.nodes.filter(n => n.name.startsWith('Icon/')).map(n => n.id));
-    components.nodes = components.nodes.filter(n => icons.has(n.id) || icons.has(n.parentId));
-    data.variables = { collections: [], items: [] };
-    writeFileSync(file, JSON.stringify(data));
-    return file;
-}
+import { cleanStage, frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
 
 test('a created FormItem with an Input measures the same on the canvas and in Play at every Size, within 0.5px', async t => {
     const stop = await ensureDevServers();

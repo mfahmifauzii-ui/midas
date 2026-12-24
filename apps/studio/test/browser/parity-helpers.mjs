@@ -350,3 +350,15 @@ export async function frameComponent(page, id, { fill = null } = {}) {
     }), [id, fill]);
     await settle(page, 4);
 }
+
+// The stage without testing.midas's own components and variables: its Input variables hold colours of their own, so the Input and the
+// FormItem would not be on the same ones, as they are in a file the product made. The icons stay.
+export function cleanStage(file) {
+    const data = JSON.parse(readFileSync(file, 'utf8'));
+    const components = data.pages.find(p => p.name === 'Components');
+    const icons = new Set(components.nodes.filter(n => n.name.startsWith('Icon/')).map(n => n.id));
+    components.nodes = components.nodes.filter(n => icons.has(n.id) || icons.has(n.parentId));
+    data.variables = { collections: [], items: [] };
+    writeFileSync(file, JSON.stringify(data));
+    return file;
+}

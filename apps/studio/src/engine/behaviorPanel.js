@@ -3,6 +3,7 @@
 // caller from the data-bp attributes written here. Markup uses the Design panel's classes (section-heading, cmp-props,
 // cmp-prop2, cmp-ctl, cmp-input, vsw, empty-state, small-label, badge), so both tabs look the same.
 
+import { checkOf } from '@midas/builder-core';
 import { icon } from './uiIcons.js';
 
 /** The preview-only states the instance can be shown in, as [state, label]. Preview only; it never changes the document.
@@ -137,7 +138,7 @@ function instanceHtml(panel, esc, findings, preview, expanded = false, groups) {
     const modeRows = panel.rows.filter(r => r.kind === 'variable');
     const variable = modeRows.filter(r => r.control !== 'segmented').map(modeRowOf).join('');
     const segmentedModes = modeRows.filter(r => r.control === 'segmented').map(modeRowOf).join('');
-    const literal = panel.rows.filter(r => r.kind === 'literal' || r.kind === 'icon' || r.kind === 'image');
+    const literal = panel.rows.filter(r => r.kind === 'literal' || r.kind === 'icon' || r.kind === 'image' || r.kind === 'rules');
     // A toggle that adds a part is a Prop; the part is a slot. The Slots block is the template's slot list, in its order, the one the component's slot properties show.
     const rowFor = e => literal.find(r => r.prop === e.prop && (e.kind === 'text' || e.kind === 'image' || r.kind === 'icon' && r.label === e.name));
     const slotRow = e => e.kind === 'icon' || e.kind === 'text' || e.kind === 'image' ? (rowFor(e) ? literalRow(rowFor(e), esc) : '')
@@ -210,7 +211,21 @@ function bindTokensRow(findings, esc) {
 
 /** A row for a literal prop. Only the types the schema knows get a control; anything else gets none (no stubs).
  * A prop whose collections are missing on the master is disabled, with the message naming them. */
+/** A FormItem's rules, one block each: the check, its number or pattern, the message, warning only; then Add rule. */
+function rulesRows(r, esc) {
+    const field = (i, name, extra) => `data-bp="rule" data-bp-prop="${esc(r.prop)}" data-bp-index="${i}" data-bp-field="${name}" ${extra}`;
+    const blocks = r.value.map((rule, i) => {
+        const check = checkOf(rule);
+        return row(`Rule ${i + 1}`, `<select ${field(i, 'check', `aria-label="Rule ${i + 1} check"`)}>${['required', 'min', 'max', 'pattern'].map(o => `<option value="${o}" ${o === check ? 'selected' : ''}>${labelOf(o)}</option>`).join('')}</select><button class="cmp-input" data-bp-action="rule-remove" data-bp-prop="${esc(r.prop)}" data-bp-index="${i}" aria-label="Remove rule ${i + 1}">Remove</button>`, esc, r.prop)
+            + (check === 'required' ? '' : row(labelOf(check), `<input class="cmp-input" type="${check === 'pattern' ? 'text' : 'number'}" value="${esc(rule[check])}" ${field(i, 'value', `aria-label="Rule ${i + 1} ${check}"`)}>`, esc, r.prop))
+            + row('Message', `<input class="cmp-input" type="text" value="${esc(rule.message)}" ${field(i, 'message', `aria-label="Rule ${i + 1} message"`)}>`, esc, r.prop)
+            + row('Warning only', `<label class="vsw"><input type="checkbox" role="switch" ${field(i, 'warningOnly', `aria-label="Rule ${i + 1} warning only"`)} ${rule.warningOnly ? 'checked' : ''}></label><span class="vsw-spacer"></span>`, esc, r.prop);
+    }).join('');
+    return blocks + row('Rules', `<button class="cmp-input" data-bp-action="rule-add" data-bp-prop="${esc(r.prop)}">Add rule</button>`, esc, r.prop);
+}
+
 function literalRow(r, esc) {
+    if (r.kind === 'rules') return rulesRows(r, esc);
     const name = esc(r.prop), label = r.label ?? labelOf(r.prop);
     const hint = r.hint ? `<div class="small-label">${esc(r.hint)}</div>` : '';
     if (r.kind === 'icon')

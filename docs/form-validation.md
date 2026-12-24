@@ -1,6 +1,6 @@
 # FormItem rules and validation (design only)
 
-Status (2026-12-24): **built in the React export**. `FormItem` takes `rules` and `validateTrigger` (`change`, `blur`; submit of the surrounding `<form>` always runs them and calls `preventDefault` on an error); `formRules.ts` holds the check, `formStatus.ts` the two contexts (status down, value up). Not built: rules on the canvas panel and in Play (both wait for Play from TSX, `play-from-tsx.md`), cross-field rules, Slider and Rating and the pickers reporting a value.
+Status (2026-12-24): **built in Play and the React export**; rules are edited in the Behavior panel (one block per rule: check, value, message, warning only). `FormItem` takes `rules` and `validateTrigger` (`change`, `blur`; submit of the surrounding `<form>` always runs them and calls `preventDefault` on an error); `formRules.ts` holds the check, `formStatus.ts` the two contexts (status down, value up). Play runs the same check (`prototype/form-rules.js`, held to the export's by `form-rules-play.test.js`) in `prototype/form-play.js`: on change or blur, and when a Button with `htmlType: submit` is pressed (its navigation waits for every rule to pass). Every control in the FormItem's accepts reports its value. Not built: cross-field rules.
 
 ## 1. Rules are data
 
