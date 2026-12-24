@@ -112,6 +112,8 @@ function renderNode(n, parent, scope, icon = false) {
     if (template) {
         const element = renderTemplate(n, template, parent, scope);
         if (n.chipOff && element) element.style.display = 'none';
+        // The chip that counts the hidden ones stands for no option (mirror.js).
+        if (n.chipMore && element) element.attrs['data-chip-more'] = '';
         return element;
     }
     // A boolean group draws its stored result, the path the canvas computed; its operands are not drawn. Without a result there is nothing.
@@ -207,9 +209,11 @@ function windowAttrsOf(slot, props) {
     return { 'data-window-max': WINDOW_MAX, 'data-window-total': countOf(props[slot.count]), 'data-window-page': clampPage(props[slot.count], props[slot.window.page]), 'data-window-label': `${item.id}-${item.primarySlot}` };
 }
 /** A mirrored box (a Select's options): the class of the label each item shows, which mirror.js reads on a click. */
-function mirrorAttrsOf(slot, props) {
+function mirrorAttrsOf(template, slot, props) {
     const item = TEMPLATES.get(slot.seed?.[0]?.template);
-    return { 'data-mirror-label': `${item.id}-${item.primarySlot}`, ...(holdsMany(slot, props) ? { 'data-mirror-join': slot.multiple.separator, ...(slot.multiple.empty === undefined ? {} : { 'data-mirror-empty': slot.multiple.empty }), ...(slot.multiple.when === undefined ? {} : { 'data-mirror-many': '' }) } : {}), ...(slot.emptyProp !== undefined ? { 'data-mirror-empty': String(props[slot.emptyProp] ?? '') } : {}) };
+    const chips = (template.slots ?? []).find(s => s.chipsOf === slot.id);
+    const limit = (field, attr) => (chips?.[field] !== undefined && Number(props[chips[field]]) > 0 ? { [attr]: String(props[chips[field]]) } : {});
+    return { ...limit('maxTagCount', 'data-max-tag-count'), ...limit('maxTagTextLength', 'data-max-tag-length'), 'data-mirror-label': `${item.id}-${item.primarySlot}`, ...(holdsMany(slot, props) ? { 'data-mirror-join': slot.multiple.separator, ...(slot.multiple.empty === undefined ? {} : { 'data-mirror-empty': slot.multiple.empty }), ...(slot.multiple.when === undefined ? {} : { 'data-mirror-many': '' }) } : {}), ...(slot.emptyProp !== undefined ? { 'data-mirror-empty': String(props[slot.emptyProp] ?? '') } : {}) };
 }
 /** The items of a windowed box, each with its index in the box. */
 const indexed = kids => kids.map((k, i) => (k?.attrs ? { ...k, attrs: { ...k.attrs, 'data-window-index': i } } : k));
@@ -666,7 +670,7 @@ function renderTemplate(n, template, parent, scope) {
         if (Object.keys(popupAttrs).length && !codeSlot) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
         // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
-        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored, props) : {}), ...(chips ? { 'data-chips-of': '' } : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
+        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(template, mirrored, props) : {}), ...(chips ? { 'data-chips-of': '' } : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
         // The drop area of an upload: a click picks files, a drop brings them (upload.js).
         if ((template.slots ?? []).some(s => s.upload?.area === slot.id)) {
             el.attrs['data-upload-area'] = '';

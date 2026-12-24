@@ -47,14 +47,51 @@ export function capChoices(box) {
     }
 }
 
+/**
+ * What the chips of a list show: each chosen option's text, cut at `length` characters; with more than `count` chosen, the rest hide behind
+ * one last chip that says how many (`more`). Without a limit, the options as they are. 0 is no limit.
+ * @param {{ text: string, on: boolean }[]} options one per option, in order
+ * @param {{ count?: number, length?: number }} limits
+ * @returns {{ text: string, on: boolean, more?: boolean }[]}
+ */
+export function chipEntries(options, { count = 0, length = 0 }) {
+    let chosen = 0;
+    const out = options.map(({ text, on }) => {
+        const cut = length > 0 && text.length > length ? `${text.slice(0, length)}...` : text;
+        return { text: cut, on: on && (!(count > 0) || ++chosen <= count) };
+    });
+    if (!(count > 0) || !options.length) return out;
+    const rest = options.filter(o => o.on).length - count;
+    return [...out, { text: `+ ${Math.max(rest, 0)} ...`, on: rest > 0, more: true }];
+}
+
+/** The chips that stand for an option each: all but the one that counts the hidden ones. */
+export const optionChips = chips => Array.from(chips.children).filter(c => !c.hasAttribute?.('data-chip-more'));
+
 /** The chips of a box's chosen items (a Select's mode multiple): the chip at each item's place shows while the item is selected. */
 export function showChips(box) {
     const chips = box.parentElement?.querySelector?.('[data-chips-of]');
     if (!chips?.children) return;
-    Array.from(box.children).forEach((item, i) => {
-        const chip = chips.children[i];
-        if (chip) chip.style.display = box.hasAttribute('data-mirror-many') && item.hasAttribute(item.getAttribute('data-toggle') ?? '') ? '' : 'none';
+    const own = optionChips(chips);
+    const items = Array.from(box.children).slice(0, own.length);
+    const many = box.hasAttribute('data-mirror-many');
+    const limits = { count: Number(box.getAttribute('data-max-tag-count')), length: Number(box.getAttribute('data-max-tag-length')) };
+    const labelClass = box.getAttribute('data-mirror-label');
+    const entries = chipEntries(items.map(item => ({ text: item.querySelector?.(`.${labelClass}`)?.textContent ?? '', on: many && item.hasAttribute(item.getAttribute('data-toggle') ?? '') })), limits);
+    entries.slice(0, items.length).forEach(({ text, on }, i) => {
+        own[i].style.display = on ? '' : 'none';
+        if (limits.length > 0 && on) (own[i].querySelector('span') ?? own[i]).textContent = text;
     });
+    for (const old of Array.from(chips.children).filter(c => c.hasAttribute?.('data-chip-more'))) old.remove();
+    const more = entries.find(e => e.more);
+    if (!many || !more?.on) return;
+    const chip = own[0].cloneNode(true);
+    chip.removeAttribute('data-node-id');
+    chip.setAttribute('data-chip-more', '');
+    chip.querySelector('[data-press="dismiss"]')?.remove();
+    (chip.querySelector('span') ?? chip).textContent = more.text;
+    chip.style.display = '';
+    chips.append(chip);
 }
 
 /**
@@ -66,10 +103,10 @@ export function removeChip(target) {
     const press = target.closest?.('[data-press="dismiss"]');
     const chips = press?.closest('[data-chips-of]');
     if (!chips) return false;
-    const chip = Array.from(chips.children).find(c => c.contains(press));
+    const chip = optionChips(chips).find(c => c.contains(press));
     const root = chips.closest('[data-press-root]');
     const box = root?.querySelector('[data-mirror-label]');
-    const item = box?.children[Array.from(chips.children).indexOf(chip)];
+    const item = box?.children[optionChips(chips).indexOf(chip)];
     const attr = item?.getAttribute('data-toggle');
     if (!attr || root.hasAttribute('aria-disabled') || item.hasAttribute('disabled')) return true;
     item.removeAttribute(attr);

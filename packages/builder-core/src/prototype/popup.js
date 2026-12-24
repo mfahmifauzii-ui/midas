@@ -2,7 +2,7 @@
 // below its trigger (the root) by default, flips above it when there is no room below, and is kept inside the window's width. Outside pointer, Escape, a pick
 // (closeOnPick) and the keys close it or move through its options. Element-like objects only, so a DOM-less test drives it; nothing here reads a template.
 
-import { filterOptions } from './search.js';
+import { commitTyped } from './search.js';
 
 /** The side a popup opens to: below when it fits, else above when there is more room above. */
 export function popupSide({ spaceBelow, spaceAbove, height }) {
@@ -147,13 +147,7 @@ export function popupKey(scope, key, active) {
     // In the search field Home and End move the caret, and Enter picks the first option left.
     if (active?.hasAttribute?.('data-popup-query')) {
         if (key === 'Home' || key === 'End') return false;
-        if (key === 'Enter') {
-            // The typed tag comes first; the field is then ready for the next one.
-            const tag = options.find(o => o.hasAttribute('data-popup-tag'));
-            (tag ?? options.find(o => !o.hasAttribute('aria-disabled')))?.click();
-            if (tag) { active.value = ''; filterOptions(box, ''); }
-            return true;
-        }
+        if (key === 'Enter') { commitTyped(box, active); return true; }
     }
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
         const to = nextOption(at, key, options.map(o => !o.hasAttribute('aria-disabled')));

@@ -72,6 +72,11 @@ export const SELECT = {
         searchable: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'showSearch', is: true }, { prop: 'mode', is: 'tags' }] } } },
         // The most options mode multiple or tags takes (0: no limit), and the list's height before it scrolls (Play and the export).
         maxCount: { source: 'literal', type: 'number', default: 0, visibleIf: { any: [{ prop: 'mode', is: 'multiple' }, { prop: 'mode', is: 'tags' }] } },
+        // Chips past this many hide behind one that counts them, and a chip's text past this length is cut (0: no limit). Typing one of the
+        // separator characters in mode tags makes a tag at once (Play and the export).
+        maxTagCount: { source: 'literal', type: 'number', default: 0, visibleIf: { any: [{ prop: 'mode', is: 'multiple' }, { prop: 'mode', is: 'tags' }] } },
+        maxTagTextLength: { source: 'literal', type: 'number', default: 0, visibleIf: { any: [{ prop: 'mode', is: 'multiple' }, { prop: 'mode', is: 'tags' }] } },
+        tokenSeparators: { source: 'literal', type: 'string', default: '', visibleIf: { prop: 'mode', is: 'tags' } },
         listHeight: { source: 'literal', type: 'number', default: 256 },
         notFoundContent: { source: 'literal', type: 'string', default: 'Not Found', visibleIf: { prop: 'showSearch', is: true } },
         blank: { source: 'literal', type: 'boolean', default: false, internal: true },
@@ -88,7 +93,7 @@ export const SELECT = {
         // The chips of the chosen options (mode multiple): the sync makes one Tag for each option and shows the chosen ones (`chipsOf`).
         {
             id: 'chips', name: 'Chip', description: 'The chosen options in mode multiple', holds: 'instance', accepts: ['antd-tag'], onlyAccepts: true, min: 0, start: 0, showEmpty: true,
-            layout: 'horizontal', box: 'chipsBox', chipsOf: 'options', seed: [{ template: 'antd-tag', props: { closable: true }, modes: { color: 'neutral' }, follow: { size: 'size' } }],
+            layout: 'horizontal', box: 'chipsBox', chipsOf: 'options', maxTagCount: 'maxTagCount', maxTagTextLength: 'maxTagTextLength', seed: [{ template: 'antd-tag', props: { closable: true }, modes: { color: 'neutral' }, follow: { size: 'size' } }],
         },
     ],
     tokens: {
@@ -160,6 +165,6 @@ export const SELECT = {
     },
     // The trigger's press flips the local `open` state; the options box is the popup it shows.
     press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'searchable', tags: 'tagging', maxCount: 'maxCount', heightProp: 'listHeight', notFound: 'notFoundContent', gap: 'popupGap' }],
+    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'searchable', tags: 'tagging', separators: 'tokenSeparators', maxCount: 'maxCount', heightProp: 'listHeight', notFound: 'notFoundContent', gap: 'popupGap' }],
     events: [],
 };

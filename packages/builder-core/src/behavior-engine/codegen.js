@@ -255,6 +255,12 @@ function choiceOf(template, binding, variables, bindingOf) {
     return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, many: slot.multiple?.when, multiple: slot.multiple !== undefined || slot.checks !== undefined };
 }
 
+/** The search field's change in a tags list with separators: each piece before one is chosen at once, the last stays typed. */
+function separatorChange({ tags, separators, maxCount }, { many }) {
+    const cap = maxCount === undefined ? '' : ` if (${maxCount} > 0) next.splice(${maxCount});`;
+    return `(e) => { const text = e.target.value; if (!(${many} && ${tags} && [...${separators}].some(c => text.includes(c)))) { setQuery(text); return; } const parts = [...text].reduce((a, c) => (${separators}.includes(c) ? [...a, ''] : [...a.slice(0, -1), a[a.length - 1] + c]), ['']); setQuery(parts.pop() ?? ''); const next = [...((current ?? []) as string[])]; for (const part of parts.map(p => p.trim()).filter(Boolean)) { const found = options?.find(o => String(o.label) === part)?.value ?? part; if (!next.includes(found)) next.push(found); }${cap} choose(next); }`;
+}
+
 /** The chips the export draws for a slot's chosen options (a Select in mode multiple): the chip component, its colour and its sizes. */
 function chipsOf(template, slot, binding, variables, bindingOf) {
     const chips = (template.slots ?? []).find(s => s.chipsOf === slot.id);
@@ -264,7 +270,7 @@ function chipsOf(template, slot, binding, variables, bindingOf) {
     const collectionOf = id => variables.collections.find(c => c.id === id);
     const modes = Object.fromEntries(Object.entries(chips.seed[0].modes ?? {}).map(([prop, mode]) => [prop, modeNamed(collectionOf(own.variables?.[prop]), mode)?.id]));
     const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
-    return { box: chips.box, name: componentNameOf(child), modes, sizes };
+    return { box: chips.box, name: componentNameOf(child), modes, sizes, count: chips.maxTagCount, length: chips.maxTagTextLength };
 }
 
 /** The chosen value and the options drawn from it. */
@@ -834,7 +840,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
                 : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.box) : undefined;
-            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onClick={(e) => e.stopPropagation()} />}`);
+            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={${searched.separators === undefined ? '(e) => setQuery(e.target.value)' : separatorChange(searched, choice)}} onClick={(e) => e.stopPropagation()} />}`);
             // The control is always written: the input holds the value and the placeholder whether or not the canvas has a layer for them.
             out.push(isControl ? label : slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${label}}` : slot.optional ? `{${slot.id} && ${label}}` : label);
             if (!sidedAfterPlaced && !slot.parent) { out.push(...sidedAfter); sidedAfterPlaced = true; }
@@ -899,7 +905,13 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (choice?.chips && slot.id === choice.chips.box) {
             const off = template.props.disabled ? 'disabled' : 'false';
             const looks = Object.entries(choice.chips.modes).filter(([, mode]) => mode !== undefined).map(([prop, mode]) => ` ${prop}=${JSON.stringify(mode)}`).join('');
-            inner.push(`{chosen.map(o => (`, `  <span key={o.value} style={{ display: 'contents' }} onClick={(e) => e.stopPropagation()}>`, `    <${choice.chips.name} label={o.label as string}${looks} size={CHIP_SIZES[size ?? ""]} closable={!(${off})} onClose={() => choose(((current ?? []) as string[]).filter(v => v !== o.value))} />`, '  </span>', '))}');
+            const { count, length, name } = choice.chips;
+            const tag = `${looks} size={CHIP_SIZES[size ?? ""]}`;
+            // Past the count the rest hide behind one chip; past the length a chip's text is cut.
+            const listed = count === undefined ? 'chosen' : `(${count} > 0 ? chosen.slice(0, ${count}) : chosen)`;
+            const label = length === undefined ? 'o.label as string' : `${length} > 0 && String(o.label).length > ${length} ? \`\${String(o.label).slice(0, ${length})}...\` : o.label as string`;
+            inner.push(`{${listed}.map(o => (`, `  <span key={o.value} style={{ display: 'contents' }} onClick={(e) => e.stopPropagation()}>`, `    <${name} label={${label}}${tag} closable={!(${off})} onClose={() => choose(((current ?? []) as string[]).filter(v => v !== o.value))} />`, '  </span>', '))}');
+            if (count !== undefined) inner.push(`{${count} > 0 && chosen.length > ${count} && <${name} label={\`+ \${chosen.length - ${count}} ...\`}${tag} closable={false} />}`);
         }
         // A content slot named by this container is drawn in it, after its anatomy layers (as Play draws it).
         for (const { prop, slot: content } of slotPropsOf(template).filter(p => p.slot.parent === slot.id)) inner.push(contentSlotJsx(template, prop, content));
@@ -1703,6 +1715,8 @@ function popupRules(template) {
             rules.push(
                 `.${template.id} [data-popup-query] { flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; font: inherit; color: inherit; }`,
                 `.${template.id}:not([${attr}]) [data-popup-query] { display: none; }`,
+                // It takes the text's class, so a state that hides the text (chips standing) must not hide the field with it.
+                `.${template.id}[${attr}] [data-popup-query] { display: block !important; }`,
                 `.${template.id}[${attr}]:has([data-popup-query]) ${text}:not([data-popup-query]) { display: none; }`);
         }
         // A popup of columns (a Cascader): while shown the box is a grid, an item in the column of its level (`data-level`), each column packed from the top.

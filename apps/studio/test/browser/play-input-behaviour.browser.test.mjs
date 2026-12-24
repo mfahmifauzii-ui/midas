@@ -143,6 +143,25 @@ inStudio('Select tags: Enter makes a chip of typed text, closing it takes the ta
     assert.deepEqual(await chips(), []);
 });
 
+inStudio('Select tag limits: a separator makes a tag at once, chips past maxTagCount hide behind a count', 'antd-select', [['antd-tag', 'Tag'], ['antd-select-option', 'Select Option']], async (page, id) => {
+    await setOn(page, id, 'mode', 'tags');
+    await setOn(page, id, 'tokenSeparators', ',');
+    await setOn(page, id, 'maxTagCount', 1);
+    await setOn(page, id, 'maxTagTextLength', 3);
+    const root = await play(page, id, 'select-tag-limits');
+    const chips = () => shownTexts(root.locator('[data-chips-of] > *'));
+    await root.locator('[data-press="toggle"]').first().click();
+    const field = root.locator('[data-popup-query]');
+    await field.pressSequentially('Alpha,Beta,');
+    await settle(page, 4);
+    await settle(page, 4);
+    assert.deepEqual(await chips(), ['Alp...', '+ 1 ...']);
+    assert.equal(await field.inputValue(), '');
+    await root.locator('[data-chips-of] [data-press="dismiss"]:visible').first().click();
+    await settle(page, 4);
+    assert.deepEqual(await chips(), ['Bet...']);
+});
+
 inStudio('Cascader: a choice opens the next column and a leaf closes the list with the path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {
     const options = await partsOf(page, id, 'antd-cascader-option');
     assert.equal(options.length, 3);

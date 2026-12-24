@@ -1,6 +1,8 @@
 // Search in a popup list (Play): a box that says so (`data-popup-search`) gets a field in its trigger while it is open, which keeps the options
 // holding the typed text, case ignored; none left shows the box's "not found" line. Element-like objects only; nothing here names a template.
 
+import { optionChips } from './mirror.js';
+
 /** The text an option is found by: the label it shows. */
 const textOf = option => String(option.textContent ?? '');
 
@@ -26,7 +28,7 @@ function dropUnchosenTags(box) {
         const option = box.children[i];
         if (!option.hasAttribute('data-popup-tag') || option.hasAttribute(option.getAttribute('data-toggle'))) continue;
         option.remove();
-        chips?.children[i]?.remove();
+        (chips ? optionChips(chips)[i] : undefined)?.remove();
     }
 }
 
@@ -55,8 +57,9 @@ export function filterOptions(box, query) {
         const tag = copyOption(options[0], query.trim());
         tag.setAttribute('data-popup-tag', '');
         const chips = chipsOf(box);
-        if (chips?.children.length) {
-            const chip = chips.children[0].cloneNode(true);
+        const own = chips ? optionChips(chips) : [];
+        if (own.length) {
+            const chip = own[0].cloneNode(true);
             labelOf(chip).textContent = query.trim();
             chip.style.display = 'none';
             chips.append(chip);
@@ -96,11 +99,48 @@ export function openSearch(root, box) {
 }
 
 /**
- * The search field's text changed: its box keeps the matching options.
+ * The text cut at any of the separator characters: the whole pieces, and the one still being typed.
+ * @param {string} text
+ * @param {string} separators each character separates
+ */
+export function splitTokens(text, separators) {
+    if (!separators) return { tokens: [], rest: text };
+    const parts = [''];
+    for (const ch of text) if (separators.includes(ch)) parts.push(''); else parts[parts.length - 1] += ch;
+    const rest = parts.pop();
+    return { tokens: parts.map(p => p.trim()).filter(p => p !== ''), rest };
+}
+
+/**
+ * Chooses what the field holds: the typed tag, else the first option left that can be chosen. A tag leaves the field empty for the next.
+ * @param {any} box the popup box, filtered by the field
+ * @param {any} input the search field
+ */
+export function commitTyped(box, input) {
+    const options = [...box.children].filter(c => c.hasAttribute('data-toggle') && c.style.display !== 'none');
+    const tag = options.find(o => o.hasAttribute('data-popup-tag'));
+    (tag ?? options.find(o => !o.hasAttribute('aria-disabled')))?.click();
+    if (tag) { input.value = ''; filterOptions(box, ''); }
+}
+
+/** Chooses the option that says `text`, or makes it a tag; one already chosen stays. */
+function chooseToken(box, input, text) {
+    input.value = text;
+    filterOptions(box, text);
+    const option = [...box.children].find(c => textOf(c).toLowerCase() === text.toLowerCase() && c.hasAttribute('data-toggle'));
+    if (option && !option.hasAttribute(option.getAttribute('data-toggle'))) option.click();
+}
+
+/**
+ * The search field's text changed: its box keeps the matching options. In a tags box, each piece before a separator is chosen at once.
  * @param {any} input the typed field
  */
 export function searchInput(input) {
     if (!input?.hasAttribute?.('data-popup-query')) return;
     const box = input.closest('[data-press-root]')?.querySelector('[data-popup-search]');
-    if (box) filterOptions(box, input.value);
+    if (!box) return;
+    const { tokens, rest } = splitTokens(input.value, box.getAttribute('data-token-separators') ?? '');
+    for (const token of tokens) chooseToken(box, input, token);
+    if (tokens.length) input.value = rest;
+    filterOptions(box, input.value);
 }

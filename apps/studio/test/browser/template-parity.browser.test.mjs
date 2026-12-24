@@ -99,6 +99,7 @@ const CASES = [
     { name: 'Select search', id: 'antd-select', deps: ['antd-select-option'], props: { showSearch: true } },
     { name: 'Select multiple', id: 'antd-select', deps: ['antd-tag', 'antd-select-option'], props: { mode: 'multiple' } },
     { name: 'Select multiple chosen', id: 'antd-select', deps: ['antd-tag', 'antd-select-option'], props: { mode: 'multiple' }, childBox: 'optionsBox', childProps: [{ active: true }, { active: true }], pixelShare: 0.08 },
+    { name: 'Select multiple over the count', id: 'antd-select', deps: ['antd-tag', 'antd-select-option'], props: { mode: 'multiple', maxTagCount: 1, maxTagTextLength: 3 }, childBox: 'optionsBox', childProps: [{ active: true }, { active: true }], pixelShare: 0.08 },
     { name: 'Autocomplete', id: 'antd-autocomplete', deps: ['antd-select-option'] },
     { name: 'Cascader', id: 'antd-cascader', deps: ['antd-cascader-option'] },
     { name: 'Anchor', id: 'antd-anchor', deps: ['antd-anchor-link'], matchBackdrop: false },
