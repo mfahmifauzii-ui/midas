@@ -11,6 +11,7 @@
 
 - **Icon cut off or lopsided in a screenshot.** A test or fixture icon drawn by hand: an open line filled, or a path with no Scale constraints (a 14px slot cuts the 24px glyph). Build every icon with `iconNodes` (the product's own).
 - **Icon against the top of its field.** A component built on a frame that already had a layout keeps no alignment: give it the template's `rootAlign`. Never call an off-centre icon "a fixture thing"; fix it and check it (`testing-file-look.test.js`, `formitem-parity.browser.test.mjs`).
+- **Two shades of one meaning.** A screenshot built on `testing.midas`'s own components mixes its literal colours (`#ff4d4f`) with the base's `Semantic/colorError`. Show a component from a file without them (`cleanStage`, `formitem-parity.browser.test.mjs`), and assert the parts that mean one thing share one colour.
 - **Judging a screenshot by parity alone.** Canvas equal to Play does not make it right: look at every icon (whole, the right shape, centred) before reporting.
 
 Each one was found in a real component and fixed after the fact (2026-12-14). Run the list on every new template, and on any older one the user asks to re-check.
