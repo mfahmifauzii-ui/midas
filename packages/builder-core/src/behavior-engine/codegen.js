@@ -282,7 +282,8 @@ function choiceLines(template, { slot, name, multiple, many }) {
     const pick = `choose(o.value);${set ? ` ${set};` : ''}`;
     const on = either(`${list}.includes(o.value)`, 'o.value === current');
     const clearTyped = popup?.tags === undefined ? '' : ` if (${popup.tags}) setQuery('');`;
-    const click = many !== undefined ? `if (${enabled}!o.disabled) { if (${many}) ${toggle} else { ${pick} }${clearTyped} }`
+    const capped = popup?.maxCount === undefined || many === undefined ? '' : `!(full && !${list}.includes(o.value)) && `;
+    const click = many !== undefined ? `if (${enabled}${capped}!o.disabled) { if (${many}) ${toggle} else { ${pick} }${clearTyped} }`
         : multiple ? `if (${enabled}!o.disabled) ${toggle}`
             : `if (!o.disabled) { ${pick} }`;
     const valueType = many !== undefined ? 'string | string[] | null' : multiple ? 'string[]' : 'string | null';
@@ -312,8 +313,9 @@ function choiceLines(template, { slot, name, multiple, many }) {
             `  const blank = chosen.length === 0;`,
             `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
         ]),
+        ...(popup?.maxCount === undefined || many === undefined ? [] : [`  const full = ${many} && ${popup.maxCount} > 0 && ${list}.length >= ${popup.maxCount};`]),
         popup?.search === undefined ? `  const items = options?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
-        `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={${on}} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${click} }} />`,
+        `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={${on}} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${click} }} />`,
         `  ));`,
     ];
 }
@@ -486,6 +488,7 @@ function popupLinesOf(template) {
             '    const root = rootRef.current;',
             `    const boxEl = () => root?.querySelector("${box}");`,
             ...(popup.placement !== undefined ? placeLines(template, popup) : []),
+            ...(popup.heightProp === undefined ? [] : [`    const listEl = boxEl() as HTMLElement | null;`, `    if (listEl) { listEl.style.maxHeight = ${popup.heightProp} ? \`\${${popup.heightProp}}px\` : ''; listEl.style.overflowY = 'auto'; }`]),
             ...(list ? [
                 // Options take focus by script, not in the tab order; opening moves the focus to the selected (else the first enabled) option.
             '    const options = [...(boxEl()?.children ?? [])] as HTMLElement[];',

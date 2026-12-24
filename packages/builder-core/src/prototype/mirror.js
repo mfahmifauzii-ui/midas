@@ -14,6 +14,7 @@ export function applyMirror(root) {
     const target = box.parentElement?.querySelector('[data-mirror-to]');
     if (!target) return false;
     showChips(box);
+    capChoices(box);
     // Several selected: the labels of every selected item, in order, or the empty text.
     if (box.hasAttribute('data-mirror-join') || box.hasAttribute('data-mirror-many')) {
         const on = Array.from(box.children).filter(item => item.hasAttribute(item.getAttribute('data-toggle') ?? ''));
@@ -29,6 +30,21 @@ export function applyMirror(root) {
     target.textContent = label.textContent;
     box.parentElement?.removeAttribute?.('data-blank');
     return true;
+}
+
+/** At a box's `data-max-count` chosen items, the others are disabled; below it they are free again. */
+export function capChoices(box) {
+    const max = Number(box.getAttribute('data-max-count'));
+    if (!(max > 0)) return;
+    const items = Array.from(box.children);
+    const chosen = item => item.hasAttribute(item.getAttribute('data-toggle') ?? '');
+    const full = items.filter(chosen).length >= max;
+    for (const item of items) {
+        const block = full && !chosen(item);
+        // Only what this cap disabled is freed: an option disabled by its own prop stays so.
+        if (block && !item.hasAttribute('disabled')) { item.setAttribute('disabled', ''); item.setAttribute('aria-disabled', 'true'); item.setAttribute('data-max-blocked', ''); }
+        else if (!block && item.hasAttribute('data-max-blocked')) for (const name of ['disabled', 'aria-disabled', 'data-max-blocked']) item.removeAttribute(name);
+    }
 }
 
 /** The chips of a box's chosen items (a Select's mode multiple): the chip at each item's place shows while the item is selected. */

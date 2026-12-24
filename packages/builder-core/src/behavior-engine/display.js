@@ -255,7 +255,11 @@ export function popupAttrsOf(template, box, props = {}) {
     const by = popup.triggerBy === undefined ? undefined : String(props[popup.triggerBy]);
     const opens = { hover: 'data-popup-hover', focus: 'data-popup-focus', contextMenu: 'data-popup-context' }[by];
     const search = popup.search !== undefined && props[popup.search] === true ? { 'data-popup-search': '', 'data-popup-not-found': String(props[popup.notFound]), ...(popup.tags !== undefined && props[popup.tags] === true ? { 'data-popup-tags': '' } : {}) } : {};
-    return { ...search, ...(opens ? { [opens]: '' } : {}), 'data-popup': localAttrOf(popup.state), ...(popup.closeOnPick ? { 'data-popup-pick': 'close' } : {}), ...(popup.openOn === 'hover' ? { 'data-popup-hover': '' } : {}), ...(popup.openOn === 'input' ? { 'data-popup-input': '' } : {}), ...(popup.flow ? { 'data-popup-flow': '' } : {}) };
+    const limits = {
+        ...(popup.maxCount !== undefined && props[(template.slots ?? []).find(s => s.box === box)?.multiple?.when] === true && Number(props[popup.maxCount]) > 0 ? { 'data-max-count': String(props[popup.maxCount]) } : {}),
+        ...(popup.heightProp !== undefined && Number(props[popup.heightProp]) > 0 ? { 'data-popup-height': String(props[popup.heightProp]) } : {}),
+    };
+    return { ...limits, ...search, ...(opens ? { [opens]: '' } : {}), 'data-popup': localAttrOf(popup.state), ...(popup.closeOnPick ? { 'data-popup-pick': 'close' } : {}), ...(popup.openOn === 'hover' ? { 'data-popup-hover': '' } : {}), ...(popup.openOn === 'input' ? { 'data-popup-input': '' } : {}), ...(popup.flow ? { 'data-popup-flow': '' } : {}) };
 }
 
 /** The popup that is placed by an enum prop (`placement`): the prop's name and its options, or null. The root carries the value as `data-popup-placement`; the stylesheet and Play place the box from it. */

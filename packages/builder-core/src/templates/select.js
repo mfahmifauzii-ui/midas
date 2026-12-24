@@ -70,6 +70,9 @@ export const SELECT = {
         // A field in the open trigger filters the options; none left shows notFoundContent (Play and the export).
         showSearch: { source: 'literal', type: 'boolean', default: false },
         searchable: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'showSearch', is: true }, { prop: 'mode', is: 'tags' }] } } },
+        // The most options mode multiple or tags takes (0: no limit), and the list's height before it scrolls (Play and the export).
+        maxCount: { source: 'literal', type: 'number', default: 0, visibleIf: { any: [{ prop: 'mode', is: 'multiple' }, { prop: 'mode', is: 'tags' }] } },
+        listHeight: { source: 'literal', type: 'number', default: 256 },
         notFoundContent: { source: 'literal', type: 'string', default: 'Not Found', visibleIf: { prop: 'showSearch', is: true } },
         blank: { source: 'literal', type: 'boolean', default: false, internal: true },
     },
@@ -157,6 +160,6 @@ export const SELECT = {
     },
     // The trigger's press flips the local `open` state; the options box is the popup it shows.
     press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'searchable', tags: 'tagging', notFound: 'notFoundContent', gap: 'popupGap' }],
+    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'searchable', tags: 'tagging', maxCount: 'maxCount', heightProp: 'listHeight', notFound: 'notFoundContent', gap: 'popupGap' }],
     events: [],
 };

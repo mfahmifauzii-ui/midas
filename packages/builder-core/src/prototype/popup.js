@@ -71,6 +71,9 @@ export function focusOnOpen(box) {
  * @param {any} box its popup box, shown now (it must be laid out to be measured)
  */
 export function placePopup(root, box) {
+    // A list's height (`data-popup-height`): it scrolls past it.
+    const tall = box.getAttribute?.('data-popup-height');
+    if (tall) { box.style.maxHeight = `${tall}px`; box.style.overflowY = 'auto'; }
     // A popup placed by a prop (`data-popup-placement`) is positioned by the stylesheet; only `auto` is measured here.
     const placement = root.getAttribute?.('data-popup-placement');
     if (placement && placement !== 'auto') { clampPopup(box, root.ownerDocument?.defaultView); return; }
