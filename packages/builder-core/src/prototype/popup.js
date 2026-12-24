@@ -52,7 +52,7 @@ function closeBox(box) {
 }
 
 /** The options of a box: its children that are toggles (the Select's options). A disabled one stays in the list and is skipped by the keys. */
-const optionsOf = box => [...box.children].filter(c => c.hasAttribute('data-toggle') && c.style?.display !== 'none');
+const optionsOf = box => [...box.children].filter(c => c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading') && c.style?.display !== 'none');
 
 /**
  * Opening a box moves the focus into it: to the selected option, or the first enabled one (the ARIA listbox pattern), so the arrows work at once.

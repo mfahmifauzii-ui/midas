@@ -42,13 +42,18 @@ export function filterOptions(box, query) {
     for (const old of [...box.children].filter(c => c.hasAttribute('data-popup-empty'))) old.remove();
     dropUnchosenTags(box);
     const typed = query.trim().toLowerCase();
-    const options = [...box.children];
+    const all = [...box.children];
+    const options = all.filter(c => !c.hasAttribute('data-heading'));
     let any = false;
     let exact = false;
-    for (const option of options) {
+    // A heading shows while an option under it does.
+    let heading = null;
+    for (const option of all) {
+        if (option.hasAttribute('data-heading')) { heading = option; heading.style.display = 'none'; continue; }
         const text = textOf(option).toLowerCase();
         const match = text.includes(typed);
         option.style.display = match ? '' : 'none';
+        if (match && heading) heading.style.display = '';
         any ||= match;
         exact ||= text === typed;
     }
@@ -117,7 +122,7 @@ export function splitTokens(text, separators) {
  * @param {any} input the search field
  */
 export function commitTyped(box, input) {
-    const options = [...box.children].filter(c => c.hasAttribute('data-toggle') && c.style.display !== 'none');
+    const options = [...box.children].filter(c => c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading') && c.style.display !== 'none');
     const tag = options.find(o => o.hasAttribute('data-popup-tag'));
     (tag ?? options.find(o => !o.hasAttribute('aria-disabled')))?.click();
     if (tag) { input.value = ''; filterOptions(box, ''); }
@@ -127,7 +132,7 @@ export function commitTyped(box, input) {
 function chooseToken(box, input, text) {
     input.value = text;
     filterOptions(box, text);
-    const option = [...box.children].find(c => textOf(c).toLowerCase() === text.toLowerCase() && c.hasAttribute('data-toggle'));
+    const option = [...box.children].find(c => textOf(c).toLowerCase() === text.toLowerCase() && c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading'));
     if (option && !option.hasAttribute(option.getAttribute('data-toggle'))) option.click();
 }
 

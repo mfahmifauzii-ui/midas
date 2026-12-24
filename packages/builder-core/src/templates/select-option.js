@@ -25,11 +25,13 @@ export const SELECT_OPTION = {
         label: { source: 'literal', type: 'string', default: 'Option', node: { key: 'label', field: 'text' } },
         active: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
+        // The name of a group (antd option groups): it heads the options after it and is never chosen.
+        heading: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['cell', 'paddingX', 'radius', 'optionTypography', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'],
+        fromSize: ['cell', 'paddingX', 'radius', 'optionTypography', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled', 'bg-heading', 'fg-heading', 'headingTypography'],
     },
-    tokenKinds: { cell: 'length', paddingX: 'length', radius: 'length', optionTypography: 'typography', bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color' },
+    tokenKinds: { cell: 'length', paddingX: 'length', radius: 'length', optionTypography: 'typography', bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color', 'bg-heading': 'color', 'fg-heading': 'color', headingTypography: 'typography' },
     tokenRoles: {
         cell: roleLadder(['height-xs', 'height-sm', 'height', 'height-lg', 'height-xl']),
         paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
@@ -41,9 +43,14 @@ export const SELECT_OPTION = {
         fg: 'fg',
         'fg-selected': 'preset-primary-text',
         'fg-disabled': 'fg-disabled',
+        // A heading: no fill of its own, secondary text one step smaller.
+        'bg-heading': 'transparent',
+        'fg-heading': 'fg-secondary',
+        headingTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-sm', 'text-base']),
     },
     // The selected option: its own fill and text. Disabled dims the text and takes no click.
     persistentStates: {
+        heading: { prop: 'heading', tokens: { bg: 'bg-heading', fg: 'fg-heading', optionTypography: 'headingTypography' } },
         active: { prop: 'active', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
@@ -52,9 +59,9 @@ export const SELECT_OPTION = {
         // Keyboard focus (:focus-visible) shows the option as hovered: the arrows move the focus through the list.
         focus: { bg: 'bg-hover' },
     },
-    statePseudo: { active: '[data-active]', disabled: ':disabled', hover: ':hover', focus: ':focus-visible' },
+    statePseudo: { heading: '[data-heading]', active: '[data-active]', disabled: ':disabled', hover: ':hover', focus: ':focus-visible' },
     // Exclusive within its box: a click selects this option and clears the others (the Select's list).
-    toggle: { prop: 'active', once: true, exclusive: true, aria: 'selected' },
+    toggle: { prop: 'active', once: true, exclusive: true, aria: 'selected', unless: 'heading' },
     parts: [],
     playOnly: [
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },

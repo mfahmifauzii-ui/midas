@@ -36,7 +36,7 @@ export function applyMirror(root) {
 export function capChoices(box) {
     const max = Number(box.getAttribute('data-max-count'));
     if (!(max > 0)) return;
-    const items = Array.from(box.children);
+    const items = Array.from(box.children).filter(item => !item.hasAttribute('data-heading'));
     const chosen = item => item.hasAttribute(item.getAttribute('data-toggle') ?? '');
     const full = items.filter(chosen).length >= max;
     for (const item of items) {

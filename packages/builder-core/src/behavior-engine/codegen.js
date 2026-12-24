@@ -289,29 +289,38 @@ function choiceLines(template, { slot, name, multiple, many }) {
     const on = either(`${list}.includes(o.value)`, 'o.value === current');
     const clearTyped = popup?.tags === undefined ? '' : ` if (${popup.tags}) setQuery('');`;
     const capped = popup?.maxCount === undefined || many === undefined ? '' : `!(full && !${list}.includes(o.value)) && `;
+    // A heading takes no click.
+    const clickOf = body => (grouped ? `if (!o.heading) { ${body} }` : body);
     const click = many !== undefined ? `if (${enabled}${capped}!o.disabled) { if (${many}) ${toggle} else { ${pick} }${clearTyped} }`
         : multiple ? `if (${enabled}!o.disabled) ${toggle}`
             : `if (!o.disabled) { ${pick} }`;
     const valueType = many !== undefined ? 'string | string[] | null' : multiple ? 'string[]' : 'string | null';
+    // Grouped options are drawn flat: a heading, then the group's own.
+    const grouped = slot.group !== undefined;
+    const given = grouped ? 'flat' : 'options';
+    const notHeading = grouped ? ' && !o.heading' : '';
     // The list a searchable choice draws from holds its tags too.
-    const source = popup?.search === undefined ? '(options ?? [])' : '(all ?? [])';
-    const chosen = either(`${source}.filter(o => ${list}.includes(o.value))`, `${source}.filter(o => o.value === current)`);
+    const source = popup?.search === undefined ? `(${given} ?? [])` : '(all ?? [])';
+    const chosen = either(`${source}.filter(o => ${list}.includes(o.value)${notHeading})`, `${source}.filter(o => o.value === current${notHeading})`);
     return [
         `  const [innerValue, setInnerValue] = useState<${valueType}>(defaultValue ?? ${multiple && many === undefined ? '[]' : 'null'});`,
         `  const current = value !== undefined ? value : innerValue;`,
         `  const choose = (next: ${valueType}) => { setInnerValue(next); onChange?.(next${many !== undefined ? '' : ` as ${type}`}); };`,
+        ...(grouped ? [`  const flat = options?.flatMap(o => o.options ? [{ value: String(o.label), label: o.label, disabled: false, heading: true, members: o.options }, ...o.options.map(m => ({ ...m, heading: false, members: undefined }))] : [{ ...o, heading: false, members: undefined }]);`] : []),
         // A searchable list draws the options that hold what is typed, else the "not found" line.
         ...(popup?.search === undefined ? [] : [
             `  const [query, setQuery] = useState('');`,
             `  useEffect(() => { if (!${popup.state}) setQuery(''); }, [${popup.state}]);`,
             `  const typed = query.trim();`,
-            ...(popup.tags === undefined ? [`  const all = options;`] : [
+            ...(popup.tags === undefined ? [`  const all = ${given};`] : [
                 // A tag is an option: the typed text, and every chosen value no option holds.
-                `  const own = ${popup.tags} ? ((current ?? []) as string[]).filter(v => !options?.some(o => o.value === v)).map(v => ({ value: v, label: v as ReactNode, disabled: false })) : [];`,
-                `  const offered = ${popup.tags} && typed !== "" && ![...(options ?? []), ...own].some(o => o.value === typed) ? [{ value: typed, label: typed as ReactNode, disabled: false }] : [];`,
-                `  const all = ${popup.tags} ? [...offered, ...(options ?? []), ...own] : options;`,
+                `  const own = ${popup.tags} ? ((current ?? []) as string[]).filter(v => !${given}?.some(o => o.value === v)).map(v => ({ value: v, label: v as ReactNode, disabled: false${grouped ? ', heading: false, members: undefined' : ''} })) : [];`,
+                `  const offered = ${popup.tags} && typed !== "" && ![...(${given} ?? []), ...own].some(o => o.value === typed) ? [{ value: typed, label: typed as ReactNode, disabled: false${grouped ? ', heading: false, members: undefined' : ''} }] : [];`,
+                `  const all = ${popup.tags} ? [...offered, ...(${given} ?? []), ...own] : ${given};`,
             ]),
-            `  const found = all?.filter(o => !${popup.search} || String(o.label).toLowerCase().includes(typed.toLowerCase()));`,
+            grouped
+                ? `  const holds = (o: { label: ReactNode }) => String(o.label).toLowerCase().includes(typed.toLowerCase());\n  const found = all?.filter(o => !${popup.search} || (o.heading ? o.members?.some(holds) : holds(o)));`
+                : `  const found = all?.filter(o => !${popup.search} || String(o.label).toLowerCase().includes(typed.toLowerCase()));`,
         ]),
         // Only a mirrored choice shows its labels.
         ...(slot.mirror === undefined ? [] : [
@@ -320,8 +329,8 @@ function choiceLines(template, { slot, name, multiple, many }) {
             `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
         ]),
         ...(popup?.maxCount === undefined || many === undefined ? [] : [`  const full = ${many} && ${popup.maxCount} > 0 && ${list}.length >= ${popup.maxCount};`]),
-        popup?.search === undefined ? `  const items = options?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
-        `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={${on}} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${click} }} />`,
+        popup?.search === undefined ? `  const items = ${given}?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
+        `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
         `  ));`,
     ];
 }
@@ -486,6 +495,9 @@ function popupLinesOf(template) {
         const box = popupBoxSelector(template, popup);
         // A placed popup is a panel of content (a Popover's), not a list of options: nothing in it leaves the tab order.
         const list = popup.placement === undefined;
+        // Grouped options: a heading takes no focus and no pick.
+        const headings = (template.slots ?? []).some(x => x.box === popup.slot && x.group !== undefined || x.id === popup.slot && x.group !== undefined);
+        const headless = headings ? '.filter(c => !c.hasAttribute("data-heading"))' : '';
         // The trigger that opens the box: focus returns to it when the box closes by a key or a pick.
         const trigger = `.${template.id}-${(template.press ?? []).find(p => p.toggleState === state).slot}`;
         lines.push(
@@ -497,14 +509,14 @@ function popupLinesOf(template) {
             ...(popup.heightProp === undefined ? [] : [`    const listEl = boxEl() as HTMLElement | null;`, `    if (listEl) { listEl.style.maxHeight = ${popup.heightProp} ? \`\${${popup.heightProp}}px\` : ''; listEl.style.overflowY = 'auto'; }`]),
             ...(list ? [
                 // Options take focus by script, not in the tab order; opening moves the focus to the selected (else the first enabled) option.
-            '    const options = [...(boxEl()?.children ?? [])] as HTMLElement[];',
+            `    const options = [...(boxEl()?.children ?? [])]${headless} as HTMLElement[];`,
             '    for (const c of options) c.setAttribute("tabindex", "-1");',
             // A searchable list leaves the focus in its field.
             `    ${popup.search === undefined ? '' : `if (!${popup.search}) `}(options.find(c => c.getAttribute("aria-selected") === "true") ?? options.find(c => !c.hasAttribute("aria-disabled")))?.focus();`,
             `    const onDown = (e: PointerEvent) => { if (!root?.contains(e.target as Node)) ${setter}(false); };`,
             '    const onKey = (e: KeyboardEvent) => {',
             `      if (e.key === "Escape") { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); return; }`,
-            '      const list = [...(boxEl()?.children ?? [])] as HTMLElement[];',
+            `      const list = [...(boxEl()?.children ?? [])]${headless} as HTMLElement[];`,
             '      const at = list.indexOf(document.activeElement as HTMLElement);',
             ...(popup.search === undefined ? [] : [
                 '      for (const c of list) c.setAttribute("tabindex", "-1");',
@@ -519,7 +531,7 @@ function popupLinesOf(template) {
                 `      if (e.key === "Escape") { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); }`,
                 '    };',
             ]),
-            `    const onPick = (e: Event) => { if (${popup.closeOnPick === true} && !(e.target as Element).closest('[aria-disabled="true"]')) { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); } };`,
+            `    const onPick = (e: Event) => { if (${popup.closeOnPick === true} && !(e.target as Element).closest('[aria-disabled="true"]${headings ? ', [data-heading]' : ''}')) { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); } };`,
             '    document.addEventListener("pointerdown", onDown);',
             '    document.addEventListener("keydown", onKey);',
             '    boxEl()?.addEventListener("click", onPick);',
@@ -607,7 +619,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ]),
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
-        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean };`, ''] : []),
+        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`} };`, ''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
         ...lines,
         '};',

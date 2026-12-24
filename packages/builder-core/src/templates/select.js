@@ -86,7 +86,7 @@ export const SELECT = {
         {
             id: 'options', name: 'Option', description: 'The options of the list', holds: 'instance', accepts: ['antd-select-option'], onlyAccepts: true, min: 2, start: 2, showEmpty: true,
             layout: 'vertical', box: 'optionsBox', seed: [{ template: 'antd-select-option', props: { label: 'Option' }, follow: { size: 'size' } }],
-            selected: 'active', mirror: 'triggerText', emptyProp: 'placeholder', emptyFlag: 'blank',
+            selected: 'active', group: 'heading', mirror: 'triggerText', emptyProp: 'placeholder', emptyFlag: 'blank',
             // In mode multiple the trigger joins the chosen labels, a click toggles an option and the list stays open.
             multiple: { when: 'multi', separator: ', ' },
         },

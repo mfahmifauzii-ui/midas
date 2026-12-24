@@ -162,6 +162,28 @@ inStudio('Select tag limits: a separator makes a tag at once, chips past maxTagC
     assert.deepEqual(await chips(), ['Bet...']);
 });
 
+inStudio('Select groups: a heading is not chosen, and a search keeps it only over a match', 'antd-select', [['antd-tag', 'Tag'], ['antd-select-option', 'Select Option']], async (page, id) => {
+    await setOn(page, id, 'showSearch', true);
+    const [group, option] = await page.evaluate(id => {
+        const doc = window.midas.doc, box = doc.descendants(id).find(c => c.name === 'optionsBox');
+        return doc.children(box.id).map(c => c.id);
+    }, id);
+    await setOn(page, group, 'label', 'Asia');
+    await setOn(page, group, 'heading', true);
+    await setOn(page, option, 'label', 'Tokyo');
+    const root = await play(page, id, 'select-groups');
+    const options = () => shownTexts(root.locator('[data-popup] > *'));
+    await root.locator('[data-press="toggle"]').first().click();
+    const box = root.locator('[data-popup]');
+    await box.locator('[data-heading]').click();
+    await settle(page, 4);
+    assert.equal(await box.locator('[data-heading][data-active]').count(), 0);
+    assert.deepEqual(await options(), ['Asia', 'Tokyo']);
+    await root.locator('[data-popup-query]').pressSequentially('zzz');
+    await settle(page, 4);
+    assert.ok(!(await options()).includes('Asia'));
+});
+
 inStudio('Cascader: a choice opens the next column and a leaf closes the list with the path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {
     const options = await partsOf(page, id, 'antd-cascader-option');
     assert.equal(options.length, 3);
