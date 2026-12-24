@@ -17,8 +17,10 @@ export const SELECT = {
     element: { tag: 'div', attrs: { role: 'listbox' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'trigger', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
+        // In mode multiple the chosen options, as Tags: one for each option, shown while it is chosen.
+        { id: 'chipsBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'multi', is: true }, hideWhen: 'blank' },
         // The trigger's text: no prop, the sync writes the selected option's label into it, or the placeholder while none is (see the slot's mirror).
-        { id: 'triggerText', kind: 'text', parent: 'trigger', typography: 'text', defaultText: 'Select', fill: true },
+        { id: 'triggerText', kind: 'text', parent: 'trigger', typography: 'text', defaultText: 'Select', fill: true, hideWhen: 'chipped' },
         // The clear button, there while Allow clear is on: the press deselects every option.
         { id: 'clearBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'allowClear', is: true }, hideWhen: 'blank' },
         { id: 'clear', kind: 'icon', parent: 'clearBox', optional: true, managed: true },
@@ -42,6 +44,8 @@ export const SELECT = {
         // antd's mode: one value, or any number of them.
         mode: { source: 'literal', type: 'enum', options: ['single', 'multiple'], default: 'single' },
         multi: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'mode', is: 'multiple' } } },
+        // Something is chosen in mode multiple: the chips stand where the text did.
+        chipped: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'multi', is: true }, { prop: 'blank', is: false }] } } },
         placeholder: { source: 'literal', type: 'string', default: 'Select' },
         allowClear: { source: 'literal', type: 'boolean', default: false },
         clearIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'allowClear', is: true }, remembered: true },
@@ -59,6 +63,11 @@ export const SELECT = {
             selected: 'active', mirror: 'triggerText', emptyProp: 'placeholder', emptyFlag: 'blank',
             // In mode multiple the trigger joins the chosen labels, a click toggles an option and the list stays open.
             multiple: { when: 'multi', separator: ', ' },
+        },
+        // The chips of the chosen options (mode multiple): the sync makes one Tag for each option and shows the chosen ones (`chipsOf`).
+        {
+            id: 'chips', name: 'Chip', description: 'The chosen options in mode multiple', holds: 'instance', accepts: ['antd-tag'], onlyAccepts: true, min: 0, start: 0, showEmpty: true,
+            layout: 'horizontal', box: 'chipsBox', chipsOf: 'options', seed: [{ template: 'antd-tag', props: { closable: true }, modes: { color: 'neutral' }, follow: { size: 'size' } }],
         },
     ],
     tokens: {
@@ -101,6 +110,8 @@ export const SELECT = {
         'border-open': { default: presetRole('primary', 'solid'), error: 'error', warning: 'warning' },
     },
     persistentStates: {
+        // Marker states: the root says the mode, so the stylesheet hides the text while chips stand.
+        multi: { prop: 'multi', marker: true, tokens: {} },
         blank: { prop: 'blank', tokens: { fg: 'fg-placeholder' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled', bg: 'bg-disabled' } },
     },
@@ -108,7 +119,7 @@ export const SELECT = {
     // Focus (keyboard only, :focus-visible): the trigger or an option has focus, so the trigger's border takes the brand colour (the root's :has form in the export).
     previewStates: { open: { 'trigger-border': 'border-open' }, focus: { 'trigger-border': 'border-open' } },
     studioPreviews: ['open'],
-    statePseudo: { blank: '[data-blank]', disabled: ':disabled', open: '[data-open]', focus: ':has(:focus-visible)' },
+    statePseudo: { multi: '[data-multi]', chipped: '[data-multi]:not([data-blank])', blank: '[data-blank]', disabled: ':disabled', open: '[data-open]', focus: ':has(:focus-visible)' },
     parts: [
         // While loading, the arc stands in the chevron's place.
         { id: 'spinner', kind: 'frame', parent: 'trigger', tokens: { colour: 'fg-icon', disabledColour: 'fg-disabled', size: 'iconSize' }, shownWhen: { prop: 'loading', is: true }, spin: true, arc: { size: 14, start: -90, sweep: 25, ratio: 75, width: 1.5 } },
@@ -116,6 +127,7 @@ export const SELECT = {
     playOnly: [{ id: 'spin', reason: 'the spinner turns while loading: an animation, so the canvas draws it at rest' }],
     display: {
         root: { gap: 'popupGap' },
+        chipsBox: { gap: 'gap' },
         trigger: { fill: 'bg', stroke: 'trigger-border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
         triggerText: { fill: 'fg', typography: 'textTypography' },
         chevron: { size: 'iconSize' },

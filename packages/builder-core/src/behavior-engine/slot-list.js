@@ -84,7 +84,7 @@ export function slotListOf(template, values) {
         // A box of instances that starts with its seed (a List of List Items, a Radio Group of Radios): the Plus row adds the seed's template, and the
         // minus stops at the slot's min. The box may take more kinds than the seed (a List takes its Divider), which the rows do not list.
         // A count-driven box takes its items from the count prop, so it has no Plus row.
-        const addable = holds === 'instance' && slot.onlyAccepts === true && !!slot.seed?.length && box !== undefined && slot.count === undefined;
+        const addable = holds === 'instance' && slot.onlyAccepts === true && !!slot.seed?.length && box !== undefined && slot.count === undefined && slot.chipsOf === undefined;
         const addTemplate = addable ? slot.seed[0].template : undefined;
         found.push({ rank, entry: { id: slot.id, name: slot.name, kind: holds, ...(imageProp ? { prop: imageProp } : {}), ...(slot.accepts ? { accepts: slot.accepts } : {}), ...(addable ? { addable: true, addTemplate, min: slot.min ?? 0, ...(slot.columns ? { columns: slot.columns } : {}) } : {}) } });
     }

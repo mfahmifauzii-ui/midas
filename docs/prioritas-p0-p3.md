@@ -409,7 +409,7 @@ P2 semua nungguin P1. Jangan bikin P2 sebelum P1 lolos parity.
 
 | Komponen | Kenapa P2 | Tergantung ke |
 |---|---|---|
-| MultiSelect | Digabung ke Select lewat prop `mode` (2026-12-24); template Multi Select dihapus. Belum chip di trigger. |
+| MultiSelect | Digabung ke Select lewat prop `mode` (2026-12-24); template Multi Select dihapus. Chip di trigger sudah ada. |
 | Upload | Form file, perlu drag, preview, progress | P1 Button, Progress P2 |
 | Autocomplete / Combobox | Input + Dropdown, perilaku keyboard berat. Dibangun 2026-12-22 (`antd-autocomplete`: mengetik membuka daftar dan menyaring opsi, memilih menulis label ke field; belum sumber data, opsi teks bebas, sorot kecocokan, dan saran di export; parity dan Play lulus di browser) | P1 Input, DropdownMenu |
 | Tree | Navigasi hirarki, file tree, org tree | P0, Checkbox |

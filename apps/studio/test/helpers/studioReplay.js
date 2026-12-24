@@ -101,7 +101,7 @@ const FUNCTIONS = [
     // What a commit runs after an edit: the component sync (changed({ commit: true }) -> syncComponents).
     'rolledBackForBehavior', 'syncComponents', 'detachOrphans', 'syncInstanceStructure', 'syncPropagated', 'propagateModes', 'syncComposed', 'syncRowSpans', 'cpropOf', 'seedSlotPreferred', 'labelIdsOfComponents', 'ownedVarsOf', 'ownedFieldsOf', 'ownedTemplateOf', 'propControlled', 'iconLayerOf',
     'pageTree', 'instanceTree', 'constrainInstanceLayers', 'nodeMode', 'varValue', 'varItem', 'cpropById',
-    'seedSlot', 'seedBoxes', 'syncSeparators', 'syncStatuses', 'syncSorted', 'syncShare', 'syncCalendar', 'syncChart', 'applyRatioWidths', 'matchColumns', 'syncCount', 'syncBetween', 'syncSelected', 'inManyBox', 'syncMirror', 'syncMirrorOwner', 'boxLayerKeyOf', 'makeSeparator', 'ellipsisLayer', 'applyManagedTextBindings', 'managedTextLayersOf', 'templateMasterOf', 'templateOfInstance', 'slotLayerOf', 'writeBound', 'pictureTarget', 'fillsOfPicker', 'chooseFillImage', 'noteNaturalSize', 'recordNaturalSizes',
+    'seedSlot', 'seedBoxes', 'syncSeparators', 'syncStatuses', 'syncSorted', 'syncShare', 'syncCalendar', 'syncChart', 'applyRatioWidths', 'matchColumns', 'syncCount', 'syncBetween', 'syncSelected', 'inManyBox', 'syncMirror', 'syncChips', 'stateHiddenTextsOf', 'syncMirrorOwner', 'boxLayerKeyOf', 'makeSeparator', 'ellipsisLayer', 'applyManagedTextBindings', 'managedTextLayersOf', 'templateMasterOf', 'templateOfInstance', 'slotLayerOf', 'writeBound', 'pictureTarget', 'fillsOfPicker', 'chooseFillImage', 'noteNaturalSize', 'recordNaturalSizes',
     'bindType', 'exportSVG', 'needsRasterFill', 'isRichGradient', 'getEffects',
 ];
 
@@ -113,7 +113,7 @@ export function studioReplay(extra = {}) {
     const doc = new FakeDoc();
     const toasts = [];
     const stubs = {
-        ...core, e: core.escapeAttr, f: core.svgNumber, doc, uid: (() => { let n = 0; return () => `u${++n}`; })(), toast: message => toasts.push(String(message)),
+        chipSyncs: new Set(), ...core, e: core.escapeAttr, f: core.svgNumber, doc, uid: (() => { let n = 0; return () => `u${++n}`; })(), toast: message => toasts.push(String(message)),
         BEHAVIOR_TEMPLATES: core.TEMPLATES, naturalSizeCache: new Map(), invalidate: () => {}, DESIGN_SYSTEM_PAGE: core.DESIGN_SYSTEM_PAGE, lazyPages: new Map(),
         paintOf: color => [{ type: 'solid', color, opacity: 1, visible: true }],
         // A copy of a master placed in a box (syncSeparators' Divider). The replay keeps its place and its source, and is not marked an instance: the

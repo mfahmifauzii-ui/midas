@@ -122,7 +122,7 @@ const ELEMENT_TYPES = { button: ['ButtonHTMLAttributes', 'HTMLButtonElement'], i
  */
 /** The boolean prop whose separator the export takes as any node, between the content it is given (antd Space's separator). */
 const nodeSeparatorOf = template => (template.slots ?? []).find(s => s.separator?.orient !== undefined)?.separator.prop;
-const slotPropsOf = template => (template.slots ?? []).filter(slot => !slot.compose).map((slot, _, all) => ({ prop: all.length === 1 ? 'children' : slot.id, slot }));
+const slotPropsOf = template => (template.slots ?? []).filter(slot => !slot.compose && slot.chipsOf === undefined).map((slot, _, all) => ({ prop: all.length === 1 ? 'children' : slot.id, slot }));
 /** The slots the template fills with another component of its own (a Popconfirm's Buttons), which the export imports and draws. */
 const composedSlotsOf = template => (template.slots ?? []).filter(slot => slot.compose);
 const setterOf = state => `set${state[0].toUpperCase()}${state.slice(1)}`;
@@ -252,7 +252,19 @@ function choiceOf(template, binding, variables, bindingOf) {
     const collectionOf = id => variables.collections.find(c => c.id === id);
     const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
     // A slot whose many is a mode (`multiple.when`) takes one value or a list, decided when the component runs.
-    return { slot, name: componentNameOf(child), sizes, many: slot.multiple?.when, multiple: slot.multiple !== undefined || slot.checks !== undefined };
+    return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, many: slot.multiple?.when, multiple: slot.multiple !== undefined || slot.checks !== undefined };
+}
+
+/** The chips the export draws for a slot's chosen options (a Select in mode multiple): the chip component, its colour and its sizes. */
+function chipsOf(template, slot, binding, variables, bindingOf) {
+    const chips = (template.slots ?? []).find(s => s.chipsOf === slot.id);
+    const child = chips && TEMPLATES.get(chips.accepts[0]);
+    const own = child && bindingOf?.(child.id);
+    if (!own) return undefined;
+    const collectionOf = id => variables.collections.find(c => c.id === id);
+    const modes = Object.fromEntries(Object.entries(chips.seed[0].modes ?? {}).map(([prop, mode]) => [prop, modeNamed(collectionOf(own.variables?.[prop]), mode)?.id]));
+    const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
+    return { box: chips.box, name: componentNameOf(child), modes, sizes };
 }
 
 /** The chosen value and the options drawn from it. */
@@ -565,7 +577,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ]),
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
-        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean };`, ''] : []),
+        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean };`, ''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
         ...lines,
         '};',
@@ -672,7 +684,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
-    const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal && p !== choice?.slot.emptyFlag).map(p => `  const ${p} = false;`), ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
+    const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal && p !== choice?.slot.emptyFlag).map(p => `  const ${p} = false;`), // A derived value read from the choice's own flag is for the stylesheet alone (hideWhen): the component computes that flag later.
+        ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined && !(choice && JSON.stringify(def.derived).includes(`"${choice.slot.emptyFlag}"`))).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
     // A control that is a textarea for one kind and an input for the others is one element chosen by the props.
     // A dismiss press keeps the element in local state: it is drawn until the click, then not at all (the export has no exit motion).
     const dismisses = (template.press ?? []).some(p => p.dismiss) || dismissKeyOf(template) !== null;
@@ -855,6 +868,12 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const inner = [];
         for (const child of template.anatomy.filter(c => c.parent === slot.id)) emitSlot(child, inner);
         for (const part of parented(slot.id)) inner.push(framePartJsx(part));
+        // The chips of the chosen options, each closing its own; the click stays out of the trigger.
+        if (choice?.chips && slot.id === choice.chips.box) {
+            const off = template.props.disabled ? 'disabled' : 'false';
+            const looks = Object.entries(choice.chips.modes).filter(([, mode]) => mode !== undefined).map(([prop, mode]) => ` ${prop}=${JSON.stringify(mode)}`).join('');
+            inner.push(`{chosen.map(o => (`, `  <span key={o.value} style={{ display: 'contents' }} onClick={(e) => e.stopPropagation()}>`, `    <${choice.chips.name} label={o.label as string}${looks} size={CHIP_SIZES[size ?? ""]} closable={!(${off})} onClose={() => choose(((current ?? []) as string[]).filter(v => v !== o.value))} />`, '  </span>', '))}');
+        }
         // A content slot named by this container is drawn in it, after its anatomy layers (as Play draws it).
         for (const { prop, slot: content } of slotPropsOf(template).filter(p => p.slot.parent === slot.id)) inner.push(contentSlotJsx(template, prop, content));
         // A swap icon with no canvas layer is drawn from its component prop, like a managed slot's icon, gated by its show and its swap state.

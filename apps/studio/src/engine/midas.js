@@ -11223,7 +11223,7 @@ function anatomyPlanOf(inst) {
                 // The planner orders a root slot among the root's direct children: a layer hanging
                 // under a container carries its container, so its content never moves a root index.
                 const holderOf = c => { const p = c.parentId === inst.id ? null : doc.get(c.parentId); return p ? p.behavior?.group ?? p.behavior?.slot : undefined; };
-                return managedLayersOf(inst, managedTemplateOf(inst)).map(c => ({ id: c.id, slot: c.behavior?.slot ?? c.propBind?.slot ?? null, name: c.name, component: iconOfSlot(c), ...(holderOf(c) === undefined ? {} : { parent: holderOf(c) }) }));
+                return managedLayersOf(inst, managedTemplateOf(inst)).map(c => ({ id: c.id, slot: c.behavior?.slot ?? c.propBind?.slot ?? null, name: c.name, component: c.propBind === undefined ? iconOfSlot(c) : null, ...(holderOf(c) === undefined ? {} : { parent: holderOf(c) }) }));
             })(),
         });
     });
@@ -11555,7 +11555,37 @@ function syncMirror(inst, template) {
             applyLiteralFields(inst);
             applyStateBindings(inst, stateBindingsOf(inst));
         }
+        for (const chips of (template.slots ?? []).filter(s => s.chipsOf === def.id)) syncChips(inst, chips, many ? items.map(i => ({ text: labelOf(i)?.text ?? '', on: i.behavior?.props?.[def.selected] === true })) : []);
     }
+}
+/** The chips of a Select's chosen options: one Tag for each option, in order, shown while that option is chosen. A chip's own sync calls the mirror again, so it is guarded. */
+const chipSyncs = new Set();
+function syncChips(inst, def, options) {
+    const box = slotLayerOf(inst, def.id);
+    if (!box || chipSyncs.has(inst.id)) return;
+    chipSyncs.add(inst.id);
+    try {
+        const extra = doc.children(box.id).slice(options.length);
+        if (extra.length) doc.remove(extra.map(c => c.id));
+        while (doc.children(box.id).length < options.length) {
+            const before = doc.children(box.id).length;
+            seedSlot(inst, box, def);
+            if (doc.children(box.id).length === before) break;
+        }
+        doc.children(box.id).forEach((chip, i) => {
+            const { text, on } = options[i];
+            const off = !on;
+            if (chip.behavior?.props?.label !== text) { chip.behavior = setInstanceValue(chip, componentById(chip.sourceId), 'label', text); doc.touch(chip); syncInstance(chip); }
+            if (chip.chipOff !== off || (chip.visible ?? true) !== on) {
+                chip.chipOff = off;
+                chip.visible = on;
+                chip.overrides = { ...(chip.overrides ?? {}), visible: on };
+                doc.touch(chip);
+            }
+        });
+        doc.refresh();
+    }
+    finally { chipSyncs.delete(inst.id); }
 }
 /** A child of a mirrored box changed (its label or its selection): the owner's text follows. */
 function syncMirrorOwner(inst) {
@@ -12014,7 +12044,9 @@ function syncInstance(inst) {
                 // A managed frame of the anatomy (a Tab's indicator box) is made as its anatomy says; its own children follow as their ops.
                 const def = template.anatomy.find(s => s.id === op.slot);
                 const holder = containerOf(inst, op.parent);
-                const n = doc.add(node('frame', { parentId: holder.id, name: op.slot, w: 0, h: 0, layout: def.layout, primaryAlign: def.primaryAlign, counterAlign: def.counterAlign, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: def.fillV === true ? 'fill' : 'hug', behavior: managedBehavior(op.slot) }));
+                // A chips box made here carries its slot (`propBind`), as the generator's does.
+                const chips = template.slots?.find(s => s.chipsOf !== undefined && s.box === op.slot);
+                const n = doc.add(node('frame', { ...(chips ? { propBind: { slot: chips.id } } : {}), parentId: holder.id, name: op.slot, w: 0, h: 0, layout: def.layout, primaryAlign: def.primaryAlign, counterAlign: def.counterAlign, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: def.fillV === true ? 'fill' : 'hug', behavior: managedBehavior(op.slot) }));
                 placeAmongChildren(holder, n, op.index);
                 // The plain anatomy frames it holds (the indicator in its box) come with it: they are groups, not managed slots, so no op makes them.
                 // Each is a copy of the master's layer (its source and bindings), so the state plan binds it like the copies the instance was made with.
@@ -12098,7 +12130,7 @@ function ownedFieldsOf(n, getNode, components, labels) {
     // The value layer's visibility follows the value (partWrites), so the master's copy never overwrites it; a text slot with a
     // shownWhen follows its condition.
     const shownByValue = !n.isInstance && template.control?.hideWhenEmpty ? ['visible'] : [];
-    const shownByCondition = !n.isInstance && template.anatomy.some(s => s.id === key && s.shownWhen) ? ['visible'] : [];
+    const shownByCondition = !n.isInstance && template.anatomy.some(s => s.id === key && (s.shownWhen || s.hideWhen)) ? ['visible'] : [];
     // A mirror text (a Select's trigger) is written by the sync from the selection: the master's copy never overwrites it.
     const mirrored = !n.isInstance && template.slots?.some(sl => sl.mirror === key) ? ['text'] : [];
     // A layer a ratio sizes (a Slider's fill) is as wide as its share of the rail: the studio writes that width, so the master's copy never overwrites it.
@@ -12219,10 +12251,15 @@ function placePinned(host, template, binding, props) {
     }
 }
 /** The instance's layers by display key (root, label, parts, groups, text slots, managed text): the layers a template's props write and, for text, are written back from. */
+/** The plain text layers a state hides (`hideWhen`: a Select's text while its chips stand), by slot id: their visibility is written like a part's. */
+function stateHiddenTextsOf(inst, template) {
+    const slots = template.anatomy.filter(s => s.hideWhen !== undefined && s.kind === 'text');
+    return Object.fromEntries(slots.map(s => [s.id, doc.descendants(inst.id).find(c => c.type === 'text' && c.name === s.id)]).filter(([, layer]) => layer));
+}
 function literalTargetsOf(inst, master, template) {
     const { label } = instanceLabelOf(inst, master);
     const managedText = Object.fromEntries(managedTextLayersOf(inst, template).map(c => [c.behavior.slot, c]));
-    return { managedText, target: { root: inst, ...(template.primarySlot ? { [template.primarySlot]: label } : {}), ...partLayersOf(inst, master), ...groupLayersOf(inst, master), ...textSlotLayersOf(inst, master, template), ...managedText } };
+    return { managedText, target: { root: inst, ...(template.primarySlot ? { [template.primarySlot]: label } : {}), ...partLayersOf(inst, master), ...groupLayersOf(inst, master), ...textSlotLayersOf(inst, master, template), ...stateHiddenTextsOf(inst, template), ...managedText } };
 }
 /** Whether a layer sits in a master bound to a template or in an instance of one: its name and markers are part of the template's contract. */
 function isTemplateLayer(n) {

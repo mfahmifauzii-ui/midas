@@ -471,7 +471,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'chipsOf'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -616,7 +616,7 @@ function slotProblems(schema, templateIds, schemas) {
             out.push(...propagateProblems(slot, props, schemas, tag), ...checksProblems(slot, schemas, tag));
         }
         // The items a box starts with: a whole number of seeds (a seed is one item, so the box makes `start` of them).
-        if (slot.start !== undefined && !(Number.isInteger(slot.start) && slot.start >= 1)) out.push(`${tag} start must be a whole number, 1 or more`);
+        if (slot.start !== undefined && !(Number.isInteger(slot.start) && slot.start >= (slot.chipsOf === undefined ? 1 : 0))) out.push(`${tag} start must be a whole number, 1 or more`);
         // Between the items: the separator layer (a text, or the icon a prop picks, by the kind prop); the box's gap layers are made by the studio's sync.
         if (slot.between !== undefined) {
             const b = slot.between;
@@ -703,6 +703,8 @@ function slotProblems(schema, templateIds, schemas) {
         if (slot.mirror !== undefined && (!isName(slot.mirror) || slot.selected === undefined || !(Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === slot.mirror && s.kind === 'text')))) out.push(`${tag} mirror must name an anatomy text of the template, and needs selected`);
         // multiple: any number of the box's items are selected (while `when`, a boolean prop, holds); the mirror joins their labels, or says `empty` (or emptyProp) while none is.
         if (slot.multiple !== undefined && (!isPlainObject(slot.multiple) || typeof slot.multiple.separator !== 'string' || !(typeof slot.multiple.empty === 'string' || slot.emptyProp !== undefined) || (slot.multiple.when !== undefined && schema.props?.[slot.multiple.when]?.type !== 'boolean') || slot.mirror === undefined)) out.push(`${tag} multiple must give a separator and an empty text (or emptyProp), a boolean prop as when, and needs a mirror`);
+        // chipsOf: a box of chips, one for each item of the named slot, shown while it is chosen (a Select in mode multiple).
+        if (slot.chipsOf !== undefined && !(slot.box !== undefined && slot.seed?.length && schema.slots.some(s => isPlainObject(s) && s.id === slot.chipsOf && s.multiple !== undefined && s.box !== undefined))) out.push(`${tag} chipsOf must name a box slot with multiple, and needs a box and a seed`);
         // emptyProp: the text prop the mirror shows while nothing is selected (a placeholder); emptyFlag: the boolean prop that is set then.
         for (const [key, type] of [['emptyProp', 'string'], ['emptyFlag', 'boolean']]) if (slot[key] !== undefined && (slot.mirror === undefined || schema.props?.[slot[key]]?.type !== type)) out.push(`${tag} ${key} must name a ${type} prop, and needs a mirror`);
         // cascade: the box's items carry a level (`data-level`) and Play shows their children by the chosen path (cascade.js); it needs a mirror that joins the path.

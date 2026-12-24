@@ -105,10 +105,15 @@ function partElement(n, id, scope, cls) {
 
 function renderNode(n, parent, scope, icon = false) {
     // A column the canvas hides at its frame's width (`colHidden`) is drawn: in Play the window decides.
-    if (n.visible === false && !n.colHidden) return null;
+    // A chip of an option that is not chosen is drawn too, hidden: Play shows it when the option is picked.
+    if (n.visible === false && !n.colHidden && !n.chipOff) return null;
     const template = templateOf(n, scope);
     if (template === undefined) return null;
-    if (template) return renderTemplate(n, template, parent, scope);
+    if (template) {
+        const element = renderTemplate(n, template, parent, scope);
+        if (n.chipOff && element) element.style.display = 'none';
+        return element;
+    }
     // A boolean group draws its stored result, the path the canvas computed; its operands are not drawn. Without a result there is nothing.
     if (n.booleanOp && !(n.type === 'path' && (n.points?.length || n.contours?.length))) {
         scope.unsupported.push({ nodeId: n.id, type: 'boolean' });
@@ -136,7 +141,9 @@ function renderNode(n, parent, scope, icon = false) {
         const mirrored = owningTemplateOf(n, scope)?.slots?.some(s => s.mirror === n.name);
         // So does a picker's trigger text: Play writes the chosen date and time into the class the root names (date-field.js).
         const host = owningTemplateOf(n, scope);
-        const textClass = slotClass ?? (host?.dateField?.text === n.name ? `${host.id}-${n.name}` : null);
+        // And a text a state hides (`hideWhen`: a Select's text while its chips stand) carries its class, which the stylesheet's rule names.
+        const hidden = host?.anatomy.some(a => a.hideWhen !== undefined && a.id === n.name);
+        const textClass = slotClass ?? (hidden || host?.dateField?.text === n.name ? `${host.id}-${n.name}` : null);
         const attrs = { ...(mirrored ? { 'data-mirror-to': '' } : {}), ...(textClass ? { class: textClass } : {}) };
         return Object.keys(attrs).length ? { ...element, attrs: { ...element.attrs, ...attrs } } : element;
     }
@@ -212,7 +219,7 @@ function renderChildren(n, scope, icon = false) {
     // The flow order of an auto layout's children is the canvas's (a Figma import stores them back to front); the DOM order is the paint
     // order, so a flow position is a CSS `order` and the paint order is reversed when the frame paints its first child on top.
     const stored = scope.childrenOf(n.id);
-    const flow = layoutOrder(n, stored).filter(c => c.layoutPositioning !== 'absolute' && (c.visible !== false || c.colHidden));
+    const flow = layoutOrder(n, stored).filter(c => c.layoutPositioning !== 'absolute' && (c.visible !== false || c.colHidden || c.chipOff));
     // A Row's columns are ordered by their own `order` (columnSizing and the stylesheet), per breakpoint.
     const flowPosition = new Map((n.columnRow ? [] : flow).map((c, i) => [c.id, i]));
     // Which mask clips each sibling: the canvas reads a flipped frame's children back to front, and a visible mask clips every sibling
@@ -625,6 +632,8 @@ function renderTemplate(n, template, parent, scope) {
         const windowed = (template.slots ?? []).find(s => s.window !== undefined && s.box === slot.id);
         // A mirrored box (a Select's options): Play copies the label of the item clicked into the owner's mirror text (mirror.js).
         const mirrored = (template.slots ?? []).find(s => s.mirror !== undefined && s.box === slot.id);
+        // A chips box: Play shows the chip at the place of each chosen option (mirror.js).
+        const chips = (template.slots ?? []).some(s => s.chipsOf !== undefined && s.box === slot.id);
         // A popup box's options take focus by script (the arrows), not in the tab order: tabindex -1 (popup.js).
         const popupAttrs = popupAttrsOf(template, slot.id, props);
         // A disabled popup opens in no way.
@@ -663,7 +672,7 @@ function renderTemplate(n, template, parent, scope) {
         if (Object.keys(popupAttrs).length && !codeSlot) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
         // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
-        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored, props) : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
+        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(mirrored, props) : {}), ...(chips ? { 'data-chips-of': '' } : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
         // The drop area of an upload: a click picks files, a drop brings them (upload.js).
         if ((template.slots ?? []).some(s => s.upload?.area === slot.id)) {
             el.attrs['data-upload-area'] = '';

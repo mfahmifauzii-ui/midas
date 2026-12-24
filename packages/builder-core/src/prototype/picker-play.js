@@ -1,5 +1,6 @@
 // The clear button of a Date Picker or a Time Picker in Play: it empties the picker, the date and the time it holds, the calendar's choice and the time panel's, and the trigger shows
 // its placeholder again. Element-like objects only.
+import { showChips } from './mirror.js';
 import { composeField } from './date-field.js';
 import { clearCalendar } from './calendar-play.js';
 
@@ -34,6 +35,7 @@ function clearChoices(select, box) {
     }
     const text = select.querySelector('[data-mirror-to]');
     if (text) text.textContent = box.getAttribute('data-mirror-empty') ?? '';
+    showChips(box);
     select.setAttribute('data-blank', '');
     return true;
 }

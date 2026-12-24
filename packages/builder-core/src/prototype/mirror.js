@@ -13,6 +13,7 @@ export function applyMirror(root) {
     if (!labelClass) return false;
     const target = box.parentElement?.querySelector('[data-mirror-to]');
     if (!target) return false;
+    showChips(box);
     // Several selected: the labels of every selected item, in order, or the empty text.
     if (box.hasAttribute('data-mirror-join') || box.hasAttribute('data-mirror-many')) {
         const on = Array.from(box.children).filter(item => item.hasAttribute(item.getAttribute('data-toggle') ?? ''));
@@ -27,5 +28,36 @@ export function applyMirror(root) {
     if (!label) return false;
     target.textContent = label.textContent;
     box.parentElement?.removeAttribute?.('data-blank');
+    return true;
+}
+
+/** The chips of a box's chosen items (a Select's mode multiple): the chip at each item's place shows while the item is selected. */
+export function showChips(box) {
+    const chips = box.parentElement?.querySelector?.('[data-chips-of]');
+    if (!chips?.children) return;
+    Array.from(box.children).forEach((item, i) => {
+        const chip = chips.children[i];
+        if (chip) chip.style.display = box.hasAttribute('data-mirror-many') && item.hasAttribute(item.getAttribute('data-toggle') ?? '') ? '' : 'none';
+    });
+}
+
+/**
+ * A press on a chip's close (Play): the chip's option is no longer chosen. A disabled Select keeps it.
+ * @param {any} target the pressed element
+ * @returns {boolean} whether the press was on a chip, so it must not act as anything else
+ */
+export function removeChip(target) {
+    const press = target.closest?.('[data-press="dismiss"]');
+    const chips = press?.closest('[data-chips-of]');
+    if (!chips) return false;
+    const chip = Array.from(chips.children).find(c => c.contains(press));
+    const root = chips.closest('[data-press-root]');
+    const box = root?.querySelector('[data-mirror-label]');
+    const item = box?.children[Array.from(chips.children).indexOf(chip)];
+    const attr = item?.getAttribute('data-toggle');
+    if (!attr || root.hasAttribute('aria-disabled') || item.hasAttribute('disabled')) return true;
+    item.removeAttribute(attr);
+    item.setAttribute('aria-selected', 'false');
+    applyMirror(item);
     return true;
 }

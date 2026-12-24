@@ -13,9 +13,12 @@ export const CASCADER = {
     id: 'antd-cascader',
     name: 'Cascader',
     // Its own many: the chosen path, not antd's mode.
-    props: Object.fromEntries(Object.entries(SELECT.props).filter(([name]) => name !== 'mode' && name !== 'multi')),
-    anatomy: SELECT.anatomy.map(a => (a.id === 'triggerText' ? { ...a, defaultText: 'Select' } : a)),
-    slots: SELECT.slots.map(slot => ({
+    props: Object.fromEntries(Object.entries(SELECT.props).filter(([name]) => !['mode', 'multi', 'chipped'].includes(name))),
+    anatomy: SELECT.anatomy.filter(a => a.id !== 'chipsBox').map(a => (a.id === 'triggerText' ? { ...a, defaultText: 'Select', hideWhen: undefined } : a)).map(a => JSON.parse(JSON.stringify(a))),
+    persistentStates: Object.fromEntries(Object.entries(SELECT.persistentStates).filter(([name]) => name !== 'multi')),
+    statePseudo: Object.fromEntries(Object.entries(SELECT.statePseudo).filter(([name]) => name !== 'multi' && name !== 'chipped')),
+    display: Object.fromEntries(Object.entries(SELECT.display).filter(([name]) => name !== 'chipsBox')),
+    slots: SELECT.slots.filter(slot => slot.chipsOf === undefined).map(slot => ({
         ...slot,
         description: 'The options of every level, in order',
         accepts: ['antd-cascader-option'],

@@ -98,7 +98,7 @@ inStudio('Autocomplete: typing opens and filters the list, a pick writes the lab
     assert.equal(await page.locator('.play-overlay').count(), 1, 'Play stays open');
 });
 
-inStudio('Select multiple: several options stay active, the trigger joins their labels, the list stays open', 'antd-select', [['antd-select-option', 'Select Option']], async (page, id) => {
+inStudio('Select multiple: several options stay active with a chip for each, the list stays open', 'antd-select', [['antd-tag', 'Tag'], ['antd-select-option', 'Select Option']], async (page, id) => {
     await setOn(page, id, 'mode', 'multiple');
     const options = await partsOf(page, id, 'antd-select-option');
     assert.ok(options.length >= 2, `options: ${options.length}`);
@@ -109,14 +109,20 @@ inStudio('Select multiple: several options stay active, the trigger joins their 
     const text = root.locator('[data-mirror-to]');
     await root.locator('[data-press="toggle"]').first().click();
     const item = n => box.locator(':scope > [data-toggle]').nth(n);
+    const chips = () => shownTexts(root.locator('[data-chips-of] > *'));
     await item(0).click();
     await item(1).click();
-    assert.equal(await text.textContent(), 'One, Two');
+    await settle(page, 4);
+    assert.deepEqual(await chips(), ['One', 'Two']);
     assert.equal(await box.isVisible(), true, 'a pick leaves the list open');
     await item(0).click();
-    assert.equal(await text.textContent(), 'Two');
-    await item(1).click();
+    assert.deepEqual(await chips(), ['Two']);
+    // A chip's close takes its option out of the choice.
+    await root.locator('[data-chips-of] [data-press="dismiss"]').nth(1).click();
+    await settle(page, 4);
+    assert.deepEqual(await chips(), []);
     assert.equal(await text.textContent(), 'Select');
+    assert.equal(await text.isVisible(), true);
 });
 
 inStudio('Cascader: a choice opens the next column and a leaf closes the list with the path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {

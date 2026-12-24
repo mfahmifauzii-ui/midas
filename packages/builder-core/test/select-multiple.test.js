@@ -59,3 +59,28 @@ test('the trigger shows every selected label in order, or the empty text while n
     applyMirror(items[1]);
     assert.equal(target.textContent, 'Select options');
 });
+
+function chipSetup() {
+    const items = [option('A', true), option('B', false)];
+    const chips = [{ style: { display: '' } }, { style: { display: 'none' } }];
+    const { box } = list(items);
+    box.parentElement.querySelector = q => (q === '[data-chips-of]' ? { children: chips } : { textContent: '' });
+    return { items, chips, box };
+}
+
+test('the chip of an option shows while the option is chosen', () => {
+    const { items, chips } = chipSetup();
+    items[1].setAttribute('data-active', '');
+    applyMirror(items[1]);
+    assert.deepEqual(chips.map(c => c.style.display), ['', '']);
+    items[0].removeAttribute('data-active');
+    applyMirror(items[0]);
+    assert.deepEqual(chips.map(c => c.style.display), ['none', '']);
+});
+
+test('the Select holds a chips box in mode multiple, and the Cascader none', () => {
+    const select = TEMPLATES.get('antd-select');
+    assert.equal(select.slots.find(s => s.chipsOf === 'options').box, 'chipsBox');
+    assert.equal(TEMPLATES.get('antd-cascader').anatomy.some(a => a.id === 'chipsBox'), false);
+    assert.deepEqual(validateTemplateSchema(TEMPLATES.get('antd-cascader'), { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
+});

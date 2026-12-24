@@ -94,7 +94,8 @@ const CASES = [
     { name: 'Activity Feed', id: 'antd-activity-feed', deps: ['antd-avatar', 'icon-button', 'antd-badge', 'antd-activity-item'] },
     { name: 'Mini Table', id: 'antd-mini-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
     { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
-    { name: 'Select multiple', id: 'antd-select', deps: ['antd-select-option'], props: { mode: 'multiple' } },
+    { name: 'Select multiple', id: 'antd-select', deps: ['antd-tag', 'antd-select-option'], props: { mode: 'multiple' } },
+    { name: 'Select multiple chosen', id: 'antd-select', deps: ['antd-tag', 'antd-select-option'], props: { mode: 'multiple' }, childBox: 'optionsBox', childProps: [{ active: true }, { active: true }], pixelShare: 0.08 },
     { name: 'Autocomplete', id: 'antd-autocomplete', deps: ['antd-select-option'] },
     { name: 'Cascader', id: 'antd-cascader', deps: ['antd-cascader-option'] },
     { name: 'Anchor', id: 'antd-anchor', deps: ['antd-anchor-link'], matchBackdrop: false },
@@ -153,7 +154,7 @@ for (const c of CASES) {
         await nestInside(page, c, id, false);
         // The props of the instances a box slot holds, by place (a Row's Cols).
         for (const [index, props] of (c.childProps ?? []).entries()) {
-            const child = await page.evaluate(([id, index]) => { const doc = window.midas.doc; const box = doc.descendants(id).find(n => n.columnRow); return doc.children(box.id)[index].id; }, [id, index]);
+            const child = await page.evaluate(([id, index, name]) => { const doc = window.midas.doc; const box = doc.descendants(id).find(n => (name ? n.name === name : n.columnRow)); return doc.children(box.id)[index].id; }, [id, index, c.childBox ?? null]);
             for (const [name, value] of Object.entries(props)) {
                 await page.evaluate(id => window.midas.select([id]), child);
                 await setProp(page, name, value);
@@ -181,6 +182,7 @@ for (const c of CASES) {
             }
             for (const mode of modes) {
                 if (mode) {
+                    if (c.childBox) await page.evaluate(id => window.midas.select([id]), id);
                     await page.locator('[data-inspector-tab="design"]').click();
                     await page.selectOption(`select[data-var-mode="${sizeColl}"]`, mode.id);
                     await page.evaluate(() => document.fonts.ready);

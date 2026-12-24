@@ -144,7 +144,7 @@ function checkAnatomy(n, nodes, children, page) {
         id: c.id, slot: c.behavior?.slot ?? c.propBind?.slot ?? null, name: c.name,
         ...(parent === undefined ? {} : { parent }),
         // A slot shows the icon its nested instance is an instance of (null for the placeholder).
-        component: c.behavior && 'slot' in c.behavior ? (children.get(c.id) || []).find(x => x.isInstance && x.sourceId)?.sourceId ?? null : undefined,
+        component: c.behavior && 'slot' in c.behavior && c.propBind === undefined ? (children.get(c.id) || []).find(x => x.isInstance && x.sourceId)?.sourceId ?? null : undefined,
     }));
     const { ops, reason } = planInstanceAnatomy({
         binding: master?.behavior,
