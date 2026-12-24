@@ -60,6 +60,10 @@ test('the head follows the Size ladder, the actions and the extra start with ins
         for (let i = 3; i < data.length; i += 4) if (data[i] > 0) n++;
         return n;
     });
+    // Zoomed to the Card: on the whole Design System page it is a few pixels wide and its shadow is none.
+    await page.locator('#canvas-host, #overlay').first().hover();
+    await page.keyboard.press('Shift+Digit2');
+    await page.waitForTimeout(500);
     await page.locator('#inspector-tab-behavior').click();
     await page.selectOption('[data-bp="preview"]', 'hover');
     await page.waitForTimeout(300);

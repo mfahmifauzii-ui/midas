@@ -117,13 +117,19 @@ test('every Design tab property reaches Play, unbound as the raw value and bound
                 const got = await styleInPlay(page, w.layer, w.css);
                 if (got !== w.expect) failures.push(`${w.label}: Play ${w.css} is ${JSON.stringify(got)}, wanted ${w.expect}`);
             }
-            await page.keyboard.press('Escape');
-            await page.waitForSelector('.play-overlay', { state: 'detached', timeout: 5000 }).catch(() => {});
+            await closePlay(page);
         }
     }
     assert.deepEqual(failures, []);
     assert.deepEqual(errors.filter(e => !/503|WebSocket/.test(e)), [], 'no console errors');
 });
+
+/** Closes Play by its button: a Dialog or Drawer on the Design System page takes an Escape of its own first. The pointer at the top shows the bar. */
+const closePlay = async page => {
+    await page.mouse.move(200, 4);
+    await page.locator('.play-overlay [aria-label="Close (Esc)"]').click();
+    await page.waitForSelector('.play-overlay', { state: 'detached' });
+};
 
 /** Edits fields of a node in one transaction (the Design tab's sizing, position and alignment inputs write these fields). */
 const patch = (page, id, fields) => page.evaluate(({ id, fields }) => window.midas.transaction('E2E layout edit', () => {
@@ -140,10 +146,10 @@ const playOf = async (page, instanceId, css) => {
     const out = await page.evaluate(({ id, css }) => {
         const el = document.querySelector('.play-overlay').querySelector(`[data-node-id="${id}"]`);
         const s = getComputedStyle(el);
-        return Object.fromEntries(css.map(k => [k, s[k]]));
+        // Chrome 159 reports flex-start and flex-end as flow-start and flow-end.
+        return Object.fromEntries(css.map(k => [k, String(s[k]).replace(/^flow-/, 'flex-')]));
     }, { id: instanceId, css });
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('.play-overlay', { state: 'detached', timeout: 5000 }).catch(() => {});
+    await closePlay(page);
     return out;
 };
 

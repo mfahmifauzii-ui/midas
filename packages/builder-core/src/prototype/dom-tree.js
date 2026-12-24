@@ -143,7 +143,7 @@ function renderNode(n, parent, scope, icon = false) {
         const style = { ...base, ...textStyle(n), ...effectStyle(n, scope, true) };
         if (slotClass && n.vars?.typography !== undefined) for (const key of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing']) delete style[key];
         // A text a press recolours on hover (the expand control), or whose colour token a persistent state swaps (a selected page number's label), takes its colour from the stylesheet too: an inline colour would win over the hover rule and outlive the state.
-        if (owner && ((owner.press ?? []).some(p => p.glyph === n.behavior.slot && p.hoverFill !== undefined) || Object.values(owner.previewStates ?? {}).some(over => owner.display[n.behavior.slot]?.fill in over) || Object.values(owner.persistentStates ?? {}).some(def => owner.display[n.behavior.slot]?.fill in (def.tokens ?? {})))) delete style.color;
+        if (owner && (hoverRecolours(owner, n.behavior.slot) || Object.values(owner.persistentStates ?? {}).some(def => owner.display[n.behavior.slot]?.fill in (def.tokens ?? {})))) delete style.color;
         if (owner && n.behavior?.slot !== undefined && (owner.slots ?? []).some(s => s.overflow?.layer === n.behavior.slot)) return overflowElement(n, scope, owner, style);
         const element = textElement(n, style);
         // The text a box's selection writes (a Select's trigger): Play finds it by this attribute (mirror.js).
@@ -755,8 +755,10 @@ function renderTemplate(n, template, parent, scope) {
         const key = node && keyOf.get(node.id);
         if (!key) return;
         const drawn = overrideStyleOf({ template, key, node, tokenVars, variables: scope.variables, modeOf: c => (c ? resolveMode(c, node, scope.byId, scope.pageVarModes) : null) });
-        // A text whose colour Play left to the stylesheet (a hover rule recolours it) keeps it there.
-        if (node.type === 'text' && node.behavior?.slot !== undefined && !('color' in el.style)) delete drawn.color;
+        // A text a hover rule recolours keeps its colour in the stylesheet: an inline one would win over the rule. A persistent state's own colour is
+        // already left out by overrideStyleOf (stateOwned), so the designer's colour on any other label is drawn.
+        const owner = node.type === 'text' && node.behavior?.slot !== undefined ? owningTemplateOf(node, scope) : null;
+        if (owner && hoverRecolours(owner, node.behavior.slot)) delete drawn.color;
         Object.assign(el.style, drawn);
     };
     drawOverrides({ style }, n);
@@ -1058,6 +1060,11 @@ function svgParts(n, attrs, resizable = false) {
  * @param {any} scope
  * @returns {string}
  */
+/** Whether a hover (a preview state, or a pressable text's own) recolours a template's text slot. */
+function hoverRecolours(owner, slot) {
+    return (owner.press ?? []).some(p => p.glyph === slot && p.hoverFill !== undefined) || Object.values(owner.previewStates ?? {}).some(over => owner.display[slot]?.fill in over);
+}
+
 function frameSvg(comp, vectors, scope) {
     const auto = isAutoLayout(comp), pad = Number(comp.padding) || 0;
     const shapes = vectors.map(vec => {
