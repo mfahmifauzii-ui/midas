@@ -11830,7 +11830,7 @@ function syncPropagated(inst, template) {
     for (const def of (template.slots ?? []).filter(s => s.propagate)) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
         // Mode maps ({ prop, map }) reach a component of any accepted template; the other entries the seeded one's.
-        if (layer) propagateModes(layer, def, values);
+        if (layer) propagateModes(layer, def, values, modeNames);
         if (!layer || !itemMaster) continue;
         for (const item of doc.children(layer.id).filter(c => c.sourceId === itemMaster.id)) {
             const itemValues = resolveProps(templateOfInstance(item), item.behavior?.props ?? {});
@@ -11858,18 +11858,29 @@ function syncPropagated(inst, template) {
     }
 }
 /** An owner's enum option picks the mode, by name, of its items' variable prop (a FormItem's status sets its Input's Status). */
-function propagateModes(layer, def, values) {
+function propagateModes(layer, def, values, modeNames = {}) {
     for (const [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map !== undefined)) {
+        // The owner's value: a variable prop by its mode's name (a Menu's Theme), a literal by its value (a SubMenu's level).
+        const own = modeNames[from] ?? values[from];
         for (const item of doc.children(layer.id).filter(c => c.isInstance)) {
             const master = componentById(item.sourceId), collectionId = master?.behavior?.variables?.[spec.prop];
-            const mode = collectionId && modeNamed(varColl(collectionId), spec.map[values[from]]);
+            const itemTemplate = templateOfInstance(item);
+            // A literal enum of the item takes the mapped value through the same plan as a prop edit.
+            if (!collectionId && itemTemplate?.props[spec.prop]?.source === 'literal' && spec.map[own] !== undefined) {
+                if (resolveProps(itemTemplate, item.behavior?.props ?? {})[spec.prop] !== spec.map[own]) {
+                    item.behavior = planInstanceEdit({ instance: item, master, prop: spec.prop, value: spec.map[own], parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds() } }).behavior;
+                    doc.touch(item); syncInstance(item);
+                }
+                continue;
+            }
+            const mode = collectionId && modeNamed(varColl(collectionId), spec.map[own]);
             if (mode && item.varModes?.[collectionId] !== mode.id) {
                 writeVarMode([item], collectionId, mode.id);
                 syncInstance(item);
             }
             // A second, literal prop the same option sets while a switch of the owner is on (a FormItem's feedback icon).
-            const also = spec.also, itemTemplate = also && templateOfInstance(item);
-            if (!itemTemplate?.props[also.prop]) continue;
+            const also = spec.also;
+            if (!also || !itemTemplate?.props[also.prop]) continue;
             const value = values[also.when] ? also.map[values[from]] : itemTemplate.props[also.prop].default;
             if (resolveProps(itemTemplate, item.behavior?.props ?? {})[also.prop] === value) continue;
             item.behavior = planInstanceEdit({ instance: item, master, prop: also.prop, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds() } }).behavior;
@@ -12493,7 +12504,7 @@ function setInstanceValueTo(inst, prop, value) {
         const parent = doc.get(inst.parentId);
         plan = planInstanceEdit({
             instance: inst, master: componentById(inst.sourceId), prop, value, parent,
-            siblings: parent ? doc.children(parent.id) : [], many: inManyBox(parent),
+            siblings: exclusiveScopeOf(inst, parent), many: inManyBox(parent),
             iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds(), modes: instanceModeNamesOf(inst, binding) },
         });
     }
@@ -12512,6 +12523,14 @@ function setInstanceValueTo(inst, prop, value) {
     });
     if (reason) toast(`Managed layers were not updated: ${reason}.`);
     return !reason;
+}
+/** The items an exclusive toggle chooses among: its box's, or every one inside the nearest instance of the template its toggle names (a Menu: its sub menus too). */
+function exclusiveScopeOf(inst, parent) {
+    const within = templateOfInstance(inst)?.toggle?.within;
+    let scope = within ? doc.get(inst.parentId) : null;
+    while (scope && !(scope.isInstance && templateOfInstance(scope)?.id === within)) scope = doc.get(scope.parentId);
+    if (scope) return doc.descendants(scope.id).filter(n => n.isInstance && n.sourceId === inst.sourceId);
+    return parent ? doc.children(parent.id) : [];
 }
 /** One edit of an instance's rules (a FormItem's). */
 function editInstanceRules(inst, prop, edit) {
@@ -22806,6 +22825,7 @@ function buildDesignSystemPage(counts) {
         }
         doc.refresh();
     }
+    const made = [];
     for (const template of plan.order) {
         // A template that throws stops the run, named: the caller undoes the whole run and says which template it was (see generateDesignSystem).
         try {
@@ -22825,12 +22845,15 @@ function buildDesignSystemPage(counts) {
             applyTemplateNodes(master, template);
             counts.variables += fixMaster(master, template);
             seedSlotPreferred(master, template);
+            made.push([master, template]);
             placeDemoInstance(master, template, row);
         }
         catch (err) {
             throw new Error(`${template.id}: ${err?.message ?? err}`, { cause: err });
         }
     }
+    // A master made before a template it accepts (a SubMenu and a Menu Group accept each other) lists that template's master once both are there.
+    for (const [master, template] of made) seedSlotPreferred(master, template);
     // The count-driven boxes of the masters (Pagination's page buttons) are made once every master is bound: a box item is an instance of its template's
     // master, which must be complete first (the backstop refuses one that is not). Only a box with a declared count is touched.
     for (const master of doc.descendants(root.id).filter(n => n.component && n.behavior?.templateId)) {

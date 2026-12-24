@@ -1,4 +1,5 @@
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
+import { MENU_PARTS, menuPropagate } from './submenu.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
@@ -27,10 +28,12 @@ export const MENU = {
     },
     slots: [
         {
-            id: 'items', name: 'Item', description: 'The items of the menu', holds: 'instance', accepts: ['antd-menu-item'], onlyAccepts: true, min: 0, showEmpty: true,
-            layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-menu-item', props: { label: 'Menu item' }, follow: { size: 'size', menuTheme: 'menuTheme' } }], start: 3,
+            id: 'items', name: 'Item', description: 'The items of the menu', holds: 'instance', accepts: MENU_PARTS, onlyAccepts: true, min: 0, showEmpty: true,
+            layout: 'vertical', fillCounter: true, box: 'itemsBox', seed: [{ template: 'antd-menu-item', props: { label: 'Menu item' }, follow: { size: 'size', menuTheme: 'menuTheme' } }], start: 3,
             // The first item is selected at creation, and stays selected until another is picked: the box keeps one of its items selected.
             selected: 'selected',
+            // Every part takes the Menu's Theme and Size; the Menu's own items stand at level 1.
+            propagate: menuPropagate({}),
         },
     ],
     tokens: {

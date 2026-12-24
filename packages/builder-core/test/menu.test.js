@@ -19,20 +19,20 @@ test('both schemas are valid; the Menu holds Menu Items, three to start, the fir
     assert.deepEqual(validateTemplateSchema(menu), []);
     assert.deepEqual(validateTemplateSchema(item), []);
     const slot = menu.slots[0];
-    assert.deepEqual(slot.accepts, ['antd-menu-item']);
+    assert.deepEqual(slot.accepts, ['antd-menu-item', 'antd-submenu', 'antd-menu-group', 'antd-divider']);
     assert.equal(slot.onlyAccepts, true);
     assert.equal(slot.start, 3);
     assert.equal(slot.selected, 'selected');
     assert.deepEqual(slot.seed[0].follow, { size: 'size', menuTheme: 'menuTheme' });
-    assert.deepEqual(templateDependencies(menu, [...TEMPLATES.values()]), ['antd-menu-item']);
+    assert.deepEqual(templateDependencies(menu, [...TEMPLATES.values()]).sort(), ['antd-divider', 'antd-menu-group', 'antd-menu-item', 'antd-submenu']);
     assert.equal(TEMPLATES.get('antd-nav-item'), undefined);
     assert.equal(TEMPLATES.get('antd-side-navbar'), undefined);
 });
 
 test('a Menu Item takes the brand text and fill while selected, is exclusive in its box, turns red when danger, and disabled wins', () => {
     assert.deepEqual(item.persistentStates.selected.tokens, { bg: 'bg-selected', fg: 'fg-selected' });
-    assert.deepEqual(Object.keys(item.persistentStates), ['selected', 'danger', 'disabled']);
-    assert.deepEqual(item.toggle, { prop: 'selected', once: true, exclusive: true, aria: 'selected' });
+    assert.deepEqual(Object.keys(item.persistentStates), ['level2', 'level3', 'selected', 'danger', 'disabled']);
+    assert.deepEqual(item.toggle, { prop: 'selected', once: true, exclusive: true, within: 'antd-menu', aria: 'selected' });
     // antd's themes: light is the quiet row, dark the brand panel (white text, brand fill on hover and when selected).
     assert.deepEqual(item.props.menuTheme.modes, ['light', 'dark']);
     assert.equal(item.tokenRoles['fg-selected'].light, 'preset-primary-text');

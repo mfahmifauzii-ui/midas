@@ -285,7 +285,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...toggleProblems(schema), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
@@ -1118,7 +1118,7 @@ function linkProblems(schema) {
  * @param {any} schema
  * @returns {string[]}
  */
-function toggleProblems(schema) {
+function toggleProblems(schema, templateIds) {
     if (schema.toggle === undefined) return [];
     if (!isPlainObject(schema.toggle)) return ['toggle must be an object'];
     const props = isPlainObject(schema.props) ? schema.props : {};
@@ -1135,6 +1135,7 @@ function toggleProblems(schema) {
     if (schema.toggle.once !== undefined && typeof schema.toggle.once !== 'boolean') out.push('toggle once must be true or false');
     if (schema.toggle.exclusive !== undefined && typeof schema.toggle.exclusive !== 'boolean') out.push('toggle exclusive must be true or false');
     if (schema.toggle.aria !== undefined && !['checked', 'selected'].includes(schema.toggle.aria)) out.push('toggle aria must be checked or selected');
+    if (schema.toggle.within !== undefined && (schema.toggle.exclusive !== true || typeof schema.toggle.within !== 'string' || (templateIds && !templateIds.has(schema.toggle.within)))) out.push('toggle within must name a registered template, on an exclusive toggle (the rivals are inside its nearest instance)');
     return out;
 }
 

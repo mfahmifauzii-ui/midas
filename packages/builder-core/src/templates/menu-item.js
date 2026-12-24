@@ -33,20 +33,28 @@ export const MENU_ITEM = {
         hasIcon: { source: 'literal', type: 'boolean', default: false },
         icon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasIcon', is: true }, remembered: true },
         extra: { source: 'literal', type: 'string', default: '', node: { key: 'extraText', field: 'text' } },
+        // antd's inline indent: a level 2 or 3 item sits in a sub menu (its SubMenu sets it), indented one step further each (24 at the middle Size).
+        level: { source: 'literal', type: 'enum', options: ['1', '2', '3'], default: '1' },
+        isLevel2: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'level', is: '2' } } },
+        isLevel3: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'level', is: '3' } } },
         selected: { source: 'literal', type: 'boolean', default: false },
         danger: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['paddingX', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography'],
+        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography'],
         fromMenuTheme: ['bg', 'bg-hover', 'bg-selected', 'fg', 'fg-extra', 'fg-selected', 'fg-danger', 'bg-danger-selected', 'fg-disabled'],
     },
     tokenKinds: {
-        paddingX: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography',
+        paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography',
         bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-extra': 'color', 'fg-selected': 'color', 'fg-danger': 'color', 'bg-danger-selected': 'color', 'fg-disabled': 'color',
     },
     tokenRoles: {
         paddingX: spaceLadder([8, 12, 16, 16, 24]),
+        // The start padding: the end padding at level 1, then one indent further per level.
+        indent: spaceLadder([8, 12, 16, 16, 24]),
+        indent2: spaceLadder([20, 28, 40, 40, 56]),
+        indent3: spaceLadder([32, 40, 64, 64, 72]),
         paddingY: spaceLadder([4, 8, 8, 12, 12]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
@@ -64,13 +72,16 @@ export const MENU_ITEM = {
     },
     // Selected takes the brand text and fill; danger turns the text red (and a selected danger item its fill); disabled is declared last, so it wins.
     persistentStates: {
+        level2: { prop: 'isLevel2', tokens: { indent: 'indent2' }, marker: true },
+        level3: { prop: 'isLevel3', tokens: { indent: 'indent3' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
         danger: { prop: 'danger', tokens: { fg: 'fg-danger', 'bg-selected': 'bg-danger-selected', 'fg-selected': 'fg-danger' }, marker: true },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled', 'fg-extra': 'fg-disabled' } },
     },
     previewStates: { hover: { bg: 'bg-hover' } },
-    statePseudo: { selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
-    toggle: { prop: 'selected', once: true, exclusive: true, aria: 'selected' },
+    statePseudo: { level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
+    // One item is selected in the whole Menu (antd), sub menus included: the rivals are the items of the same main component inside the Menu.
+    toggle: { prop: 'selected', once: true, exclusive: true, within: 'antd-menu', aria: 'selected' },
     cursor: [{ value: 'pointer' }],
     motion: { transitions: [{ key: 'root', props: ['background-color'], duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' }] },
     parts: [],
@@ -78,7 +89,7 @@ export const MENU_ITEM = {
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },
     ],
     display: {
-        root: { fill: 'bg', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap', radius: 'radius' },
+        root: { fill: 'bg', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', gap: 'gap', radius: 'radius' },
         label: { fill: 'fg', typography: 'labelTypography' },
         extraText: { fill: 'fg-extra', typography: 'labelTypography' },
         leading: { size: 'iconSize' },

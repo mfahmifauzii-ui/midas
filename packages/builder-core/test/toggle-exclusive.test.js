@@ -76,3 +76,21 @@ test('an exclusive toggle declares its aria attribute: checked (default) or sele
     assert.ok(validateTemplateSchema({ ...tabLike, toggle: { ...tabLike.toggle, aria: 'pressed' } }).some(p => /aria/.test(p)));
     assert.ok(validateTemplateSchema({ ...tabLike, toggle: { ...tabLike.toggle, exclusive: 'yes' } }).some(p => /exclusive/.test(p)));
 });
+
+test('an item single in its whole Menu (toggle within) deselects the items of the same master in other boxes of the Menu, not outside it', async () => {
+    const item = (on) => el({ 'data-toggle': 'data-selected', 'data-toggle-once': '', 'data-toggle-exclusive': '', 'data-toggle-group': 'item-master', 'data-toggle-within': 'antd-menu', 'data-toggle-aria': 'selected', ...(on ? { 'data-selected': '' } : {}) });
+    const [a, b] = box(item(true), item(false));
+    const [c] = box(item(false));
+    const [outside] = box(item(true));
+    // The Menu: its two boxes (the root's and a sub menu's) both under it; the outside item is another Menu's.
+    const menu = { querySelectorAll: () => [a, b, c] };
+    for (const x of [a, b, c]) x.parentElement.closest = sel => (sel === '.antd-menu' ? menu : null);
+    outside.parentElement.closest = () => null;
+    assert.equal(applyToggle(c), true);
+    assert.deepEqual([a, b, c].map(x => x.hasAttribute('data-selected')), [false, false, true]);
+    assert.equal(outside.hasAttribute('data-selected'), true, 'another Menu keeps its selection');
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const t = TEMPLATES.get('antd-menu-item');
+    assert.deepEqual(validateTemplateSchema({ ...t, toggle: { ...t.toggle, within: 'nothing' } }, { templateIds: new Set(TEMPLATES.keys()) }).filter(p => /within/.test(p)).length, 1);
+});

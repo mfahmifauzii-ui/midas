@@ -52,6 +52,8 @@ const MODELS = {
     'antd-tab': generated('antd-tab'),
     'antd-tabs': generated('antd-tabs'),
     'antd-menu-item': generated('antd-menu-item'),
+    'antd-submenu': generated('antd-submenu'),
+    'antd-menu-group': generated('antd-menu-group'),
     'antd-menu': generated('antd-menu'),
     'antd-page-header': generated('antd-page-header'),
     'antd-section-header': generated('antd-section-header'),

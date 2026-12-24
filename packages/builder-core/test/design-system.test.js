@@ -30,15 +30,25 @@ test('a chain is ordered end to end, whatever the input order', () => {
     assert.deepEqual(order.map(x => x.id), ['a', 'b', 'c']);
 });
 
-test('a cycle is reported once, and every template is still in the order (nothing loops, nothing is dropped)', () => {
+// A template that seeds another (its slot starts with an instance of it) must come after it.
+const seeds = (id, seed) => ({ id, name: id.toUpperCase(), slots: [{ id: 'content', accepts: [seed], seed: [{ template: seed }] }] });
+
+test('a cycle of seeds is reported once, and every template is still in the order (nothing loops, nothing is dropped)', () => {
+    const { order, cycles } = orderTemplates([seeds('a', 'b'), seeds('b', 'a'), t('c', ['a']), t('d')]);
+    // c only accepts a: it does not wait for the cycle.
+    assert.deepEqual(order.map(x => x.id), ['d', 'c', 'a', 'b']);
+    assert.deepEqual(cycles, [['a', 'b']]);
+});
+
+test('templates that only accept each other (a SubMenu and a Menu Group) are ordered, the first of them first, and no cycle is reported', () => {
     const { order, cycles } = orderTemplates([t('a', ['b']), t('b', ['a']), t('c', ['a']), t('d')]);
     assert.deepEqual(order.map(x => x.id), ['d', 'a', 'b', 'c']);
-    assert.deepEqual(cycles, [['a', 'b']]);
+    assert.deepEqual(cycles, []);
 });
 
 test('the built-in registry is ordered with Input before FormItem, and every template is in it', () => {
     const { order, cycles } = orderTemplates([...BUILT_IN_TEMPLATES.values()]);
-    assert.deepEqual(order.map(x => x.id), ['button', 'input', 'icon-button', 'checkbox', 'switch', 'radio', 'inputnumber', 'antd-badge', 'antd-tag', 'antd-divider', 'antd-avatar', 'antd-text', 'antd-title', 'antd-paragraph', 'antd-link', 'antd-alert', 'antd-notification', 'antd-message', 'antd-card', 'antd-dialog', 'antd-spin', 'antd-empty', 'antd-search', 'antd-statistic', 'antd-list-item', 'list', 'antd-radio-group', 'antd-pagination-item', 'antd-pagination', 'antd-select-option', 'antd-select', 'antd-autocomplete', 'antd-cascader-option', 'antd-cascader', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-tab', 'antd-tabs', 'antd-skeleton', 'antd-menu-item', 'antd-menu', 'antd-profile', 'antd-page-header', 'antd-content', 'antd-footer', 'antd-layout', 'antd-dropdown-menu', 'antd-tooltip', 'antd-popover', 'table-toolbar', 'antd-popconfirm', 'antd-drawer', 'antd-segment', 'antd-segmented', 'antd-accordion-item', 'antd-accordion', 'antd-step', 'antd-stepper', 'antd-rating-star', 'antd-rating', 'antd-slider', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'antd-time-option', 'antd-time-panel', 'antd-date-picker', 'antd-time-picker', 'antd-progress', 'antd-timeline-item', 'antd-timeline', 'antd-tree-node', 'antd-tree', 'antd-section-header', 'antd-file-card', 'antd-file-upload', 'antd-cell-value', 'antd-table-cell', 'antd-table-row', 'antd-table', 'antd-code-cell', 'antd-input-otp', 'antd-activity-item', 'antd-activity-feed', 'antd-mini-table', 'antd-filter-bar', 'antd-chart', 'antd-stat-card', 'antd-leaderboard-entry', 'antd-leaderboard', 'antd-goal-card', 'antd-space', 'antd-space-addon', 'antd-space-compact', 'antd-flex', 'antd-col', 'antd-row', 'antd-descriptions-item', 'antd-descriptions', 'antd-checkbox-group', 'formitem', 'antd-result']);
+    assert.deepEqual(order.map(x => x.id), ['button', 'input', 'icon-button', 'checkbox', 'switch', 'radio', 'inputnumber', 'antd-badge', 'antd-tag', 'antd-divider', 'antd-avatar', 'antd-text', 'antd-title', 'antd-paragraph', 'antd-link', 'antd-alert', 'antd-notification', 'antd-message', 'antd-card', 'antd-dialog', 'antd-spin', 'antd-empty', 'antd-search', 'antd-statistic', 'antd-list-item', 'list', 'antd-radio-group', 'antd-pagination-item', 'antd-pagination', 'antd-select-option', 'antd-select', 'antd-autocomplete', 'antd-cascader-option', 'antd-cascader', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-tab', 'antd-tabs', 'antd-skeleton', 'antd-menu-item', 'antd-profile', 'antd-page-header', 'antd-content', 'antd-footer', 'antd-dropdown-menu', 'antd-tooltip', 'antd-popover', 'table-toolbar', 'antd-popconfirm', 'antd-drawer', 'antd-segment', 'antd-segmented', 'antd-accordion-item', 'antd-accordion', 'antd-step', 'antd-stepper', 'antd-rating-star', 'antd-rating', 'antd-slider', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'antd-time-option', 'antd-time-panel', 'antd-date-picker', 'antd-time-picker', 'antd-progress', 'antd-timeline-item', 'antd-timeline', 'antd-tree-node', 'antd-tree', 'antd-section-header', 'antd-file-card', 'antd-file-upload', 'antd-cell-value', 'antd-table-cell', 'antd-table-row', 'antd-table', 'antd-code-cell', 'antd-input-otp', 'antd-activity-item', 'antd-activity-feed', 'antd-mini-table', 'antd-filter-bar', 'antd-chart', 'antd-stat-card', 'antd-leaderboard-entry', 'antd-leaderboard', 'antd-goal-card', 'antd-space', 'antd-space-addon', 'antd-space-compact', 'antd-flex', 'antd-col', 'antd-row', 'antd-descriptions-item', 'antd-descriptions', 'antd-checkbox-group', 'formitem', 'antd-result', 'antd-submenu', 'antd-menu-group', 'antd-menu', 'antd-layout']);
     assert.ok(order.findIndex(x => x.id === 'input') < order.findIndex(x => x.id === 'formitem'));
     assert.deepEqual(cycles, []);
 });

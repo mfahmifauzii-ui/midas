@@ -19,44 +19,43 @@ const LAYOUT = { sectionGap: 64, titleGap: 16, rowGap: 24, rowRoom: 8, titleSize
  * id the list does not hold is not one either.
  * @param {{ id: string, slots?: { accepts?: string[], seed?: { template: string }[] }[] }} template
  * @param {{ id: string }[]} all the templates in play
+ * @param {{ hardOnly?: boolean }} [options] only the templates it must have first: its seeds and its separator, not what it accepts
  * @returns {string[]}
  */
-export function templateDependencies(template, all) {
+export function templateDependencies(template, all, { hardOnly = false } = {}) {
     const known = new Set(all.map(t => t.id));
     const out = [];
-    // A slot's seeds and its separator are instances of other templates too: those masters come first.
-    for (const slot of template.slots ?? []) for (const id of [...(slot.accepts ?? []), ...(slot.seed ?? []).map(s => s.template), ...(slot.separator ? [slot.separator.template] : [])]) if (id !== template.id && known.has(id) && !out.includes(id)) out.push(id);
+    // A slot's seeds and its separator are instances of other templates: those masters must come first. What it accepts should, for its preferred list.
+    for (const slot of template.slots ?? []) for (const id of [...(hardOnly ? [] : slot.accepts ?? []), ...(slot.seed ?? []).map(s => s.template), ...(slot.separator ? [slot.separator.template] : [])]) if (id !== template.id && known.has(id) && !out.includes(id)) out.push(id);
     return out;
 }
 
 /**
- * The templates in dependency order: a template comes after every template its slots accept, and the rest keep the order they were given. Templates on a cycle
- * (and those that only wait for one) cannot be ordered: they follow the others in the given order, and the cycles are reported, once each, as groups of ids.
+ * The templates in dependency order: a template comes after every template its slots accept, seed or separate with, and the rest keep the order they were given.
+ * Templates that only accept each other (a SubMenu and a Menu Group, each holding the other) are ordered by what they must have first, their seeds: the first of them whose
+ * seeds are made goes next. Templates on a cycle of seeds (and those that only wait for one) cannot be ordered: they follow the others in the given order, and the cycles
+ * are reported, once each, as groups of ids.
  * @template {{ id: string, slots?: { accepts?: string[] }[] }} T
  * @param {T[]} templates
  * @returns {{ order: T[], cycles: string[][] }}
  */
 export function orderTemplates(templates) {
     const deps = new Map(templates.map(t => [t.id, templateDependencies(t, templates)]));
+    const hard = new Map(templates.map(t => [t.id, templateDependencies(t, templates, { hardOnly: true })]));
     const order = [], done = new Set();
-    for (let progress = true; progress;) {
-        progress = false;
-        for (const t of templates) {
-            if (done.has(t.id) || !deps.get(t.id).every(id => done.has(id))) continue;
-            order.push(t);
-            done.add(t.id);
-            progress = true;
-            break;
-        }
+    const next = need => templates.find(t => !done.has(t.id) && need.get(t.id).every(id => done.has(id)));
+    for (let t = next(deps) ?? next(hard); t; t = next(deps) ?? next(hard)) {
+        order.push(t);
+        done.add(t.id);
     }
     const rest = templates.filter(t => !done.has(t.id));
     const reach = id => {
-        const seen = new Set(), stack = [...deps.get(id)];
+        const seen = new Set(), stack = [...hard.get(id)];
         while (stack.length) {
-            const next = stack.pop();
-            if (seen.has(next)) continue;
-            seen.add(next);
-            stack.push(...(deps.get(next) ?? []));
+            const n = stack.pop();
+            if (seen.has(n)) continue;
+            seen.add(n);
+            stack.push(...(hard.get(n) ?? []));
         }
         return seen;
     };
