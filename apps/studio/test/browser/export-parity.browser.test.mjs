@@ -39,8 +39,10 @@ const masterData = (page, id) => page.evaluate(id => {
 }, id);
 
 /** Compiles the export's component and a small entry that renders it, into one browser script. */
-async function bundleExport(jsx, name, ext = 'tsx') {
+async function bundleExport(jsx, name, ext = 'tsx', files = {}) {
     mkdirSync(EXPORT_DIR, { recursive: true });
+    // The export's other files (formStatus.ts, formRules.ts) sit beside the component, as the person who downloads it gets them.
+    for (const [file, text] of Object.entries(files)) writeFileSync(resolve(EXPORT_DIR, file), text);
     writeFileSync(resolve(EXPORT_DIR, `${name}.${ext}`), jsx);
     // A typed export imports its stylesheet; the test injects that stylesheet itself, so the import is an empty file here.
     writeFileSync(resolve(EXPORT_DIR, `${name}.css`), '');
@@ -90,7 +92,7 @@ test('the exported Input renders its input, clear and counter where Play draws t
     assert.equal(exported.problems.length, 0, 'the Input exports without problems');
     assert.match(exported.files['Input.css'], /@media \(prefers-reduced-motion: reduce\)[^]*transition: none/, 'the Input export turns its motion off under reduced motion');
     await page.addStyleTag({ content: exported.files['Input.css'] });
-    await page.addScriptTag({ content: await bundleExport(exported.files['Input.tsx'], 'Input') });
+    await page.addScriptTag({ content: await bundleExport(exported.files['Input.tsx'], 'Input', 'tsx', exported.files) });
 
     const sizeColl = data.binding.variables.size;
     const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(c => c.id === sizeColl).modes, sizeColl);
@@ -183,7 +185,7 @@ test('the exported Button draws its spinner, icon slots and label where Play dra
     const exported = generateComponent(template, data.binding, data.variables, 'Button', data.master, parent => data.nodes.filter(n => n.parentId === parent));
     assert.equal(exported.problems.length, 0, 'the Button exports without problems');
     await page.addStyleTag({ content: exported.files['Button.css'] });
-    await page.addScriptTag({ content: await bundleExport(exported.files['Button.tsx'], 'Button') });
+    await page.addScriptTag({ content: await bundleExport(exported.files['Button.tsx'], 'Button', 'tsx', exported.files) });
     const sizeColl = data.binding.variables.size;
     const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(c => c.id === sizeColl).modes, sizeColl);
     const rows = [];

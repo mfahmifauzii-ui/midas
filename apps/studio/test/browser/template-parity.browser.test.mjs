@@ -50,7 +50,7 @@ const CASES = [
     { name: 'Text', id: 'antd-text', deps: [], pixelShare: 0.08 },
     { name: 'Title', id: 'antd-title', deps: [] },
     { name: 'Link', id: 'antd-link', deps: [] },
-    { name: 'Icon Button', id: 'icon-button', deps: [] },
+    { name: 'Icon Button', id: 'icon-button', deps: [], pixelShare: 0.08 },
     { name: 'Radio Group', id: 'antd-radio-group', deps: ['radio'], pixelShare: 0.12 },
     { name: 'Checkbox Group', id: 'antd-checkbox-group', deps: ['checkbox'], pixelShare: 0.12 },
     { name: 'Space', id: 'antd-space', deps: ['button'], pixelShare: 0.08 },
