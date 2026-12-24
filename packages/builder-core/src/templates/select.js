@@ -17,6 +17,9 @@ export const SELECT = {
     element: { tag: 'div', attrs: { role: 'listbox' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'trigger', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
+        // antd's prefix: text or an icon before the value.
+        { id: 'prefixIcon', kind: 'icon', parent: 'trigger', optional: true, managed: true },
+        { id: 'prefixText', kind: 'text', parent: 'trigger', optional: true, managed: true, typography: 'text', shownWhen: { all: [{ prop: 'hasPrefix', is: true }, { prop: 'prefixKind', is: 'text' }, { prop: 'prefixText', empty: false }] } },
         // In mode multiple the chosen options, as Tags: one for each option, shown while it is chosen.
         { id: 'chipsBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'multi', is: true }, hideWhen: 'blank' },
         // The trigger's text: no prop, the sync writes the selected option's label into it, or the placeholder while none is (see the slot's mirror).
@@ -30,6 +33,7 @@ export const SELECT = {
         { id: 'optionsBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, startHidden: true, clip: true },
     ],
     icons: [
+        { show: 'hasPrefix', placement: 'prefixKind', slot: 'prefixIcon', component: 'prefixIcon', label: 'Prefix icon', tokens: { colour: 'fg-icon', disabledColour: 'fg-disabled', size: 'iconSize' } },
         { show: { prop: 'loading', is: false }, slot: 'chevron', component: 'chevronIcon', label: 'Chevron icon', role: 'chevronDown', tokens: { colour: 'fg-icon', disabledColour: 'fg-disabled', size: 'iconSize' } },
         { show: 'allowClear', slot: 'clear', component: 'clearIcon', role: 'close', tokens: { colour: 'fg-icon', disabledColour: 'fg-disabled', size: 'iconSize', hoverColour: 'fg' } },
     ],
@@ -47,6 +51,10 @@ export const SELECT = {
         // Something is chosen in mode multiple: the chips stand where the text did.
         chipped: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'multi', is: true }, { prop: 'blank', is: false }] } } },
         placeholder: { source: 'literal', type: 'string', default: 'Select' },
+        hasPrefix: { source: 'literal', type: 'boolean', default: false },
+        prefixKind: { source: 'literal', type: 'enum', options: ['text', 'icon'], default: 'text', slots: { icon: 'prefixIcon' }, control: 'segmented', visibleIf: { prop: 'hasPrefix', is: true }, remembered: true },
+        prefixText: { source: 'literal', type: 'string', default: '', node: { key: 'prefixText', field: 'text' }, visibleIf: { all: [{ prop: 'hasPrefix', is: true }, { prop: 'prefixKind', is: 'text' }] }, remembered: true },
+        prefixIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { all: [{ prop: 'hasPrefix', is: true }, { prop: 'prefixKind', is: 'icon' }] }, remembered: true },
         allowClear: { source: 'literal', type: 'boolean', default: false },
         clearIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'allowClear', is: true }, remembered: true },
         chevronIcon: { source: 'literal', type: 'iconComponent', default: null },
@@ -134,6 +142,8 @@ export const SELECT = {
         chipsBox: { gap: 'gap' },
         trigger: { fill: 'bg', stroke: 'trigger-border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
         triggerText: { fill: 'fg', typography: 'textTypography' },
+        prefixText: { fill: 'fg', typography: 'textTypography' },
+        prefixIcon: { size: 'iconSize' },
         chevron: { size: 'iconSize' },
         optionsBox: { fill: 'popupBg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'popupRadius' },
         clear: { size: 'iconSize' },
