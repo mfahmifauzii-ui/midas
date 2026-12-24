@@ -40,12 +40,12 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 5. Descriptions: **selesai** (2026-12-24)
 
 ### Tahap 3: Form
-6. Select: status, variant, placeholder, clear, search, loading, group, mode multiple dan tags (menggantikan ChipInput dan MultiSelect)
-7. FormItem: help, extra, status validasi
+6. Select: status, variant, placeholder, clear, search, loading, group, mode multiple dan tags (menggantikan ChipInput dan MultiSelect): **sebagian** (status, variant, placeholder, clear, loading selesai 2026-12-24)
+7. FormItem: help, extra, status validasi: **selesai** (2026-12-24)
 8. Form dan validasi ([form-validation.md](form-validation.md))
-9. Checkbox Group
-10. Input.OTP (menggantikan OTP dan PIN Input)
-11. InputNumber mode spinner (menggantikan Quantity Selector)
+9. Checkbox Group: **selesai** (2026-12-24)
+10. Input.OTP (menggantikan OTP dan PIN Input): **selesai** (2026-12-24; export belum bisa diketik)
+11. InputNumber mode spinner (menggantikan Quantity Selector): **selesai** (2026-12-24)
 
 ### Tahap 4: Feedback
 12. Result
