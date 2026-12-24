@@ -1,4 +1,4 @@
-// Dropdown Menu (antd Dropdown with a menu): a trigger Button and a list of Nav Items that a press on the trigger opens as a popup. The schema, the slots and the
+// Dropdown Menu (antd Dropdown with a menu): a trigger Button and a list of Menu Items that a press on the trigger opens as a popup. The schema, the slots and the
 // popup rules (the same generic ones as the Select's: popup.js in Play, popupLinesOf in the export).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,18 +15,18 @@ const exportOf = () => {
     return generateComponent(menu, model.binding, model.variables, 'DropdownMenu', model.frame, id => model.created.filter(n => n.parentId === id));
 };
 
-test('the schema is valid and the menu depends on the Button and the Nav Item', () => {
+test('the schema is valid and the menu depends on the Button and the Menu Item', () => {
     assert.deepEqual(validateTemplateSchema(menu), []);
-    assert.deepEqual(templateDependencies(menu, [...TEMPLATES.values()]).sort(), ['antd-nav-item', 'button', 'icon-button']);
+    assert.deepEqual(templateDependencies(menu, [...TEMPLATES.values()]).sort(), ['antd-menu-item', 'button', 'icon-button']);
 });
 
-test('the trigger takes a Button or an Icon Button and starts with a Button; the items take Nav Items only and start with three', () => {
+test('the trigger takes a Button or an Icon Button and starts with a Button; the items take Menu Items only and start with three', () => {
     const [trigger, items] = menu.slots;
     assert.deepEqual(trigger.accepts, ['button', 'icon-button']);
     assert.equal(trigger.onlyAccepts, true);
     assert.equal(trigger.seedOnCreate, true);
     assert.deepEqual(trigger.seed, [{ template: 'button', follow: { size: 'size' } }]);
-    assert.deepEqual(items.accepts, ['antd-nav-item']);
+    assert.deepEqual(items.accepts, ['antd-menu-item']);
     assert.equal(items.onlyAccepts, true);
     assert.equal(items.start, 3);
     assert.equal(items.box, 'menuBox');

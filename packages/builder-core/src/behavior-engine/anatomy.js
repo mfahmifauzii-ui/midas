@@ -219,8 +219,11 @@ export function carryPlacementIcons(template, placement, prev, next) {
 
 /** Whether the container a managed slot sits in allows it: a slot inside a conditional container exists only while the container's own condition holds (no container, no content). */
 export function holderAllows(template, slot, values) {
-    const holder = slot.parent === undefined ? undefined : template.anatomy.find(s => s.id === slot.parent);
-    return holder?.shownWhen === undefined || conditionHolds(holder.shownWhen, values);
+    // Every container up the chain must show: a logo box inside a Layout's sider is gone while the sider is.
+    for (let holder = slot.parent === undefined ? undefined : template.anatomy.find(s => s.id === slot.parent); holder; holder = holder.parent === undefined ? undefined : template.anatomy.find(s => s.id === holder.parent)) {
+        if (holder.shownWhen !== undefined && !conditionHolds(holder.shownWhen, values)) return false;
+    }
+    return true;
 }
 
 /** Whether a template's anatomy declares a required text or control slot (its label). A template without one has no label to order against. */
@@ -344,7 +347,10 @@ export function planAnatomy(template, values, children, flip = false) {
     for (const w of queue) {
         const parent = parentOf(w.slot);
         if (parent !== undefined) {
-            const held = kept.find(c => c.slot === w.slot);
+            let held = kept.find(c => c.slot === w.slot);
+            // A layer of the slot under another holder (left at the root when its container was taken away and made again) is not where the slot goes:
+            // it goes, and the slot is made in its container.
+            if (held && (held.parent ?? null) !== parent) { ops.push({ op: 'remove', id: held.id }); held = undefined; }
             const siblings = inside.get(parent) ?? [];
             // The index counts the container's children that the anatomy ranks before this slot: the managed ones held, and the plain ones always there (a text
             // the anatomy names in the container, before or after it), so a suffix after a value lands after the value.

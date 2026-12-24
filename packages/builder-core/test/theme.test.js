@@ -7,8 +7,8 @@ import { generateComponent } from '../src/behavior-engine/codegen.js';
 import { resolveTokens, THEME_COLLECTION } from '../src/behavior-engine/tokens.js';
 import { modelFor } from './helpers/box-template.js';
 
-const item = TEMPLATES.get('antd-nav-item');
-const cssOf = (model, options) => generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.css'];
+const item = TEMPLATES.get('antd-menu-item');
+const cssOf = (model, options) => generateComponent(item, model.binding, model.variables, 'MenuItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['MenuItem.css'];
 
 test('a token reads the theme mode named by the collection id, else the collection\'s first mode', () => {
     const model = modelFor(item);
@@ -24,13 +24,13 @@ test('a themed stylesheet adds the Dark values on [data-theme]; an unthemed one 
     const model = modelFor(item);
     const dark = model.variables.collections.find(c => c.name === THEME_COLLECTION).modes.find(m => m.name === 'Dark').id;
     const css = cssOf(model, { themes: true });
-    const rule = new RegExp(`\\.antd-nav-item\\[data-variant="[^"]+"\\]\\[data-size="[^"]+"\\]\\[data-theme="${dark}"\\] \\{\\n(  --[a-z-]+: [^;]+;\\n)+\\}`);
+    const rule = new RegExp(`\\.antd-menu-item\\[data-menuTheme="[^"]+"\\]\\[data-size="[^"]+"\\]\\[data-theme="${dark}"\\] \\{\\n(  --[a-z-]+: [^;]+;\\n)+\\}`);
     assert.match(css, rule, 'a base rule with only the values that differ');
     assert.doesNotMatch(cssOf(model, {}), /data-theme/, 'an unthemed stylesheet has none');
     assert.doesNotMatch(cssOf(model), /data-theme/);
 });
 
-const codeOf = (model, options) => generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.tsx'] ?? generateComponent(item, model.binding, model.variables, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['NavItem.tsx'];
+const codeOf = (model, options) => generateComponent(item, model.binding, model.variables, 'MenuItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['MenuItem.tsx'] ?? generateComponent(item, model.binding, model.variables, 'MenuItem', model.frame, id => model.created.filter(n => n.parentId === id), options).files['MenuItem.tsx'];
 
 test('a themed export takes the mode as a theme prop and writes it on the root; an unthemed one has no such prop', () => {
     const model = modelFor(item);
@@ -44,6 +44,6 @@ test('a themed export takes the mode as a theme prop and writes it on the root; 
 test('a file whose theme collection has one mode exports no theme prop, even when asked', () => {
     const model = modelFor(item);
     const single = { ...model.variables, collections: model.variables.collections.map(c => (c.name === THEME_COLLECTION ? { ...c, modes: c.modes.slice(0, 1) } : c)) };
-    const code = generateComponent(item, model.binding, single, 'NavItem', model.frame, id => model.created.filter(n => n.parentId === id), { themes: true }).files;
+    const code = generateComponent(item, model.binding, single, 'MenuItem', model.frame, id => model.created.filter(n => n.parentId === id), { themes: true }).files;
     assert.doesNotMatch(Object.values(code).join('\n'), /data-theme/);
 });

@@ -30,7 +30,7 @@ test('a text side after a container inserts its box among the direct children, t
 });
 
 test('the inserted text layer converges: no move, no wrong-position backstop', () => {
-    const children = kids(['handle', null, 'handle'], ['inner', 'innerOff', 'innerOff'], ['uc', 'uncheckedChildren', 'uncheckedChildren', 'inner'], ['spinner', null, 'spinner', 'handle']);
+    const children = kids(['handle', null, 'handle'], ['inner', 'innerOff', 'innerOff'], ['uc', 'uncheckedChildren', 'uncheckedChildren', 'innerOff'], ['spinner', null, 'spinner', 'handle']);
     const { ops, reason } = planInstanceAnatomy({ binding, masterRoot, masterTree, stored: { checked: false, uncheckedKind: 'text', uncheckedChildren: 'x' }, children });
     assert.equal(reason, undefined);
     assert.deepEqual(ops, [], '[handle, innerOff holding the text] is settled');
@@ -57,4 +57,18 @@ test('the behaviour backstop names the expected and the actual index', () => {
     const problem = behaviorProblem(doc, {});
     assert.ok(problem, 'a problem is reported');
     assert.match(problem.problem, /wrong position \(expected 0, found 1\)/);
+});
+
+test('a slot layer left outside its container goes, and the slot is made in its container (a Layout Sider shown again)', () => {
+    const layout = TEMPLATES.get('antd-layout');
+    const children = kids(['hb', 'headerBox', 'headerBox'], ['ph', 'header', 'PageHeader', 'headerBox'], ['lost', 'logo', 'Logo'], ['body', null, 'bodyBox'],
+        ['sb', 'siderBox', 'siderBox', 'bodyBox'], ['lb', 'logoBox', 'logoBox', 'siderBox'], ['sd', 'sider', 'Sider', 'siderBox'], ['main', null, 'mainBox', 'bodyBox'], ['ct', 'content', 'Content', 'mainBox'], ['fb', 'footerBox', 'footerBox'], ['ft', 'footer', 'Footer', 'footerBox']);
+    const { ops } = planInstanceAnatomy({ binding: modelFor(layout).binding, masterRoot, masterTree, stored: {}, children });
+    assert.deepEqual(ops, [{ op: 'remove', id: 'lost' }, { op: 'insert', slot: 'logo', index: 0, parent: 'logoBox' }]);
+});
+
+test('a slot two containers deep goes with the outer one: no logo while the Layout has no sider', () => {
+    const layout = TEMPLATES.get('antd-layout');
+    const children = kids(['hb', 'headerBox', 'headerBox'], ['ph', 'header', 'PageHeader', 'headerBox'], ['body', null, 'bodyBox'], ['main', null, 'mainBox', 'bodyBox'], ['ct', 'content', 'Content', 'mainBox'], ['fb', 'footerBox', 'footerBox'], ['ft', 'footer', 'Footer', 'footerBox']);
+    assert.deepEqual(planInstanceAnatomy({ binding: modelFor(layout).binding, masterRoot, masterTree, stored: { hasSider: false }, children }).ops, []);
 });

@@ -2,10 +2,10 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Menu (antd Menu, the vertical inline menu; the side navigation): a column of Nav Item instances. The items box holds the nav items only; a new Menu
-// starts with three, the first active, and the Plus row adds one more. Selecting is exclusive in the box (see Nav Item) and the first item stays active
-// when none is. Size sets the padding and the gap of the column; each item takes its own Size (set on each item). Ant Design structure only: no sub menus,
-// no groups, no collapsed look, no header or footer.
+// Menu (antd Menu): a column of Menu Items; a new Menu starts with three, the first selected, and the Plus row adds one more. Selecting is exclusive in the box
+// (see Menu Item) and the first item stays selected when none is. Theme is antd's light | dark: the menu's fill, and the look its items follow (a dark Menu in a dark
+// Layout Sider is the side navigation). Size sets the padding and the gap of the column; its items follow it. Sub menus, groups, the modes and the collapsed menu are
+// docs/superpowers/specs/2026-12-24-menu-design.md slices 2 to 4.
 
 /** @type {TemplateSchema} */
 export const MENU = {
@@ -21,22 +21,26 @@ export const MENU = {
     rootPrimaryAlign: 'start',
     rootWidth: 240,
     props: {
+        // antd's `theme`: named apart from the export's own `theme` (the Light or Dark mode, written as data-theme).
+        menuTheme: { source: 'variable', collection: 'Theme', modes: ['light', 'dark'], defaultMode: 'light' },
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
     },
     slots: [
         {
-            id: 'items', name: 'Nav Item', description: 'The Nav Item rows of the menu', holds: 'instance', accepts: ['antd-nav-item'], onlyAccepts: true, min: 0, showEmpty: true,
-            layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-nav-item', props: { label: 'Nav item' }, follow: { size: 'size' } }], start: 3,
-            // The first item is active at creation, and stays active until another is picked: the box keeps one of its items active.
-            selected: 'active',
+            id: 'items', name: 'Item', description: 'The items of the menu', holds: 'instance', accepts: ['antd-menu-item'], onlyAccepts: true, min: 0, showEmpty: true,
+            layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-menu-item', props: { label: 'Menu item' }, follow: { size: 'size', menuTheme: 'menuTheme' } }], start: 3,
+            // The first item is selected at creation, and stays selected until another is picked: the box keeps one of its items selected.
+            selected: 'selected',
         },
     ],
     tokens: {
-        fromSize: ['bg', 'paddingX', 'paddingY', 'gap'],
+        fromMenuTheme: ['bg'],
+        fromSize: ['paddingX', 'paddingY', 'gap'],
     },
     tokenKinds: { bg: 'color', paddingX: 'length', paddingY: 'length', gap: 'length' },
     tokenRoles: {
-        bg: 'bg',
+        // antd's dark menu is the brand panel: the Button's pressed brand colour.
+        bg: { light: 'bg', dark: 'brand-active', default: 'bg' },
         paddingX: spaceLadder([4, 8, 8, 12, 12]),
         paddingY: spaceLadder([4, 8, 8, 12, 12]),
         gap: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-sm', 'gap-sm']),

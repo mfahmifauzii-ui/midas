@@ -15,7 +15,7 @@ async function playColours(page, id) {
     await page.locator('.play-overlay [data-mode="actual-size"]').click();
     await page.waitForTimeout(400);
     const colours = await page.locator(`.play-overlay [data-node-id="${id}"]`).evaluate(el => {
-        const label = el.querySelector('.antd-nav-item-label') ?? el;
+        const label = el.querySelector('.antd-menu-item-label') ?? el;
         return { bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(label).color };
     });
     await page.locator('[aria-label="Close (Esc)"]').click();
@@ -29,7 +29,7 @@ test('the Mode row sets the instance to Dark and Play draws its Dark colours', a
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage());
-    const id = await createFromPanel(page, 'antd-nav-item');
+    const id = await createFromPanel(page, 'antd-menu-item');
     await page.evaluate(id => window.midas.select([id]), id);
     await page.locator('#inspector-tab-behavior').click();
     const mode = page.locator('[data-bp="theme"]');

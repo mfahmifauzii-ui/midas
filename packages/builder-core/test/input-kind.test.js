@@ -22,7 +22,8 @@ const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'];
 const base = { placeholder: 'Input placeholder' };
 const nodesOf = props => instanceFor(model, { ...base, ...props });
 const names = props => nodesOf(props).slice(1).map(n => n.name);
-const heldOf = nodes => nodes.slice(1).map(n => ({ id: n.id, slot: n.behavior?.slot ?? null, name: n.name, ...(n.parentId !== nodes[0].id ? { parent: 'footer' } : {}) }));
+// The holder of a layer is its parent's group or slot (as the document check and the studio name it).
+const heldOf = nodes => nodes.slice(1).map(n => { const p = nodes.find(x => x.id === n.parentId); return { id: n.id, slot: n.behavior?.slot ?? null, name: n.name, ...(n.parentId !== nodes[0].id ? { parent: p.behavior?.group ?? p.behavior?.slot } : {}) }; });
 const held = props => heldOf(nodesOf(props));
 const sizeModes = size => Object.fromEntries(Object.entries(model.binding.variables).map(([prop, cid]) => {
     const coll = model.variables.collections.find(c => c.id === cid);

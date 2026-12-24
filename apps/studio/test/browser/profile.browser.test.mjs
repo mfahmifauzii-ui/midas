@@ -16,7 +16,7 @@ async function open(t) {
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'profile.midas' }));
-    for (const dep of ['antd-nav-item', 'antd-avatar']) await templateAlone(page, dep, { name: dep });
+    for (const dep of ['antd-menu-item', 'antd-avatar']) await templateAlone(page, dep, { name: dep });
     const id = await templateAlone(page, 'antd-profile');
     await frameComponent(page, id);
     await page.evaluate(id => window.midas.select([id]), id);

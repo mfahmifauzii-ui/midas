@@ -53,7 +53,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 14. Toast: **diganti Notification** (2026-12-24; penempatan dan durasi ada di Notification)
 
 ### Tahap 5: Navigasi dan data
-15. Menu: submenu, group, horizontal, collapsed (menggantikan SideNavbar dan NavItem, dengan Layout Sider)
+15. Menu: submenu, group, horizontal, collapsed (menggantikan SideNavbar dan NavItem, dengan Layout Sider). Rancangan: [superpowers/specs/2026-12-24-menu-design.md](superpowers/specs/2026-12-24-menu-design.md). Slice 1 **selesai** (2026-12-24): Menu Item (theme light|dark, danger, extra), SideNavbar dihapus, Layout Sider dengan Sider Theme dan slot logo
 16. Dropdown Menu: danger, divider, submenu, placement
 17. Tabs: isi panel, posisi
 18. Pagination: quick jumper, mode simple

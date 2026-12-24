@@ -53,7 +53,7 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 
 | Modula | Diganti mengikuti antd |
 |---|---|
-| SideNavbar, NavItem | Menu (+ Layout Sider) |
+| SideNavbar, NavItem | Menu (+ Layout Sider): Menu Item dan Sider selesai 2026-12-24, submenu menyusul |
 | ChipInput | Select mode tags (sudah dihapus) |
 | OTP Input, PIN Input | Input.OTP |
 | Quantity Selector | InputNumber mode spinner |

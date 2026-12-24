@@ -22,7 +22,7 @@ test('Dropdown Menu: the trigger opens the list in Play; a pick, an outside clic
         const doc = window.midas.doc;
         const name = n => doc.data.pages.flatMap(p => p.nodes).find(m => m.id === n.sourceId)?.behavior?.templateId;
         const all = doc.descendants(id);
-        return { trigger: all.filter(n => n.isInstance && name(n) === 'button').length, items: all.filter(n => n.isInstance && name(n) === 'antd-nav-item').length };
+        return { trigger: all.filter(n => n.isInstance && name(n) === 'button').length, items: all.filter(n => n.isInstance && name(n) === 'antd-menu-item').length };
     }, id);
     assert.deepEqual(held, { trigger: 1, items: 3 });
 

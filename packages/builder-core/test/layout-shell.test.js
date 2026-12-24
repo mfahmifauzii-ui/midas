@@ -13,20 +13,21 @@ const exportOf = (template, name) => {
     return generateComponent(template, model.binding, model.variables, name, model.frame, id => model.created.filter(n => n.parentId === id)).files;
 };
 
-test('the four schemas are valid and the Layout has no variable of its own', () => {
+test('the four schemas are valid and the Layout\'s one variable is its Sider Theme (antd Layout.Sider), the fill of the sider', () => {
     for (const id of ['antd-layout', 'antd-page-header', 'antd-content', 'antd-footer']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
-    assert.deepEqual(Object.values(get('antd-layout').props).filter(p => p.source === 'variable'), []);
-    assert.deepEqual(get('antd-layout').tokens, {});
+    assert.deepEqual(Object.entries(get('antd-layout').props).filter(([, p]) => p.source === 'variable').map(([name]) => name), ['siderTheme']);
+    assert.deepEqual(get('antd-layout').tokens, { fromSiderTheme: ['siderBg', 'logoPadding'] });
+    assert.deepEqual(get('antd-layout').display.siderBox, { fill: 'siderBg' });
 });
 
 test('each slot of the Layout takes its own template only, and starts with it', () => {
-    const slots = Object.fromEntries(get('antd-layout').slots.map(s => [s.id, s]));
+    const slots = Object.fromEntries(get('antd-layout').slots.filter(s => s.id !== 'logo').map(s => [s.id, s]));
     assert.deepEqual(Object.fromEntries(Object.entries(slots).map(([id, s]) => [id, s.accepts])), { header: ['antd-page-header'], sider: ['antd-menu'], content: ['antd-content'], footer: ['antd-footer'] });
     for (const s of Object.values(slots)) {
         assert.equal(s.onlyAccepts, true);
         assert.equal(s.max, 1);
         assert.equal(s.seedOnCreate, true);
-        assert.deepEqual(s.seed, [{ template: s.accepts[0] }]);
+        assert.deepEqual(s.seed, [{ template: s.accepts[0], ...(s.id === 'sider' ? { follow: { menuTheme: 'siderTheme' } } : {}) }]);
     }
     assert.deepEqual(templateDependencies(get('antd-layout'), [...TEMPLATES.values()]).sort(), ['antd-content', 'antd-footer', 'antd-menu', 'antd-page-header']);
 });
@@ -72,15 +73,6 @@ test('SectionHeader is a bar whose root draws its bottom line only: the master s
     assert.match(css, /border-bottom-width: \d+px;/);
     assert.match(css, /padding-block-end: max\(0px, calc\(var\(--antd-section-header-padding-y\) - \d+px\)\);/);
     assert.doesNotMatch(css, /\n  border-width: \d+px;/);
-});
-
-test('SideNavbar holds the app name over Nav Items that start in the solid Variant, three of them, the first active, on the brand panel', () => {
-    const nav = get('antd-side-navbar');
-    assert.deepEqual(validateTemplateSchema(nav), []);
-    const items = nav.slots[0];
-    assert.deepEqual([items.accepts, items.start, items.selected, items.seed[0].modes], [['antd-nav-item'], 3, 'active', { variant: 'solid' }]);
-    assert.equal(nav.tokenRoles.bg, 'brand-active');
-    assert.deepEqual(templateDependencies(nav, [...TEMPLATES.values()]), ['antd-nav-item']);
 });
 
 test('FileUpload holds a drop area, a hint and the File Cards (File Cards only); a File Card shows a Progress while it uploads', () => {

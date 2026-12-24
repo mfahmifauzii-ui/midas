@@ -18,9 +18,8 @@ async function open(t, template) {
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${template}.midas` }));
     // The Layout seeds its header, content and footer slots with their masters, so those are built first (as Layout's seed needs them).
-    if (['antd-layout', 'antd-page-header', 'antd-section-header'].includes(template)) for (const dep of ['button', 'icon-button', 'antd-badge', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-nav-item', 'antd-avatar', 'antd-profile']) await templateAlone(page, dep, { name: dep });
-    if (template === 'antd-layout') for (const dep of ['antd-nav-item', 'antd-menu', 'antd-page-header', 'antd-content', 'antd-footer']) await templateAlone(page, dep, { name: dep });
-    if (template === 'antd-side-navbar') await templateAlone(page, 'antd-nav-item', { name: 'antd-nav-item' });
+    if (['antd-layout', 'antd-page-header', 'antd-section-header'].includes(template)) for (const dep of ['button', 'icon-button', 'antd-badge', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-menu-item', 'antd-avatar', 'antd-profile']) await templateAlone(page, dep, { name: dep });
+    if (template === 'antd-layout') for (const dep of ['antd-menu-item', 'antd-menu', 'antd-page-header', 'antd-content', 'antd-footer']) await templateAlone(page, dep, { name: dep });
     const id = await templateAlone(page, template);
     await frameComponent(page, id);
     await page.evaluate(([id, w]) => { window.midas.select([id]); window.midas.setProperty('w', w); }, [id, WIDTH]);
@@ -28,7 +27,7 @@ async function open(t, template) {
     return { page, browser, id, errors };
 }
 
-for (const template of ['antd-page-header', 'antd-section-header', 'antd-side-navbar', 'antd-content', 'antd-footer']) {
+for (const template of ['antd-page-header', 'antd-section-header', 'antd-content', 'antd-footer']) {
     test(`a created ${template} measures the same on the canvas and in Play at every Size, within 0.5px`, async t => {
         const { page, browser, id, errors } = await open(t, template);
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
@@ -85,9 +84,13 @@ test('a created Layout measures the same on the canvas and in Play, with each sw
     await page.evaluate(() => window.midas.setProperty('fill', '#ffffff'));
     await settle(page, 4);
     const failures = [];
-    const cases = [['all', {}], ['no-header', { hasHeader: false }], ['no-sider', { hasHeader: true, hasSider: false }], ['no-footer', { hasSider: true, hasFooter: false }], ['only-content', { hasHeader: false, hasSider: false }]];
+    const cases = [['all', {}], ['no-header', { hasHeader: false }], ['no-sider', { hasHeader: true, hasSider: false }], ['no-footer', { hasSider: true, hasFooter: false }], ['only-content', { hasHeader: false, hasSider: false }], ['no-logo', { hasHeader: true, hasSider: true, hasFooter: true, hasLogo: false }], ['light-sider', { hasLogo: true, siderTheme: 'light' }]];
     for (const [name, props] of cases) {
-        for (const [prop, value] of Object.entries(props)) await setProp(page, prop, value);
+        for (const [prop, value] of Object.entries(props)) {
+            // A mode is chosen by its name (the select's values are mode ids).
+            if (prop === 'siderTheme') { await page.locator('#inspector-tab-behavior').click(); await page.locator('select[data-bp-prop="siderTheme"]').selectOption({ label: value }); }
+            else await setProp(page, prop, value);
+        }
         await settle(page, 6);
         const m = await measurePair(page, browser, id, `layout ${name}`, `pair-layout-${name}`, { outline: false, maskEdges: true });
         failures.push(...m.failures);

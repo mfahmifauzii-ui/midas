@@ -10,7 +10,7 @@ import { frameComponent, isolatedStage, measurePair, setProp, templateAlone } fr
 
 // Every master, dependencies before what is seeded from them. All are P1 (§4.1).
 const MASTERS = [
-    'button', 'icon-button', 'antd-avatar', 'antd-nav-item', 'antd-profile', 'antd-breadcrumb-item', 'antd-breadcrumb',
+    'button', 'icon-button', 'antd-avatar', 'antd-menu-item', 'antd-profile', 'antd-breadcrumb-item', 'antd-breadcrumb',
     'antd-page-header', 'antd-menu', 'antd-content', 'antd-footer', 'antd-layout',
     'antd-title', 'antd-tab', 'antd-tabs', 'input', 'antd-select-option', 'antd-select', 'formitem', 'checkbox', 'radio', 'antd-radio-group', 'switch', 'antd-divider',
     'antd-link', 'antd-tag', 'antd-card',

@@ -18,7 +18,7 @@ test('a parented slot is inserted into its container, index 0, and the label kee
 });
 
 test('a second plan over its own result changes nothing, and unchecking removes the layer wherever it sits', () => {
-    const children = [{ id: 'c1', slot: 'check', name: 'check' }, { id: 'l1', slot: 'label', name: 'label' }];
+    const children = [{ id: 'c1', slot: 'check', name: 'check', parent: 'box' }, { id: 'l1', slot: 'label', name: 'label' }];
     assert.deepEqual(planAnatomy(model.template, values({ checked: true }), children), []);
     assert.deepEqual(planAnatomy(model.template, values({ checked: false }), children), [{ op: 'remove', id: 'c1' }]);
 });

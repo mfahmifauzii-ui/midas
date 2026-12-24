@@ -24,10 +24,14 @@ async function frameWithRoom(page, id, room) {
 
 // Every state names all of its props: a set prop stays on for the next state.
 const STATES = [
-    { name: 'label', props: { hasIcon: false, active: false, disabled: false } },
-    { name: 'icon', props: { hasIcon: true, active: false, disabled: false } },
-    { name: 'active', props: { hasIcon: true, active: true, disabled: false } },
-    { name: 'disabled', props: { hasIcon: true, active: false, disabled: true } },
+    { name: 'label', props: { hasIcon: false, selected: false, disabled: false } },
+    { name: 'icon', props: { hasIcon: true, selected: false, disabled: false } },
+    { name: 'selected', props: { hasIcon: true, selected: true, disabled: false } },
+    { name: 'disabled', props: { hasIcon: true, selected: false, disabled: true } },
+    { name: 'extra', props: { hasIcon: true, disabled: false, extra: 'Ctrl+K' } },
+    { name: 'danger', props: { hasIcon: true, extra: '', danger: true } },
+    { name: 'dark', props: { danger: false, menuTheme: 'dark' } },
+    { name: 'dark-selected', props: { selected: true } },
 ];
 
 async function measureTemplate(t, template, states) {
@@ -37,7 +41,7 @@ async function measureTemplate(t, template, states) {
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: `${template}.midas` }));
-    if (template === 'antd-menu') await templateAlone(page, 'antd-nav-item', { name: 'antd-nav-item' });
+    if (template === 'antd-menu') await templateAlone(page, 'antd-menu-item', { name: 'antd-menu-item' });
     const id = await templateAlone(page, template, { name: template });
     await frameComponent(page, id);
     await frameWithRoom(page, id, 200);
@@ -51,7 +55,11 @@ async function measureTemplate(t, template, states) {
         await page.evaluate(() => document.fonts.ready);
         await settle(page, 6);
         for (const state of states) {
-            for (const [name, value] of Object.entries(state.props)) await setProp(page, name, value);
+            for (const [name, value] of Object.entries(state.props)) {
+                // A mode is chosen by its name (the select's values are mode ids).
+                if (name === 'menuTheme') { await page.locator('#inspector-tab-behavior').click(); await page.locator('select[data-bp-prop="menuTheme"]').selectOption({ label: value }); await settle(page, 4); }
+                else await setProp(page, name, value);
+            }
             const m = await measurePair(page, browser, id, `${template} ${mode.name} ${state.name}`, `pair-${template}-${mode.name.toLowerCase()}-${state.name}`, { outline: false, matchBackdrop: true, maskEdges: true });
             failures.push(...m.failures);
         }
@@ -60,6 +68,6 @@ async function measureTemplate(t, template, states) {
     assert.deepEqual(failures, [], 'canvas and Play differ');
 }
 
-test('a created Nav Item measures the same on the canvas and in Play at every Size and state, within 0.5px', t => measureTemplate(t, 'antd-nav-item', STATES));
+test('a created Menu Item measures the same on the canvas and in Play at every Size and state, within 0.5px', t => measureTemplate(t, 'antd-menu-item', STATES));
 
-test('a created Menu measures the same on the canvas and in Play at every Size, within 0.5px', t => measureTemplate(t, 'antd-menu', [{ name: 'default', props: {} }]));
+test('a created Menu measures the same on the canvas and in Play at every Size, light and dark, within 0.5px', t => measureTemplate(t, 'antd-menu', [{ name: 'default', props: {} }, { name: 'dark', props: { menuTheme: 'dark' } }]));

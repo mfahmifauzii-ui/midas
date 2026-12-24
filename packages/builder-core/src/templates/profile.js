@@ -3,7 +3,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Profile (WDS Profile, structure from Modula): the user menu of a page header. A trigger row (an optional Avatar, the greeting over the role, a chevron) that opens a
-// menu of Nav Item instances (language, settings, logout), the Dropdown Menu's generic popup: the trigger press flips `open`, the menu sits under the trigger, and closes on an
+// menu of Menu Item instances (language, settings, logout), the Dropdown Menu's generic popup: the trigger press flips `open`, the menu sits under the trigger, and closes on an
 // outside click, Escape or a pick; the chevron turns while it is open. As Modula says, hover and open keep a plain background (the cursor only). The list starts hidden on the
 // canvas. Size is the five Midas steps. The greeting and the role are text props (Modula builds "Hi, <first name>" from the user): not built.
 
@@ -42,8 +42,8 @@ export const PROFILE = {
     slots: [
         // The avatar before the name: an Avatar instance while Show avatar is on.
         { id: 'avatar', name: 'Avatar', description: 'The avatar before the name', holds: 'instance', accepts: ['antd-avatar'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'avatarBox', seed: [{ template: 'antd-avatar', follow: { size: 'size' } }] },
-        // The items: Nav Item instances only. A new menu starts with three; the Plus row adds one.
-        { id: 'items', name: 'Item', description: 'The items of the menu', holds: 'instance', accepts: ['antd-nav-item'], onlyAccepts: true, min: 1, start: 3, showEmpty: true, layout: 'vertical', box: 'menuBox', seed: [{ template: 'antd-nav-item', props: { label: 'Menu item' }, follow: { size: 'size' } }] },
+        // The items: Menu Item instances only. A new menu starts with three; the Plus row adds one.
+        { id: 'items', name: 'Item', description: 'The items of the menu', holds: 'instance', accepts: ['antd-menu-item'], onlyAccepts: true, min: 1, start: 3, showEmpty: true, layout: 'vertical', box: 'menuBox', seed: [{ template: 'antd-menu-item', props: { label: 'Menu item' }, follow: { size: 'size' } }] },
     ],
     tokens: {
         fromSize: ['popupGap', 'fg', 'fgSecondary', 'greetingTypography', 'roleTypography', 'iconSize', 'paddingX', 'paddingY', 'gap', 'menuPadding', 'radius', 'borderWidth', 'bg', 'border', 'shadow'],
