@@ -11,6 +11,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 export const SLIDER = {
     id: 'antd-slider',
     name: 'Slider',
+    reportsValue: true,
     element: { tag: 'div', attrs: { role: 'slider' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'lead', kind: 'frame', layout: 'none', managed: true, shownWhen: { prop: 'range', is: true } },

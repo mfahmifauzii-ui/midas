@@ -18,7 +18,7 @@ test('the export of a popup Select holds a ref on the root and the React hooks i
     const out = select();
     assert.deepEqual(out.problems, []);
     const jsx = out.files['Select.tsx'];
-    assert.match(jsx, /^import \{ forwardRef, useContext, useState, useEffect, useRef \} from 'react';/m);
+    assert.match(jsx, /^import \{ forwardRef, useContext, useEffect, useState, useRef \} from 'react';/m);
     assert.match(jsx, /const \[openLocal, setOpenLocal\] = useState\(false\);/);
     assert.match(jsx, /const rootRef = useRef<HTMLElement \| null>\(null\);/);
     assert.match(jsx, /rootRef\.current = el;/);

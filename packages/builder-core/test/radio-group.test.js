@@ -13,7 +13,7 @@ test('Radio Group is registered, valid, and takes Size from the variable collect
     assert.ok(group, 'Radio Group is in the registry');
     assert.equal(group.name, 'Radio Group');
     assert.deepEqual(validateTemplateSchema(group, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(group.props).sort(), ['direction', 'size']);
+    assert.deepEqual(Object.keys(group.props).sort(), ['direction', 'disabled', 'size']);
     assert.equal(group.props.size.source, 'variable');
     assert.equal(group.props.direction.source, 'literal');
 });

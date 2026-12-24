@@ -20,7 +20,7 @@ test('the Autocomplete validates, its popup opens on input, and the export keeps
     const out = generateComponent(t, model.binding, model.variables, componentNameOf(t), model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
     const tsx = Object.entries(out.files).find(([name]) => /\.(tsx|jsx)$/.test(name))[1];
-    assert.doesNotMatch(tsx, /setOpen|useEffect/);
+    assert.doesNotMatch(tsx, /setOpen|addEventListener/);
 });
 
 function item(text) {

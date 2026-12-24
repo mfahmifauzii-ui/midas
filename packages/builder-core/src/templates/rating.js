@@ -9,6 +9,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 export const RATING = {
     id: 'antd-rating',
     name: 'Rating',
+    reportsValue: true,
     element: { tag: 'div', attrs: { role: 'img' }, blockClickProps: [] },
     anatomy: [
         { id: 'starsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },

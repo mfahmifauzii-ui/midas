@@ -261,7 +261,26 @@ function choiceOf(template, binding, variables, bindingOf) {
     const collectionOf = id => variables.collections.find(c => c.id === id);
     const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
     // A slot whose many is a mode (`multiple.when`) takes one value or a list, decided when the component runs.
-    return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, many: slot.multiple?.when, multiple: slot.multiple !== undefined || slot.checks !== undefined };
+    return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, many: slot.multiple?.when, multiple: slot.multiple !== undefined || (slot.checks !== undefined && slot.single !== true) };
+}
+
+/**
+ * A control whose chosen value the export only draws (a picker's text, a Cascader's path): the slot that shows it, and the value's type. The host owns the value.
+ */
+function shownValueOf(template) {
+    if (template.dateField) return { text: template.dateField.text, type: 'string', show: fallback => `value || ${fallback}` };
+    const cascade = (template.slots ?? []).find(s => s.cascade === true);
+    if (!cascade) return null;
+    return { text: cascade.mirror, type: 'string[]', show: fallback => `value?.length ? value.join(${JSON.stringify(cascade.multiple.separator)}) : ${fallback}` };
+}
+
+/** What a control that holds its value tells its FormItem: the value it holds or draws, each time it changes. */
+function reportLinesOf(template, choice, code) {
+    if (template.reportsValue !== true) return [];
+    const range = template.slider;
+    const [value, deps] = choice ? ['current', 'current'] : code ? ["chars.join('')", 'chars'] : template.toggle ? [template.toggle.prop, template.toggle.prop]
+        : range ? [`${range.range} ? [${range.start}, ${range.value}] : ${range.value}`, `${range.range}, ${range.start}, ${range.value}`] : ['value', 'value'];
+    return ['  const report = useContext(FormValueContext);', `  useEffect(() => { report?.(${value}); }, [${deps}]);`];
 }
 
 /** The popup of a choice's own options box, when its trigger can be searched. */
@@ -411,10 +430,11 @@ function validationLines() {
     return [
         '  const [checked, setChecked] = useState<FormCheck | null>(null);',
         '  const held = useRef<unknown>(undefined);',
+        '  const started = useRef(false);',
         '  const controlRef = useRef<HTMLDivElement | null>(null);',
         '  const check = (value: unknown) => { const broken = brokenRule(rules, value); setChecked(broken); return broken; };',
         '  // The first value a control reports is the one it starts with: nothing is checked before a change.',
-        '  const report = (value: unknown) => { const first = held.current === undefined; held.current = value; if (!first && validateTrigger.includes("change")) check(value); };',
+        '  const report = (value: unknown) => { const first = !started.current; started.current = true; held.current = value; if (!first && validateTrigger.includes("change")) check(value); };',
         '  const typedValue = (e: { target: EventTarget }) => { const t = e.target as HTMLInputElement; if (t.matches("[data-otp-field], [data-popup-query]")) return; held.current = t.type === "checkbox" ? t.checked : t.value; if (validateTrigger.includes("change")) check(held.current); };',
         '  const leave = (e: { currentTarget: HTMLElement; relatedTarget: EventTarget | null }) => { if (validateTrigger.includes("blur") && !e.currentTarget.contains(e.relatedTarget as Node | null)) check(held.current ?? e.currentTarget.querySelector<HTMLInputElement>("input, textarea")?.value); };',
         '  useEffect(() => {',
@@ -776,12 +796,13 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     for (const key of fillSurfaceKeys(template)) lines.push(`  ${key}Pattern?: ${PATTERN_STRUCT};`);
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
+    if (shownValueOf(template)) lines.push(`  value?: ${shownValueOf(template).type};`);
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(template.reportsValue === true && (choice || code || template.toggle) ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -895,7 +916,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         params.push('rules', 'validateTrigger = ["change"]');
     }
     const ruleLines = validatesOf(template) ? validationLines() : [];
-    const reportLines = template.reportsValue !== true ? [] : ['  const report = useContext(FormValueContext);', ...(choice ? ['  useEffect(() => { report?.(current); }, [current]);'] : []), ...(code ? ["  useEffect(() => { report?.(chars.join('')); }, [chars]);"] : []), ...(template.toggle ? [`  useEffect(() => { report?.(${template.toggle.prop}); }, [${template.toggle.prop}]);`] : [])];
+    const reportLines = reportLinesOf(template, choice, code);
+    if (shownValueOf(template)) params.push('value');
     // A form control's status: its own when given, else its FormItem's.
     const statusAt = formStatus === null ? -1 : params.findIndex(x => x === 'status' || x.startsWith('status = '));
     if (statusAt >= 0) params[statusAt] = 'status: statusProp';
@@ -1049,7 +1071,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             // A control slot is an input holding the value prop (and the placeholder beside it), not a span.
             const label = control && control.slot === slot.id
                 ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
-                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
+                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : slot.id === shownValueOf(template)?.text ? `{${shownValueOf(template).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
             if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()}${choice.many === undefined ? '' : ` onKeyDown={(e) => { if (e.key === "Backspace" && query === "" && ${choice.many} && !(${template.props.disabled ? 'disabled' : 'false'})) { const last = chosen[chosen.length - 1]?.value; choose(((current ?? []) as string[]).filter(v => v !== last)); if (last !== undefined) onDeselect?.(last); } }}`} />}`);

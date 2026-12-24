@@ -23,6 +23,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
         primarySlot: 'triggerText',
         // Takes its FormItem's status in the export.
         formControl: true,
+        reportsValue: true,
         element: { tag: 'div', attrs: { role: 'combobox', 'data-date-field': '' }, disabledState: 'disabled', blockClickProps: [] },
         anatomy: [
             { id: 'trigger', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
