@@ -1,4 +1,5 @@
 import { ICON_TOKENS } from './icon-slots.js';
+import { FEEDBACK_DISPLAY, FEEDBACK_KINDS, FEEDBACK_PROP, FEEDBACK_ROLES, FEEDBACK_TOKENS, feedbackAnatomy } from './feedback.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 
 // The clear icon: a managed slot shown while Allow Clear is on. It is drawn but hidden while the value is empty, so Play can show it as the value is typed.
@@ -35,6 +36,7 @@ export const INPUT_BASE = {
         { id: 'clear', kind: 'icon', optional: true, managed: true },
         { id: 'suffixText', kind: 'text', optional: true, managed: true, typography: 'addon', shownWhen: { all: [...sideShown('Suffix', 'text').all, { prop: 'suffixText', empty: false }] } },
         { id: 'suffixIcon', kind: 'icon', optional: true, managed: true },
+        ...feedbackAnatomy(),
     ],
     // The managed icon slots: the prefix icon, the suffix icon and the clear icon.
     icons: [PREFIX_ICON, SUFFIX_ICON, CLEAR_ICON],
@@ -77,16 +79,18 @@ export const INPUT_BASE = {
         suffixKind: { source: 'literal', type: 'enum', options: ['text', 'icon'], default: 'text', slots: { icon: 'suffixIcon' }, control: 'segmented', visibleIf: { prop: 'hasSuffix', is: true }, remembered: true },
         suffixText: { source: 'literal', type: 'string', default: '', node: { key: 'suffixText', field: 'text' }, visibleIf: sideShown('Suffix', 'text'), remembered: true },
         suffixIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: sideShown('Suffix', 'icon'), remembered: true },
+        feedback: FEEDBACK_PROP,
         disabled: { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'readOnly', fillEmpty: { prop: 'placeholder', text: 'Enter text input' } },
         readOnly: { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'disabled', fillEmpty: { prop: 'value', text: 'Text input' } },
     },
     tokens: {
         fromSize: ['height', 'valueTypography', 'addonTypography', 'placeholderTypography', 'countTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'clearIconSize', 'borderWidth', 'outlineWidth'],
         fromVariant: ['bg', 'fg', 'border', 'placeholder', 'clear-hover', 'bg-hover', 'border-hover', 'border-focus', 'bg-disabled', 'fg-disabled', 'outline-color', 'outline-color-active'],
-        fromStatus: ['status-border', 'status-border-hover', 'status-border-focus', 'status-outline'],
+        fromStatus: ['status-border', 'status-border-hover', 'status-border-focus', 'status-outline', ...FEEDBACK_TOKENS],
     },
     // The kind of value each token holds: `length` is a number in px, `ratio` a unitless number, `color` a CSS colour string.
     tokenKinds: {
+        ...FEEDBACK_KINDS,
         height: 'length', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', clearIconSize: 'length', borderWidth: 'length', outlineWidth: 'length',
         valueTypography: 'typography', addonTypography: 'typography', placeholderTypography: 'typography', countTypography: 'typography',
         bg: 'color', fg: 'color', border: 'color', placeholder: 'color', 'clear-hover': 'color', 'bg-hover': 'color', 'border-hover': 'color', 'border-focus': 'color',
@@ -96,6 +100,7 @@ export const INPUT_BASE = {
     // Which base role each token fills, per dimension mode (matched case-insensitively, `default` is the fallback).
     // A value with a slash is another token variable of this template, followed through the bound collection.
     tokenRoles: {
+        ...FEEDBACK_ROLES,
         height: { xs: 'height-xs', sm: 'height-sm', md: 'height', lg: 'height-lg', xl: 'height-xl', default: 'height' },
         valueTypography: {         xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' },
         addonTypography: {         xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' },
@@ -167,6 +172,7 @@ export const INPUT_BASE = {
         count: { fill: 'placeholder', typography: 'countTypography' },
         prefixIcon: { size: 'iconSize' },
         suffixIcon: { size: 'iconSize' },
+        ...FEEDBACK_DISPLAY,
     },
     events: [
         { name: 'onFocus', exposeAsTrigger: false },

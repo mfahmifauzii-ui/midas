@@ -327,7 +327,7 @@ export function multilineStyleOf(template, props) {
 
 /** The root attribute an enum prop is written as (`data-kind`): the prop lays the box out, or is the multiline control's resize option. Undefined when none is. */
 export function enumAttrOf(template, prop) {
-    const written = nodeWritersOf(template).some(w => w.prop === prop && w.field === 'layout') || template.control?.multiline?.resize === prop;
+    const written = template.props[prop]?.dataAttr === true || nodeWritersOf(template).some(w => w.prop === prop && w.field === 'layout') || template.control?.multiline?.resize === prop;
     return written ? `data-${kebabOf(prop)}` : undefined;
 }
 

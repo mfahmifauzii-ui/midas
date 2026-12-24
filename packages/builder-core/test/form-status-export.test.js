@@ -13,7 +13,7 @@ const files = id => {
 
 test('FormItem provides its status around the control', () => {
     const out = files('formitem'), code = out['FormItem.tsx'];
-    assert.match(code, /import \{ FormStatusContext, FormValueContext \} from '\.\/formStatus';/);
+    assert.match(code, /import \{ FormStatusContext, FormFeedbackContext, FormValueContext \} from '\.\/formStatus';/);
     assert.match(code, /<FormStatusContext\.Provider value=\{validateStatus === "warning" \|\| validateStatus === "error" \? validateStatus : undefined\}>/);
     assert.match(out['formStatus.ts'], /createContext<'error' \| 'warning' \| undefined>\(undefined\)/);
 });

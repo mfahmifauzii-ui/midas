@@ -141,7 +141,9 @@ const betweenBoxOf = template => slotPropsOf(template).some(p => p.slot.between?
  */
 function contentSlotJsx(template, prop, slot) {
     const provides = providesStatus(template);
-    const provided = provides?.slot === slot ? `<FormStatusContext.Provider value={${Object.entries(provides.map).filter(([, to]) => to !== 'default').map(([from]) => `${provides.from} === "${from}"`).join(' || ')} ? ${provides.from} : undefined}>{${prop}}</FormStatusContext.Provider>` : `{${prop}}`;
+    const also = provides?.map && slot.propagate?.[provides.from]?.also;
+    const feedback = also ? `<FormFeedbackContext.Provider value={${also.when} ? (${JSON.stringify(also.map)} as const)[${provides.from}] : undefined}>{${prop}}</FormFeedbackContext.Provider>` : `{${prop}}`;
+    const provided = provides?.slot === slot ? `<FormStatusContext.Provider value={${Object.entries(provides.map).filter(([, to]) => to !== 'default').map(([from]) => `${provides.from} === "${from}"`).join(' || ')} ? ${provides.from} : undefined}>${feedback}</FormStatusContext.Provider>` : `{${prop}}`;
     const validates = validatesOf(template) && provides?.slot === slot;
     const content = validates ? `<FormValueContext.Provider value={report}>${provided}</FormValueContext.Provider>` : provided;
     const events = validates ? ' ref={controlRef} onChange={typedValue} onBlur={leave}' : '';
@@ -358,8 +360,11 @@ function formStatusOf(template, binding, variables) {
 /** Whether the export runs rules for this template: it asks to, and has the status and the message to show them in. */
 const validatesOf = template => template.validation === true && template.props.validateStatus !== undefined && template.props.help !== undefined;
 
+/** Whether a FormItem hands its controls a feedback icon. */
+const providesFeedback = template => (template.slots ?? []).some(slot => Object.values(slot.propagate ?? {}).some(spec => spec.also !== undefined));
+
 /** The file the FormItem and its controls share. */
-const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The validate status of the FormItem a control sits in. */\nexport const FormStatusContext = createContext<'error' | 'warning' | undefined>(undefined);\n\n/** A control that holds its value in state (a Select, a Checkbox) tells its FormItem here. */\nexport const FormValueContext = createContext<((value: unknown) => void) | null>(null);\n";
+const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The validate status of the FormItem a control sits in. */\nexport const FormStatusContext = createContext<'error' | 'warning' | undefined>(undefined);\n\n/** The status icon the FormItem asks its control to show (antd hasFeedback). */\nexport const FormFeedbackContext = createContext<'none' | 'success' | 'warning' | 'error' | undefined>(undefined);\n\n/** A control that holds its value in state (a Select, a Checkbox) tells its FormItem here. */\nexport const FormValueContext = createContext<((value: unknown) => void) | null>(null);\n";
 
 /** The popup of a choice that shows its value (a Select's): the export tells the host about single picks and lets it order and draw the options. */
 const listPopupOf = (template, choice) => (choice?.slot.mirror === undefined ? undefined : (template.popups ?? []).find(p => p.slot === choice.slot.id));
@@ -790,7 +795,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ]),
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
-        ...(formStatus !== null || providesStatus(template) || template.reportsValue === true ? [`import { ${[...(formStatus !== null || providesStatus(template) ? ['FormStatusContext'] : []), ...(validatesOf(template) || template.reportsValue === true ? ['FormValueContext'] : [])].join(', ')} } from './formStatus';`] : []),
+        ...(formStatus !== null || providesStatus(template) || template.reportsValue === true ? [`import { ${[...(formStatus !== null || providesStatus(template) ? ['FormStatusContext'] : []), ...((formStatus !== null && template.props.feedback) || providesFeedback(template) ? ['FormFeedbackContext'] : []), ...(validatesOf(template) || template.reportsValue === true ? ['FormValueContext'] : [])].join(', ')} } from './formStatus';`] : []),
         ...(validatesOf(template) ? ["import { brokenRule, type FormCheck, type FormRule } from './formRules';"] : []),
         ...(formStatus !== null ? [`const FORM_STATUS: Record<string, string> = ${JSON.stringify(formStatus)};`, ''] : []),
         ...(code ? [`import { ${code.name} } from './${code.name}';`, `const CELL_MODES: Record<string, Record<string, string | undefined>> = ${JSON.stringify(code.modes)};`, ''] : []),
@@ -895,6 +900,11 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const statusAt = formStatus === null ? -1 : params.findIndex(x => x === 'status' || x.startsWith('status = '));
     if (statusAt >= 0) params[statusAt] = 'status: statusProp';
     const statusLines = statusAt < 0 ? [] : [`  const status = statusProp ?? FORM_STATUS[useContext(FormStatusContext) ?? ""] ?? ${JSON.stringify(defaultModes.status ?? '')};`];
+    const feedbackAt = formStatus === null ? -1 : params.findIndex(x => x === 'feedback' || x.startsWith('feedback = '));
+    if (feedbackAt >= 0) {
+        params[feedbackAt] = 'feedback: feedbackProp';
+        statusLines.push(`  const feedback = feedbackProp ?? useContext(FormFeedbackContext) ?? "none";`);
+    }
     for (const prop of imageFitPropsOf(template)) params.push(`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`);
     for (const key of fillSurfaceKeys(template)) params.push(`${key}Fill`, `${key}Gradient`, `${key}Pattern`);
     for (const event of template.events) {
@@ -1173,6 +1183,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A hover popup opens on the pointer or the focus inside its root and closes when both leave.
         ...(template.popups ?? []).filter(p => p.openOn === 'hover').flatMap(p => { const set = `set${p.state[0].toUpperCase()}${p.state.slice(1)}`; return [`onMouseEnter={() => ${set}(true)}`, `onMouseLeave={() => ${set}(false)}`, `onFocus={() => ${set}(true)}`, `onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); }}`]; }),
         ...(popupPlacementOf(template) ? [`data-popup-placement={${popupPlacementOf(template).prop}}`] : []),
+        // An enum the stylesheet reads from the root (a glyph that follows it: a form control's feedback).
+        ...Object.entries(template.props).filter(([, def]) => def.dataAttr === true && def.type === 'enum').map(([name]) => `data-${name}={${name}}`),
         ...triggerByAttrs(template),
         ...(template.popups ?? []).filter(p => p.align !== undefined).map(p => `data-popup-align={${p.align}}`),
         ...(template.popups ?? []).filter(p => p.matchProp !== undefined).map(p => `data-popup-fit={!${p.matchProp} || undefined}`),

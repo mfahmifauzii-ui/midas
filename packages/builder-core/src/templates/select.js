@@ -1,4 +1,5 @@
 import { presetRole } from './color-presets.js';
+import { FEEDBACK_DISPLAY, FEEDBACK_KINDS, FEEDBACK_PROP, FEEDBACK_ROLES, FEEDBACK_TOKENS, feedbackAnatomy } from './feedback.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -31,6 +32,7 @@ export const SELECT = {
         // The clear button, there while Allow clear is on: the press deselects every option.
         { id: 'clearBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'allowClear', is: true }, hideWhen: 'blank' },
         { id: 'clear', kind: 'icon', parent: 'clearBox', optional: true, managed: true },
+        ...feedbackAnatomy('trigger'),
         // While loading the spinner stands where the chevron does.
         { id: 'chevron', kind: 'icon', parent: 'trigger', optional: true, managed: true },
         // The list starts hidden on the canvas (the eye shows it); Play and the export draw it as the trigger's popup.
@@ -49,6 +51,7 @@ export const SELECT = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         variant: { source: 'variable', collection: 'Variant', modes: ['outlined', 'filled', 'borderless', 'underlined'], defaultMode: 'outlined' },
         status: { source: 'variable', collection: 'Status', modes: ['default', 'error', 'warning'], defaultMode: 'default' },
+        feedback: FEEDBACK_PROP,
         // antd's mode: one value, or any number of them.
         mode: { source: 'literal', type: 'enum', options: ['single', 'multiple', 'tags'], default: 'single' },
         multi: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'multiple' }, { prop: 'mode', is: 'tags' }] } } },
@@ -104,15 +107,17 @@ export const SELECT = {
         fromSize: ['popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'popupRadius', 'popupBg', 'fg', 'fg-icon', 'fg-placeholder', 'fg-disabled', 'border'],
         // The trigger's look: outlined has all four sides, filled a fill and no border, borderless neither, underlined the bottom side alone.
         fromVariant: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
-        fromStatus: ['trigger-border', 'border-open'],
+        fromStatus: ['trigger-border', 'border-open', ...FEEDBACK_TOKENS],
     },
     tokenKinds: {
+        ...FEEDBACK_KINDS,
         popupGap: 'length', popupRadius: 'length', popupBg: 'color', 'fg-icon': 'color', 'fg-placeholder': 'color', 'bg-disabled': 'color',
         borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
         radius: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length',
         bg: 'color', fg: 'color', 'fg-disabled': 'color', border: 'color', 'trigger-border': 'color', 'border-open': 'color',
     },
     tokenRoles: {
+        ...FEEDBACK_ROLES,
         popupRadius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
         popupBg: 'bg',
         // The list stands this far from its trigger.
@@ -156,6 +161,7 @@ export const SELECT = {
     ],
     playOnly: [{ id: 'spin', reason: 'the spinner turns while loading: an animation, so the canvas draws it at rest' }],
     display: {
+        ...FEEDBACK_DISPLAY,
         root: { gap: 'popupGap' },
         chipsBox: { gap: 'gap' },
         trigger: { fill: 'bg', stroke: 'trigger-border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },

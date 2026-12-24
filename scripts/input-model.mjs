@@ -16,6 +16,9 @@ const STATUS_VALUES = {
     'status-border-hover': { default: '#4096ff', error: '#ff4d4f', warning: '#faad14' },
     'status-border-focus': { default: '#4096ff', error: '#ff4d4f', warning: '#faad14' },
     'status-outline': { default: '#4096ff33', error: '#ff4d4f33', warning: '#faad1433' },
+    'feedback-success': { default: '#52c41a', error: '#52c41a', warning: '#52c41a' },
+    'feedback-warning': { default: '#faad14', error: '#faad14', warning: '#faad14' },
+    'feedback-error': { default: '#ff4d4f', error: '#ff4d4f', warning: '#ff4d4f' },
 };
 
 /** Variant values per mode: `st:` a Status token, a hex literal, or `transparent`. */

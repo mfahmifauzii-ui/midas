@@ -6,6 +6,8 @@ import { SOLAR } from './solar-glyphs.js';
 
 /** The control distance of a bezier circle of radius 12: radius times 0.5523. */
 const K = 6.6276;
+/** A circle that fills the glyph's box, as a path. */
+const DISC = 'M12 0C18.627 0 24 5.373 24 12C24 18.627 18.627 24 12 24C5.373 24 0 18.627 0 12C0 5.373 5.373 0 12 0Z';
 const corner = (x, y) => ({ x, y });
 const round = (x, y, inX, inY, outX, outY) => ({ x, y, in: { x: inX, y: inY }, out: { x: outX, y: outY } });
 
@@ -22,6 +24,10 @@ export const GLYPHS = {
     eyeOff: fromPath(SOLAR.eyeOff),
     chevronUp: fromPath(SOLAR.chevronUp),
     chevronDown: fromPath(SOLAR.chevronDown),
+    // The status icons of a control in a FormItem with feedback (antd hasFeedback): a disc with a check, a bang or a cross cut out.
+    feedbackSuccess: fromPath(`${DISC}M5.5 12.5L7.5 10.5L10.5 13.5L16.5 7.5L18.5 9.5L10.5 17.5Z`),
+    feedbackWarning: fromPath(`${DISC}M10.8 5.5H13.2V14H10.8ZM10.8 16H13.2V18.5H10.8Z`),
+    feedbackError: fromPath(`${DISC}M7 8.5L8.5 7L12 10.5L15.5 7L17 8.5L13.5 12L17 15.5L15.5 17L12 13.5L8.5 17L7 15.5L10.5 12Z`),
     // The buttons of a quantity selector: a minus bar and a plus cross.
     minus: fromPath('M5 11H19V13H5Z'),
     plus: fromPath('M11 5H13V11H19V13H13V19H11V13H5V11H11Z'),

@@ -11855,9 +11855,17 @@ function propagateModes(layer, def, values) {
         for (const item of doc.children(layer.id).filter(c => c.isInstance)) {
             const master = componentById(item.sourceId), collectionId = master?.behavior?.variables?.[spec.prop];
             const mode = collectionId && modeNamed(varColl(collectionId), spec.map[values[from]]);
-            if (!mode || item.varModes?.[collectionId] === mode.id) continue;
-            writeVarMode([item], collectionId, mode.id);
-            syncInstance(item);
+            if (mode && item.varModes?.[collectionId] !== mode.id) {
+                writeVarMode([item], collectionId, mode.id);
+                syncInstance(item);
+            }
+            // A second, literal prop the same option sets while a switch of the owner is on (a FormItem's feedback icon).
+            const also = spec.also, itemTemplate = also && templateOfInstance(item);
+            if (!itemTemplate?.props[also.prop]) continue;
+            const value = values[also.when] ? also.map[values[from]] : itemTemplate.props[also.prop].default;
+            if (resolveProps(itemTemplate, item.behavior?.props ?? {})[also.prop] === value) continue;
+            item.behavior = planInstanceEdit({ instance: item, master, prop: also.prop, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds() } }).behavior;
+            doc.touch(item); syncInstance(item);
         }
     }
 }
