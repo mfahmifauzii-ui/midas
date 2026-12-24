@@ -172,8 +172,13 @@ for (const mode of ['vertical', 'horizontal']) {
         await settle(page, 6);
         const subEl = root.locator(`[data-node-id="${sub}"]`), title = subEl.locator('.antd-submenu-titleBox'), box = subEl.locator('.antd-submenu-itemsBox');
         const before = await root.boundingBox();
-        await title.click();
+        // antd's triggerSubMenuAction is hover: the pointer opens it, a click on the title leaves it open.
+        await title.hover();
         await page.waitForTimeout(400);
+        assert.equal(await box.isVisible(), true, 'the pointer opens it');
+        await title.click();
+        await page.waitForTimeout(300);
+        assert.equal(await box.isVisible(), true, 'a click keeps it open');
         const t0 = await title.boundingBox(), b0 = await box.boundingBox();
         assert.ok(b0 && b0.width > 0, 'the popup shows');
         if (mode === 'vertical') assert.ok(b0.x >= t0.x + t0.width - 1 && Math.abs(b0.y - t0.y) < 2, `beside the title (${JSON.stringify([t0, b0])})`);
@@ -203,10 +208,16 @@ for (const mode of ['vertical', 'horizontal']) {
             const [a, b] = [await first.boundingBox(), await second.boundingBox()];
             assert.ok(Math.abs(a.y - b.y) < 1 && b.x > a.x, 'the items are a row');
         }
-        // A click outside closes it.
-        await page.mouse.click(5, 300);
+        // The pointer moves into the panel across the gap and it stays; picking an item there makes the title selected (and underlined in a row); leaving closes it.
+        await box.locator('.antd-menu-item').first().hover();
+        await page.waitForTimeout(300);
+        assert.equal(await box.isVisible(), true, 'the panel stays under the pointer');
+        await box.locator('.antd-menu-item').first().click();
+        await page.waitForTimeout(300);
+        if (mode === 'horizontal') assert.match(await title.evaluate(el => getComputedStyle(el).boxShadow), /2px/, 'the title of the selected sub menu is underlined');
+        await page.mouse.move(5, 300);
         await page.waitForTimeout(400);
-        assert.equal(await box.isVisible(), false, 'an outside click closes it');
+        assert.equal(await box.isVisible(), false, 'leaving closes it');
         assert.deepEqual(errors, [], 'console errors');
     });
 }

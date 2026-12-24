@@ -24,6 +24,8 @@ export const MENU = {
     props: {
         // antd's `theme`: named apart from the export's own `theme` (the Light or Dark mode, written as data-theme).
         // antd's mode: inline folds sub menus in place, vertical floats them beside, horizontal lays the items in a row (its sub menus float below).
+        // antd's triggerSubMenuAction: a floating sub menu opens on hover (default) or on a click; an inline one always on a click.
+        triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
         mode: { source: 'literal', type: 'enum', options: MENU_MODES, default: 'inline', nodes: [{ key: 'itemsBox', field: 'layout', values: { inline: 'vertical', vertical: 'vertical', horizontal: 'horizontal' } }, { key: 'itemsBox', field: 'widthSizing', values: { inline: 'fill', vertical: 'fill', horizontal: 'hug' } }] },
         menuTheme: { source: 'variable', collection: 'Theme', modes: ['light', 'dark'], defaultMode: 'light' },
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },

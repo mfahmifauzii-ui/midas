@@ -578,14 +578,17 @@ function triggerByAttrs(template) {
     return (template.popups ?? []).filter(p => p.triggerBy !== undefined).flatMap(popup => {
         const set = setterOf(popup.state), by = popup.triggerBy;
         const off = (template.press ?? []).find(p => p.toggleState === popup.state)?.disabledBy;
-        const when = kind => `${by} === '${kind}'${off ? ` && !${off}` : ''}`;
+        // Only the ways the prop offers (a strict check refuses a comparison with an option the type lacks).
+        const kinds = template.props[by].options;
+        const when = kind => kinds.includes(kind) ? `${by} === '${kind}'${off ? ` && !${off}` : ''}${popup.flowWhen ? ` && !${popup.flowWhen}` : ''}` : 'false';
+        const either = (a, b) => [when(a), when(b)].filter(w => w !== 'false').join(' || ') || 'false';
         return [
             `data-popup-trigger={${by}}`,
-            `onMouseEnter={${when('hover')} ? () => ${set}(true) : undefined}`,
-            `onMouseLeave={${when('hover')} ? () => ${set}(false) : undefined}`,
-            `onFocus={${when('hover')} || ${when('focus')} ? () => ${set}(true) : undefined}`,
-            `onBlur={${when('hover')} || ${when('focus')} ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); } : undefined}`,
-            `onContextMenu={${when('contextMenu')} ? (e) => { e.preventDefault(); ${set}(true); } : undefined}`,
+            ...(when('hover') === 'false' ? [] : [`onMouseEnter={${when('hover')} ? () => ${set}(true) : undefined}`,
+            `onMouseLeave={${when('hover')} ? () => ${set}(false) : undefined}`]),
+            ...(either('hover', 'focus') === 'false' ? [] : [`onFocus={${either('hover', 'focus')} ? () => ${set}(true) : undefined}`,
+            `onBlur={${either('hover', 'focus')} ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); } : undefined}`]),
+            ...(when('contextMenu') === 'false' ? [] : [`onContextMenu={${when('contextMenu')} ? (e) => { e.preventDefault(); ${set}(true); } : undefined}`]),
         ];
     });
 }
@@ -873,9 +876,11 @@ function pressHandlerJsx(template, slot) {
     const entry = (template.press ?? []).find(p => p.slot === slot.id);
     if (!entry) return '';
     const disabled = disabledPropsOf(template);
-    const triggerBy = (template.popups ?? []).find(p => p.state === entry.toggleState && p.triggerBy !== undefined)?.triggerBy;
+    const byPopup = (template.popups ?? []).find(p => p.state === entry.toggleState && p.triggerBy !== undefined);
+    // A popup that opens in place (flowWhen) takes the click whatever its trigger.
+    const triggerBy = byPopup && (byPopup.flowWhen ? `(${byPopup.triggerBy} !== 'click' && !${byPopup.flowWhen})` : byPopup.triggerBy);
     if (entry.copy !== undefined) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { ` : '{ '}navigator.clipboard?.writeText(String(${entry.copy} ?? "")); onCopy?.(${entry.copy}); } }}`;
-    if (entry.toggleState !== undefined) return ` onClick={() => { ${disabled || entry.disabledBy ? `if (!(${[disabled, entry.disabledBy, triggerBy && `${triggerBy} !== 'click'`].filter(Boolean).join(' || ')})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
+    if (entry.toggleState !== undefined) return ` onClick={() => { ${disabled || entry.disabledBy || triggerBy ? `if (!(${[disabled, entry.disabledBy, triggerBy && (triggerBy.startsWith('(') ? triggerBy : `${triggerBy} !== 'click'`)].filter(Boolean).join(' || ')})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
     if (entry.dismiss) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { setDismissed(true); onClose?.(); }` : 'setDismissed(true); onClose?.();'} }}`;
     // A sort is Play only: the export has no sort state, so the glyph takes no handler (shortcut: export sort, when a sort state is wanted in code).
     if (entry.sort) return '';
@@ -2578,6 +2583,10 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
             const restVar = cssVarOf(template.id, 'outline-color');
             const activeTokens = [...(template.tokens.fromVariant ?? []), ...(template.tokens.fromColor ?? []), ...(template.tokens.fromStatus ?? []), ...(template.tokens.fromSize ?? [])];
             if (delta[restVar] !== undefined && activeTokens.includes('outline-color-active')) delta[restVar] = `var(${cssVarOf(template.id, 'outline-color-active')})`;
+            // A preview colour a persistent state replaces (a horizontal sub menu's hover fill is none) is read from its variable, so the state's own value wins.
+            if (!persistent) for (const [base, target] of Object.entries(template.previewStates[state] ?? {})) {
+                if (delta[cssVarOf(template.id, base)] !== undefined && Object.values(template.persistentStates).some(p => Object.hasOwn(p.tokens, target))) delta[cssVarOf(template.id, base)] = `var(${cssVarOf(template.id, target)})`;
+            }
             // A disabled element shows only its disabled style: the other states never apply to it.
             // Nor do they apply while a click-blocking prop holds (a loading Button): those guards also exclude [data-blocked].
             // A wrapper focus target reflects the inner control state: the disabled rule matches

@@ -229,7 +229,7 @@ export function pressAttrsOf(template, slot) {
  */
 export function groupPressAttrsOf(template, group, props = {}) {
     // A press that a prop turns off (`disabledBy`), or whose popup the props open another way (`triggerBy`), is not there.
-    const off = (template.press ?? []).some(p => p.slot === group && p.toggleState !== undefined && (props[p.disabledBy] === true || (template.popups ?? []).some(popup => popup.state === p.toggleState && popup.triggerBy !== undefined && props[popup.triggerBy] !== 'click')));
+    const off = (template.press ?? []).some(p => p.slot === group && p.toggleState !== undefined && (props[p.disabledBy] === true || (template.popups ?? []).some(popup => popup.state === p.toggleState && popup.triggerBy !== undefined && props[popup.triggerBy] !== 'click' && !(popup.flowWhen !== undefined && props[popup.flowWhen] === true))));
     if (off) return {};
     const entry = (template.press ?? []).find(p => p.slot === group && p.toggleState !== undefined);
     return { ...pressAttrsOf(template, group), ...(entry ? { tabindex: '0' } : {}) };
@@ -252,7 +252,8 @@ export function popupAttrsOf(template, box, props = {}) {
     const popup = (template.popups ?? []).find(p => popupBoxOf(template, p) === box);
     if (!popup) return {};
     // A popup whose way of opening is a prop (`triggerBy`: click, hover, focus or contextMenu): the box says it for popup.js.
-    const by = popup.triggerBy === undefined ? undefined : String(props[popup.triggerBy]);
+    // In place (an inline sub menu) the popup opens on its press only.
+    const by = popup.triggerBy === undefined || (popup.flowWhen !== undefined && props[popup.flowWhen] === true) ? undefined : String(props[popup.triggerBy]);
     const opens = { hover: 'data-popup-hover', focus: 'data-popup-focus', contextMenu: 'data-popup-context' }[by];
     const search = popup.search !== undefined && props[popup.search] === true ? { 'data-popup-search': '', 'data-popup-not-found': String(props[popup.notFound]), ...(popup.tags !== undefined && props[popup.tags] === true ? { 'data-popup-tags': '', ...(popup.separators !== undefined && props[popup.separators] ? { 'data-token-separators': String(props[popup.separators]) } : {}) } : {}) } : {};
     const limits = {

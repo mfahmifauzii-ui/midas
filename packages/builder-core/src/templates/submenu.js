@@ -23,6 +23,7 @@ export const menuPropagate = (levels, placements, modes = Object.fromEntries(MEN
     ...(levels ? { level: { prop: 'level', map: levels } } : {}),
     mode: { prop: 'mode', map: modes },
     popupPlacement: { from: 'mode', prop: 'popupPlacement', map: placements },
+    triggerSubMenuAction: { prop: 'triggerSubMenuAction', map: { hover: 'hover', click: 'click' } },
 });
 /** A sub menu inside a sub menu floats beside it, in every mode. */
 const NESTED = { inline: 'right-top', vertical: 'right-top', horizontal: 'right-top' };
@@ -37,7 +38,8 @@ export const SUBMENU = {
     sampleProps: { label: 'Sub menu' },
     element: { tag: 'div', attrs: { role: 'none' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
-        { id: 'titleBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
+        // Its bottom side is the underline of a horizontal menu's sub menu (0 wide off that mode).
+        { id: 'titleBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, strokeSides: 'bottom' },
         { id: 'leading', kind: 'icon', parent: 'titleBox', optional: true, managed: true },
         { id: 'label', kind: 'text', parent: 'titleBox', fill: true, typography: 'label' },
         { id: 'chevron', kind: 'icon', parent: 'titleBox', optional: true, managed: true },
@@ -63,8 +65,11 @@ export const SUBMENU = {
         // The Menu's mode and where the popup opens: written by what holds it (propagate).
         mode: { source: 'literal', type: 'enum', options: MENU_MODES, default: 'inline'  },
         popupPlacement: { source: 'literal', type: 'enum', options: SUBMENU_PLACEMENTS, default: 'right-top' },
+        // antd's triggerSubMenuAction: a floating sub menu opens on hover (default) or on a click; an inline one always on a click.
+        triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
         inline: { source: 'literal', type: 'boolean', default: true, derived: { when: { prop: 'mode', is: 'inline' } } },
         floating: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'vertical' }, { prop: 'mode', is: 'horizontal' }] } } },
+        isHorizontal: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'mode', is: 'horizontal' } } },
         chevronShown: { source: 'literal', type: 'boolean', default: true, derived: { when: { any: [{ prop: 'mode', is: 'inline' }, { prop: 'mode', is: 'vertical' }] } } },
         // Only an inline sub menu indents.
         isLevel2: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'level', is: '2' }, { prop: 'mode', is: 'inline' }] } } },
@@ -83,13 +88,14 @@ export const SUBMENU = {
         selectedWithin: { prop: 'childSelected', item: 'selected' },
     }],
     tokens: {
-        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography', 'itemsGap', 'popupPadding', 'popupPaddingFloat', 'popupRadius', 'popupRadiusFloat'],
-        fromMenuTheme: ['bg', 'bg-hover', 'fg', 'fg-selected', 'fg-disabled', 'popupBg', 'popupBgFloat', 'popupShadow', 'popupShadowFloat'],
+        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography', 'itemsGap', 'popupPadding', 'popupPaddingFloat', 'popupRadius', 'popupRadiusFloat', 'radiusNone', 'underlineWidth', 'underlineWidthOn'],
+        fromMenuTheme: ['bg', 'bg-hover', 'fg', 'fg-selected', 'fg-disabled', 'popupBg', 'popupBgFloat', 'popupShadow', 'popupShadowFloat', 'underline', 'underline-selected'],
     },
     tokenKinds: {
         paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography', itemsGap: 'length',
         bg: 'color', 'bg-hover': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
         popupPadding: 'length', popupPaddingFloat: 'length', popupRadius: 'length', popupRadiusFloat: 'length', popupBg: 'color', popupBgFloat: 'color', popupShadow: 'effect', popupShadowFloat: 'effect',
+        radiusNone: 'length', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
     },
     // The title row is a Menu Item's row: the same ladders.
     tokenRoles: {
@@ -118,6 +124,12 @@ export const SUBMENU = {
         popupBgFloat: { light: 'bg', dark: 'brand-active', default: 'bg' },
         popupShadow: 'shadow-none',
         popupShadowFloat: 'shadow-float',
+        // A Menu Item's underline: the title of a horizontal sub menu that holds the selected item is underlined as the item would be.
+        radiusNone: 'radius-none',
+        underlineWidth: 'border-width-none',
+        underlineWidthOn: 'tab-indicator-height',
+        underline: 'transparent',
+        'underline-selected': { light: 'preset-primary-solid', dark: 'solid-text', default: 'preset-primary-solid' },
     },
     persistentStates: {
         // The attribute the in-place rules read (no tokens); a floating one is a raised panel.
@@ -125,25 +137,27 @@ export const SUBMENU = {
         floating: { prop: 'floating', tokens: { popupBg: 'popupBgFloat', popupShadow: 'popupShadowFloat', popupPadding: 'popupPaddingFloat', popupRadius: 'popupRadiusFloat' }, marker: true },
         level2: { prop: 'isLevel2', tokens: { indent: 'indent2' }, marker: true },
         level3: { prop: 'isLevel3', tokens: { indent: 'indent3' }, marker: true },
-        childSelected: { prop: 'childSelected', tokens: { fg: 'fg-selected' } },
+        childSelected: { prop: 'childSelected', tokens: { fg: 'fg-selected', underline: 'underline-selected' } },
+        // After the selection: in a row the title is underlined, never filled.
+        horizontal: { prop: 'isHorizontal', tokens: { 'bg-hover': 'bg', radius: 'radiusNone', underlineWidth: 'underlineWidthOn' }, marker: true },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
     // The title row lights up under the pointer, not the whole sub menu.
     previewStates: { hover: { bg: 'bg-hover' } },
     // In Play the click moves the selection without a sync: the title follows the item it holds, whatever the stored prop says.
-    statePseudo: { inline: '[data-inline]', floating: '[data-floating]', childSelected: ':has(.antd-menu-item[data-selected])', level2: '[data-is-level2]', level3: '[data-is-level3]', disabled: ':disabled', hover: ':has(> .antd-submenu-titleBox:hover)' },
+    statePseudo: { horizontal: '[data-is-horizontal]', inline: '[data-inline]', floating: '[data-floating]', childSelected: ':has(.antd-menu-item[data-selected])', level2: '[data-is-level2]', level3: '[data-is-level3]', disabled: ':disabled', hover: ':has(> .antd-submenu-titleBox:hover)' },
     cursor: [{ value: 'pointer' }],
     parts: [],
     playOnly: [{ id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' }],
     display: {
         root: { gap: 'itemsGap' },
-        titleBox: { fill: 'bg', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', gap: 'gap', radius: 'radius' },
+        titleBox: { fill: 'bg', stroke: 'underline', strokeWidth: 'underlineWidth', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', gap: 'gap', radius: 'radius' },
         label: { fill: 'fg', typography: 'labelTypography' },
         leading: { size: 'iconSize' },
         chevron: { size: 'iconSize' },
         itemsBox: { gap: 'itemsGap', fill: 'popupBg', shadow: 'popupShadow', paddingX: 'popupPadding', paddingY: 'popupPadding', radius: 'popupRadius' },
     },
     press: [{ slot: 'titleBox', toggleState: 'open', initial: 'defaultOpen' }],
-    popups: [{ slot: 'items', state: 'open', placement: 'popupPlacement', flowWhen: 'inline', turn: ['chevron'] }],
+    popups: [{ slot: 'items', state: 'open', placement: 'popupPlacement', flowWhen: 'inline', triggerBy: 'triggerSubMenuAction', turn: ['chevron'] }],
     events: [],
 };

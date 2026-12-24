@@ -28,6 +28,9 @@ export const MENU_GROUP = {
         title: { source: 'literal', type: 'string', default: 'Group', node: { key: 'title', field: 'text' } },
         level: { source: 'literal', type: 'enum', options: ['1', '2', '3'], default: '1' },
         mode: { source: 'literal', type: 'enum', options: ['inline', 'vertical', 'horizontal'], default: 'inline'  },
+        // antd's triggerSubMenuAction: a floating sub menu opens on hover (default) or on a click; an inline one always on a click.
+        triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
+
     },
     slots: [{
         id: 'items', name: 'Item', description: 'The items of the group', holds: 'instance', accepts: MENU_PARTS, onlyAccepts: true, min: 0, start: 2, showEmpty: true, layout: 'vertical', fillCounter: true, box: 'groupBox',

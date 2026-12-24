@@ -7,6 +7,8 @@ import { generateComponent } from '../src/behavior-engine/codegen.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
 import { templateDependencies } from '../src/behavior-engine/design-system.js';
 import { modelFor } from './helpers/box-template.js';
+import { popupAttrsOf, popupBoxOf } from '../src/behavior-engine/display.js';
+import { resolveProps } from '../src/behavior-engine/instance-props.js';
 
 const menu = TEMPLATES.get('antd-menu');
 const item = TEMPLATES.get('antd-menu-item');
@@ -72,7 +74,7 @@ test('the Layout Sider is antd\'s: a Sider Theme (dark by default) is its fill a
 test('a SubMenu folds in place while inline and floats otherwise: the placed rules hold only off inline, and its chevron turns only in place', () => {
     const sub = TEMPLATES.get('antd-submenu');
     assert.deepEqual(validateTemplateSchema(sub, { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
-    assert.deepEqual(sub.popups[0], { slot: 'items', state: 'open', placement: 'popupPlacement', flowWhen: 'inline', turn: ['chevron'] });
+    assert.deepEqual(sub.popups[0], { slot: 'items', state: 'open', placement: 'popupPlacement', flowWhen: 'inline', triggerBy: 'triggerSubMenuAction', turn: ['chevron'] });
     const css = exportOf(sub, 'SubMenu')['SubMenu.css'];
     assert.match(css, /\.antd-submenu:not\(\[data-inline\]\) \.antd-submenu-itemsBox \{ position: absolute;/);
     assert.match(css, /\.antd-submenu:not\(\[data-inline\]\)\[data-popup-placement="right-top"\] \.antd-submenu-itemsBox \{/);
@@ -84,4 +86,15 @@ test('a SubMenu folds in place while inline and floats otherwise: the placed rul
     // A horizontal row hugs its items (antd): the box, the Menu's own layer, takes the width; the items keep theirs.
     assert.deepEqual(menu.props.mode.nodes, [{ key: 'itemsBox', field: 'layout', values: { inline: 'vertical', vertical: 'vertical', horizontal: 'horizontal' } }, { key: 'itemsBox', field: 'widthSizing', values: { inline: 'fill', vertical: 'fill', horizontal: 'hug' } }]);
     assert.deepEqual(validateTemplateSchema({ ...sub, popups: [{ ...sub.popups[0], flowWhen: 'label' }] }, { templateIds: new Set(TEMPLATES.keys()) }).filter(p => /flowWhen/.test(p)).length, 1);
+});
+
+test('a floating sub menu opens on hover or on a click, as antd triggerSubMenuAction; an inline one always on a click; the Menu passes it down', () => {
+    const sub = TEMPLATES.get('antd-submenu');
+    assert.deepEqual(sub.props.triggerSubMenuAction.options, ['hover', 'click']);
+    assert.equal(TEMPLATES.get('antd-menu').props.triggerSubMenuAction.default, 'hover');
+    assert.deepEqual(TEMPLATES.get('antd-menu').slots[0].propagate.triggerSubMenuAction, { prop: 'triggerSubMenuAction', map: { hover: 'hover', click: 'click' } });
+    const box = props => popupAttrsOf(sub, popupBoxOf(sub, sub.popups[0]), props);
+    assert.equal(box({ ...resolveProps(sub, {}), mode: 'vertical', inline: false })['data-popup-hover'], '');
+    assert.equal(box({ ...resolveProps(sub, {}), mode: 'inline', inline: true })['data-popup-hover'], undefined);
+    assert.equal(box({ ...resolveProps(sub, {}), mode: 'vertical', inline: false, triggerSubMenuAction: 'click' })['data-popup-hover'], undefined);
 });
