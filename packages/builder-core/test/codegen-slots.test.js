@@ -116,7 +116,7 @@ test('Button and Input files are what they were: a template without slots carrie
     const input = inputModel();
     for (const [id, m] of [['button', model], ['input', input]]) {
         const files = generateComponent(TEMPLATES.get(id), m.binding, { collections: m.collections, items: m.items }, TEMPLATES.get(id).name, master, () => []).files;
-        assert.deepEqual(Object.keys(files).sort(), [`${TEMPLATES.get(id).name}.css`, `${TEMPLATES.get(id).name}.tsx`]);
+        assert.deepEqual(Object.keys(files).sort().filter(f => f !== 'formStatus.ts'), [`${TEMPLATES.get(id).name}.css`, `${TEMPLATES.get(id).name}.tsx`]);
         for (const text of Object.values(files)) assert.doesNotMatch(text, /cardtest|filled\(/);
     }
 });

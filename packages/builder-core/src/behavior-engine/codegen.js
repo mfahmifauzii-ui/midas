@@ -138,7 +138,9 @@ const betweenBoxOf = template => slotPropsOf(template).some(p => p.slot.between?
  * @returns {string}
  */
 function contentSlotJsx(template, prop, slot) {
-    const element = `<div className="${template.id}-${slot.id}">{${prop}}</div>`;
+    const provides = providesStatus(template);
+    const content = provides?.slot === slot ? `<FormStatusContext.Provider value={${Object.entries(provides.map).filter(([, to]) => to !== 'default').map(([from]) => `${provides.from} === "${from}"`).join(' || ')} ? ${provides.from} : undefined}>{${prop}}</FormStatusContext.Provider>` : `{${prop}}`;
+    const element = `<div className="${template.id}-${slot.id}">${content}</div>`;
     const guard = `filled(${prop})`;
     if (slot.shownWhen !== undefined) return `{(${shownJsx(slot.shownWhen)}) && ${element}}`;
     return slot.showEmpty === true ? element : `{${guard} && ${element}}`;
@@ -326,6 +328,19 @@ function codeLines(template, { slot, name, modes }) {
         `  const cells = places().map((_, i) => <${name} key={i} data-otp-cell="" tabIndex={${off} ? -1 : 0} aria-label={\`Character \${i + 1}\`} char={chars[i] ? (${mask} ? "\\u2022" : chars[i]) : ""}${follow} disabled={${off}} onKeyDown={cellKey(i)} onPaste={cellPaste(i)} />);`,
     ];
 }
+
+/** The statuses a FormItem hands down to the control in it: every slot that sets its item's Status says which. */
+const providesStatus = template => (template.slots ?? []).flatMap(slot => Object.entries(slot.propagate ?? {}).filter(([, spec]) => spec.prop === 'status' && spec.map).map(([from, spec]) => ({ slot, from, map: spec.map })))[0] ?? null;
+
+/** The mode ids a form control takes for its FormItem's statuses, or null for a component that is no form control. */
+function formStatusOf(template, binding, variables) {
+    if (template.formControl !== true) return null;
+    const collection = variables.collections.find(c => c.id === binding.variables?.status);
+    return Object.fromEntries(['error', 'warning'].map(name => [name, modeNamed(collection, name)?.id]).filter(([, id]) => id !== undefined));
+}
+
+/** The file the FormItem and its controls share. */
+const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The validate status of the FormItem a control sits in. */\nexport const FormStatusContext = createContext<'error' | 'warning' | undefined>(undefined);\n";
 
 /** The chosen value and the options drawn from it. */
 function choiceLines(template, { slot, name, multiple, many, chips }) {
@@ -629,7 +644,7 @@ function uploadAreaJsx(disabled) {
     return ` role="button" tabIndex={${off} ? -1 : 0} style={{ cursor: ${off} ? undefined : 'pointer' }} onClick={pickFiles} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); } }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeFiles(e.dataTransfer.files); }}`;
 }
 
-function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null) {
+function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null, formStatus = null) {
     const lines = [];
     for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal) lines.push(`  ${prop}?: ${prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
@@ -664,7 +679,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null ? ['useContext'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set([...used, ...(code ? ['ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -678,6 +693,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ]),
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
+        ...(formStatus !== null || providesStatus(template) ? ["import { FormStatusContext } from './formStatus';"] : []),
+        ...(formStatus !== null ? [`const FORM_STATUS: Record<string, string> = ${JSON.stringify(formStatus)};`, ''] : []),
         ...(code ? [`import { ${code.name} } from './${code.name}';`, `const CELL_MODES: Record<string, Record<string, string | undefined>> = ${JSON.stringify(code.modes)};`, ''] : []),
         ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`} };`, ''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
@@ -762,12 +779,16 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null) {
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null, formStatus = null) {
     const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined && !def.internal).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     if (choice) params.push('options', 'value', 'defaultValue', 'onChange');
     if (code) params.push('onChange');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
+    // A form control's status: its own when given, else its FormItem's.
+    const statusAt = formStatus === null ? -1 : params.findIndex(x => x === 'status' || x.startsWith('status = '));
+    if (statusAt >= 0) params[statusAt] = 'status: statusProp';
+    const statusLines = statusAt < 0 ? [] : [`  const status = statusProp ?? FORM_STATUS[useContext(FormStatusContext) ?? ""] ?? ${JSON.stringify(defaultModes.status ?? '')};`];
     for (const prop of imageFitPropsOf(template)) params.push(`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`);
     for (const key of fillSurfaceKeys(template)) params.push(`${key}Fill`, `${key}Gradient`, `${key}Pattern`);
     for (const event of template.events) {
@@ -1084,12 +1105,13 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     return [
         // shortcut: the embedded chart code is untyped JavaScript, so its file is not checked inside; the props type stays. Type it when the chart code is.
         ...(chartSizes ? ['// @ts-nocheck'] : []),
-        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows, choice, code),
+        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows, choice, code, formStatus),
         ...(tagMap ? [`const TAGS: Record<string, string> = ${JSON.stringify(tagMap)};`, ''] : []),
         `${local ? `const ${local}` : `export const ${name}`} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${allParams.join(', ')} }, ref) {`,
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
         ...(tagMap ? [`  const Tag = (TAGS[${template.element.tagBy.prop} ?? ""] ?? ${JSON.stringify(fixedTag)}) as '${fixedTag}';`] : []),
         ...(template.element.codeProps ? [`  const Tag = (component ?? '${fixedTag}') as '${fixedTag}';`] : []),
+        ...statusLines,
         ...derivedLines,
         ...controlLines,
         ...dismissLines,
@@ -2400,12 +2422,14 @@ export function generateComponent(template, binding, variables, name, master, ch
     const choice = options.cssOnly === true ? null : choiceOf(template, binding, variables, options.composed);
     const code = options.cssOnly === true ? null : codeOf(template, binding, variables, options.composed);
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
-    let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice, code);
+    const formStatus = options.cssOnly === true ? null : formStatusOf(template, binding, variables);
+    let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice, code, formStatus);
     // The clear button of a choice slot empties its value before it tells the host.
     if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.many !== undefined ? `${choice.many} ? [] : null` : choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.
     const helpers = rows.length ? { 'descriptionsRuntime.ts': `// @ts-nocheck\nexport ${typedSource('descriptionsRuntime', '')}\n` } : {};
+    if (formStatus !== null || providesStatus(template)) helpers['formStatus.ts'] = FORM_STATUS_FILE;
     return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: css, ...helpers }, problems: [] };
 }

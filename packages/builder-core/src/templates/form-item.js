@@ -73,8 +73,8 @@ export const FORM_ITEM = {
     },
     previewStates: {},
     statePseudo: { isError: '[data-is-error]', isWarning: '[data-is-warning]', disabled: ':disabled' },
-    // The control this item labels takes an Input or a Select.
-    slots: [{ id: 'control', name: 'Control', description: 'The control this item labels', min: 1, max: 1, accepts: ['input', 'antd-select'], onlyAccepts: true, showEmpty: true, fillCounter: true, fill: true, layout: 'vertical', parent: 'controlBox',
+    // The control this item labels: any form control.
+    slots: [{ id: 'control', name: 'Control', description: 'The control this item labels', min: 1, max: 1, accepts: ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rating'], onlyAccepts: true, showEmpty: true, fillCounter: true, fill: true, layout: 'vertical', parent: 'controlBox',
         propagate: { validateStatus: { prop: 'status', map: { none: 'default', success: 'default', validating: 'default', warning: 'warning', error: 'error' } } } }],
     display: {
         root: {},

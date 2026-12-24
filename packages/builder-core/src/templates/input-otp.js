@@ -10,6 +10,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 export const INPUT_OTP = {
     id: 'antd-input-otp',
     name: 'Input OTP',
+    // Takes its FormItem's status in the export.
+    formControl: true,
     element: { tag: 'div', attrs: { role: 'group' }, blockClickProps: [] },
     anatomy: [
         { id: 'cellsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },

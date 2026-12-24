@@ -37,7 +37,7 @@ const master = { id: 'm', type: 'frame', layout: 'vertical' };
 function tsxOf(template, model, name) {
     const { files, problems } = generateComponent(template, model.binding, { collections: model.collections, items: model.items }, name, master, () => []);
     assert.deepEqual(problems, []);
-    return { [`${name}.tsx`]: files[`${name}.tsx`] };
+    return { [`${name}.tsx`]: files[`${name}.tsx`], ...Object.fromEntries(Object.entries(files).filter(([file]) => file.endsWith('.ts'))) };
 }
 const card = (...slots) => ({ ...structuredClone(TEMPLATES.get('button')), id: 'cardtest', name: 'CardTest', element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: ['disabled'] }, slots });
 const SINGLE = { id: 'content', name: 'Content', layout: 'vertical' };

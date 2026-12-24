@@ -14,6 +14,8 @@ export const SELECT = {
     id: 'antd-select',
     name: 'Select',
     primarySlot: 'triggerText',
+    // Takes its FormItem's status in the export.
+    formControl: true,
     element: { tag: 'div', attrs: { role: 'listbox' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'trigger', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },

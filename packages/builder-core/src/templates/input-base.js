@@ -22,6 +22,8 @@ export const INPUT_BASE = {
     // What Generate Design System builds the master and its demo instance with: a placeholder that reads and shows.
     sampleProps: { placeholder: 'Input placeholder' },
     // The element the component is written as. `disabledState` is the persistent state that disables it.
+    // Takes its FormItem's status in the export.
+    formControl: true,
     element: { tag: 'span', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
     // The prefix (start side) and the suffix (end side): each holds Text (the text layer, shown while its text is not empty) or an Icon
     // (a managed icon slot, swappable like Button's). Only one of the two shows for a side; the clear icon sits before the suffix.

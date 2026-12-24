@@ -23,7 +23,7 @@ const build = f => applyTemplateToFrame(formItem, { frame: f, children: [], bind
 test('FormItem is a registered template, valid on its own: a label, no icon slot, one control slot that takes Input', () => {
     assert.ok(formItem, 'registered');
     assert.deepEqual(validateTemplateSchema(formItem, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(formItem.slots.map(s => [s.id, s.accepts, s.onlyAccepts, s.layout]), [['control', ['input', 'antd-select'], true, 'vertical']]);
+    assert.deepEqual(formItem.slots.map(s => [s.id, s.accepts, s.onlyAccepts, s.layout]), [['control', ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rating'], true, 'vertical']]);
     assert.deepEqual(layerSpecsOf(formItem).map(s => [s.key, s.role]), [['root', 'root'], ['labelBox', 'group'], ['label', 'text'], ['requiredMark', 'slot'], ['fieldBox', 'group'], ['controlBox', 'group'], ['helpText', 'slot'], ['extraText', 'slot'], ['control', 'content']]);
 });
 
@@ -37,7 +37,7 @@ test('the generator builds the master: a vertical root, the label bound to its t
     assert.ok(label.vars.typography, 'the label follows labelTypography');
     const control = out.created.find(n => n.propBind?.slot === 'control');
     assert.equal(control.layout, 'vertical');
-    assert.deepEqual(f.cprops.map(p => [p.id, p.type, p.accepts, p.onlyAccepts, p.min, p.max, p.showEmpty, p.fillCounter]), [['control', 'slot', ['input', 'antd-select'], true, 1, 1, true, true]]);
+    assert.deepEqual(f.cprops.map(p => [p.id, p.type, p.accepts, p.onlyAccepts, p.min, p.max, p.showEmpty, p.fillCounter]), [['control', 'slot', ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rating'], true, 1, 1, true, true]]);
     assert.deepEqual(applyTemplateToFrame(formItem, { frame: f, children: out.created, binding: model.binding, variables, idOf }).created, [], 'applying again builds nothing');
 });
 
@@ -73,19 +73,19 @@ test('an empty control slot is below its minimum, and a component that is not an
     assert.deepEqual(findings(documentWith()).map(x => x.code), ['slot-below-min']);
     const wrong = findings(documentWith('plain'));
     assert.deepEqual(wrong.map(x => x.code), ['slot-not-accepted']);
-    assert.match(wrong[0].message, /^Email item: "Item 0" is not one of the templates slot "Control" accepts \(input, antd-select\)\.$/);
+    assert.match(wrong[0].message, /^Email item: "Item 0" is not one of the templates slot "Control" accepts \(input, antd-select, .*\)\.$/);
     assert.deepEqual(findings(documentWith('inputMain', 'inputMain')).map(x => x.code), ['slot-above-max']);
 });
 
 test('the export is FormItem.tsx with the control as children, typed, and the label above it', () => {
     const { files, problems } = generateComponent(formItem, model.binding, variables, 'FormItem', { id: 'm', type: 'frame', layout: 'vertical' }, () => []);
     assert.deepEqual(problems, []);
-    assert.deepEqual(Object.keys(files).sort(), ['FormItem.css', 'FormItem.tsx']);
+    assert.deepEqual(Object.keys(files).sort(), ['FormItem.css', 'FormItem.tsx', 'formStatus.ts']);
     const tsx = files['FormItem.tsx'];
     assert.match(tsx, /children\?: ReactNode;/);
     assert.match(tsx, /label\?: string;/);
     assert.ok(tsx.indexOf('formitem-label') < tsx.indexOf('formitem-control'));
-    assert.match(tsx, /^\s*<div className="formitem-control">\{children\}<\/div>$/m, 'showEmpty: always there');
+    assert.match(tsx, /<div className="formitem-control"><FormStatusContext\.Provider value=\{[^}]*\}>\{children\}<\/FormStatusContext\.Provider><\/div>/, 'showEmpty: always there');
     assert.match(files['FormItem.css'], /\.formitem \{[^}]*flex-direction: column;/);
 });
 
