@@ -285,6 +285,48 @@ function chipsOf(template, slot, binding, variables, bindingOf) {
     return { box: chips.box, name: componentNameOf(child), modes, sizes, count: chips.maxTagCount, length: chips.maxTagTextLength };
 }
 
+/** A box of cells that each show one character of the root's value (an Input OTP), with the cell's mode ids by the root's; null without the cell's master. */
+function codeOf(template, binding, variables, bindingOf) {
+    const slot = (template.slots ?? []).find(s => s.charBy !== undefined);
+    const child = slot && TEMPLATES.get(slot.accepts[0]);
+    const own = child && bindingOf?.(child.id);
+    if (!own) return null;
+    const collectionOf = id => variables.collections.find(c => c.id === id);
+    const modes = Object.fromEntries(Object.keys(slot.seed[0].follow).map(prop => [prop, Object.fromEntries((collectionOf(binding.variables?.[slot.seed[0].follow[prop]])?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.[prop]), m.name)?.id]))]));
+    return { slot, name: componentNameOf(child), modes };
+}
+
+/** The characters the export holds, the keys and the paste that change them, and the cells drawn from them (otp.js does the same in Play). */
+function codeLines(template, { slot, name, modes }) {
+    const { value, mask } = slot.charBy;
+    const length = slot.count;
+    const follow = Object.entries(slot.seed[0].follow).map(([prop, from]) => ` ${prop}={CELL_MODES.${prop}[${from} ?? ""]}`).join('');
+    const off = slot.propagate?.disabled === undefined ? 'false' : Object.keys(slot.propagate)[0];
+    return [
+        `  const [chars, setChars] = useState(() => Array.from(${value}));`,
+        `  useEffect(() => { setChars(Array.from(${value})); }, [${value}]);`,
+        `  const places = () => Array.from({ length: ${length} }, (_, n) => chars[n] ?? '');`,
+        '  const focusCell = (from: HTMLElement, at: number) => [...(from.parentElement?.querySelectorAll<HTMLElement>(\'[data-otp-cell]\') ?? [])][Math.max(0, Math.min(' + length + ' - 1, at))]?.focus();',
+        "  const write = (next: string[]) => { setChars(next); onChange?.(next.join('')); };",
+        '  const cellKey = (i: number) => (e: ReactKeyboardEvent<HTMLElement>) => {',
+        `    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); focusCell(e.currentTarget, i + (e.key === "ArrowLeft" ? -1 : 1)); return; }`,
+        `    if (${off}) return;`,
+        '    const next = places();',
+        `    if (e.key === "Backspace") { e.preventDefault(); const at = next[i] ? i : Math.max(0, i - 1); next[at] = ''; write(next); focusCell(e.currentTarget, at); return; }`,
+        `    if (Array.from(e.key).length !== 1 || e.key === " " || e.ctrlKey || e.metaKey || e.altKey) return;`,
+        '    e.preventDefault(); next[i] = e.key; write(next); focusCell(e.currentTarget, i + 1);',
+        '  };',
+        '  const cellPaste = (i: number) => (e: ReactClipboardEvent<HTMLElement>) => {',
+        '    e.preventDefault();',
+        `    if (${off}) return;`,
+        `    const pasted = Array.from(e.clipboardData.getData('text').replace(/\\s/g, '')).slice(0, ${length} - i);`,
+        '    if (!pasted.length) return;',
+        '    const next = places(); pasted.forEach((c, n) => { next[i + n] = c; }); write(next); focusCell(e.currentTarget, i + pasted.length);',
+        '  };',
+        `  const cells = places().map((_, i) => <${name} key={i} data-otp-cell="" tabIndex={${off} ? -1 : 0} aria-label={\`Character \${i + 1}\`} char={chars[i] ? (${mask} ? "\\u2022" : chars[i]) : ""}${follow} disabled={${off}} onKeyDown={cellKey(i)} onPaste={cellPaste(i)} />);`,
+    ];
+}
+
 /** The chosen value and the options drawn from it. */
 function choiceLines(template, { slot, name, multiple, many, chips }) {
     const empty = slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '');
@@ -587,7 +629,7 @@ function uploadAreaJsx(disabled) {
     return ` role="button" tabIndex={${off} ? -1 : 0} style={{ cursor: ${off} ? undefined : 'pointer' }} onClick={pickFiles} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); } }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeFiles(e.dataTransfer.files); }}`;
 }
 
-function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null) {
+function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null) {
     const lines = [];
     for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal) lines.push(`  ${prop}?: ${prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
@@ -602,6 +644,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
+    if (code) lines.push('  onChange?: (value: string) => void;');
     for (const popup of controlledPopups(template)) lines.push(`  ${popup.state}?: boolean;`, `  on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change?: (${popup.state}: boolean) => void;`, `  onPopupClick?: MouseEventHandler<HTMLElement>;`);
     if (composed.length) lines.push('  onConfirm?: () => void | Promise<unknown>;', '  onCancel?: () => void;', '  okButtonProps?: ButtonProps;', '  cancelButtonProps?: ButtonProps;');
     for (const callback of callbacks) lines.push(`  ${callback}?: ${callbackType(callback)};`);
@@ -617,12 +660,12 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange'] : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), 'forwardRef', ...reactHooksOf(template)])].join(', ')} } from 'react';`,
-        `import type { ${[...new Set(used)].sort().join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import type { ${[...new Set([...used, ...(code ? ['ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
         ...(rows.length ? ["import { descriptionsRuntime } from './descriptionsRuntime';"] : []),
@@ -635,6 +678,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ]),
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
+        ...(code ? [`import { ${code.name} } from './${code.name}';`, `const CELL_MODES: Record<string, Record<string, string | undefined>> = ${JSON.stringify(code.modes)};`, ''] : []),
         ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`} };`, ''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
         ...lines,
@@ -718,9 +762,10 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null) {
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null) {
     const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined && !def.internal).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     if (choice) params.push('options', 'value', 'defaultValue', 'onChange');
+    if (code) params.push('onChange');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
     for (const prop of imageFitPropsOf(template)) params.push(`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`);
@@ -766,7 +811,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ];
     });
     const confirmLines = composed.length ? composedPressLines(template) : [];
-    const localLines = [...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
+    const localLines = [...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -910,7 +955,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const { between, overflow } = slot;
         const span = `<span className="${template.id}-${between.layer}">{${between.text}}</span>`;
         // A text-only separator (Input OTP's) sits between the items as it is: no list, no truncation.
-        if (between.kind === undefined) return [`{[${prop}].flat().filter(c => c !== null && c !== undefined && c !== false).flatMap((item, i) => (i > 0 && ${between.text} ? [<span key={"sep" + i} className="${template.id}-${between.layer}">{${between.text}}</span>, item] : [item]))}`];
+        if (between.kind === undefined) return [`{[${code && slot === code.slot ? `${prop} ?? cells` : prop}].flat().filter(c => c !== null && c !== undefined && c !== false).flatMap((item, i) => (i > 0 && ${between.text} ? [<span key={"sep" + i} className="${template.id}-${between.layer}">{${between.text}}</span>, item] : [item]))}`];
         const separator = `${between.kind} === "icon" ? ${between.icon} : ${span}`;
         return [
             '{(() => {',
@@ -1039,7 +1084,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     return [
         // shortcut: the embedded chart code is untyped JavaScript, so its file is not checked inside; the props type stays. Type it when the chart code is.
         ...(chartSizes ? ['// @ts-nocheck'] : []),
-        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows, choice),
+        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows, choice, code),
         ...(tagMap ? [`const TAGS: Record<string, string> = ${JSON.stringify(tagMap)};`, ''] : []),
         `${local ? `const ${local}` : `export const ${name}`} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${allParams.join(', ')} }, ref) {`,
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
@@ -2353,8 +2398,9 @@ export function generateComponent(template, binding, variables, name, master, ch
     const composed = options.cssOnly === true ? [] : composedOf(template, binding, variables, options.composed, problems);
     const rows = options.cssOnly === true ? [] : rowItemsOf(template, binding, variables, options.composed, problems);
     const choice = options.cssOnly === true ? null : choiceOf(template, binding, variables, options.composed);
+    const code = options.cssOnly === true ? null : codeOf(template, binding, variables, options.composed);
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
-    let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice);
+    let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice, code);
     // The clear button of a choice slot empties its value before it tells the host.
     if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.many !== undefined ? `${choice.many} ? [] : null` : choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);

@@ -44,7 +44,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 7. FormItem: help, extra, status validasi: **selesai** (2026-12-24)
 8. Form dan validasi ([form-validation.md](form-validation.md))
 9. Checkbox Group: **selesai** (2026-12-24)
-10. Input.OTP (menggantikan OTP dan PIN Input): **selesai** (2026-12-24; export belum bisa diketik)
+10. Input.OTP (menggantikan OTP dan PIN Input): **selesai** (2026-12-24; export bisa diketik; belum `formatter`)
 11. InputNumber mode spinner (menggantikan Quantity Selector): **selesai** (2026-12-24)
 
 ### Tahap 4: Feedback
