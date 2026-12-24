@@ -57,7 +57,6 @@ const MODELS = {
     'antd-side-navbar': generated('antd-side-navbar'),
     'antd-file-card': generated('antd-file-card'),
     'antd-file-upload': generated('antd-file-upload'),
-    'antd-chip-input': generated('antd-chip-input'),
     'antd-cell-value': generated('antd-cell-value'),
     'antd-code-cell': generated('antd-code-cell'),
     'antd-input-otp': generated('antd-input-otp'),

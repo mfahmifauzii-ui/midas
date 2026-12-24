@@ -93,16 +93,6 @@ test('FileUpload holds a drop area, a hint and the File Cards (File Cards only);
     assert.match(css, /\[data-error\]/);
 });
 
-test('ChipInput is the Input family with the chips (Tags only, two to start) before the text, and no clear icon or counter', () => {
-    const chip = get('antd-chip-input');
-    assert.deepEqual(validateTemplateSchema(chip), []);
-    assert.deepEqual([chip.slots[0].accepts, chip.slots[0].box, chip.slots[0].start], [['antd-tag'], 'chipsBox', 2]);
-    const ids = chip.anatomy.map(a => a.id);
-    assert.ok(ids.indexOf('chipsBox') < ids.indexOf('value'));
-    assert.ok(!ids.includes('clear') && !ids.includes('count'));
-    assert.deepEqual(templateDependencies(chip, [...TEMPLATES.values()]), ['antd-tag']);
-});
-
 test('CellValue shows one form by Kind: text, Tags, a Rating or actions, each a content slot in its own container', () => {
     const cell = get('antd-cell-value');
     assert.deepEqual(validateTemplateSchema(cell), []);

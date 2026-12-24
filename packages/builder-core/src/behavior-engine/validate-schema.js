@@ -471,7 +471,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'chips', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'chipsOf'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'chipsOf'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -681,12 +681,6 @@ function slotProblems(schema, templateIds, schemas) {
         // Numbered: the items of a count box are labelled 00, 01, ... by their place (a time column), in the label and value props.
         if (slot.numbered !== undefined && (slot.count === undefined || !isPlainObject(slot.numbered) || !Number.isInteger(slot.numbered.pad))) out.push(`${tag} numbered must give a whole pad and needs a count box`);
         // Fill by value: the first `value` items of the box have a boolean prop on (a rating's stars), see box-status.js.
-        // chips: a box of chips Play adds to from typed words; the limit is a number prop and the repeat a boolean prop of the owner.
-        if (slot.chips !== undefined) {
-            const c = slot.chips;
-            if (slot.box === undefined) out.push(`${tag} chips needs a box`);
-            else if (!isPlainObject(c) || schema.props?.[c.max]?.type !== 'number' || schema.props?.[c.max]?.source !== 'literal' || schema.props?.[c.duplicates]?.type !== 'boolean') out.push(`${tag} chips must name a number prop (max) and a boolean prop (duplicates) of the owner`);
-        }
         // upload: a box of file cards Play adds to from picked or dropped files (upload.js); the area takes them.
         if (slot.upload !== undefined) {
             const u = slot.upload;

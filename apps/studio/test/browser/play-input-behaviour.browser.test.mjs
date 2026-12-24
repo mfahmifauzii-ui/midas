@@ -52,28 +52,6 @@ const closes = box => box.waitFor({ state: 'hidden', timeout: 3000 }).then(() =>
 /** The text of every item of `selector` that is drawn. */
 const shownTexts = locator => locator.evaluateAll(els => els.filter(e => e.getClientRects().length).map(e => e.textContent.trim()));
 
-inStudio('ChipInput: Enter and a comma add a chip, Backspace removes the last, limits hold', 'antd-chip-input', [['antd-tag', 'Tag']], async (page, id) => {
-    await setOn(page, id, 'maxChips', 4);
-    const root = await play(page, id, 'chip-input');
-    const chips = () => shownTexts(root.locator('[data-chips] > *'));
-    const input = root.locator('input');
-    assert.equal((await chips()).length, 2);
-    await input.click();
-    await input.pressSequentially('alpha');
-    await input.press('Enter');
-    assert.deepEqual((await chips()).slice(2), ['alpha']);
-    assert.equal(await input.inputValue(), '');
-    await input.pressSequentially('alpha,');
-    assert.equal((await chips()).length, 3, 'a word already there is not added');
-    await input.fill('');
-    await input.pressSequentially('beta,');
-    await input.pressSequentially('gamma,');
-    assert.equal((await chips()).length, 4, 'max 4 chips');
-    await input.fill('');
-    await input.press('Backspace');
-    assert.deepEqual((await chips()).slice(2), ['alpha']);
-});
-
 inStudio('Autocomplete: typing opens and filters the list, a pick writes the label, Escape closes', 'antd-autocomplete', [['antd-select-option', 'Select Option']], async (page, id) => {
     const options = await partsOf(page, id, 'antd-select-option');
     for (const [i, label] of ['Apple', 'Banana', 'Apricot'].entries()) await setOn(page, options[i], 'label', label);

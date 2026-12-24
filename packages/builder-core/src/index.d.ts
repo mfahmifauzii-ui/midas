@@ -70,7 +70,6 @@ export * from './prototype/conditional.js';
 export * from './prototype/events.js';
 export * from './prototype/toggle.js';
 export * from './prototype/cascade.js';
-export * from './prototype/chips.js';
 export * from './prototype/otp.js';
 export * from './prototype/upload.js';
 export * from './prototype/suggest.js';

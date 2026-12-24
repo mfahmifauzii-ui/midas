@@ -398,7 +398,6 @@ function renderTemplate(n, template, parent, scope) {
     // A template with pressable glyphs marks its root, so a click finds the control it acts on (see press.js).
     // A template with an exit motion plays it when its overlay is closed (Play's renderOverlays reads this).
     if (template.motion?.exit) attrs['data-exit'] = '';
-    if ((template.slots ?? []).some(s => s.chips !== undefined)) attrs['data-chips-root'] = '';
     const upload = (template.slots ?? []).find(s => s.upload !== undefined)?.upload;
     if (upload) {
         attrs['data-upload-root'] = '';
@@ -648,13 +647,6 @@ function renderTemplate(n, template, parent, scope) {
         if (suggestSlot) { const item = TEMPLATES.get(suggestSlot.seed?.[0]?.template); popupAttrs['data-suggest-label'] = `${item.id}-${item.primarySlot}`; }
         // A cascading box (a Cascader's options): Play keeps the children of the chosen options only and one chosen option per parent (cascade.js).
         if ((template.slots ?? []).some(s => s.cascade === true && s.box === slot.id)) popupAttrs['data-cascade'] = '';
-        // A chips box (a chip field's chips): it says the limit and whether a word may repeat, and Play makes a chip of a typed word (chips.js).
-        const chipsSlot = (template.slots ?? []).find(s => s.chips !== undefined && s.box === slot.id);
-        if (chipsSlot) {
-            popupAttrs['data-chips'] = '';
-            if (Number(props[chipsSlot.chips.max]) > 0) popupAttrs['data-chips-max'] = String(props[chipsSlot.chips.max]);
-            if (props[chipsSlot.chips.duplicates] === true) popupAttrs['data-chips-duplicates'] = '';
-        }
         // The box of a code's cells (Input OTP): Play types into them (otp.js). Each cell's box takes the focus.
         const codeSlot = (template.slots ?? []).find(s => s.charBy !== undefined && s.box === slot.id);
         if (codeSlot) {
