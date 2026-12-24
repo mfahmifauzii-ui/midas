@@ -49,7 +49,8 @@ function problemOf(node) {
     // A layer a box makes between its items (a separator, the ellipsis): it may be an instance (an icon), so it carries its own marker.
     const between = 'between' in b;
     const want = managed ? ['slot'] : part ? ['part'] : group ? ['group'] : affix ? ['text'] : master ? ['templateId', 'variables'] : between ? ['between'] : ['props'];
-    const extra = Object.keys(b).filter(k => k !== 'version' && !want.includes(k));
+    // `held`: the props of an instance its owner wrote (a group's Disabled), given back when the owner drops them.
+    const extra = Object.keys(b).filter(k => k !== 'version' && !want.includes(k) && !(k === 'held' && want[0] === 'props'));
     if (extra.length) return `unknown field ${extra.join(', ')}`;
     const missing = want.filter(k => !(k in b));
     if (missing.length) return `missing ${missing.join(', ')}`;
@@ -84,6 +85,7 @@ function problemOf(node) {
     }
     if (!node.isInstance) return 'instance props on a node that is not an instance';
     if (!isPlainObject(b.props)) return 'props must be an object';
+    if ('held' in b && !(Array.isArray(b.held) && b.held.every(p => typeof p === 'string'))) return 'held must list prop names';
     for (const [prop, v] of Object.entries(b.props)) if (!isValue(v)) return `prop "${prop}" holds a value that is not text, a number, boolean or null`;
     return null;
 }

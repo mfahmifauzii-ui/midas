@@ -2,10 +2,26 @@
 // and whether a placeholder picture is used. Pure: the studio applies it inside one transaction.
 import { TEMPLATES } from './registry.js';
 import { setInstanceValue } from './panel.js';
+import { BEHAVIOR_DATA_VERSION } from './data.js';
 import { newlyShownIconDefaults } from './anatomy.js';
 import { newlyShownImageProps, PLACEHOLDER_IMAGE_ID } from './placeholder-image.js';
 import { resolveProps } from './instance-props.js';
 import { exclusiveRivals, isBoxSlot, turnsExclusiveOn } from './selection.js';
+
+/**
+ * The behaviour an item takes from its owner's Disabled, or null when it stays as it is. `held` names what the owner wrote, so that switching the owner
+ * off gives the item back what it had: an item disabled on its own stays disabled.
+ * @param {{ behavior?: any }} item
+ * @param {boolean} value the owner's disabled
+ */
+export function inheritedDisabled(item, value) {
+    const { held = [], ...behavior } = item.behavior ?? { version: BEHAVIOR_DATA_VERSION, props: {} };
+    const ours = held.includes('disabled');
+    if (value ? behavior.props.disabled === true : !ours) return null;
+    const rest = held.filter(p => p !== 'disabled');
+    const next = value ? [...rest, 'disabled'] : rest;
+    return { ...behavior, props: { ...behavior.props, disabled: value }, ...(next.length ? { held: next } : {}) };
+}
 
 /**
  * @param {object} args
@@ -21,6 +37,8 @@ import { exclusiveRivals, isBoxSlot, turnsExclusiveOn } from './selection.js';
  */
 export function planInstanceEdit({ instance, master, prop, value, parent, siblings, many = false, iconDefaults }) {
     let behavior = setInstanceValue(instance, master, prop, value);
+    // Writing a prop by hand makes it the instance's own again.
+    const held = (instance.behavior?.held ?? []).filter(p => p !== prop);
     const template = master?.behavior?.templateId ? TEMPLATES.get(master.behavior.templateId) : null;
     let usesPlaceholder = false;
     if (template) {
@@ -39,5 +57,5 @@ export function planInstanceEdit({ instance, master, prop, value, parent, siblin
         ? exclusiveRivals({ node: instance, group: instance.sourceId }, items)
         : [];
     const deselect = rivals.map(({ node }) => ({ id: node.id, behavior: setInstanceValue(node, master, prop, false) }));
-    return { behavior, usesPlaceholder, deselect };
+    return { behavior: held.length ? { ...behavior, held } : behavior, usesPlaceholder, deselect };
 }
