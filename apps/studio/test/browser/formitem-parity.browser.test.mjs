@@ -50,7 +50,7 @@ test('a created FormItem with an Input measures the same on the canvas and in Pl
         const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: true });
         failures.push(...m.failures);
     }
-    // Horizontal with a colon, a required mark, the message and the extra text, in the error status: the Input takes the status.
+    // Horizontal with a required mark, the message and the extra text, in the error status: the Input takes the status.
     for (const [prop, value] of [['layout', 'horizontal'], ['required', true], ['help', 'Required field'], ['extra', 'As on your passport'], ['validateStatus', 'error'], ['labelWidth', 120], ['labelAlign', 'right']]) {
         await setProp(page, prop, value);
         await settle(page, 4);

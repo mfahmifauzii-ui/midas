@@ -19,9 +19,10 @@ const T = (() => {
     const t = structuredClone(FORM_ITEM);
     t.id = 'fieldy';
     t.name = 'Fieldy';
-    // The message texts, the colon and the status are not this test's: only the label and its box.
-    for (const p of ['labelAlign', 'colon', 'help', 'extra', 'validateStatus', 'isError', 'isWarning']) delete t.props[p];
-    for (const k of ['colonMark', 'helpText', 'extraText']) delete t.display[k];
+    // The message texts and the status are not this test's: only the label and its box.
+    for (const p of ['labelAlign', 'help', 'extra', 'validateStatus', 'isError', 'isWarning']) delete t.props[p];
+    for (const k of ['helpText', 'extraText', 'labelBox']) delete t.display[k];
+    delete t.tokenKinds.markGap; delete t.tokenRoles.markGap;
     t.slots = [{ ...t.slots[0], parent: undefined, propagate: undefined }].map(s => JSON.parse(JSON.stringify(s)));
     t.persistentStates = { disabled: t.persistentStates.disabled };
     t.statePseudo = { disabled: ':disabled' };

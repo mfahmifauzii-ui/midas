@@ -23,7 +23,7 @@ const build = f => applyTemplateToFrame(fi, { frame: f, children: [], binding: {
 
 test('the schema: a label box with the mark and the label, props for required, layout, labelWidth and labelGap, and no gap token', () => {
     assert.deepEqual(validateTemplateSchema(fi, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(layerSpecsOf(fi).map(s => [s.key, s.parentKey ?? null]), [['root', null], ['labelBox', null], ['requiredMark', 'labelBox'], ['label', 'labelBox'], ['colonMark', 'labelBox'], ['fieldBox', null], ['controlBox', 'fieldBox'], ['helpText', 'fieldBox'], ['extraText', 'fieldBox'], ['control', 'controlBox']]);
+    assert.deepEqual(layerSpecsOf(fi).map(s => [s.key, s.parentKey ?? null]), [['root', null], ['labelBox', null], ['label', 'labelBox'], ['requiredMark', 'labelBox'], ['fieldBox', null], ['controlBox', 'fieldBox'], ['helpText', 'fieldBox'], ['extraText', 'fieldBox'], ['control', 'controlBox']]);
     assert.equal(fi.props.required.default, false);
     assert.deepEqual([fi.props.layout.options, fi.props.layout.default], [['vertical', 'horizontal'], 'vertical']);
     assert.equal(fi.props.labelWidth.default, null);
@@ -54,7 +54,7 @@ test('Behavior lists required, layout and labelGap, and labelWidth only in Horiz
     const f = { ...frame(), behavior: { version: 2, templateId: 'formitem', variables: { ...model.binding.variables } } };
     const rows = props => instancePanel({ behavior: { version: 2, props } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop);
     assert.deepEqual(rows({}), ['size', 'label', 'required', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'disabled']);
-    assert.deepEqual(rows({ layout: 'horizontal' }), ['size', 'label', 'required', 'layout', 'labelWidth', 'labelGap', 'labelAlign', 'colon', 'help', 'extra', 'validateStatus', 'disabled']);
+    assert.deepEqual(rows({ layout: 'horizontal' }), ['size', 'label', 'required', 'layout', 'labelWidth', 'labelGap', 'labelAlign', 'help', 'extra', 'validateStatus', 'disabled']);
     assert.deepEqual(rows({ required: true }), ['size', 'label', 'required', 'requiredMark', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'disabled']);
     assert.equal(resolveProps(fi, { layout: 'vertical', labelWidth: 90 }).labelWidth, null, 'hidden: the stored width is not used');
 });
@@ -94,7 +94,7 @@ test('the export: typed props, the label box, the mark, the layout rules, and th
     assert.deepEqual(problems, []);
     const tsx = files['FormItem.tsx'];
     for (const line of ['required?: boolean;', "layout?: 'vertical' | 'horizontal';", 'labelWidth?: number | null;', 'labelGap?: number;', 'requiredMark?: string;', 'children?: ReactNode;']) assert.ok(tsx.includes(line), line);
-    assert.match(tsx, /<div className="formitem-labelBox">\n\s*\{\(required === true\) && <span className="formitem-requiredMark">\{requiredMark\}<\/span>\}\n\s*<span className="formitem-label">\{label\}<\/span>\n\s*\{\(\(colon === true\) && \(layout === "horizontal"\)\) && <span className="formitem-colonMark">\{":"\}<\/span>\}\n\s*<\/div>/);
+    assert.match(tsx, /<div className="formitem-labelBox">\n\s*<span className="formitem-label">\{label\}<\/span>\n\s*\{\(required === true\) && <span className="formitem-requiredMark">\{requiredMark\}<\/span>\}\n\s*<\/div>/);
     assert.ok(tsx.indexOf('formitem-labelBox') < tsx.indexOf('formitem-control'), 'the label before the control');
     assert.ok(tsx.indexOf('<div className="formitem-control">') < tsx.indexOf('formitem-helpText'), 'the control before its message');
     const css = files['FormItem.css'];
@@ -116,7 +116,7 @@ test('Play: the box with the mark and the label, the layout attribute, the gap a
     assert.equal(el.style['--formitem-labelGap'], '16px');
     assert.equal(el.style['--formitem-labelWidth'], '96px');
     const box = el.children.find(c => c.attrs?.class === 'formitem-labelBox');
-    assert.deepEqual(box.children.map(c => c.text), ['*', 'Email', ':']);
+    assert.deepEqual(box.children.map(c => c.text), ['Email', '*']);
 });
 
 test('the control slot keeps its rules in both layouts: the property is the same and the diagnostics do not look at the layout', () => {

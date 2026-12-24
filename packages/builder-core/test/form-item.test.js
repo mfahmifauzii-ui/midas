@@ -24,7 +24,7 @@ test('FormItem is a registered template, valid on its own: a label, no icon slot
     assert.ok(formItem, 'registered');
     assert.deepEqual(validateTemplateSchema(formItem, { templateIds: new Set(TEMPLATES.keys()) }), []);
     assert.deepEqual(formItem.slots.map(s => [s.id, s.accepts, s.onlyAccepts, s.layout]), [['control', ['input', 'antd-select'], true, 'vertical']]);
-    assert.deepEqual(layerSpecsOf(formItem).map(s => [s.key, s.role]), [['root', 'root'], ['labelBox', 'group'], ['requiredMark', 'slot'], ['label', 'text'], ['colonMark', 'slot'], ['fieldBox', 'group'], ['controlBox', 'group'], ['helpText', 'slot'], ['extraText', 'slot'], ['control', 'content']]);
+    assert.deepEqual(layerSpecsOf(formItem).map(s => [s.key, s.role]), [['root', 'root'], ['labelBox', 'group'], ['label', 'text'], ['requiredMark', 'slot'], ['fieldBox', 'group'], ['controlBox', 'group'], ['helpText', 'slot'], ['extraText', 'slot'], ['control', 'content']]);
 });
 
 test('the generator builds the master: a vertical root, the label bound to its tokens, and the control slot with its property', () => {
