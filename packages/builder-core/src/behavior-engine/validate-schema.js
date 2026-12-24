@@ -911,6 +911,7 @@ function popupProblems(schema) {
         if (popup.columns !== undefined && !(Number.isInteger(popup.columns) && popup.columns >= 2)) out.push(`popup on "${popup.slot}" columns must be a whole number, 2 or more`);
         if (popup.flow !== undefined && (popup.flow !== true || popup.openOn !== undefined || popup.placement !== undefined)) out.push(`popup on "${popup.slot}" flow must be true, and cannot also be a hover or placed popup`);
         if (popup.arrow !== undefined && (popup.placement === undefined || schema.tokenKinds?.[popup.arrow] !== 'length')) out.push(`popup on "${popup.slot}" arrow must name a length token and the popup must be placed`);
+        if (popup.gap !== undefined && (popup.placement !== undefined || schema.tokenKinds?.[popup.gap] !== 'length')) out.push(`popup on "${popup.slot}" gap must name a length token and the popup must not be placed`);
         if (popup.turn !== undefined && !(Array.isArray(popup.turn) && popup.turn.every(id => (Array.isArray(schema.anatomy) ? schema.anatomy : []).some(s => isPlainObject(s) && s.id === id && s.kind === 'icon')))) out.push(`popup on "${popup.slot}" turn must list icon slots of the anatomy`);
         if (popup.layer !== undefined && !['dropdown', 'popover', 'tooltip'].includes(popup.layer)) out.push(`popup on "${popup.slot}" layer must be dropdown, popover or tooltip`);
         if (popup.closeOnPick !== undefined && typeof popup.closeOnPick !== 'boolean') out.push(`popup on "${popup.slot}" closeOnPick must be true or false`);

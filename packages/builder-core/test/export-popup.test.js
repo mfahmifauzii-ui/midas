@@ -74,3 +74,10 @@ test('Play and the export resolve the popup to the same box, the one the slot na
     assert.equal(shown.length, 1);
     assert.equal(shown[0].attrs.class, 'antd-select-optionsBox');
 });
+
+test('a list popup stands off its trigger by the gap token, above or below', () => {
+    const m = modelFor(TEMPLATES.get('antd-select'));
+    const css = generateComponent(m.template, m.binding, m.variables, 'Select', m.frame, id => m.created.filter(n => n.parentId === id)).files['Select.css'];
+    assert.match(css, /\.antd-select-optionsBox \{ margin-top: var\(--antd-select-popup-gap\); \}/);
+    assert.match(css, /\[data-popup-side="above"\] \{ margin-top: 0; margin-bottom: var\(--antd-select-popup-gap\); \}/);
+});

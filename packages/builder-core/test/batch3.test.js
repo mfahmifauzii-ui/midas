@@ -367,7 +367,7 @@ test('the pickers are a trigger and a popup of a calendar and a time panel, and 
     const date = get('antd-date-picker'), time = get('antd-time-picker'), panel = get('antd-time-panel');
     for (const id of ['antd-time-option', 'antd-time-panel', 'antd-date-picker', 'antd-time-picker']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
     assert.deepEqual(date.press, [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }]);
-    assert.deepEqual(date.popups, [{ slot: 'popupContent', state: 'open' }]);
+    assert.deepEqual(date.popups, [{ slot: 'popupContent', state: 'open', gap: 'popupGap' }]);
     assert.deepEqual(date.slots[0].accepts, ['antd-calendar', 'antd-time-panel']);
     assert.deepEqual(time.slots[0].accepts, ['antd-time-panel']);
     assert.equal(date.icons[0].role, 'calendar');

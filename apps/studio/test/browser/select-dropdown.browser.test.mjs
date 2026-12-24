@@ -81,7 +81,7 @@ test('Select in Play: open, pick, outside click, Escape, keyboard, and disabled'
     let s = await popupState(page);
     assert.equal(s.shown, true, 'the trigger opens the list');
     assert.equal(s.side, 'below', 'there is room below, so it opens below');
-    assert.ok(Math.abs(s.box.top - s.root.bottom) <= 1, `the list sits under the trigger (${s.box.top} vs ${s.root.bottom})`);
+    assert.ok(Math.abs(s.box.top - s.root.bottom - 4) <= 1, `the list sits 4px under the trigger (${s.box.top} vs ${s.root.bottom})`);
 
     // A pick writes the label into the trigger and closes the list.
     const second = await optionLabel(page, 1);
@@ -171,7 +171,7 @@ test('a Select near the bottom of the window opens its list above the trigger, i
     const s = await popupState(page);
     assert.equal(s.shown, true);
     assert.equal(s.side, 'above', 'no room below, so it opens above');
-    assert.ok(Math.abs(s.box.bottom - s.root.top) <= 1, 'the list ends at the trigger\'s top edge');
+    assert.ok(Math.abs(s.root.top - s.box.bottom - 4) <= 1, 'the list ends 4px above the trigger');
     assert.ok(s.box.top >= 0 && s.box.bottom <= s.innerHeight, 'the list is inside the window');
     assert.deepEqual(errors, [], 'console errors');
 });

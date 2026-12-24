@@ -34,7 +34,7 @@ test('the trigger takes a Button or an Icon Button and starts with a Button; the
 
 test('the trigger opens the menu box, which closes on a pick, and the box is drawn with the list tokens', () => {
     assert.deepEqual(menu.press, [{ slot: 'trigger', toggleState: 'open' }]);
-    assert.deepEqual(menu.popups, [{ slot: 'items', state: 'open', closeOnPick: true }]);
+    assert.deepEqual(menu.popups, [{ slot: 'items', state: 'open', closeOnPick: true, gap: 'popupGap' }]);
     assert.equal(popupBoxOf(menu, menu.popups[0]), 'menuBox');
     assert.equal(menu.tokenRoles.shadow, 'shadow-float');
     assert.deepEqual(Object.keys(menu.display.menuBox).sort(), ['fill', 'paddingX', 'paddingY', 'radius', 'shadow', 'stroke', 'strokeWidth']);

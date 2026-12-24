@@ -22,6 +22,6 @@ export const AUTOCOMPLETE = inputFamily({
             },
         ],
         display: { optionsBox: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius' } },
-        popups: [{ slot: 'options', state: 'open', openOn: 'input', closeOnPick: true, matchTrigger: true }],
+        popups: [{ slot: 'options', state: 'open', openOn: 'input', closeOnPick: true, matchTrigger: true, gap: 'gap' }],
     },
 });

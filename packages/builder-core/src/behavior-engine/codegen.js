@@ -1635,7 +1635,9 @@ function popupRules(template) {
             for (let level = 1; level <= popup.columns; level++) rules.push(`.${template.id}[${attr}] ${box} > [data-level="${level}"] { grid-column: ${level}; }`);
         }
         // Under its trigger (Play's measure may flip it above), its options as wide as the list, as the canvas fills them.
-        return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); top: 100%; left: 0; ${popup.matchTrigger ? 'right: 0;' : 'min-width: 100%; width: max-content;'} }`, ...(popup.matchTrigger ? [`${box} > * { align-self: stretch; }`] : [])];
+        return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); top: 100%; left: 0; ${popup.matchTrigger ? 'right: 0;' : 'min-width: 100%; width: max-content;'} }`, ...(popup.matchTrigger ? [`${box} > * { align-self: stretch; }`] : []),
+            // It stands off its trigger by the gap token, on whichever side Play put it.
+            ...(popup.gap === undefined ? [] : [`${box} { margin-top: var(${cssVarOf(template.id, popup.gap)}); }`, `${box}[data-popup-side="above"] { margin-top: 0; margin-bottom: var(${cssVarOf(template.id, popup.gap)}); }`])];
     });
 }
 /**

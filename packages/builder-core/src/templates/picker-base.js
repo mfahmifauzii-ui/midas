@@ -58,17 +58,18 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             },
         ],
         tokens: {
-            fromSize: ['paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-disabled'],
+            fromSize: ['popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-disabled'],
             // The look of the trigger: the box has a fill, a radius and all four sides; the underline only its bottom side.
             fromAppearance: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
             fromStatus: ['trigger-border', 'border-open'],
         },
         tokenKinds: {
-            paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length', radius: 'length',
+            popupGap: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length', radius: 'length',
             borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
             bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-icon': 'color', 'fg-disabled': 'color', 'trigger-border': 'color', 'border-open': 'color',
         },
         tokenRoles: {
+            popupGap: 'gap-xs',
             paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
             paddingY: roleLadder(['padding-y-xs', 'padding-y-sm', 'gap-lg', 'gap-lg', 'gap-xl']),
             borderWidth: 'border-width',
@@ -98,6 +99,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
         parts: [],
         playOnly: [],
         display: {
+            root: { gap: 'popupGap' },
             trigger: {
                 fill: 'bg', stroke: 'trigger-border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth',
                 radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap',
@@ -109,7 +111,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
         // Play writes the chosen value into the trigger's text; the clear button empties it.
         dateField: { text: 'triggerText' },
         press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-        popups: [{ slot: 'popupContent', state: 'open' }],
+        popups: [{ slot: 'popupContent', state: 'open', gap: 'popupGap' }],
         events: [],
     };
 }

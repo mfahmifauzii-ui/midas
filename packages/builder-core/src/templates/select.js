@@ -57,13 +57,13 @@ export const SELECT = {
         },
     ],
     tokens: {
-        fromSize: ['paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'popupRadius', 'popupBg', 'fg', 'fg-icon', 'fg-placeholder', 'fg-disabled', 'border'],
+        fromSize: ['popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'popupRadius', 'popupBg', 'fg', 'fg-icon', 'fg-placeholder', 'fg-disabled', 'border'],
         // The trigger's look: outlined has all four sides, filled a fill and no border, borderless neither, underlined the bottom side alone.
         fromVariant: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
         fromStatus: ['trigger-border', 'border-open'],
     },
     tokenKinds: {
-        popupRadius: 'length', popupBg: 'color', 'fg-icon': 'color', 'fg-placeholder': 'color', 'bg-disabled': 'color',
+        popupGap: 'length', popupRadius: 'length', popupBg: 'color', 'fg-icon': 'color', 'fg-placeholder': 'color', 'bg-disabled': 'color',
         borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
         radius: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length',
         bg: 'color', fg: 'color', 'fg-disabled': 'color', border: 'color', 'trigger-border': 'color', 'border-open': 'color',
@@ -71,6 +71,8 @@ export const SELECT = {
     tokenRoles: {
         popupRadius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
         popupBg: 'bg',
+        // The list stands this far from its trigger.
+        popupGap: 'gap-xs',
         'fg-icon': 'fg-secondary',
         'fg-placeholder': 'placeholder',
         radius: { outlined: 'radius', filled: 'radius', borderless: 'radius', underlined: 'radius-none' },
@@ -108,6 +110,7 @@ export const SELECT = {
     ],
     playOnly: [{ id: 'spin', reason: 'the spinner turns while loading: an animation, so the canvas draws it at rest' }],
     display: {
+        root: { gap: 'popupGap' },
         trigger: { fill: 'bg', stroke: 'trigger-border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
         triggerText: { fill: 'fg', typography: 'textTypography' },
         chevron: { size: 'iconSize' },
@@ -117,6 +120,6 @@ export const SELECT = {
     },
     // The trigger's press flips the local `open` state; the options box is the popup it shows.
     press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true }],
+    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, gap: 'popupGap' }],
     events: [],
 };

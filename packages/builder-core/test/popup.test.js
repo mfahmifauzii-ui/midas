@@ -53,7 +53,7 @@ test('placing a popup near the bottom flips it above the root, and near the righ
     placePopup(root, box);
     assert.equal(box.attrs['data-popup-side'], 'above');
     assert.equal(box.style.bottom, '100%');
-    assert.equal(box.style.top, '');
+    assert.equal(box.style.top, 'auto');
     assert.equal(box.style.right, '0', 'the popup would run past the right edge, so it hangs from the root\'s right side');
 });
 
