@@ -174,6 +174,8 @@ export function instancePanel(instance, master, collections, modes) {
             for (const row of iconRowsOf(template, values, name)) rows.push(row);
             continue;
         }
+        // A list of rules (a FormItem's) is edited as rows.
+        if (def.type === 'rules') { rows.push({ prop: name, kind: 'rules', value: values[name] ?? [] }); continue; }
         // A picture is chosen from the file's uploads (an asset id), or removed.
         if (def.type === 'image') {
             const imageSlot = slots.find(e => e.kind === 'image' && e.prop === name);

@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -248,6 +248,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
                         return;
                     if (isDisabledTarget(desc, ancestors) || onScrollbar(el, e))
                         return;
+                    // A submit button navigates only when the rules of the FormItems around it pass.
+                    if (type === 'click' && !submitPasses(e)) return;
                     const event = eventFromDom(type, desc.nodeId);
                     if (!event) return;
                     const triggered = dispatch(event);
@@ -256,7 +258,18 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
             }
         }
         for (const child of desc.children ?? []) el.append(mount(child, [...ancestors, desc]));
+        // What the control of a FormItem with rules starts with: nothing is checked before a change.
+        if (desc.attrs?.['data-form-rules']) initForm(el);
         return el;
+    }
+
+    /** Whether a click may go on: a submit button first runs the rules of its frame, once however many layers hear the click. */
+    function submitPasses(e) {
+        if (e.formPassed === undefined) {
+            const submit = e.target.closest?.('[data-submit]');
+            e.formPassed = !submit || submit.disabled || submitForms(submit.closest('.play-stage'));
+        }
+        return e.formPassed;
     }
 
     /**
@@ -656,6 +669,11 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     });
     overlay.addEventListener('paste', e => { if (otpPaste(e.target, e.clipboardData?.getData('text') ?? '')) e.preventDefault(); });
     overlay.addEventListener('pointerdown', onPointerDown, true);
+    // A submit button with no interaction of its own still runs the rules.
+    overlay.addEventListener('click', submitPasses);
+    // A FormItem checks its control after whatever the event changed has been drawn.
+    for (const type of ['click', 'input', 'change', 'keyup', 'pointerup']) overlay.addEventListener(type, () => setTimeout(formChanged, 0, overlay));
+    overlay.addEventListener('focusout', e => formBlurred(e.target, e.relatedTarget));
     overlay.addEventListener('pointerup', onPointerUp);
     overlay.addEventListener('click', e => {
         // A key press (Enter on a focused control) is a click with no pointer: it is not a press the chrome judges.

@@ -81,6 +81,8 @@ export * from './prototype/press.js';
 export * from './prototype/popup.js';
 export * from './prototype/calendar-play.js';
 export * from './prototype/fill-play.js';
+export * from './prototype/form-rules.js';
+export * from './prototype/form-play.js';
 export * from './prototype/slider-play.js';
 export * from './prototype/date-field.js';
 export * from './prototype/picker-play.js';

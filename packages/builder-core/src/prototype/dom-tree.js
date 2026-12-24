@@ -736,6 +736,22 @@ function renderTemplate(n, template, parent, scope) {
     if (hasStroke) {
         Object.assign(style, useSvg ? { borderWidth: '0px', borderStyle: 'none', ...(template.display.root.paddingX ? { paddingInline: `var(${cssVarOf(template.id, template.display.root.paddingX)})` } : {}), ...(template.display.root.paddingY ? { paddingBlock: `var(${cssVarOf(template.id, template.display.root.paddingY)})` } : {}) } : (() => { if (!useSvg && lineStyle === 'solid' && strokeSidesUniform(shape) && shape.strokeSides === undefined && 'stroke' in (template.display.root ?? {}) && !('shadow' in template.display.root) && !('paddingX' in template.display.root) && !('paddingY' in template.display.root) && bw > 0) { const width = `var(${cssVarOf(template.id, template.display.root.strokeWidth)})`; return { borderWidth: '0px', borderStyle: 'none', outline: `${width} solid ${bound ? `var(${cssVarOf(template.id, template.display.root.stroke)})` : colorWithAlpha(shape.stroke, shape.strokeOpacity)}`, outlineOffset: `calc(-1 * ${width})`, backgroundClip: 'border-box' }; } const uniform = strokeSidesUniform(shape); if (!uniform) { const s = strokeSideWidths(shape); const per = {}; for (const [k, v] of [['Top', s.t], ['Right', s.r], ['Bottom', s.b], ['Left', s.l]]) { per[`border${k}Width`] = `${v}px`; per[`border${k}Style`] = v > 0 ? lineStyle : 'none'; if (!bound && v > 0) per[`border${k}Color`] = colorWithAlpha(shape.stroke, shape.strokeOpacity); } per.backgroundClip = 'border-box'; return per; } return bw > 0 ? { borderWidth: `${bw}px`, borderStyle: lineStyle, ...(bound ? {} : { borderColor: colorWithAlpha(shape.stroke, shape.strokeOpacity) }), backgroundClip: 'border-box' } : { borderWidth: '0px', borderStyle: 'none' }; })()); if (hasStroke && !style.position) style.position = 'relative';
     }
+    // antd's htmlType: a submit button runs the rules of the FormItems around it (form-play.js).
+    if (template.element.typeProp) {
+        attrs.type = String(props[template.element.typeProp]);
+        if (attrs.type === 'submit') attrs['data-submit'] = true;
+    }
+    // A FormItem's rules are read from its root; a form control says which mode of its Status collection is which, so a rule can switch it.
+    if (template.validation && props.rules?.length) {
+        Object.assign(attrs, { 'data-form-rules': JSON.stringify(props.rules), 'data-validate-trigger': props.validateTrigger });
+        if (props.hasFeedback) attrs['data-has-feedback'] = true;
+        if (props.help !== '') attrs['data-help-given'] = true;
+        if (props.validateStatus !== 'none') attrs['data-status-given'] = true;
+    }
+    if (template.formControl && binding.variables.status !== undefined) {
+        const modes = (scope.variables.collections || []).find(c => c.id === binding.variables.status)?.modes ?? [];
+        attrs['data-status-modes'] = JSON.stringify(Object.fromEntries(modes.map(m => [m.name.toLowerCase(), m.id])));
+    }
     // A link's href is its text prop; Play draws it (and keeps a click from leaving the stage, see play.js), the canvas has none.
     if (template.element.hrefProp && String(props[template.element.hrefProp] ?? '') !== '' && !(template.element.disabledState !== undefined && stateOn(template, template.element.disabledState, props)) && !(template.element.hrefUnless !== undefined && props[template.element.hrefUnless] === true)) attrs.href = String(props[template.element.hrefProp]);
     // What the designer set on the instance's own layers that the template's tokens do not give: bound to a variable it resolves, unbound it is the raw value (see node-overrides.js).

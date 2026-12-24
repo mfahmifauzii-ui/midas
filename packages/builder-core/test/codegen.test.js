@@ -20,7 +20,7 @@ const noKids = () => [];
 test('the component takes every prop of the schema, with the schema default', () => {
     const { files } = generateComponent(button, binding(), variables(), 'Button', master, noKids);
     const jsx = files['Button.tsx'];
-    assert.match(jsx, /function Button\(\{ variant = "[^"]+", color = "[^"]+", size = "[^"]+", label = "Button", hasIcon = false, iconPlacement = "start", icon = null, iconEnd = null, loading = false, disabled = false, rootFill, rootGradient, rootPattern, onClick, onHover, onFocus, onBlur, className, style, ...rest \}, ref\)/);
+    assert.match(jsx, /function Button\(\{ variant = "[^"]+", color = "[^"]+", size = "[^"]+", label = "Button", hasIcon = false, iconPlacement = "start", icon = null, iconEnd = null, loading = false, disabled = false, htmlType = "button", rootFill, rootGradient, rootPattern, onClick, onHover, onFocus, onBlur, className, style, ...rest \}, ref\)/);
 });
 
 test('anatomy renders in order, and a managed icon only when the placement asks for it', () => {

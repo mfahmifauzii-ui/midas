@@ -376,6 +376,9 @@ function formStatusOf(template, binding, variables) {
     return Object.fromEntries(['error', 'warning'].map(name => [name, modeNamed(collection, name)?.id]).filter(([, id]) => id !== undefined));
 }
 
+/** The props the export takes in antd's own shape (a list of rules, a list of triggers), not as instance data. */
+const RULE_PROPS = ['rules', 'validateTrigger'];
+
 /** Whether the export runs rules for this template: it asks to, and has the status and the message to show them in. */
 const validatesOf = template => template.validation === true && template.props.validateStatus !== undefined && template.props.help !== undefined;
 
@@ -428,11 +431,11 @@ export function brokenRule(rules: FormRule[] | undefined, value: unknown): FormC
 /** The state a FormItem keeps to run its rules: on the control's change (or blur), and when the form around it is submitted. */
 function validationLines() {
     return [
-        '  const [checked, setChecked] = useState<FormCheck | null>(null);',
+        '  const [checked, setChecked] = useState<{ status: FormCheck["status"] | "success"; message: string } | null>(null);',
         '  const held = useRef<unknown>(undefined);',
         '  const started = useRef(false);',
         '  const controlRef = useRef<HTMLDivElement | null>(null);',
-        '  const check = (value: unknown) => { const broken = brokenRule(rules, value); setChecked(broken); return broken; };',
+        '  const check = (value: unknown) => { const broken = brokenRule(rules, value); setChecked(broken ?? { status: "success", message: "" }); return broken; };',
         '  // The first value a control reports is the one it starts with: nothing is checked before a change.',
         '  const report = (value: unknown) => { const first = !started.current; started.current = true; held.current = value; if (!first && validateTrigger.includes("change")) check(value); };',
         '  const typedValue = (e: { target: EventTarget }) => { const t = e.target as HTMLInputElement; if (t.matches("[data-otp-field], [data-popup-query]")) return; held.current = t.type === "checkbox" ? t.checked : t.value; if (validateTrigger.includes("change")) check(held.current); };',
@@ -766,7 +769,7 @@ function uploadAreaJsx(disabled) {
 
 function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null, formStatus = null) {
     const lines = [];
-    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal) lines.push(`  ${prop}?: ${prop === textBetweenOf(template) ? 'ReactNode | ((index: number) => ReactNode)' : prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
+    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal && !(validatesOf(template) && RULE_PROPS.includes(prop))) lines.push(`  ${prop}?: ${prop === textBetweenOf(template) ? 'ReactNode | ((index: number) => ReactNode)' : prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : 'ReactNode'};`);
@@ -904,7 +907,7 @@ function counterJsx(template, slot) {
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
 function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null, formStatus = null) {
-    const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined && !def.internal).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
+    const params = Object.entries(template.props).filter(([prop, def]) => def.derived === undefined && !def.internal && !(validatesOf(template) && RULE_PROPS.includes(prop))).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     if (choice) params.push('options', 'value', 'defaultValue', 'onChange');
     if (code) params.push('onChange', 'formatter');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
@@ -1186,7 +1189,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const fixedTag = template.element.tag;
     const dims = variableProps(template).map(([prop]) => prop);
     const attrs = [
-        ...Object.entries(tagAttrs).map(([key, value]) => `${key === 'tabindex' ? 'tabIndex' : key}=${key === 'tabindex' ? `{${Number(value)}}` : `"${value}"`}`),
+        ...Object.entries(tagAttrs).filter(([key]) => !(key === 'type' && template.element.typeProp)).map(([key, value]) => `${key === 'tabindex' ? 'tabIndex' : key}=${key === 'tabindex' ? `{${Number(value)}}` : `"${value}"`}`),
+        ...(template.element.typeProp ? [`type={${template.element.typeProp}}`] : []),
         `className={['${template.id}', className].filter(Boolean).join(' ')}`,
         // A popup measures the root through its own ref, so both refs are set.
         (template.popups ?? []).some(popupRef) ? 'ref={(el: HTMLElement | null) => { rootRef.current = el; if (typeof ref === "function") ref(el as never); else if (ref) ref.current = el as never; }}' : 'ref={ref}',

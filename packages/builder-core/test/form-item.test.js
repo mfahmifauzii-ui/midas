@@ -48,7 +48,7 @@ test('an instance of the master copies the slot frame, and the Behavior panel li
     assert.equal(copies.find(n => n.propBind?.slot === 'control').sourceId, nodes.find(n => n.propBind?.slot === 'control').id);
     assert.equal(copies.find(n => n.name === 'label').text, 'Email');
     const panel = instancePanel({ ...copies[0], behavior: { version: 2, props: { label: 'Email' } } }, f, model.collections, { size: 'md' });
-    assert.deepEqual(panel.rows.map(r => r.prop), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'hasFeedback', 'disabled']);
+    assert.deepEqual(panel.rows.map(r => r.prop), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
     assert.equal(panel.templateId, 'formitem');
 });
 
@@ -101,6 +101,6 @@ test('a template with no icons list (a Custom schema may leave it out) still has
     TEMPLATES.set('bare', bare);
     try {
         const f = { ...frame(), behavior: { version: 2, templateId: 'bare', variables: { ...model.binding.variables } } };
-        assert.deepEqual(instancePanel({ behavior: { version: 2, props: {} } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'hasFeedback', 'disabled']);
+        assert.deepEqual(instancePanel({ behavior: { version: 2, props: {} } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
     } finally { TEMPLATES.delete('bare'); }
 });

@@ -108,7 +108,7 @@ test('an export is the same text on every checkout: functions the export embeds 
 
 test('Button and Input output match their pinned hashes (the Input text part is named value)', () => {
     const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
-    assert.equal(hash(buttonFiles['Button.tsx']), '616557d9336d63ad', 'one typed .tsx path for every template (2026-12-23); a variable prop defaults to the master mode (the only delta)');
+    assert.equal(hash(buttonFiles['Button.tsx']), 'ce9264a43625cb2f', 'antd htmlType is a prop: type={htmlType} (2026-12-24, the only delta); one typed .tsx path for every template (2026-12-23); a variable prop defaults to the master mode (the only delta)');
     assert.equal(hash(buttonFiles['Button.css']), 'd71970d3a90f2c60', 'the fill sits under the border (border-box); the focus transition reads the Motion variables (P0, 2026-12-11); the loading border mixes with transparent, not white (2026-12-13); reduced motion is the one global rule (2026-12-14, the only delta)');
     const im = inputModel({ ids: { variant: 'c-input-variant', status: 'c-input-status', size: 'c-input-size', semantic: 'c-input-semantic' }, prefix: 'in-' });
     const input = generateComponent(BUILT_IN_TEMPLATES.get('input'), im.binding, { collections: im.collections, items: im.items }, 'Input', { id: 'm', name: 'Input', type: 'frame', layout: 'horizontal' }, () => []).files;

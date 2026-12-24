@@ -7,7 +7,7 @@ import { ICON_TOKENS } from './icon-slots.js';
  * FormItem: a label and the control it labels. The label sits in a box with the required mark; the control is a content slot (a frame that instances fill),
  * not a layer of the template: an Input goes into it. Vertical (the default) puts the label above the control, Horizontal to its left. The space between
  * them is the `labelGap` prop and nothing else (no token), and the control fills the width it is given. Under the control: `help` (the message, coloured by `validateStatus`) and `extra`. `validateStatus` also sets the control's own Status
- * (the slot's `propagate`). Schema only: rules and the validation run are the Form's.
+ * (the slot's `propagate`). `rules` are data, run by Play and the export.
  * @type {TemplateSchema}
  */
 export const FORM_ITEM = {
@@ -54,6 +54,9 @@ export const FORM_ITEM = {
         help: { source: 'literal', type: 'string', default: '', node: { key: 'helpText', field: 'text' } },
         extra: { source: 'literal', type: 'string', default: '', node: { key: 'extraText', field: 'text' } },
         validateStatus: { source: 'literal', type: 'enum', options: ['none', 'success', 'warning', 'error', 'validating'], default: 'none' },
+        // antd's rules and validateTrigger: data Play and the export run on the control's value.
+        rules: { source: 'literal', type: 'rules', default: [] },
+        validateTrigger: { source: 'literal', type: 'enum', options: ['change', 'blur'], default: 'change' },
         // antd's hasFeedback: the control shows the status as an icon.
         hasFeedback: { source: 'literal', type: 'boolean', default: false },
         isError: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'validateStatus', is: 'error' } } },

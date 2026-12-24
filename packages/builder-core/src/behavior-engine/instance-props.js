@@ -2,6 +2,7 @@
 // Variable props (variant, size) are not stored here: an instance's mode is its Appearance mode for the bound collection (`varModes`).
 // Unset props fall back to the schema default. A prop hidden by visibleIf keeps no stored value, except a `remembered` prop: its
 // value (an icon, a text) survives while its switch is off, so it is there again when the switch is turned back on.
+import { rulesProblem } from '../prototype/form-rules.js';
 import { BEHAVIOR_DATA_VERSION } from './data.js';
 import { conditionHolds } from './display.js';
 /** @typedef {import('../templates/schema.js').PropDef} PropDef */
@@ -73,6 +74,7 @@ function pruneHidden(template, stored) {
  */
 export function valueProblem(def, value) {
     if (def.source === 'variable') return 'variable props are not stored in behavior data: an instance\'s mode is its Appearance mode';
+    if (def.type === 'rules') return rulesProblem(value);
     if (def.type === 'boolean' && typeof value !== 'boolean') return 'expects a boolean';
     if (def.type === 'string' && typeof value !== 'string') return 'expects text';
     if (def.type === 'enum' && !def.options.includes(/** @type {string} */ (value))) return `expects one of ${def.options.join(', ')}`;

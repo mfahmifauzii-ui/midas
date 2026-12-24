@@ -51,7 +51,7 @@ test('an unbound icon need shows no collection, like an unbound dimension', () =
 test('the master contract shows non-visual props, states and events, but no icon choice or placement', () => {
     const panel = masterPanel(boundMaster([variant]), [variant]);
     const names = panel.contract.props.map(p => p.name);
-    assert.deepEqual(names, ['label', 'loading', 'disabled']);
+    assert.deepEqual(names, ['label', 'loading', 'disabled', 'htmlType']);
     assert.deepEqual(panel.contract.persistentStates, ['disabled']);
     assert.deepEqual(panel.contract.previewStates, ['hover', 'active', 'focus']);
     assert.deepEqual(panel.contract.events.map(e => e.name), ['onClick', 'onHover', 'onFocus', 'onBlur']);

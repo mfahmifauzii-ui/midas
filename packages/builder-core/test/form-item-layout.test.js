@@ -53,9 +53,9 @@ test('the generator builds a vertical master: the label box (mark and label in i
 test('Behavior lists required, layout and labelGap, and labelWidth only in Horizontal', () => {
     const f = { ...frame(), behavior: { version: 2, templateId: 'formitem', variables: { ...model.binding.variables } } };
     const rows = props => instancePanel({ behavior: { version: 2, props } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop);
-    assert.deepEqual(rows({}), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'hasFeedback', 'disabled']);
-    assert.deepEqual(rows({ layout: 'horizontal' }), ['size', 'label', 'required', 'tooltip', 'layout', 'labelWidth', 'labelGap', 'labelAlign', 'help', 'extra', 'validateStatus', 'hasFeedback', 'disabled']);
-    assert.deepEqual(rows({ required: true }), ['size', 'label', 'required', 'requiredMark', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'hasFeedback', 'disabled']);
+    assert.deepEqual(rows({}), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
+    assert.deepEqual(rows({ layout: 'horizontal' }), ['size', 'label', 'required', 'tooltip', 'layout', 'labelWidth', 'labelGap', 'labelAlign', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
+    assert.deepEqual(rows({ required: true }), ['size', 'label', 'required', 'requiredMark', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
     assert.equal(resolveProps(fi, { layout: 'vertical', labelWidth: 90 }).labelWidth, null, 'hidden: the stored width is not used');
 });
 

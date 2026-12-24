@@ -1,7 +1,7 @@
 import { GLYPHS } from './glyphs.js';
 import { NODE_FIELDS, STATE_ATTRIBUTE, displayProblems, enumAttrOf, stateAttributesOf, targetKindOf } from './display.js';
 
-const LITERAL_TYPES = ['boolean', 'string', 'number', 'enum', 'iconComponent', 'image'];
+const LITERAL_TYPES = ['boolean', 'string', 'number', 'enum', 'iconComponent', 'image', 'rules'];
 
 /** @param {unknown} v */
 export const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -29,6 +29,7 @@ function propProblems(name, def, props) {
             if (!Array.isArray(def.options) || def.options.length === 0) out.push(`prop "${name}" is an enum with no options`);
             else if (!def.options.includes(def.default)) out.push(`prop "${name}" has default "${def.default}" that is not in its options`);
         }
+        if (def.type === 'rules' && !(Array.isArray(def.default) && def.default.length === 0)) out.push(`prop "${name}" is rules but its default is not an empty list`);
         if (def.type === 'boolean' && typeof def.default !== 'boolean') out.push(`prop "${name}" is boolean but its default is not`);
         if (def.exclusiveWith !== undefined && (def.type !== 'boolean' || !isPlainObject(props[def.exclusiveWith]) || props[def.exclusiveWith].type !== 'boolean' || props[def.exclusiveWith].source !== 'literal')) out.push(`prop "${name}" exclusiveWith must name a boolean literal prop`);
         if (def.fillEmpty !== undefined && (def.type !== 'boolean' || !isPlainObject(def.fillEmpty) || !isPlainObject(props[def.fillEmpty.prop]) || props[def.fillEmpty.prop].source !== 'literal' || props[def.fillEmpty.prop].type !== 'string' || typeof def.fillEmpty.text !== 'string')) out.push(`prop "${name}" fillEmpty must name a literal string prop and its fallback text`);
