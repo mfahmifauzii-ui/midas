@@ -942,6 +942,8 @@ function popupProblems(schema) {
         if (popup.gap !== undefined && (popup.placement !== undefined || schema.tokenKinds?.[popup.gap] !== 'length')) out.push(`popup on "${popup.slot}" gap must name a length token and the popup must not be placed`);
         if (popup.turn !== undefined && !(Array.isArray(popup.turn) && popup.turn.every(id => (Array.isArray(schema.anatomy) ? schema.anatomy : []).some(s => isPlainObject(s) && s.id === id && s.kind === 'icon')))) out.push(`popup on "${popup.slot}" turn must list icon slots of the anatomy`);
         if (popup.layer !== undefined && !['dropdown', 'popover', 'tooltip'].includes(popup.layer)) out.push(`popup on "${popup.slot}" layer must be dropdown, popover or tooltip`);
+        // A searchable list: `search` names the switch, `notFound` the line shown when nothing matches.
+        if (popup.search !== undefined && !(schema.props?.[popup.search]?.type === 'boolean' && schema.props?.[popup.notFound]?.type === 'string')) out.push(`popup on "${popup.slot}" search must name a boolean prop, with a text prop as notFound`);
         if (popup.closeOnPick !== undefined && typeof popup.closeOnPick !== 'boolean') out.push(`popup on "${popup.slot}" closeOnPick must be true or false`);
         if (popup.matchTrigger !== undefined && typeof popup.matchTrigger !== 'boolean') out.push(`popup on "${popup.slot}" matchTrigger must be true or false`);
         // A list popup's side by a prop (`align`: an enum of top-/bottom- and -left/-right) and its width switch (`matchProp`).

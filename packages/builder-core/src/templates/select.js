@@ -65,6 +65,9 @@ export const SELECT = {
         placement: { source: 'literal', type: 'enum', options: ['bottom-left', 'bottom-right', 'top-left', 'top-right'], default: 'bottom-left' },
         // On, the list is as wide as the trigger; off, it is at least that wide and as wide as its options.
         popupMatchSelectWidth: { source: 'literal', type: 'boolean', default: true },
+        // A field in the open trigger filters the options; none left shows notFoundContent (Play and the export).
+        showSearch: { source: 'literal', type: 'boolean', default: false },
+        notFoundContent: { source: 'literal', type: 'string', default: 'Not Found', visibleIf: { prop: 'showSearch', is: true } },
         blank: { source: 'literal', type: 'boolean', default: false, internal: true },
     },
     slots: [
@@ -151,6 +154,6 @@ export const SELECT = {
     },
     // The trigger's press flips the local `open` state; the options box is the popup it shows.
     press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', gap: 'popupGap' }],
+    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', search: 'showSearch', notFound: 'notFoundContent', gap: 'popupGap' }],
     events: [],
 };

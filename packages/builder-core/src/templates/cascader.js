@@ -13,7 +13,7 @@ export const CASCADER = {
     id: 'antd-cascader',
     name: 'Cascader',
     // Its own many: the chosen path, not antd's mode.
-    props: Object.fromEntries(Object.entries(SELECT.props).filter(([name]) => !['mode', 'multi', 'chipped'].includes(name))),
+    props: Object.fromEntries(Object.entries(SELECT.props).filter(([name]) => !['mode', 'multi', 'chipped', 'showSearch', 'notFoundContent'].includes(name))),
     anatomy: SELECT.anatomy.filter(a => a.id !== 'chipsBox').map(a => (a.id === 'triggerText' ? { ...a, defaultText: 'Select', hideWhen: undefined } : a)).map(a => JSON.parse(JSON.stringify(a))),
     persistentStates: Object.fromEntries(Object.entries(SELECT.persistentStates).filter(([name]) => name !== 'multi')),
     statePseudo: Object.fromEntries(Object.entries(SELECT.statePseudo).filter(([name]) => name !== 'multi' && name !== 'chipped')),
@@ -28,5 +28,5 @@ export const CASCADER = {
         multiple: { separator: ' / ', empty: 'Select' },
         cascade: true,
     })),
-    popups: SELECT.popups.map(popup => ({ ...popup, closeOnPick: false, columns: 3 })),
+    popups: SELECT.popups.map(({ search, notFound, ...popup }) => ({ ...popup, closeOnPick: false, columns: 3 })),
 };

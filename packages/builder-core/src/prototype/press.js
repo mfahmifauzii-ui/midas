@@ -1,6 +1,7 @@
 import { applyFold } from './fold.js';
 import { cascadeLayout } from './cascade.js';
 import { focusOnOpen, placePopup } from './popup.js';
+import { openSearch } from './search.js';
 import { scrollTimePanel } from './time-play.js';
 
 // The press actions of a template (its `press` list): a click on a glyph of the template either turns a state of the root on or off (a password shown) or steps the
@@ -133,13 +134,15 @@ export function applyPress(target) {
     // The ellipsis of a truncated row opens and closes the dropdown of the items it hides.
     if (glyph.getAttribute('data-press') === 'overflow') { write(OVERFLOW_ATTR, !root.hasAttribute(OVERFLOW_ATTR)); return true; }
     if (glyph.getAttribute('data-press') === 'toggle') {
+        // A click in the search field of an open list keeps it open.
+        if (target.closest('[data-popup-query]')) return true;
         const attr = glyph.getAttribute('data-press-attr');
         const on = !root.hasAttribute(attr);
         write(attr, on);
         // An exclusive press (a single-open accordion) turns the state off on the root's siblings that are exclusive too.
         if (on && root.hasAttribute('data-press-exclusive') && root.getAttribute('data-press-exclusive') === attr) for (const sibling of root.parentElement?.children ?? []) if (sibling !== root && sibling.getAttribute?.('data-press-exclusive') === attr) sibling.removeAttribute(attr);
         // A popup the state shows is placed once it is laid out (see popup.js).
-        if (on) for (const box of root.querySelectorAll('[data-popup]')) if (box.getAttribute('data-popup') === attr && !box.hasAttribute('data-popup-flow')) { placePopup(root, box); focusOnOpen(box); }
+        if (on) for (const box of root.querySelectorAll('[data-popup]')) if (box.getAttribute('data-popup') === attr && !box.hasAttribute('data-popup-flow')) { placePopup(root, box); focusOnOpen(box); openSearch(root, box); }
         // A cascading list that opens shows the columns of its chosen path.
         if (on) for (const box of root.querySelectorAll('[data-cascade]')) cascadeLayout(box);
         // A time panel that opens scrolls its columns to their choice.

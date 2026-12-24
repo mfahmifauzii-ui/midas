@@ -50,7 +50,7 @@ function closeBox(box) {
 }
 
 /** The options of a box: its children that are toggles (the Select's options). A disabled one stays in the list and is skipped by the keys. */
-const optionsOf = box => [...box.children].filter(c => c.hasAttribute('data-toggle'));
+const optionsOf = box => [...box.children].filter(c => c.hasAttribute('data-toggle') && c.style?.display !== 'none');
 
 /**
  * Opening a box moves the focus into it: to the selected option, or the first enabled one (the ARIA listbox pattern), so the arrows work at once.
@@ -139,6 +139,11 @@ export function popupKey(scope, key, active) {
     if (key === 'Escape') { closeBox(box); return true; }
     const options = optionsOf(box);
     const at = options.indexOf(active);
+    // In the search field Home and End move the caret, and Enter picks the first option left.
+    if (active?.hasAttribute?.('data-popup-query')) {
+        if (key === 'Home' || key === 'End') return false;
+        if (key === 'Enter') { options.find(o => !o.hasAttribute('aria-disabled'))?.click(); return true; }
+    }
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
         const to = nextOption(at, key, options.map(o => !o.hasAttribute('aria-disabled')));
         if (to >= 0) options[to].focus?.();

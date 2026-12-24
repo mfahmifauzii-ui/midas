@@ -88,6 +88,7 @@ export * from './prototype/picker-play.js';
 export * from './prototype/time-play.js';
 export * from './prototype/window.js';
 export * from './prototype/mirror.js';
+export * from './prototype/search.js';
 export * from './prototype/viewport.js';
 export * from './geometry/shapes.js';
 export * from './geometry/joint.js';

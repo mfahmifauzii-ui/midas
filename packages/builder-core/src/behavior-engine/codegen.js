@@ -296,7 +296,13 @@ function choiceLines(template, { slot, name, multiple, many }) {
             `  const blank = chosen.length === 0;`,
             `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
         ]),
-        `  const items = options?.map(o => (`,
+        // A searchable list draws the options that hold what is typed, else the "not found" line.
+        ...(popup?.search === undefined ? [] : [
+            `  const [query, setQuery] = useState('');`,
+            `  useEffect(() => { if (!${popup.state}) setQuery(''); }, [${popup.state}]);`,
+            `  const found = options?.filter(o => !${popup.search} || String(o.label).toLowerCase().includes(query.trim().toLowerCase()));`,
+        ]),
+        popup?.search === undefined ? `  const items = options?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
         `    <${name} key={o.value} label={o.label as string} ${slot.checks ?? slot.selected}={${on}} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${click} }} />`,
         `  ));`,
     ];
@@ -474,12 +480,17 @@ function popupLinesOf(template) {
                 // Options take focus by script, not in the tab order; opening moves the focus to the selected (else the first enabled) option.
             '    const options = [...(boxEl()?.children ?? [])] as HTMLElement[];',
             '    for (const c of options) c.setAttribute("tabindex", "-1");',
-            '    (options.find(c => c.getAttribute("aria-selected") === "true") ?? options.find(c => !c.hasAttribute("aria-disabled")))?.focus();',
+            // A searchable list leaves the focus in its field.
+            `    ${popup.search === undefined ? '' : `if (!${popup.search}) `}(options.find(c => c.getAttribute("aria-selected") === "true") ?? options.find(c => !c.hasAttribute("aria-disabled")))?.focus();`,
             `    const onDown = (e: PointerEvent) => { if (!root?.contains(e.target as Node)) ${setter}(false); };`,
             '    const onKey = (e: KeyboardEvent) => {',
             `      if (e.key === "Escape") { ${setter}(false); root?.querySelector<HTMLElement>("${trigger}")?.focus(); return; }`,
             '      const list = [...(boxEl()?.children ?? [])] as HTMLElement[];',
             '      const at = list.indexOf(document.activeElement as HTMLElement);',
+            ...(popup.search === undefined ? [] : [
+                '      for (const c of list) c.setAttribute("tabindex", "-1");',
+                '      if (e.target instanceof HTMLInputElement) { if (e.key === "Home" || e.key === "End") return; if (e.key === "Enter") { e.preventDefault(); list.find(c => !c.hasAttribute("aria-disabled"))?.click(); return; } }',
+            ]),
             '      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) { e.preventDefault(); const to = nextOption(at, e.key, list.map(c => !c.hasAttribute("aria-disabled"))); if (to >= 0) list[to].focus(); return; }',
             `      if (e.key === "Enter" && at >= 0 && !list[at].hasAttribute("aria-disabled")) { e.preventDefault(); list[at].click(); }`,
             '    };',
@@ -808,6 +819,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             const label = control && control.slot === slot.id
                 ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
                 : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
+            // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
+            const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.box) : undefined;
+            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onClick={(e) => e.stopPropagation()} />}`);
             // The control is always written: the input holds the value and the placeholder whether or not the canvas has a layer for them.
             out.push(isControl ? label : slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${label}}` : slot.optional ? `{${slot.id} && ${label}}` : label);
             if (!sidedAfterPlaced && !slot.parent) { out.push(...sidedAfter); sidedAfterPlaced = true; }
@@ -1669,6 +1683,14 @@ function popupRules(template) {
                 out.push(`${sel('auto')}[data-popup-side="above"]::after { bottom: auto; top: 100%; margin-bottom: 0; margin-top: calc(${s} / -2); }`);
             }
             return out;
+        }
+        // The search field of an open list stands in for the text it filters by.
+        if (popup.search !== undefined) {
+            const text = `.${template.id}-${(template.slots ?? []).find(s => s.box === popup.slot || s.id === popup.slot)?.mirror}`;
+            rules.push(
+                `.${template.id} [data-popup-query] { flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; font: inherit; color: inherit; }`,
+                `.${template.id}:not([${attr}]) [data-popup-query] { display: none; }`,
+                `.${template.id}[${attr}]:has([data-popup-query]) ${text}:not([data-popup-query]) { display: none; }`);
         }
         // A popup of columns (a Cascader): while shown the box is a grid, an item in the column of its level (`data-level`), each column packed from the top.
         if (popup.columns !== undefined) {

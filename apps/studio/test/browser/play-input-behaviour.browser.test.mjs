@@ -125,6 +125,28 @@ inStudio('Select multiple: several options stay active with a chip for each, the
     assert.equal(await text.isVisible(), true);
 });
 
+inStudio('Select search: typing keeps the matching options, none left says so, Enter picks', 'antd-select', [['antd-select-option', 'Select Option']], async (page, id) => {
+    await setOn(page, id, 'showSearch', true);
+    const options = await partsOf(page, id, 'antd-select-option');
+    await setOn(page, options[0], 'label', 'One');
+    await setOn(page, options[1], 'label', 'Two');
+    const root = await play(page, id, 'select-search');
+    const box = root.locator('[data-popup]');
+    const items = () => shownTexts(box.locator(':scope > *'));
+    await root.locator('[data-press="toggle"]').first().click();
+    const field = root.locator('[data-popup-query]');
+    await field.waitFor();
+    await field.pressSequentially('tw');
+    assert.deepEqual(await items(), ['Two']);
+    await field.fill('zz');
+    assert.deepEqual(await items(), ['Not Found']);
+    await field.fill('two');
+    await field.press('Enter');
+    assert.ok(await closes(box), 'Enter picks and closes');
+    assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Two');
+    assert.equal(await field.isVisible(), false);
+});
+
 inStudio('Cascader: a choice opens the next column and a leaf closes the list with the path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {
     const options = await partsOf(page, id, 'antd-cascader-option');
     assert.equal(options.length, 3);

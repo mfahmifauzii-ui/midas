@@ -96,6 +96,7 @@ const CASES = [
     { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
     { name: 'Select prefix', id: 'antd-select', deps: ['antd-select-option'], props: { hasPrefix: true, prefixText: 'User' } },
     { name: 'Select prefix icon', id: 'antd-select', deps: ['antd-select-option'], props: { hasPrefix: true, prefixKind: 'icon' } },
+    { name: 'Select search', id: 'antd-select', deps: ['antd-select-option'], props: { showSearch: true } },
     { name: 'Select multiple', id: 'antd-select', deps: ['antd-tag', 'antd-select-option'], props: { mode: 'multiple' } },
     { name: 'Select multiple chosen', id: 'antd-select', deps: ['antd-tag', 'antd-select-option'], props: { mode: 'multiple' }, childBox: 'optionsBox', childProps: [{ active: true }, { active: true }], pixelShare: 0.08 },
     { name: 'Autocomplete', id: 'antd-autocomplete', deps: ['antd-select-option'] },

@@ -254,7 +254,8 @@ export function popupAttrsOf(template, box, props = {}) {
     // A popup whose way of opening is a prop (`triggerBy`: click, hover, focus or contextMenu): the box says it for popup.js.
     const by = popup.triggerBy === undefined ? undefined : String(props[popup.triggerBy]);
     const opens = { hover: 'data-popup-hover', focus: 'data-popup-focus', contextMenu: 'data-popup-context' }[by];
-    return { ...(opens ? { [opens]: '' } : {}), 'data-popup': localAttrOf(popup.state), ...(popup.closeOnPick ? { 'data-popup-pick': 'close' } : {}), ...(popup.openOn === 'hover' ? { 'data-popup-hover': '' } : {}), ...(popup.openOn === 'input' ? { 'data-popup-input': '' } : {}), ...(popup.flow ? { 'data-popup-flow': '' } : {}) };
+    const search = popup.search !== undefined && props[popup.search] === true ? { 'data-popup-search': '', 'data-popup-not-found': String(props[popup.notFound]) } : {};
+    return { ...search, ...(opens ? { [opens]: '' } : {}), 'data-popup': localAttrOf(popup.state), ...(popup.closeOnPick ? { 'data-popup-pick': 'close' } : {}), ...(popup.openOn === 'hover' ? { 'data-popup-hover': '' } : {}), ...(popup.openOn === 'input' ? { 'data-popup-input': '' } : {}), ...(popup.flow ? { 'data-popup-flow': '' } : {}) };
 }
 
 /** The popup that is placed by an enum prop (`placement`): the prop's name and its options, or null. The root carries the value as `data-popup-placement`; the stylesheet and Play place the box from it. */
