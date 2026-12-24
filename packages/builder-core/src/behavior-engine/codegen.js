@@ -1873,6 +1873,8 @@ function fieldRules(template, master, childrenOf) {
 /** An anatomy box that is rounded, stroked and clips its children (a bordered Descriptions). */
 const clipsAtCorners = (template, key) => template.display[key]?.radius !== undefined && template.display[key]?.stroke !== undefined && template.anatomy.some(s => s.id === key && s.clip === true);
 
+/** A text with `centerWhen` is centred while the root says that state. */
+const centerRules = template => template.anatomy.filter(s => s.centerWhen !== undefined).map(s => `.${template.id}${template.statePseudo[s.centerWhen]} .${template.id}-${s.id} {\n  text-align: center;\n}\n`);
 /** A container with `hideWhen` is not drawn while the root says that state (dom-tree.js draws it in any case, so it can come back). */
 const hideWhenRules = template => template.anatomy.filter(s => s.hideWhen !== undefined).map(s => `.${template.id}${template.statePseudo[s.hideWhen]} .${template.id}-${s.id} {\n  display: none;\n}\n`);
 
@@ -2092,6 +2094,8 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
             const gate = gateAttr ? `[${gateAttr}]` : '';
             const sels = !wrapperTarget ? [`${selector}${gate}${pseudo}${replaced}${guard}`]
                 : state === disabledState ? [`${selector}:has(:disabled)`]
+                // A marker state is said on the root itself (no stepper, a spinner), so it matches there as well as inside.
+                : persistent?.marker === true && pseudo ? [`${selector}${pseudo}${guard}`, `${selector}:has(${pseudo})${guard}`]
                 : persistent && pseudo ? [`${selector}:has(${pseudo})${guard}`]
                 : pseudo === ':focus' || pseudo === ':focus-visible' ? [`${selector}:has(:focus-visible)${guard}`, `${selector}:focus-within${guard}`]
                 : [`${selector}${pseudo}${guard}`];
@@ -2132,7 +2136,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
+    blocks.push(...hideWhenRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

@@ -45,6 +45,7 @@ const CASES = [
     { name: 'Switch', id: 'switch', deps: [] },
     // The stepper shows on hover only (antd), so Play is measured hovered and its border takes the hover colour: a looser share for that outline.
     { name: 'Input Number', id: 'inputnumber', deps: [], open: 'hover', pixelShare: 0.3 },
+    { name: 'Input Number spinner', id: 'inputnumber', deps: [], props: { mode: 'spinner', value: '12' }, pixelShare: 0.3 },
     // Text, Title and Link (2026-12-21): the boxes and the ink extents agree within a pixel; what is left is the rasterizer's (DOM text has LCD sub-pixel fringes and hinting, canvas text is grey-scale), larger on a text-only component than on a label.
     { name: 'Text', id: 'antd-text', deps: [], pixelShare: 0.08 },
     { name: 'Title', id: 'antd-title', deps: [] },
@@ -89,7 +90,6 @@ const CASES = [
     // Pinned columns, Fixed layout and Always show scrollbar of the Table are Play and export only (the canvas draws every column in place), so they are not compared here.
     { name: 'OTP Input', id: 'antd-otp-input', deps: ['antd-code-cell'] },
     { name: 'PIN Input', id: 'antd-pin-input', deps: ['antd-code-cell'] },
-    { name: 'Quantity Selector', id: 'antd-quantity-selector', deps: [] },
     { name: 'Stat Card', id: 'antd-stat-card', deps: [] },
     { name: 'Activity Feed', id: 'antd-activity-feed', deps: ['antd-avatar', 'icon-button', 'antd-badge', 'antd-activity-item'] },
     { name: 'Mini Table', id: 'antd-mini-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },

@@ -168,13 +168,15 @@ inStudio('Tree: a chevron folds the rows under its node and unfolds them', 'antd
     assert.deepEqual(await shown(), ['Root', 'Child', 'Sibling'], 'the inner fold is remembered');
 });
 
-inStudio('Quantity Selector: buttons step inside min and max, a typed number is committed on blur', 'antd-quantity-selector', [], async (page, id) => {
+inStudio('InputNumber spinner: buttons step inside min and max, a typed number is committed on blur', 'inputnumber', [], async (page, id) => {
+    await setOn(page, id, 'mode', 'spinner');
+    await setOn(page, id, 'min', 0);
     await setOn(page, id, 'max', 3);
-    const root = await play(page, id, 'quantity');
+    await setOn(page, id, 'value', '1');
+    const root = await play(page, id, 'spinner');
     const input = root.locator('input');
-    const buttons = root.locator('[data-press]');
-    assert.equal(await buttons.count(), 2);
-    const [minus, plus] = [buttons.nth(0), buttons.nth(1)];
+    const minus = root.locator('.inputnumber-minusBox'), plus = root.locator('.inputnumber-plusBox');
+    assert.equal(await minus.count() + await plus.count(), 2);
     assert.equal(await input.inputValue(), '1');
     for (let i = 0; i < 4; i++) await plus.click({ force: true });
     assert.equal(await input.inputValue(), '3');

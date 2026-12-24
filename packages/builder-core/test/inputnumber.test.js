@@ -40,7 +40,8 @@ test('min, max and step are decimal numbers, precision a whole number; controls 
     assert.ok(!number.props.precision.decimal);
     assert.equal(number.props.controls.default, true);
     assert.deepEqual(number.props.controlsPosition.options, ['right', 'none']);
-    assert.deepEqual(number.props.controlsPosition.visibleIf, { prop: 'controls', is: true });
+    assert.deepEqual(number.props.controlsPosition.visibleIf, { all: [{ prop: 'controls', is: true }, { prop: 'mode', is: 'input' }] });
+    assert.deepEqual(number.props.mode.options, ['input', 'spinner']);
     assert.equal(setInstanceProp(number, {}, 'min', -5.5).min, -5.5);
     assert.throws(() => setInstanceProp(number, {}, 'precision', 1.5));
     assert.throws(() => setInstanceProp(number, { min: 5 }, 'max', 3), /more than|less than|at most/i, 'min is never above max');
@@ -125,4 +126,16 @@ test('the export computes the limits from the props, reports a press, and recolo
     assert.match(jsx, /\{\(noStepper === false\) && <div className="inputnumber-stepper">/);
     assert.match(css, /\[data-at-max\]\):not\(:has\(:disabled\)\):not\(:has\(\[readonly\]\)\) \{\s*--inputnumber-step-up-fg: #/, 'a limit swaps the arrow colour token on the root');
     assert.match(css, /\.inputnumber-stepUpBox \{\s*cursor: pointer;/);
+});
+
+test('spinner: a minus and a plus button replace the handler column, the number is centred and the press steps', async () => {
+    const { partWrites } = await import('../src/behavior-engine/display.js');
+    const { resolveProps } = await import('../src/behavior-engine/instance-props.js');
+    const values = resolveProps(number, { mode: 'spinner' });
+    assert.equal(values.isSpinner, true);
+    assert.equal(values.noStepper, true);
+    const writes = partWrites(number, values);
+    assert.equal(writes.find(w => w.key === 'value' && w.field === 'textAlign').value, 'center');
+    assert.equal(partWrites(number, resolveProps(number, {})).find(w => w.key === 'value' && w.field === 'textAlign').value, 'left');
+    assert.deepEqual(number.press.filter(p => p.slot === 'minusBox' || p.slot === 'plusBox').map(p => [p.slot, p.step]), [['minusBox', -1], ['plusBox', 1]]);
 });
