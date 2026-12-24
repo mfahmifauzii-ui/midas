@@ -51,6 +51,7 @@ const CASES = [
     { name: 'Link', id: 'antd-link', deps: [] },
     { name: 'Icon Button', id: 'icon-button', deps: [] },
     { name: 'Radio Group', id: 'antd-radio-group', deps: ['radio'], pixelShare: 0.12 },
+    { name: 'Checkbox Group', id: 'antd-checkbox-group', deps: ['checkbox'], pixelShare: 0.12 },
     { name: 'Space', id: 'antd-space', deps: ['button'], pixelShare: 0.08 },
     { name: 'Space vertical', id: 'antd-space', deps: ['button'], pixelShare: 0.04, props: { orientation: 'vertical', align: 'end' } },
     { name: 'Space baseline', id: 'antd-space', deps: ['button'], pixelShare: 0.08, props: { align: 'baseline' } },
