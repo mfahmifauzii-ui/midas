@@ -208,6 +208,37 @@ function defaultModesOf(template, binding, variables, master) {
 }
 
 /**
+ * A slot laid out by rows (`rowSpans`, a Descriptions): the export takes its items as data and draws each with the item component, which `bindingOf` gives.
+ */
+function rowItemsOf(template, binding, variables, bindingOf, problems) {
+    const collectionOf = id => variables.collections.find(c => c.id === id);
+    return (template.slots ?? []).filter(slot => slot.rowSpans).flatMap(slot => {
+        const child = TEMPLATES.get(slot.accepts[0]);
+        const own = bindingOf?.(child.id);
+        if (!own) { problems.push({ slot: slot.id, reason: 'no-composed-binding', template: child.id }); return []; }
+        const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
+        return [{ slot, name: componentNameOf(child), sizes }];
+    });
+}
+
+/** The items of a rows slot: their Col spans from the rows rule, each drawn as the item component with the host's layout, colon, border and Size. */
+function rowItemsLines(template, { slot, name }) {
+    const columns = Object.keys(template.props).filter(p => p.startsWith(slot.rowSpans.column));
+    return [
+        `  const rowItems = items?.length ? (() => {`,
+        `    const spans = items.map(item => (typeof item.span === 'object'`,
+        `      ? { span: '1', ...Object.fromEntries(Object.entries(item.span).map(([at, span]) => ['span' + at[0].toUpperCase() + at.slice(1), String(span)])) }`,
+        `      : { span: String(item.span ?? 1) }));`,
+        `    const shares = descriptionsRuntime().descriptionColSpans(spans, { ${columns.map(p => `${p === slot.rowSpans.column ? p : p}`).join(', ')} });`,
+        `    return items.map((item, i) => {`,
+        `      const vars = Object.fromEntries(Object.entries(shares[i]).filter(([, share]) => share !== undefined).map(([field, share]) => [field === 'colSpan' ? '--col-span' : '--col-span-' + field.slice(7).toLowerCase(), share]));`,
+        `      return <${name} key={item.key ?? i} label={item.label as string} content={item.children as string} ${Object.keys(slot.propagate).map(p => `${slot.propagate[p]}={${p}}`).join(' ')} size={ITEM_SIZES[size ?? ""]} style={vars as CSSProperties} />;`,
+        `    });`,
+        `  })() : undefined;`,
+    ];
+}
+
+/**
  * How each composed slot draws its component: the component's name, the mode ids of its variable props per mode of the host's prop (`sizes`, `looks`).
  * `bindingOf(templateId)` gives the composed template's binding, whose modes are found by name.
  */
@@ -435,12 +466,12 @@ function uploadAreaJsx(disabled) {
     return ` role="button" tabIndex={${off} ? -1 : 0} style={{ cursor: ${off} ? undefined : 'pointer' }} onClick={pickFiles} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); } }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeFiles(e.dataTransfer.files); }}`;
 }
 
-function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = []) {
+function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = []) {
     const lines = [];
     for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined) lines.push(`  ${prop}?: ${prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
-    for (const { prop } of slotPropsOf(template)) lines.push(`  ${prop}?: ReactNode;`);
+    for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : 'ReactNode'};`);
     // The calendar's arrows and title report their action to the host.
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
@@ -467,8 +498,15 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         `import { ${[...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), 'forwardRef', ...reactHooksOf(template)].join(', ')} } from 'react';`,
         `import type { ${[...new Set(used)].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
+        ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
+        ...(rows.length ? ["import { descriptionsRuntime } from './descriptionsRuntime';"] : []),
         `import './${name}.css';`,
         '',
+        ...rows.flatMap(r => [
+            `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(r.sizes)};`,
+            `export type ${name}Item = { key?: string | number; label?: ReactNode; children?: ReactNode; span?: number | 'filled' | Partial<Record<'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'xxxl', number | 'filled'>> };`,
+            '',
+        ]),
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
@@ -553,7 +591,7 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}) {
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = []) {
     const params = Object.entries(template.props).filter(([, def]) => def.derived === undefined).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
@@ -598,7 +636,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ];
     });
     const confirmLines = composed.length ? composedPressLines(template) : [];
-    const localLines = [...stateLines, ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
+    const localLines = [...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -769,7 +807,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (template.chart && Object.values(template.chart.legends).includes(slot.id)) inner.push(chartEntriesJsx);
         for (const c of composed.filter(c => c.slot.parent === slot.id)) inner.push(composedJsx(template, c));
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
-        const body = boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
+        const body = rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
         const tagName = boxSlot?.slot.between ? 'ol' : 'div';
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
@@ -849,7 +887,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     return [
         // shortcut: the embedded chart code is untyped JavaScript, so its file is not checked inside; the props type stays. Type it when the chart code is.
         ...(chartSizes ? ['// @ts-nocheck'] : []),
-        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed),
+        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows),
         ...(tagMap ? [`const TAGS: Record<string, string> = ${JSON.stringify(tagMap)};`, ''] : []),
         `${local ? `const ${local}` : `export const ${name}`} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${allParams.join(', ')} }, ref) {`,
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
@@ -2113,9 +2151,12 @@ export function generateComponent(template, binding, variables, name, master, ch
     const problems = [];
     // Play reads the stylesheet only: it draws composed components from their own nodes, so it needs no binding for them.
     const composed = options.cssOnly === true ? [] : composedOf(template, binding, variables, options.composed, problems);
+    const rows = options.cssOnly === true ? [] : rowItemsOf(template, binding, variables, options.composed, problems);
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
-    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master));
+    const jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     if (problems.length) return { files: null, problems };
-    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: css }, problems: [] };
+    // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.
+    const helpers = rows.length ? { 'descriptionsRuntime.ts': `// @ts-nocheck\nexport ${typedSource('descriptionsRuntime', '')}\n` } : {};
+    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: css, ...helpers }, problems: [] };
 }

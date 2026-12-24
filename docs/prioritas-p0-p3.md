@@ -23,7 +23,7 @@ Urut pengerjaan:
 |---|---|---|
 | 1 | **Space** (+ `Space.Compact`, `Space.Addon`) | **Selesai (2026-12-23):** `antd-space` (Size + Row Size, Orientation, Align termasuk baseline dan stretch, Wrap, Separator), `antd-space-addon`, `antd-space-compact` (horizontal, vertical, Block); parity canvas vs Play lulus. Compact bersarang termasuk; ukuran angka bebas lewat variabel, contoh di docs site (Tahap 9) |
 | 2 | Popconfirm | **Selesai (2026-12-23):** `antd-popconfirm`; tombol Cancel/OK adalah instance Button dan export meng-import `Button`; 12 placement, arrow, trigger (click/hover/focus/contextMenu), disabled, `open`, `onConfirm` async dengan loading (export; Play tidak punya handler) |
-| 3 | Descriptions | halaman detail |
+| 3 | Descriptions | **Selesai (2026-12-24):** `antd-descriptions` + `antd-descriptions-item`; `column`/`span` (termasuk `filled` dan responsif), bordered, vertical, colon, extra, export `items`. Beda dari antd: lebar kolom label bordered dari token minimum, bukan otomatis |
 | 4 | Form | wadah FormItem dan validasi (`docs/form-validation.md`) |
 | 5 | Result | halaman sukses atau gagal |
 | 6 | TreeSelect, Image (+ preview), Notification, Message, Flex (selesai 2026-12-23) | |

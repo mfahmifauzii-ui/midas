@@ -37,7 +37,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 
 ### Tahap 2: Komponen antd baru yang prioritas
 4. Popconfirm: **selesai** (2026-12-23)
-5. Descriptions
+5. Descriptions: **selesai** (2026-12-24)
 
 ### Tahap 3: Form
 6. Select: status, variant, placeholder, clear, search, loading, group, mode multiple dan tags (menggantikan ChipInput dan MultiSelect)

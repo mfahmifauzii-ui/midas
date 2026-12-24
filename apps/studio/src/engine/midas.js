@@ -11149,7 +11149,7 @@ function onBehaviorClick(e) {
     const generate = (t, master) => generateComponent(t, master.behavior, varStore(), componentNameOf(t), master, id => doc.children(id), { themes: true, composed: id => templateMasterOf(id)?.behavior });
     const results = [generate(template, n)];
     // A component that draws another (a Popconfirm's Buttons) is downloaded with it, from the file's own master of it.
-    for (const id of new Set((template.slots ?? []).filter(s => s.compose).map(s => s.accepts[0]))) {
+    for (const id of new Set((template.slots ?? []).filter(s => s.compose || s.rowSpans).map(s => s.accepts[0]))) {
         const master = templateMasterOf(id);
         if (master) results.push(generate(BEHAVIOR_TEMPLATES.get(id), master));
     }
