@@ -104,7 +104,7 @@ test('Play draws the icon at the token size and in the fg token colour, for star
     assert.equal(endSlot.style.width, undefined);
     assert.equal(endSlot.style.height, undefined);
     assert.equal(endSlot.style.color, undefined);
-    assert.match(endSlot.children[0].children[0].html, /stroke="currentColor"/);
+    assert.match(endSlot.children[0].children[0].html, /fill="currentColor"/);
 });
 
 test('Play keeps the literal paint of an unbound icon layer', () => {

@@ -1240,7 +1240,7 @@ function buildComponentsPage() {
 
 export function buildSampleApp() {
     SAMPLE_VARIABLES = buildVariables();
-    SAMPLE_ICON_NODES = [...iconComponent('icon-check', 'check', 240, true), ...iconComponent('icon-arrow', 'arrow', 300, false)];
+    SAMPLE_ICON_NODES = [...iconComponent('icon-check', 'check', 240), ...iconComponent('icon-arrow', 'arrow', 300)];
     SAMPLE_BUTTON = buildButtonNodes(SAMPLE_VARIABLES);
     const pages = [
         { id: 'page-login', name: 'Login', parentId: null, nodes: buildLoginPage() },

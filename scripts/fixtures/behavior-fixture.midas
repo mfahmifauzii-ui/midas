@@ -65,41 +65,6 @@
           "x": 0,
           "y": 0,
           "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "main-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "main",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
           "stroke": "#000000",
           "strokeWidth": 0,
           "radius": 0,
@@ -246,45 +211,6 @@
           "x": 0,
           "y": 0,
           "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "inst-start-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "inst-start",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
           "stroke": "#000000",
           "strokeWidth": 0,
           "radius": 0,
@@ -364,25 +290,42 @@
           "name": "check",
           "type": "path",
           "parentId": "inst-start-iconStart-ic-icon-check",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
+          "x": 2.5,
+          "y": 5,
+          "w": 19,
+          "h": 14.5,
+          "pathW": 19,
+          "pathH": 14.5,
           "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 4
+              "x": 0,
+              "y": 7.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 2.5,
+              "y": 5
             },
             {
-              "x": 4,
-              "y": 20
+              "x": 7,
+              "y": 9.5
+            },
+            {
+              "x": 16.5,
+              "y": 0
+            },
+            {
+              "x": 19,
+              "y": 2.5
+            },
+            {
+              "x": 7,
+              "y": 14.5
             }
           ],
           "fills": [
@@ -468,45 +411,6 @@
             "c-color": "danger",
             "c-size": "lg"
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "inst-plain-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "inst-plain",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -672,45 +576,6 @@
           "x": 0,
           "y": 0,
           "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "inst-end-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "inst-end",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
           "stroke": "#000000",
           "strokeWidth": 0,
           "radius": 0,
@@ -781,26 +646,66 @@
           "name": "arrow",
           "type": "path",
           "parentId": "inst-end-iconEnd-ic-icon-arrow",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
-          "closed": false,
+          "x": 3,
+          "y": 4,
+          "w": 17.5,
+          "h": 16,
+          "pathW": 17.5,
+          "pathH": 16,
+          "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 12
+              "x": 0,
+              "y": 6.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 12,
+              "y": 6.5
+            },
+            {
+              "x": 7.5,
+              "y": 2
+            },
+            {
+              "x": 9.5,
+              "y": 0
+            },
+            {
+              "x": 17.5,
+              "y": 8
+            },
+            {
+              "x": 9.5,
+              "y": 16
+            },
+            {
+              "x": 7.5,
+              "y": 14
+            },
+            {
+              "x": 12,
+              "y": 9.5
+            },
+            {
+              "x": 0,
+              "y": 9.5
             }
           ],
-          "fills": [],
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#20202a",
+              "opacity": 1,
+              "visible": true
+            }
+          ],
           "stroke": "#20202a",
-          "strokeWidth": 2,
+          "strokeWidth": 0,
           "rotation": 0,
           "opacity": 1,
           "visible": true,
@@ -813,7 +718,7 @@
           "sourceId": "icon-arrow-path",
           "overrides": {},
           "vars": {
-            "stroke": "v-fg"
+            "fills.0": "v-fg"
           }
         },
         {
@@ -946,41 +851,6 @@
           "x": 0,
           "y": 0,
           "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "legacy-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "legacy",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "b-v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
           "stroke": "#000000",
           "strokeWidth": 0,
           "radius": 0,
@@ -1053,25 +923,42 @@
           "name": "check",
           "type": "path",
           "parentId": "icon-check",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
+          "x": 2.5,
+          "y": 5,
+          "w": 19,
+          "h": 14.5,
+          "pathW": 19,
+          "pathH": 14.5,
           "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 4
+              "x": 0,
+              "y": 7.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 2.5,
+              "y": 5
             },
             {
-              "x": 4,
-              "y": 20
+              "x": 7,
+              "y": 9.5
+            },
+            {
+              "x": 16.5,
+              "y": 0
+            },
+            {
+              "x": 19,
+              "y": 2.5
+            },
+            {
+              "x": 7,
+              "y": 14.5
             }
           ],
           "fills": [
@@ -1123,26 +1010,66 @@
           "name": "arrow",
           "type": "path",
           "parentId": "icon-arrow",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
-          "closed": false,
+          "x": 3,
+          "y": 4,
+          "w": 17.5,
+          "h": 16,
+          "pathW": 17.5,
+          "pathH": 16,
+          "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 12
+              "x": 0,
+              "y": 6.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 12,
+              "y": 6.5
+            },
+            {
+              "x": 7.5,
+              "y": 2
+            },
+            {
+              "x": 9.5,
+              "y": 0
+            },
+            {
+              "x": 17.5,
+              "y": 8
+            },
+            {
+              "x": 9.5,
+              "y": 16
+            },
+            {
+              "x": 7.5,
+              "y": 14
+            },
+            {
+              "x": 12,
+              "y": 9.5
+            },
+            {
+              "x": 0,
+              "y": 9.5
             }
           ],
-          "fills": [],
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#20202a",
+              "opacity": 1,
+              "visible": true
+            }
+          ],
           "stroke": "#20202a",
-          "strokeWidth": 2,
+          "strokeWidth": 0,
           "rotation": 0,
           "opacity": 1,
           "visible": true,
@@ -1271,45 +1198,6 @@
           "x": 0,
           "y": 0,
           "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "inst-cross-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "inst-cross",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
           "stroke": "#000000",
           "strokeWidth": 0,
           "radius": 0,
@@ -1380,26 +1268,66 @@
           "name": "arrow",
           "type": "path",
           "parentId": "inst-cross-iconEnd-ic-icon-arrow",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
-          "closed": false,
+          "x": 3,
+          "y": 4,
+          "w": 17.5,
+          "h": 16,
+          "pathW": 17.5,
+          "pathH": 16,
+          "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 12
+              "x": 0,
+              "y": 6.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 12,
+              "y": 6.5
+            },
+            {
+              "x": 7.5,
+              "y": 2
+            },
+            {
+              "x": 9.5,
+              "y": 0
+            },
+            {
+              "x": 17.5,
+              "y": 8
+            },
+            {
+              "x": 9.5,
+              "y": 16
+            },
+            {
+              "x": 7.5,
+              "y": 14
+            },
+            {
+              "x": 12,
+              "y": 9.5
+            },
+            {
+              "x": 0,
+              "y": 9.5
             }
           ],
-          "fills": [],
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#20202a",
+              "opacity": 1,
+              "visible": true
+            }
+          ],
           "stroke": "#20202a",
-          "strokeWidth": 2,
+          "strokeWidth": 0,
           "rotation": 0,
           "opacity": 1,
           "visible": true,
@@ -1412,7 +1340,7 @@
           "sourceId": "icon-arrow-path",
           "overrides": {},
           "vars": {
-            "stroke": "v-fg"
+            "fills.0": "v-fg"
           }
         }
       ]
@@ -1535,6 +1463,36 @@
         ]
       },
       {
+        "id": "mo-c0",
+        "name": "Motion Duration",
+        "modes": [
+          {
+            "id": "base",
+            "name": "Base"
+          }
+        ]
+      },
+      {
+        "id": "mo-c1",
+        "name": "Motion Easing",
+        "modes": [
+          {
+            "id": "base",
+            "name": "Base"
+          }
+        ]
+      },
+      {
+        "id": "mo-c2",
+        "name": "Z-index",
+        "modes": [
+          {
+            "id": "base",
+            "name": "Base"
+          }
+        ]
+      },
+      {
         "id": "c-variant-b",
         "name": "Variant B",
         "modes": [
@@ -1561,26 +1519,6 @@
           {
             "id": "link",
             "name": "Link"
-          }
-        ]
-      },
-      {
-        "id": "mo-c0",
-        "name": "Motion Duration",
-        "modes": [
-          {
-            "id": "base",
-            "name": "Base"
-          }
-        ]
-      },
-      {
-        "id": "mo-c1",
-        "name": "Motion Easing",
-        "modes": [
-          {
-            "id": "base",
-            "name": "Base"
           }
         ]
       }
@@ -2612,6 +2550,81 @@
         }
       },
       {
+        "id": "tp-text/xs-medium",
+        "name": "text/xs-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 10,
+            "fontWeight": "Medium",
+            "lineHeight": 12,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
+        "id": "tp-text/sm-medium",
+        "name": "text/sm-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 12,
+            "fontWeight": "Medium",
+            "lineHeight": 16,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
+        "id": "tp-text/base-medium",
+        "name": "text/base-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 14,
+            "fontWeight": "Medium",
+            "lineHeight": 20,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
+        "id": "tp-text/lg-medium",
+        "name": "text/lg-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 16,
+            "fontWeight": "Medium",
+            "lineHeight": 24,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
+        "id": "tp-text/xl-medium",
+        "name": "text/xl-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 20,
+            "fontWeight": "Medium",
+            "lineHeight": 28,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
         "id": "ts-textXs",
         "name": "textXs",
         "type": "typography",
@@ -2773,6 +2786,61 @@
         "values": {
           "base": {
             "alias": "tp-text/xl-strong"
+          }
+        }
+      },
+      {
+        "id": "ts-textXsMedium",
+        "name": "textXsMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/xs-medium"
+          }
+        }
+      },
+      {
+        "id": "ts-textSmMedium",
+        "name": "textSmMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/sm-medium"
+          }
+        }
+      },
+      {
+        "id": "ts-textBaseMedium",
+        "name": "textBaseMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/base-medium"
+          }
+        }
+      },
+      {
+        "id": "ts-textLgMedium",
+        "name": "textLgMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/lg-medium"
+          }
+        }
+      },
+      {
+        "id": "ts-textXlMedium",
+        "name": "textXlMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/xl-medium"
           }
         }
       },
@@ -3682,6 +3750,114 @@
         }
       },
       {
+        "id": "mo-duration-fast",
+        "name": "duration-fast",
+        "type": "number",
+        "collectionId": "mo-c0",
+        "values": {
+          "base": 100
+        }
+      },
+      {
+        "id": "mo-duration-base",
+        "name": "duration-base",
+        "type": "number",
+        "collectionId": "mo-c0",
+        "values": {
+          "base": 200
+        }
+      },
+      {
+        "id": "mo-duration-slow",
+        "name": "duration-slow",
+        "type": "number",
+        "collectionId": "mo-c0",
+        "values": {
+          "base": 300
+        }
+      },
+      {
+        "id": "mo-easing-out",
+        "name": "easing-out",
+        "type": "string",
+        "collectionId": "mo-c1",
+        "values": {
+          "base": "cubic-bezier(0.215, 0.61, 0.355, 1)"
+        }
+      },
+      {
+        "id": "mo-easing-in-out",
+        "name": "easing-in-out",
+        "type": "string",
+        "collectionId": "mo-c1",
+        "values": {
+          "base": "cubic-bezier(0.645, 0.045, 0.355, 1)"
+        }
+      },
+      {
+        "id": "mo-easing-linear",
+        "name": "easing-linear",
+        "type": "string",
+        "collectionId": "mo-c1",
+        "values": {
+          "base": "linear"
+        }
+      },
+      {
+        "id": "mo-z-dropdown",
+        "name": "z-dropdown",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1000
+        }
+      },
+      {
+        "id": "mo-z-popover",
+        "name": "z-popover",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1010
+        }
+      },
+      {
+        "id": "mo-z-drawer",
+        "name": "z-drawer",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1020
+        }
+      },
+      {
+        "id": "mo-z-modal",
+        "name": "z-modal",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1030
+        }
+      },
+      {
+        "id": "mo-z-toast",
+        "name": "z-toast",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1040
+        }
+      },
+      {
+        "id": "mo-z-tooltip",
+        "name": "z-tooltip",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1050
+        }
+      },
+      {
         "id": "b-v-bg",
         "name": "bg",
         "type": "color",
@@ -4068,60 +4244,6 @@
           "filled": "#20202a",
           "text": "#20202a",
           "link": "#20202a"
-        }
-      },
-      {
-        "id": "mo-duration-fast",
-        "name": "duration-fast",
-        "type": "number",
-        "collectionId": "mo-c0",
-        "values": {
-          "base": 100
-        }
-      },
-      {
-        "id": "mo-duration-base",
-        "name": "duration-base",
-        "type": "number",
-        "collectionId": "mo-c0",
-        "values": {
-          "base": 200
-        }
-      },
-      {
-        "id": "mo-duration-slow",
-        "name": "duration-slow",
-        "type": "number",
-        "collectionId": "mo-c0",
-        "values": {
-          "base": 300
-        }
-      },
-      {
-        "id": "mo-easing-out",
-        "name": "easing-out",
-        "type": "string",
-        "collectionId": "mo-c1",
-        "values": {
-          "base": "cubic-bezier(0.215, 0.61, 0.355, 1)"
-        }
-      },
-      {
-        "id": "mo-easing-in-out",
-        "name": "easing-in-out",
-        "type": "string",
-        "collectionId": "mo-c1",
-        "values": {
-          "base": "cubic-bezier(0.645, 0.045, 0.355, 1)"
-        }
-      },
-      {
-        "id": "mo-easing-linear",
-        "name": "easing-linear",
-        "type": "string",
-        "collectionId": "mo-c1",
-        "values": {
-          "base": "linear"
         }
       }
     ]

@@ -44,7 +44,7 @@ const variables = { collections: byId([...model.collections, ...imodel.collectio
 const BUTTON_MASTER = generatedMaster({
     template: BUTTON,
     frame: node('frame', {
-        id: 'btn', name: 'Button', x: 40, y: 40, w: 136, h: 32, component: true, layout: 'horizontal', gap: 6, padding: 12,
+        id: 'btn', name: 'Button', x: 40, y: 40, w: 136, h: 32, component: true, layout: 'horizontal', gap: 6, padding: 12, counterAlign: BUTTON.rootAlign, primaryAlign: BUTTON.rootPrimaryAlign,
         strokeWidth: 1, strokeAlign: 'inside', layoutSizingH: 'hug', layoutSizingV: 'fixed', fills: solid('#4338ca'), radius: 8,
     }),
     binding: model.binding, variables,
@@ -54,7 +54,7 @@ const BUTTON_MASTER = generatedMaster({
 const INPUT_MASTER = generatedMaster({
     template: INPUT,
     frame: node('frame', {
-        id: 'inp', name: 'Input', x: 420, y: 40, w: 200, h: 40, component: true, layout: 'horizontal', gap: 8, padding: 12,
+        id: 'inp', name: 'Input', x: 420, y: 40, w: 200, h: 40, component: true, layout: 'horizontal', gap: 8, padding: 12, counterAlign: INPUT.rootAlign, primaryAlign: INPUT.rootPrimaryAlign,
         strokeWidth: 1, strokeAlign: 'inside', layoutSizingH: 'hug', layoutSizingV: 'hug', fills: solid('#ffffff'), radius: 8,
     }),
     binding: imodel.binding, variables,
@@ -83,7 +83,7 @@ const IMODES = (variant, status, size) => ({ [imodel.ids.variant]: variant, [imo
 
 /** The testing document: Components page (masters and icons), Testing page (instances). */
 export function buildTestingFile() {
-    const icons = [...iconComponent('icon-check', 'check', 240, true), ...iconComponent('icon-arrow', 'arrow', 300, false)];
+    const icons = [...iconComponent('icon-check', 'check', 240), ...iconComponent('icon-arrow', 'arrow', 300)];
     const components = [...BUTTON_MASTER, ...INPUT_MASTER, ...icons];
     const testing = [
         ...button('t-solid', 'Simpan', 40, 40, { hasIcon: false, label: 'Simpan' }, MODES('solid', 'primary', 'sm'), icons),

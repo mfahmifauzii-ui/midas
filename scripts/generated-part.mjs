@@ -3,6 +3,7 @@
 // with the icons the props place in its managed slots.
 import { applyTemplateToFrame, instanceOf } from '../packages/builder-core/src/behavior-engine/template-master.js';
 import { iconSlotBindings, iconSlotTargets } from '../packages/builder-core/src/behavior-engine/icon-slot.js';
+import { iconNodes } from '../packages/builder-core/src/behavior-engine/icon-set.js';
 import { fixBoundAxes } from '../packages/builder-core/src/geometry/autolayout.js';
 
 /**
@@ -33,17 +34,20 @@ export function generatedInstance({ template, master, props, id, varModes = {}, 
     return copies;
 }
 
-/** An icon component in a file's Components page: a frame named Icon/<name> holding its path. */
-export function iconComponent(id, name, x, filled) {
-    // An auto layout frame, so its path is laid out by it (an instance's children are, never positioned by hand).
-    const root = { id, name: `Icon/${name}`, type: 'frame', parentId: null, x, y: 40, w: 24, h: 24, component: true, layout: 'horizontal', gap: 0, padding: 0, layoutSizingH: 'fixed', layoutSizingV: 'fixed', fills: [], clip: false, stroke: '#000000', strokeWidth: 0, radius: 0, opacity: 1, visible: true, locked: false, rotation: 0, version: 0 };
-    const path = {
-        id: `${id}-path`, name, type: 'path', parentId: id, x: 0, y: 0, w: 24, h: 24, pathW: 24, pathH: 24, closed: filled,
-        points: filled ? [{ x: 4, y: 4 }, { x: 20, y: 12 }, { x: 4, y: 20 }] : [{ x: 4, y: 12 }, { x: 20, y: 12 }],
-        fills: filled ? [{ type: 'solid', color: '#20202a', opacity: 1, visible: true }] : [], stroke: '#20202a', strokeWidth: filled ? 0 : 2,
-        rotation: 0, opacity: 1, visible: true, locked: false, clip: false, radius: 0, version: 0,
-    };
-    return [root, path];
+/** The outlines of the fixtures' icons: closed shapes, so a fill draws the icon they are named after (an open line filled is a lopsided block). */
+const FIXTURE_ICONS = {
+    check: [[2.5, 12.5], [5, 10], [9.5, 14.5], [19, 5], [21.5, 7.5], [9.5, 19.5]],
+    arrow: [[3, 10.5], [15, 10.5], [10.5, 6], [12.5, 4], [20.5, 12], [12.5, 20], [10.5, 18], [15, 13.5], [3, 13.5]],
+};
+
+/**
+ * An icon component in a file's Components page, built as the product builds its own (iconNodes): a tight filled path that scales with its frame,
+ * so a slot smaller than 24px shrinks it instead of cutting it. The frame is `id`, its path `<id>-path`.
+ */
+export function iconComponent(id, name, x) {
+    const points = FIXTURE_ICONS[name].map(([px, py]) => ({ x: px, y: py }));
+    const [root, path] = iconNodes({ name, role: 'fixture', points, closed: true }, key => (key.endsWith('/path') ? `${id}-path` : id));
+    return [{ ...root, x, y: 40 }, path];
 }
 
 /** The nested instance a managed slot holds: the icon's own copy, with the engine's icon slot bindings (fill, stroke and size). */

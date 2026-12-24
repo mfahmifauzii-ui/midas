@@ -74,7 +74,7 @@ const LEGACY = generatedMaster({
  * An icon component in the file, the icons a Button's icon slot can show. A filled icon has a closed filled path; a stroked icon has an
  * open path with no fill, so its colour is its stroke.
  */
-const ICONS = [...iconComponent('icon-check', 'check', 800, true), ...iconComponent('icon-arrow', 'arrow', 1000, false)];
+const ICONS = [...iconComponent('icon-check', 'check', 800), ...iconComponent('icon-arrow', 'arrow', 1000)];
 
 /** An instance of the main master for these props, with its icons (as the props place them). */
 function instanceOfMain(id, x, y, props, varModes) {

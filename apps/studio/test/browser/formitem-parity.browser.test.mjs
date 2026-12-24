@@ -32,6 +32,8 @@ test('a created FormItem with an Input measures the same on the canvas and in Pl
     assert.ok(inputId, 'the FormItem holds an Input instance');
     await page.evaluate(inputId => window.midas.select([inputId]), inputId);
     await setProp(page, 'value', 'Filled value');
+    await setProp(page, 'hasSuffix', true);
+    await setProp(page, 'suffixKind', 'icon');
     await page.evaluate(id => window.midas.select([id]), id);
     await settle(page, 4);
 
@@ -64,6 +66,13 @@ test('a created FormItem with an Input measures the same on the canvas and in Pl
     await page.evaluate(id => window.midas.transaction('Centre', () => { const doc = window.midas.doc, item = doc.get(id), frame = doc.get(item.parentId); frame.w = 1400; item.x = 300; doc.touch(frame); doc.touch(item); }), id);
     await page.evaluate(() => document.fonts.ready);
     await settle(page, 6);
+    // Every icon in the field sits in its middle (the suffix and the status icon), not against its top.
+    const offCentre = await page.evaluate(inputId => {
+        const doc = window.midas.doc, input = doc.get(inputId);
+        return doc.children(inputId).filter(n => n.visible !== false && /suffixIcon|feedback/.test(n.behavior?.slot ?? n.name)).map(n => [n.behavior?.slot ?? n.name, n.y + n.h / 2 - input.h / 2]);
+    }, inputId);
+    assert.equal(offCentre.length, 2, 'the suffix and the status icon');
+    assert.deepEqual(offCentre.filter(([, off]) => Math.abs(off) > 0.5), [], 'icons off the vertical middle');
     failures.push(...(await measurePair(page, browser, id, 'antd-formitem horizontal', 'pair-antd-formitem-horizontal', { outline: false, matchBackdrop: true })).failures);
     assert.deepEqual(errors, [], 'console errors while measuring');
     assert.deepEqual(failures, [], 'canvas and Play differ');

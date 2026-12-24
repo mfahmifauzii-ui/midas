@@ -13,7 +13,8 @@ const copiedOf = (node, parent) => GEOMETRY.filter(k => isCopiedField(k, node.va
 const ownedOf = (node, parent) => GEOMETRY.filter(k => isLayoutOwnedField(node, parent, k));
 
 test('Kopi Kita: every instance child is positioned by its auto-layout parent, so x and y are never copied', () => {
-    const children = nodes.filter(n => n.parentId && byId.get(n.parentId)?.isInstance);
+    // A glyph out of the flow (an icon's path, which scales with its frame) is placed by its own constraints, not by the layout.
+    const children = nodes.filter(n => n.parentId && byId.get(n.parentId)?.isInstance && n.layoutPositioning !== 'absolute');
     assert.ok(children.length > 0);
     for (const child of children) {
         const parent = byId.get(child.parentId);

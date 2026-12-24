@@ -9,6 +9,10 @@
 
 ## Repeated mistakes (check before calling a component done)
 
+- **Icon cut off or lopsided in a screenshot.** A test or fixture icon drawn by hand: an open line filled, or a path with no Scale constraints (a 14px slot cuts the 24px glyph). Build every icon with `iconNodes` (the product's own).
+- **Icon against the top of its field.** A component built on a frame that already had a layout keeps no alignment: give it the template's `rootAlign`. Never call an off-centre icon "a fixture thing"; fix it and check it (`testing-file-look.test.js`, `formitem-parity.browser.test.mjs`).
+- **Judging a screenshot by parity alone.** Canvas equal to Play does not make it right: look at every icon (whole, the right shape, centred) before reporting.
+
 Each one was found in a real component and fixed after the fact (2026-12-14). Run the list on every new template, and on any older one the user asks to re-check.
 
 1. **A click must change what is drawn, not only an attribute.** A test that checks `data-active` passes while the look is wrong: an inline colour copied from the canvas (a managed text's `color`) outlives the state and beats the stylesheet. Any layer whose token a persistent state swaps, or a hover rule recolours, takes that colour from the stylesheet (`dom-tree.js`, the text branch). A Play test reads the computed `background-color` and `color` after the click (`pagination.browser.test.mjs`).
