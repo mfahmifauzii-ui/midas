@@ -34,7 +34,7 @@ export const MESSAGE = {
         duration: { source: 'literal', type: 'number', decimal: true, default: 3 },
         pauseOnHover: { source: 'literal', type: 'boolean', default: true },
     },
-    notice: { placement: 'top', content: 'label', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset' },
+    notice: { layer: 'message', placement: 'top', content: 'label', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset' },
     tokens: { fromSize: ['paddingX', 'paddingY', 'gap', 'radius', 'shadow', 'iconSize', 'stackGap', 'stackInset', 'labelTypography', 'bg', 'fg', ...COLOUR.tokens] },
     tokenKinds: { paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', shadow: 'effect', iconSize: 'length', stackGap: 'length', stackInset: 'length', labelTypography: 'typography', bg: 'color', fg: 'color', ...COLOUR.kinds },
     // antd at the middle step: padding 9 / 12, the 16 px icon 8 from the 14 px text, 8 between two messages, 8 from the top.

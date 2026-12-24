@@ -16,7 +16,7 @@ test('Notification and Message are valid, and Toast is gone', () => {
 });
 
 test('the notice says where the box stands, how long it stays and what pauses it', () => {
-    assert.deepEqual(notification.notice, { placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } });
+    assert.deepEqual(notification.notice, { layer: 'notification', placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } });
     assert.match(valid({ ...notification, notice: { ...notification.notice, stack: { threshold: 0, peek: 'nothing' } } }).join(), /notice stack must say its threshold/);
     assert.deepEqual(notification.props.placement.options, ['topLeft', 'topRight', 'bottomLeft', 'bottomRight', 'top', 'bottom']);
     assert.equal(notification.props.duration.default, 4.5);
@@ -84,7 +84,7 @@ test('the export gives each notice antd\'s hook, the stack in the stylesheet, an
     assert.match(n.tsx, /onClose=\{\(\) => close\(\{ key, onClose \}\)\}/);
     assert.match(n.tsx, /'--antd-notification-notice-duration': `\$\{duration\}s`/);
     assert.match(n.tsx, /data-notice-pause=\{pauseOnHover \|\| undefined\}/);
-    assert.match(n.css, /\.antd-notification-stack \{\n  position: fixed;\n  z-index: var\(--z-toast\);/);
+    assert.match(n.css, /\.antd-notification-stack \{\n  position: fixed;\n  z-index: var\(--z-notification\);/);
     assert.match(n.css, /\.antd-notification-stack\[data-stack\$="Right"\] > \.antd-notification \{\n  margin-right: var\(--antd-notification-stack-inset\);/);
     assert.match(n.tsx, /export function useNotification\(config: NotificationConfig = \{\}\)/);
     assert.match(n.tsx, /data-collapsed=\{items\.filter\(i => \(i\.placement \?\? "topRight"\) === place\)\.length > threshold \|\| undefined\}/);
@@ -93,6 +93,7 @@ test('the export gives each notice antd\'s hook, the stack in the stylesheet, an
     assert.match(n.css, /\.antd-notification-progressBar \{\n  transform-origin: left;\n  animation: antd-notification-progress var\(--antd-notification-notice-duration\) linear forwards;/);
     assert.match(n.css, /\.antd-notification\[data-notice-pause\]:hover \.antd-notification-progressBar \{\n  animation-play-state: paused;/);
     const m = files(message);
+    assert.match(m.css, /\.antd-message-stack \{\n  position: fixed;\n  z-index: var\(--z-message\);/);
     assert.doesNotMatch(m.tsx, /data-collapsed/, 'a Message does not pile up');
     assert.match(m.tsx, /export function useMessage\(\): \[MessageApi, ReactNode\]/);
     assert.match(m.tsx, /loading: \(label: string, duration\?: number, onClose\?: \(\) => void\) => open\(\{ type: "loading", label, duration, onClose \}\),/);

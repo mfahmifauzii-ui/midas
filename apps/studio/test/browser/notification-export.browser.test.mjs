@@ -67,6 +67,9 @@ createRoot(document.getElementById('app')).render(<App />);
     assert.equal(await page.locator('.antd-notification-progressBar').count(), 1, 'the bar of the one that shows progress');
     assert.match(await page.locator('.antd-notification-progressBar').evaluate(el => getComputedStyle(el).animationName), /antd-notification-progress/);
     await page.screenshot({ path: resolve(ARTIFACTS, 'notification-export.png') });
+    // antd: a notification stands above a message where the two meet (a narrow window); each stack is on its own Z-index layer.
+    const z = sel => page.locator(sel).first().evaluate(el => Number(getComputedStyle(el).zIndex));
+    assert.ok(await z('.antd-notification-stack') > await z('.antd-message-stack'), 'the Notification is above the Message');
 
     // The pointer holds the top right one past its 1.5 s; the Message leaves after its 1 s.
     await page.hover('[data-stack="topRight"] .antd-notification');

@@ -83,7 +83,7 @@ export const NOTIFICATION = {
     },
     slots: [{ id: 'actions', name: 'Actions', description: 'The Buttons under the description', holds: 'instance', min: 0, accepts: ['button'], onlyAccepts: true, start: 1, showEmpty: true, layout: 'horizontal', box: 'actionBox', seed: [{ template: 'button', props: { label: 'Confirm' }, modes: { variant: 'solid', color: 'primary' }, follow: { size: 'size' } }] }],
     // antd's stack: past 3 at a placement they pile up, each one behind peeking by `stackPeek`, until the pointer spreads them.
-    notice: { placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } },
+    notice: { layer: 'notification', placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } },
     tokens: {
         fromSize: ['paddingX', 'paddingY', 'gap', 'contentGap', 'actionGap', 'radius', 'shadow', 'iconSize', 'closeSize', 'progressHeight', 'stackGap', 'stackInset', 'stackPeek', 'labelTypography', 'descriptionTypography', 'bg', 'fg', 'fgSecondary', 'progress', ...COLOUR.tokens],
     },

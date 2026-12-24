@@ -63,6 +63,14 @@ test('a click shows the notices at their placements; one leaves after its durati
     assert.ok(Math.abs(m.x + m.width / 2 - (stage.x + stage.width / 2)) < 1, 'the Message is centred');
     assert.ok(Math.abs(m.y - stage.y - 8) < 1, `the Message is 8 from the top (${m.y - stage.y})`);
     await page.screenshot({ path: resolve(ARTIFACTS, 'notification-play.png') });
+    // Where they meet the Notification is on top, as in antd: the point both cover belongs to it.
+    const over = await page.evaluate(([n, m]) => {
+        const x = Math.max(n.x, m.x) + 2, y = Math.max(n.y, m.y) + 2;
+        return x < Math.min(n.x + n.width, m.x + m.width) && y < Math.min(n.y + n.height, m.y + m.height) ? document.elementFromPoint(x, y)?.closest('.antd-notification, .antd-message')?.className.split(' ')[0] : 'apart';
+    }, [n, m]);
+    assert.ok(over === 'antd-notification' || over === 'apart', `the Notification is on top (${over})`);
+    const z = sel => layer.locator(sel).first().evaluate(el => Number(getComputedStyle(el).zIndex));
+    assert.ok(await z('.antd-notification-stack') > await z('.antd-message-stack'), 'its stack is on the higher layer');
     const barAt = () => layer.locator('[data-notice-progress]').evaluate(el => el.getBoundingClientRect().width);
     const full = await barAt();
 

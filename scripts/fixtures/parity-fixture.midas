@@ -3008,21 +3008,30 @@
         }
       },
       {
-        "id": "mo-z-toast",
-        "name": "z-toast",
-        "type": "number",
-        "collectionId": "mo-c2",
-        "values": {
-          "base": 1040
-        }
-      },
-      {
         "id": "mo-z-tooltip",
         "name": "z-tooltip",
         "type": "number",
         "collectionId": "mo-c2",
         "values": {
           "base": 1050
+        }
+      },
+      {
+        "id": "mo-z-message",
+        "name": "z-message",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1060
+        }
+      },
+      {
+        "id": "mo-z-notification",
+        "name": "z-notification",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1070
         }
       }
     ]

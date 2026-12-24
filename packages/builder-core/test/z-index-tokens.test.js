@@ -10,17 +10,19 @@ import { BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
 
 const model = modelFor(TEMPLATES.get('antd-select'));
 
-test('the mapping holds the six layers in Base, and modal is above drawer, above popover, above dropdown', () => {
+test('the mapping holds the seven layers in Base, and modal is above drawer, above popover, above dropdown', () => {
     const plan = staticPlan(ANT_MAP);
     const z = Object.fromEntries(plan.items.filter(i => i.collection === 'Z-index').map(i => [i.name, i.values.Base.literal]));
-    assert.deepEqual(Object.keys(z), ['z-dropdown', 'z-popover', 'z-drawer', 'z-modal', 'z-toast', 'z-tooltip']);
+    assert.deepEqual(Object.keys(z), ['z-dropdown', 'z-popover', 'z-drawer', 'z-modal', 'z-tooltip', 'z-message', 'z-notification']);
+    // antd: a notification above a message, both above a tooltip.
+    assert.ok(z['z-notification'] > z['z-message'] && z['z-message'] > z['z-tooltip']);
     assert.ok(z['z-modal'] > z['z-drawer'] && z['z-drawer'] > z['z-popover'] && z['z-popover'] > z['z-dropdown']);
     assert.deepEqual(plan.collections.find(c => c.name === 'Z-index'), { name: 'Z-index', modes: ['Base'] });
 });
 
-test('the committed snapshot holds the same six numbers', () => {
+test('the committed snapshot holds the same seven numbers', () => {
     const items = planFromSnapshot(BASE_SNAPSHOT).items.filter(i => i.collection === 'Z-index');
-    assert.deepEqual(items.map(i => [i.name, i.type]), ['z-dropdown', 'z-popover', 'z-drawer', 'z-modal', 'z-toast', 'z-tooltip'].map(n => [n, 'number']));
+    assert.deepEqual(items.map(i => [i.name, i.type]), ['z-dropdown', 'z-popover', 'z-drawer', 'z-modal', 'z-tooltip', 'z-message', 'z-notification'].map(n => [n, 'number']));
 });
 
 test(':root takes the layers of the document as plain numbers, and names a missing one as a problem', () => {
@@ -28,7 +30,7 @@ test(':root takes the layers of the document as plain numbers, and names a missi
     const problems = [];
     const css = zRootCss(variables, problems);
     assert.match(css, /^:root \{\n {2}--z-dropdown: 1000;\n\}/);
-    assert.deepEqual(problems.map(p => p.variable), ['Z-index/z-popover', 'Z-index/z-drawer', 'Z-index/z-modal', 'Z-index/z-toast', 'Z-index/z-tooltip']);
+    assert.deepEqual(problems.map(p => p.variable), ['Z-index/z-popover', 'Z-index/z-drawer', 'Z-index/z-modal', 'Z-index/z-tooltip', 'Z-index/z-message', 'Z-index/z-notification']);
 });
 
 test('the Select export stacks its options box on the dropdown layer and carries the :root block', () => {

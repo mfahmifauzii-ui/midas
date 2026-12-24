@@ -379,8 +379,9 @@
         "z-popover": 1010,
         "z-drawer": 1020,
         "z-modal": 1030,
-        "z-toast": 1040,
-        "z-tooltip": 1050
+        "z-tooltip": 1050,
+        "z-message": 1060,
+        "z-notification": 1070
       }
     }
   }

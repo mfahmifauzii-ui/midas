@@ -4644,21 +4644,31 @@
     },
     {
       "collection": "Z-index",
-      "name": "z-toast",
-      "type": "number",
-      "values": {
-        "Base": {
-          "literal": 1040
-        }
-      }
-    },
-    {
-      "collection": "Z-index",
       "name": "z-tooltip",
       "type": "number",
       "values": {
         "Base": {
           "literal": 1050
+        }
+      }
+    },
+    {
+      "collection": "Z-index",
+      "name": "z-message",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 1060
+        }
+      }
+    },
+    {
+      "collection": "Z-index",
+      "name": "z-notification",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 1070
         }
       }
     }
@@ -5018,8 +5028,9 @@
       "Z-index/z-popover",
       "Z-index/z-drawer",
       "Z-index/z-modal",
-      "Z-index/z-toast",
-      "Z-index/z-tooltip"
+      "Z-index/z-tooltip",
+      "Z-index/z-message",
+      "Z-index/z-notification"
     ],
     "derived": [
       {

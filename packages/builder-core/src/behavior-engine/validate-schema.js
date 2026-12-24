@@ -163,6 +163,7 @@ function noticeProblems(schema) {
     const placement = props[n.placement];
     if (!(placement ? placement.type === 'enum' && placement.options.every(o => NOTICE_PLACEMENTS.includes(o)) : NOTICE_PLACEMENTS.includes(n.placement))) out.push(`notice placement must be one of ${NOTICE_PLACEMENTS.join(', ')}, or an enum prop of them`);
     if (props[n.duration]?.type !== 'number') out.push('notice duration must name a number prop (seconds, 0 keeps it)');
+    if (!['message', 'notification'].includes(n.layer)) out.push('notice layer must be message or notification (its Z-index variable)');
     if (n.content !== undefined && props[n.content]?.type !== 'string') out.push('notice content must name a string prop (the text the type methods take)');
     if (n.pauseOnHover !== undefined && props[n.pauseOnHover]?.type !== 'boolean') out.push('notice pauseOnHover must name a boolean prop');
     const tokens = Object.values(isPlainObject(schema.tokens) ? schema.tokens : {}).flat();

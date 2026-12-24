@@ -50,7 +50,7 @@ const MOTION_VARIABLES = [
     ['Motion Easing', 'easing-out'], ['Motion Easing', 'easing-in-out'], ['Motion Easing', 'easing-linear'],
 ];
 /** The z-index layers of the Z-index collection (docs/prioritas-p0-p3.md §3.1), read as :root custom properties (zRootCss) by the rules that stack above the page. */
-const Z_VARIABLES = ['z-dropdown', 'z-popover', 'z-drawer', 'z-modal', 'z-toast', 'z-tooltip'];
+const Z_VARIABLES = ['z-dropdown', 'z-popover', 'z-drawer', 'z-modal', 'z-tooltip', 'z-message', 'z-notification'];
 const FOCUS_TRANSITION = 'outline-color var(--motion-duration-base) var(--motion-easing-out), outline-offset var(--motion-duration-base) var(--motion-easing-out)';
 // Wave spread lands at 20% of the 2s opacity leg (0.4s), motionEaseOutCirc; the colour comes from the wave-color token.
 const WAVE_KEYFRAMES = 'midas-wave';
@@ -896,7 +896,7 @@ function noticeRules(template) {
     if (!template.notice) return [];
     const id = template.id, gap = `var(${cssVarOf(id, template.notice.gap)})`, inset = `var(${cssVarOf(id, template.notice.inset)})`, stack = `.${id}-stack`;
     const rules = [
-        `${stack} {\n  position: fixed;\n  z-index: var(--z-toast);\n  display: flex;\n  flex-direction: column;\n  pointer-events: none;\n}\n`,
+        `${stack} {\n  position: fixed;\n  z-index: var(--z-${template.notice.layer});\n  display: flex;\n  flex-direction: column;\n  pointer-events: none;\n}\n`,
         `${stack} > .${id} {\n  pointer-events: auto;\n}\n`,
         `${stack}[data-stack^="top"] {\n  top: 0;\n}\n`,
         `${stack}[data-stack^="top"] > .${id} {\n  margin-top: ${gap};\n}\n`,
