@@ -383,7 +383,7 @@ const validatesOf = template => template.validation === true && template.props.v
 const providesFeedback = template => (template.slots ?? []).some(slot => Object.values(slot.propagate ?? {}).some(spec => spec.also !== undefined));
 
 /** The file the FormItem and its controls share. */
-const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The validate status of the FormItem a control sits in. */\nexport const FormStatusContext = createContext<'error' | 'warning' | undefined>(undefined);\n\n/** The status icon the FormItem asks its control to show (antd hasFeedback). */\nexport const FormFeedbackContext = createContext<'none' | 'success' | 'warning' | 'error' | undefined>(undefined);\n\n/** A control that holds its value in state (a Select, a Checkbox) tells its FormItem here. */\nexport const FormValueContext = createContext<((value: unknown) => void) | null>(null);\n";
+const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The validate status of the FormItem a control sits in. */\nexport const FormStatusContext = createContext<'error' | 'warning' | undefined>(undefined);\n\n/** The status icon the FormItem asks its control to show (antd hasFeedback). */\nexport const FormFeedbackContext = createContext<'none' | 'success' | 'warning' | 'error' | 'validating' | undefined>(undefined);\n\n/** A control that holds its value in state (a Select, a Checkbox) tells its FormItem here. */\nexport const FormValueContext = createContext<((value: unknown) => void) | null>(null);\n";
 
 /** The popup of a choice that shows its value (a Select's): the export tells the host about single picks and lets it order and draw the options. */
 const listPopupOf = (template, choice) => (choice?.slot.mirror === undefined ? undefined : (template.popups ?? []).find(p => p.slot === choice.slot.id));
@@ -1410,7 +1410,7 @@ function displayRules(template, master, childrenOf, geometry) {
         // The root lays its label and its icon slots out like the canvas auto layout frame. Play draws the same rules
         // with display:flex (a real element in its parent's layout); the export is inline-flex so a hug Button keeps its
         // natural width. The label keeps its own width and alignment from its layer.
-        const decls = kind === 'glyph' ? ['  display: block;\n', '  flex-shrink: 0;\n'] : key === 'root'
+        const decls = kind === 'glyph' ? ['  display: block;\n', '  flex-shrink: 0;\n', ...(template.anatomy.find(s => s.id === key)?.spin ? [`  animation: ${spinAnimation(template.anatomy.find(s => s.id === key).spin)};\n`] : [])] : key === 'root'
             ? [`  display: ${template.rootBlock ? 'flex' : 'inline-flex'};\n`, '  box-sizing: border-box;\n', ...cssDecls(rootLayoutOf(master, 0)), ...(!template.rootBlock && rootClassWidth(master) !== null ? [`  width: ${rootClassWidth(master)}px;\n`] : [])]
             : kind === 'text' ? cssDecls(labelLayoutOf(entryFor(key)?.node, entryFor(key)?.parent ?? master)) : [];
         // A heading has margins of the browser's own, which the canvas does not draw.

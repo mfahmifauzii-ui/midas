@@ -561,7 +561,7 @@ function renderTemplate(n, template, parent, scope) {
         else if (slot.kind === 'glyph') {
             // A glyph is drawn from its definition (the export's markup), always; the stylesheet shows it while the root's state attribute is on.
             // The element is the canvas glyph layer's (found under the instance, in a container or not), so Play and the canvas map one to one.
-                        out.push({ tag: 'span', nodeId: below(n.id).find(c => c.behavior?.slot === slot.id)?.id, attrs: { class: `${template.id}-${slot.id}`, ...pressAttrsOf(template, slot.id) }, style: {}, html: `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg>`, children: [] });
+                        out.push({ tag: 'span', nodeId: below(n.id).find(c => c.behavior?.slot === slot.id)?.id, attrs: { class: `${template.id}-${slot.id}`, ...pressAttrsOf(template, slot.id) }, style: slot.spin ? { animation: spinAnimation(slot.spin) } : {}, html: `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg>`, children: [] });
         }
         else if (slot.kind === 'line') {
             // A rule is drawn from its own layer, the vector line node of the canvas: its stroke colour, width and dash are the node's.

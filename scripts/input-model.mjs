@@ -19,6 +19,7 @@ const STATUS_VALUES = {
     'feedback-success': { default: '#52c41a', error: '#52c41a', warning: '#52c41a' },
     'feedback-warning': { default: '#faad14', error: '#faad14', warning: '#faad14' },
     'feedback-error': { default: '#ff4d4f', error: '#ff4d4f', warning: '#ff4d4f' },
+    'feedback-validating': { default: '#1677ff', error: '#1677ff', warning: '#1677ff' },
 };
 
 /** Variant values per mode: `st:` a Status token, a hex literal, or `transparent`. */

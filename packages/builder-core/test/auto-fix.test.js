@@ -113,7 +113,7 @@ const SNAPSHOT_DERIVED = ["Primitives/transparent","Semantic/controlHeightXL","S
 const TEXT_DERIVED = ['Primitives/heading/1', 'Primitives/heading/2'];
 const EXPECTED_DERIVED = {
     button: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED],
-    input: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED],
+    input: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED, 'Semantic/presetPrimarySolid'],
 };
 
 for (const tid of ['button', 'input']) {

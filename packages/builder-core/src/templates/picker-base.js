@@ -1,4 +1,5 @@
 import { presetRole } from './color-presets.js';
+import { FEEDBACK_DISPLAY, FEEDBACK_KINDS, FEEDBACK_PROP, FEEDBACK_ROLES, FEEDBACK_TOKENS, feedbackAnatomy } from './feedback.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -32,6 +33,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             // The clear button: an icon in a box of its own, there while Clearable is on; the press empties the picker.
             { id: 'clearBox', kind: 'frame', parent: 'trigger', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'clearable', is: true } },
             { id: 'clear', kind: 'icon', parent: 'clearBox', optional: true, managed: true },
+            ...feedbackAnatomy('trigger'),
             { id: 'icon', kind: 'icon', parent: 'trigger', managed: true, alwaysVisible: true },
             { id: 'popupBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', startHidden: true },
         ],
@@ -48,6 +50,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             appearance: { source: 'variable', collection: 'Appearance', modes: ['box', 'underline'], defaultMode: 'box', control: 'segmented' },
             status: { source: 'variable', collection: 'Status', modes: ['default', 'error'], defaultMode: 'default' },
             icon: { source: 'literal', type: 'iconComponent', default: null },
+            feedback: FEEDBACK_PROP,
             clearable: { source: 'literal', type: 'boolean', default: true },
             clearIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'clearable', is: true }, remembered: true },
             disabled: { source: 'literal', type: 'boolean', default: false },
@@ -64,14 +67,15 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             fromSize: ['popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-disabled'],
             // The look of the trigger: the box has a fill, a radius and all four sides; the underline only its bottom side.
             fromAppearance: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
-            fromStatus: ['trigger-border', 'border-open'],
+            fromStatus: ['trigger-border', 'border-open', ...FEEDBACK_TOKENS],
         },
         tokenKinds: {
             popupGap: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length', radius: 'length',
             borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
-            bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-icon': 'color', 'fg-disabled': 'color', 'trigger-border': 'color', 'border-open': 'color',
+            bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-icon': 'color', 'fg-disabled': 'color', 'trigger-border': 'color', 'border-open': 'color', ...FEEDBACK_KINDS,
         },
         tokenRoles: {
+            ...FEEDBACK_ROLES,
             popupGap: 'gap-xs',
             paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
             paddingY: roleLadder(['padding-y-xs', 'padding-y-sm', 'gap-lg', 'gap-lg', 'gap-xl']),
@@ -108,6 +112,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
                 radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap',
             },
             triggerText: { fill: 'fg', typography: 'textTypography' },
+            ...FEEDBACK_DISPLAY,
             icon: { size: 'iconSize' },
             clear: { size: 'iconSize' },
         },

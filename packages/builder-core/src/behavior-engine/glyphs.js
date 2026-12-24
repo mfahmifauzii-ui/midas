@@ -28,6 +28,8 @@ export const GLYPHS = {
     feedbackSuccess: fromPath(`${DISC}M5.5 12.5L7.5 10.5L10.5 13.5L16.5 7.5L18.5 9.5L10.5 17.5Z`),
     feedbackWarning: fromPath(`${DISC}M10.8 5.5H13.2V14H10.8ZM10.8 16H13.2V18.5H10.8Z`),
     feedbackError: fromPath(`${DISC}M7 8.5L8.5 7L12 10.5L15.5 7L17 8.5L13.5 12L17 15.5L15.5 17L12 13.5L8.5 17L7 15.5L10.5 12Z`),
+    // antd's LoadingOutlined as a filled quarter arc (validating): the stylesheet turns it.
+    feedbackValidating: fromPath('M12 1C18.075 1 23 5.925 23 12H21C21 7.029 16.971 3 12 3Z'),
     // The buttons of a quantity selector: a minus bar and a plus cross.
     minus: fromPath('M5 11H19V13H5Z'),
     plus: fromPath('M11 5H13V11H19V13H13V19H11V13H5V11H11Z'),
