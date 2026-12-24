@@ -47,3 +47,23 @@ test('the popup box says it is searchable only while showSearch is on', () => {
     assert.equal(on['data-popup-search'], '');
     assert.equal(on['data-popup-not-found'], 'Kosong');
 });
+
+test('the export takes filterOption and onSearch', async () => {
+    const { generateComponent } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const model = modelFor((await import('../src/behavior-engine/registry.js')).TEMPLATES.get('antd-select'));
+    const TEMPLATES = (await import('../src/behavior-engine/registry.js')).TEMPLATES;
+    const code = generateComponent(model.template, model.binding, model.variables, 'Select', model.frame, id => model.created.filter(n => n.parentId === id), { composed: id => modelFor(TEMPLATES.get(id)).binding }).files['Select.tsx'];
+    assert.match(code, /filterOption\?: boolean \| \(\(input: string, option: SelectItem\) => boolean\);/);
+    assert.match(code, /onSearch\?: \(value: string\) => void;/);
+    assert.match(code, /onSearch\?\.\(e\.target\.value\)/);
+});
+
+test('the export draws the search field in the trigger', async () => {
+    const { generateComponent } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const model = modelFor((await import('../src/behavior-engine/registry.js')).TEMPLATES.get('antd-select'));
+    const TEMPLATES = (await import('../src/behavior-engine/registry.js')).TEMPLATES;
+    const code = generateComponent(model.template, model.binding, model.variables, 'Select', model.frame, id => model.created.filter(n => n.parentId === id), { composed: id => modelFor(TEMPLATES.get(id)).binding }).files['Select.tsx'];
+    assert.match(code, /<input className="antd-select-triggerText" data-popup-query="" autoFocus/);
+});

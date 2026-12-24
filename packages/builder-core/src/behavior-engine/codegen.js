@@ -255,6 +255,16 @@ function choiceOf(template, binding, variables, bindingOf) {
     return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, many: slot.multiple?.when, multiple: slot.multiple !== undefined || slot.checks !== undefined };
 }
 
+/** The popup of a choice's own options box, when its trigger can be searched. */
+function searchedPopupOf(template, choice) {
+    return (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id);
+}
+
+/** Whether an option stays under what is typed: its label holds it, or the host's `filterOption` says (false keeps every option). */
+function holdsLine(name) {
+    return `  const holds = (o: ${name}Item) => typeof filterOption === 'function' ? filterOption(typed, o) : filterOption === false || String(o.label).toLowerCase().includes(typed.toLowerCase());`;
+}
+
 /** The search field's change in a tags list with separators: each piece before one is chosen at once, the last stays typed. */
 function separatorChange({ tags, separators, maxCount }, { many }) {
     const cap = maxCount === undefined ? '' : ` if (${maxCount} > 0) next.splice(${maxCount});`;
@@ -319,8 +329,8 @@ function choiceLines(template, { slot, name, multiple, many }) {
                 `  const all = ${popup.tags} ? [...offered, ...(${given} ?? []), ...own] : ${given};`,
             ]),
             grouped
-                ? `  const holds = (o: { label: ReactNode }) => String(o.label).toLowerCase().includes(typed.toLowerCase());\n  const found = all?.filter(o => !${popup.search} || (o.heading ? o.members?.some(holds) : holds(o)));`
-                : `  const found = all?.filter(o => !${popup.search} || String(o.label).toLowerCase().includes(typed.toLowerCase()));`,
+                ? `${holdsLine(componentNameOf(template))}\n  const found = all?.filter(o => !${popup.search} || (o.heading ? o.members?.some(holds) : holds(o)));`
+                : `${holdsLine(componentNameOf(template))}\n  const found = all?.filter(o => !${popup.search} || holds(o));`,
         ]),
         // Only a mirrored choice shows its labels.
         ...(slot.mirror === undefined ? [] : [
@@ -581,6 +591,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (choice) {
         const value = choice.many !== undefined ? 'string | string[] | null' : choice.multiple ? 'string[]' : 'string | null';
         lines.push(`  options?: ${name}Item[];`, `  value?: ${value};`, `  defaultValue?: ${value};`, `  onChange?: (value: ${value}) => void;`);
+        if (searchedPopupOf(template, choice)) lines.push(`  filterOption?: boolean | ((input: string, option: ${name}Item) => boolean);`, '  onSearch?: (value: string) => void;');
     }
     // The calendar's arrows and title report their action to the host.
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
@@ -721,6 +732,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if ((template.press ?? []).some(p => p.calendar !== undefined)) params.push('onCalendar');
     if ((template.press ?? []).some(p => p.clear)) params.push('onClear');
     if (uploadOf(template)) params.push('onFiles');
+    if (choice && searchedPopupOf(template, choice)) params.push('filterOption', 'onSearch');
     for (const popup of controlledPopups(template)) params.push(`${popup.state}: ${popup.state}Prop`, `on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change`, 'onPopupClick');
     if (composed.length) params.push('onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps');
     if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
@@ -851,8 +863,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
                 ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
                 : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
-            const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.box) : undefined;
-            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={${searched.separators === undefined ? '(e) => setQuery(e.target.value)' : separatorChange(searched, choice)}} onClick={(e) => e.stopPropagation()} />}`);
+            const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
+            if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()} />}`);
             // The control is always written: the input holds the value and the placeholder whether or not the canvas has a layer for them.
             out.push(isControl ? label : slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${label}}` : slot.optional ? `{${slot.id} && ${label}}` : label);
             if (!sidedAfterPlaced && !slot.parent) { out.push(...sidedAfter); sidedAfterPlaced = true; }
