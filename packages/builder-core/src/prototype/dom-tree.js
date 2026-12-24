@@ -438,6 +438,8 @@ function renderTemplate(n, template, parent, scope) {
     // A popup placed by a prop: the root says where (the stylesheet places the box; `auto` is measured by popup.js).
     const popupPlace = popupPlacementOf(template);
     if (popupPlace) attrs['data-popup-placement'] = String(props[popupPlace.prop]);
+    for (const popup of template.popups ?? []) if (popup.align !== undefined) attrs['data-popup-align'] = String(props[popup.align]);
+    for (const popup of template.popups ?? []) if (popup.matchProp !== undefined && props[popup.matchProp] !== true) attrs['data-popup-fit'] = '';
     for (const popup of template.popups ?? []) if (popup.arrowIf !== undefined && props[popup.arrowIf] !== true) attrs['data-no-arrow'] = true;
     for (const popup of template.popups ?? []) if (popup.centerIf !== undefined && props[popup.centerIf] === true) attrs['data-point-center'] = true;
     // A dismiss key the prop turns on: Play dismisses this root on that key (see dismissByKey).

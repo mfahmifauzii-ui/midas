@@ -944,6 +944,9 @@ function popupProblems(schema) {
         if (popup.layer !== undefined && !['dropdown', 'popover', 'tooltip'].includes(popup.layer)) out.push(`popup on "${popup.slot}" layer must be dropdown, popover or tooltip`);
         if (popup.closeOnPick !== undefined && typeof popup.closeOnPick !== 'boolean') out.push(`popup on "${popup.slot}" closeOnPick must be true or false`);
         if (popup.matchTrigger !== undefined && typeof popup.matchTrigger !== 'boolean') out.push(`popup on "${popup.slot}" matchTrigger must be true or false`);
+        // A list popup's side by a prop (`align`: an enum of top-/bottom- and -left/-right) and its width switch (`matchProp`).
+        if (popup.align !== undefined && !(popup.placement === undefined && schema.props?.[popup.align]?.type === 'enum' && schema.props[popup.align].options.every(o => /^(top|bottom)-(left|right)$/.test(o)))) out.push(`popup on "${popup.slot}" align must name an enum prop of sides, on a popup with no placement`);
+        if (popup.matchProp !== undefined && !(popup.matchTrigger === true && schema.props?.[popup.matchProp]?.type === 'boolean')) out.push(`popup on "${popup.slot}" matchProp must name a boolean prop, on a popup that matches its trigger`);
         if (popup.controlled !== undefined && typeof popup.controlled !== 'boolean') out.push(`popup on "${popup.slot}" controlled must be true or false`);
         if (popup.centerIf !== undefined && (popup.arrow === undefined || schema.props?.[popup.centerIf]?.type !== 'boolean')) out.push(`popup on "${popup.slot}" centerIf must name a boolean prop, on a popup with an arrow`);
         if (popup.triggerBy !== undefined && !(schema.props?.[popup.triggerBy]?.type === 'enum' && schema.props[popup.triggerBy].options.every(o => ['click', 'hover', 'focus', 'contextMenu'].includes(o)))) out.push(`popup on "${popup.slot}" triggerBy must name an enum prop of click, hover, focus or contextMenu`);

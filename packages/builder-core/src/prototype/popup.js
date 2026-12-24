@@ -75,14 +75,17 @@ export function placePopup(root, box) {
     const win = root.ownerDocument?.defaultView;
     const rect = root.getBoundingClientRect();
     const height = box.getBoundingClientRect().height;
-    const side = popupSide({ spaceBelow: (win?.innerHeight ?? 0) - rect.bottom, spaceAbove: rect.top, height });
+    const spaceBelow = (win?.innerHeight ?? 0) - rect.bottom;
+    // A list with a placement (`data-popup-align`) opens to its side while there is room there, and lines up with its edge.
+    const align = root.getAttribute?.('data-popup-align') ?? '';
+    const side = align.startsWith('top') && (rect.top >= height || rect.top >= spaceBelow) ? 'above' : popupSide({ spaceBelow, spaceAbove: rect.top, height });
     box.style.top = side === 'below' ? '100%' : 'auto';
     box.style.bottom = side === 'above' ? '100%' : '';
     box.setAttribute('data-popup-side', side);
     const width = box.getBoundingClientRect().width;
-    const overRight = rect.left + width > (win?.innerWidth ?? Infinity);
-    box.style.left = overRight ? 'auto' : '0';
-    box.style.right = overRight ? '0' : '';
+    const right = align.endsWith('right') || rect.left + width > (win?.innerWidth ?? Infinity);
+    box.style.left = right ? 'auto' : '0';
+    box.style.right = right ? '0' : '';
 }
 
 /**

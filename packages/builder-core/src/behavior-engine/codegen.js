@@ -932,6 +932,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.popups ?? []).filter(p => p.openOn === 'hover').flatMap(p => { const set = `set${p.state[0].toUpperCase()}${p.state.slice(1)}`; return [`onMouseEnter={() => ${set}(true)}`, `onMouseLeave={() => ${set}(false)}`, `onFocus={() => ${set}(true)}`, `onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); }}`]; }),
         ...(popupPlacementOf(template) ? [`data-popup-placement={${popupPlacementOf(template).prop}}`] : []),
         ...triggerByAttrs(template),
+        ...(template.popups ?? []).filter(p => p.align !== undefined).map(p => `data-popup-align={${p.align}}`),
+        ...(template.popups ?? []).filter(p => p.matchProp !== undefined).map(p => `data-popup-fit={!${p.matchProp} || undefined}`),
         ...(template.popups ?? []).filter(p => p.arrowIf !== undefined).map(p => `data-no-arrow={!${p.arrowIf} || undefined}`),
         ...(template.popups ?? []).filter(p => p.centerIf !== undefined).map(p => `data-point-center={${p.centerIf} || undefined}`),
         // A toggle control says its state to assistive technology: true, false, or mixed while the state it clears holds.
@@ -1676,7 +1678,16 @@ function popupRules(template) {
         // Under its trigger (Play's measure may flip it above), its options as wide as the list, as the canvas fills them.
         return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); top: 100%; left: 0; ${popup.matchTrigger ? 'right: 0;' : 'min-width: 100%; width: max-content;'} }`, ...(popup.matchTrigger ? [`${box} > * { align-self: stretch; }`] : []),
             // It stands off its trigger by the gap token, on whichever side Play put it.
-            ...(popup.gap === undefined ? [] : [`${box} { margin-top: var(${cssVarOf(template.id, popup.gap)}); }`, `${box}[data-popup-side="above"] { margin-top: 0; margin-bottom: var(${cssVarOf(template.id, popup.gap)}); }`])];
+            ...(popup.gap === undefined ? [] : [`${box} { margin-top: var(${cssVarOf(template.id, popup.gap)}); }`, `${box}[data-popup-side="above"] { margin-top: 0; margin-bottom: var(${cssVarOf(template.id, popup.gap)}); }`]),
+            // The side the placement names, and a list wider than its trigger.
+            ...(popup.align === undefined ? [] : [
+                `.${template.id}[data-popup-align^="top"] ${box} { top: auto; bottom: 100%; margin-top: 0;${popup.gap === undefined ? '' : ` margin-bottom: var(${cssVarOf(template.id, popup.gap)});`} }`,
+                `.${template.id}[data-popup-align$="right"] ${box} { left: auto; right: 0; }`,
+            ]),
+            ...(popup.matchProp === undefined ? [] : [
+                `.${template.id}[data-popup-fit] ${box} { right: auto; min-width: 100%; width: max-content; }`,
+                ...(popup.align === undefined ? [] : [`.${template.id}[data-popup-fit][data-popup-align$="right"] ${box} { left: auto; right: 0; }`]),
+            ])];
     });
 }
 /**

@@ -53,6 +53,10 @@ export const SELECT = {
         disabled: { source: 'literal', type: 'boolean', default: false },
         loading: { source: 'literal', type: 'boolean', default: false },
         // Set by the sync (and Play) while no option is selected: the trigger's text takes the placeholder colour.
+        // Where the list opens (antd placement); Play flips it when there is no room on that side.
+        placement: { source: 'literal', type: 'enum', options: ['bottom-left', 'bottom-right', 'top-left', 'top-right'], default: 'bottom-left' },
+        // On, the list is as wide as the trigger; off, it is at least that wide and as wide as its options.
+        popupMatchSelectWidth: { source: 'literal', type: 'boolean', default: true },
         blank: { source: 'literal', type: 'boolean', default: false, internal: true },
     },
     slots: [
@@ -137,6 +141,6 @@ export const SELECT = {
     },
     // The trigger's press flips the local `open` state; the options box is the popup it shows.
     press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, gap: 'popupGap' }],
+    popups: [{ slot: 'options', state: 'open', closeOnPick: true, matchTrigger: true, align: 'placement', matchProp: 'popupMatchSelectWidth', gap: 'popupGap' }],
     events: [],
 };
