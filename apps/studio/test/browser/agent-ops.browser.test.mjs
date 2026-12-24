@@ -6,8 +6,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { API_URL, ARTIFACTS, ensureDevServers, launchBrowser, openImportedFile, settle } from './harness.mjs';
 import { createFromPanel, isolatedStage } from './parity-helpers.mjs';
 
+// A layer's `version` is left out: it counts redraws (a late font or a lazy page raises it), it is not the file's data.
 // A value as text: object keys sorted, a key holding undefined left out (the same data as a missing key). An undo restores the same data, not necessarily in the order it was written.
-const canon = v => Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}` : JSON.stringify(v);
+const canon = v => Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined && k !== 'version').sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}` : JSON.stringify(v);
 
 // The first difference between two page lists, as a readable line (page, layer, field), for a failing assertion.
 function firstDifference(a, b) {
@@ -179,7 +180,7 @@ test('agent batch: applies live as one undo step, and a rejected batch leaves th
     assert.equal(refused.status, 'rejected');
     assert.match(refused.reason, /huge/, 'the reason names the value');
     assert.equal(await sizeOf(created['1']), 'lg', 'a refused mode leaves the Size as it was');
-    assert.equal(canon((await state()).pages), canon(beforeBadSize.pages), 'and changes nothing else');
+    { const now = await state(); assert.equal(canon(now.pages), canon(beforeBadSize.pages), `and changes nothing else: ${firstDifference(beforeBadSize.pages, now.pages)}`); }
     await settle(page, 4);
 
     // 2. Undo takes back the three batches, one step each.
@@ -304,7 +305,7 @@ test('agent edits: move, resize and delete a layer the agent made; undo brings i
     await settle(page, 4);
     assert.deepEqual(await rect('edit-box'), { x: 20, y: 20, w: 100, h: 50 }, 'undo puts the box back');
     assert.ok(await rect(tagId), 'undo brings the Tag back');
-    assert.equal(canon((await state()).pages), canon(beforeB.pages), 'the file is as it was before batch B');
+    { const now = await state(); assert.equal(canon(now.pages), canon(beforeB.pages), `the file is as it was before batch B: ${firstDifference(beforeB.pages, now.pages)}`); }
 
     // C: the label inside the Tag is managed by it: an agent cannot resize it on its own. The batch is refused and nothing changes.
     const label = await page.evaluate(id => window.midas.doc.descendants(id).find(n => n.behavior?.slot === 'label')?.id, tagId);
@@ -314,7 +315,7 @@ test('agent edits: move, resize and delete a layer the agent made; undo brings i
     const refused = await waitFor(JSON.parse(c.text).operation.id, 'rejected');
     assert.equal(refused.status, 'rejected');
     assert.match(refused.reason, /managed by its instance/);
-    assert.equal(canon((await state()).pages), canon(beforeC.pages), 'a refused resize changes nothing');
+    { const now = await state(); assert.equal(canon(now.pages), canon(beforeC.pages), `a refused resize changes nothing: ${firstDifference(beforeC.pages, now.pages)}`); }
     assert.deepEqual(errors, [], 'no page errors');
 });
 
@@ -379,7 +380,7 @@ test('agent edits: a bound size and a box row are refused; a resized text keeps 
     assert.equal(refusedBound.status, 'rejected');
     assert.match(refusedBound.reason, /bound to a variable/);
     assert.deepEqual(await node(tagId), tag, 'the Tag size is as it was');
-    assert.equal(canon((await state()).pages), canon(beforeBound.pages), 'a refused bound resize changes nothing');
+    { const now = await state(); assert.equal(canon(now.pages), canon(beforeBound.pages), `a refused bound resize changes nothing: ${firstDifference(beforeBound.pages, now.pages)}`); }
 
     // 2. Box row: deleting a row of the List's box is refused, and the row stays.
     const row = await node(rowOf);
