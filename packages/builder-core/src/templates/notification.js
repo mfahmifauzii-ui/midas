@@ -82,13 +82,14 @@ export const NOTIFICATION = {
         pauseOnHover: { source: 'literal', type: 'boolean', default: true },
     },
     slots: [{ id: 'actions', name: 'Actions', description: 'The Buttons under the description', holds: 'instance', min: 0, accepts: ['button'], onlyAccepts: true, start: 1, showEmpty: true, layout: 'horizontal', box: 'actionBox', seed: [{ template: 'button', props: { label: 'Confirm' }, modes: { variant: 'solid', color: 'primary' }, follow: { size: 'size' } }] }],
-    notice: { placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar' },
+    // antd's stack: past 3 at a placement they pile up, each one behind peeking by `stackPeek`, until the pointer spreads them.
+    notice: { placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } },
     tokens: {
-        fromSize: ['paddingX', 'paddingY', 'gap', 'contentGap', 'actionGap', 'radius', 'shadow', 'iconSize', 'closeSize', 'progressHeight', 'stackGap', 'stackInset', 'labelTypography', 'descriptionTypography', 'bg', 'fg', 'fgSecondary', 'progress', ...COLOUR.tokens],
+        fromSize: ['paddingX', 'paddingY', 'gap', 'contentGap', 'actionGap', 'radius', 'shadow', 'iconSize', 'closeSize', 'progressHeight', 'stackGap', 'stackInset', 'stackPeek', 'labelTypography', 'descriptionTypography', 'bg', 'fg', 'fgSecondary', 'progress', ...COLOUR.tokens],
     },
     tokenKinds: {
         paddingX: 'length', paddingY: 'length', gap: 'length', contentGap: 'length', actionGap: 'length', radius: 'length', shadow: 'effect', iconSize: 'length', closeSize: 'length',
-        progressHeight: 'length', stackGap: 'length', stackInset: 'length', labelTypography: 'typography', descriptionTypography: 'typography',
+        progressHeight: 'length', stackGap: 'length', stackInset: 'length', stackPeek: 'length', labelTypography: 'typography', descriptionTypography: 'typography',
         bg: 'color', fg: 'color', fgSecondary: 'color', progress: 'color', ...COLOUR.kinds,
     },
     // antd at the middle step: padding 20 / 24, the 24 px icon 12 from the text, the 16 px title 8 over the 14 px description, 16 between two notices and 24 from the edge.
@@ -105,6 +106,7 @@ export const NOTIFICATION = {
         progressHeight: 'space-2',
         stackGap: spaceLadder([8, 12, 16, 20, 24]),
         stackInset: spaceLadder([12, 16, 24, 28, 32]),
+        stackPeek: spaceLadder([4, 6, 8, 10, 12]),
         labelTypography: roleLadder(['text-sm', 'text-base', 'text-lg', 'text-xl', 'text-xl']),
         descriptionTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
         bg: 'bg',

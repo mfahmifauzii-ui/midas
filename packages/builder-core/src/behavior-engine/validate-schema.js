@@ -167,6 +167,7 @@ function noticeProblems(schema) {
     if (n.pauseOnHover !== undefined && props[n.pauseOnHover]?.type !== 'boolean') out.push('notice pauseOnHover must name a boolean prop');
     const tokens = Object.values(isPlainObject(schema.tokens) ? schema.tokens : {}).flat();
     for (const key of ['gap', 'inset']) if (!tokens.includes(n[key])) out.push(`notice ${key} must name a length token (the stack's ${key === 'gap' ? 'space between notices' : 'distance from the edge'})`);
+    if (n.stack !== undefined && !(isPlainObject(n.stack) && Number.isInteger(n.stack.threshold) && n.stack.threshold > 0 && tokens.includes(n.stack.peek))) out.push('notice stack must say its threshold (a whole number above 0) and its peek (a length token)');
     if (n.progress !== undefined && !(schema.anatomy ?? []).some(a => a.id === n.progress && a.kind === 'frame')) out.push('notice progress must name a frame of the anatomy');
     return out;
 }

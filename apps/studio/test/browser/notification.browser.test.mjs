@@ -75,5 +75,20 @@ test('a click shows the notices at their placements; one leaves after its durati
     await layer.locator('.antd-notification-closer').click();
     await page.waitForTimeout(600);
     assert.equal(await layer.locator('.antd-notification:visible').count(), 0, 'the close takes it away');
+
+    // antd's stack: four at once pile up, each older one 8 (the stack peek at the middle Size) further down; the pointer spreads them.
+    await page.mouse.move(stage.x + 40, stage.y + stage.height - 40);
+    for (let i = 0; i < 4; i++) await page.locator(`.play-overlay .play-stage:not(.play-notice-layer) [data-node-id="${button}"]`).click();
+    await page.mouse.move(stage.x + 40, stage.y + stage.height - 40);
+    await page.waitForTimeout(400);
+    const pile = layer.locator('[data-stack="topRight"]');
+    assert.notEqual(await pile.getAttribute('data-collapsed'), null, 'four pile up');
+    const tops = await pile.locator('.antd-notification').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+    assert.ok(Math.abs(tops[1] - tops[0] - 8) < 1 && Math.abs(tops[2] - tops[0] - 16) < 1, `each older one peeks 8 lower (${tops.join(', ')})`);
+    await page.screenshot({ path: resolve(ARTIFACTS, 'notification-play-stack.png') });
+    await pile.locator('.antd-notification').first().hover();
+    await page.waitForTimeout(400);
+    const spread = await pile.locator('.antd-notification').evaluateAll(els => els.map(el => el.getBoundingClientRect()));
+    assert.ok(spread[1].top >= spread[0].bottom, 'the pointer spreads them');
     assert.deepEqual(errors, [], 'console errors');
 });

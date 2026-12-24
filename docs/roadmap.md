@@ -49,7 +49,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 
 ### Tahap 4: Feedback (selesai 2026-12-24)
 12. Result: **selesai** (2026-12-24; status success, error, info, warning, 404, 403, 500, ikon status, title, subTitle, extra berisi Button, content; 404/403/500 tanpa ilustrasi, keputusan user)
-13. Notification, Message: **selesai** (2026-12-24; Notification menggantikan Toast, keputusan user: type, title, description, actions, closable, placement 6 posisi, duration, showProgress, pauseOnHover; Message: type termasuk loading, duration; aksi Prototype "Show notification"; export `useNotification`/`useMessage` seperti antd)
+13. Notification, Message: **selesai** (2026-12-24; Notification menggantikan Toast, keputusan user: type, title, description, actions, closable, placement 6 posisi, duration, showProgress, pauseOnHover; Message: type termasuk loading, duration; aksi Prototype "Show notification"; export `useNotification`/`useMessage` seperti antd, diuji di browser; stack antd: lebih dari 3 menumpuk, hover membuka)
 14. Toast: **diganti Notification** (2026-12-24; penempatan dan durasi ada di Notification)
 
 ### Tahap 5: Navigasi dan data

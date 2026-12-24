@@ -85,5 +85,25 @@ createRoot(document.getElementById('app')).render(<App />);
     await page.click('[data-stack="bottomLeft"] .antd-notification-closer');
     await page.waitForTimeout(100);
     assert.equal(await page.locator('.antd-notification').count(), 0, 'the close takes it away');
+
+    // antd's stack: past 3 at a placement they pile up, the newest in front, each older one a peek (8, the model's middle Size) further from the edge, the fourth hidden;
+    // the pointer spreads them.
+    await page.mouse.move(600, 300);
+    for (let i = 0; i < 4; i++) await page.click('#bottom');
+    await page.mouse.move(600, 300);
+    await page.waitForTimeout(400);
+    const pile = page.locator('[data-stack="bottomLeft"]');
+    assert.notEqual(await pile.getAttribute('data-collapsed'), null, 'four pile up');
+    const boxes = () => pile.locator('.antd-notification').evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, opacity: getComputedStyle(el).opacity }; }));
+    const piled = await boxes();
+    assert.ok(Math.abs(piled[0].bottom - piled[1].bottom - 8) < 1, `the second peeks 8 above the first (${piled[0].bottom - piled[1].bottom})`);
+    assert.ok(Math.abs(piled[0].bottom - piled[2].bottom - 16) < 1, 'the third 16');
+    assert.equal(piled[3].opacity, '0', 'the fourth is hidden');
+    await page.screenshot({ path: resolve(ARTIFACTS, 'notification-export-stack.png') });
+    await pile.locator('.antd-notification').first().hover();
+    await page.waitForTimeout(400);
+    const spread = await boxes();
+    assert.ok(spread[1].bottom <= spread[0].top, 'the pointer spreads them');
+    assert.equal(spread[3].opacity, '1');
     assert.deepEqual(errors, []);
 });

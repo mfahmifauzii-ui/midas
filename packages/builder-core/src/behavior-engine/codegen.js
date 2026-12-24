@@ -910,6 +910,22 @@ function noticeRules(template) {
         `${stack}[data-stack$="Right"] > .${id} {\n  margin-right: ${inset};\n}\n`,
         `${stack}:is([data-stack="top"], [data-stack="bottom"]) {\n  left: 50%;\n  transform: translateX(-50%);\n  align-items: center;\n}\n`,
     ];
+    // antd's stack: past the threshold the notices pile in one cell, the newest in front and two behind it each a peek further from the edge, until the pointer spreads them.
+    if (template.notice.stack) {
+        const pile = `${stack}[data-collapsed]:not(:hover)`, peek = `var(${cssVarOf(id, template.notice.stack.peek)})`;
+        rules.push(
+            `${pile} {\n  display: grid;\n}\n`,
+            `${pile} > .${id} {\n  grid-area: 1 / 1;\n  transition: translate 0.3s, opacity 0.3s;\n}\n`,
+            `${pile}[data-stack^="top"] > .${id} {\n  margin-top: ${inset};\n}\n`,
+            `${pile}[data-stack^="bottom"] > .${id} {\n  margin-bottom: ${inset};\n}\n`,
+            `${pile}[data-stack$="Left"] {\n  justify-items: start;\n}\n`,
+            `${pile}[data-stack$="Right"] {\n  justify-items: end;\n}\n`,
+            `${pile}:is([data-stack="top"], [data-stack="bottom"]) {\n  justify-items: center;\n}\n`,
+            ...[1, 2, 3].map(k => `${pile} > .${id}:nth-child(${k}) {\n  z-index: ${4 - k};\n}\n`),
+            ...[2, 3].flatMap(k => [`${pile}[data-stack^="top"] > .${id}:nth-child(${k}) {\n  translate: 0 calc(${k - 1} * ${peek});\n}\n`, `${pile}[data-stack^="bottom"] > .${id}:nth-child(${k}) {\n  translate: 0 calc(${1 - k} * ${peek});\n}\n`]),
+            `${pile} > .${id}:nth-child(n+4) {\n  opacity: 0;\n  pointer-events: none;\n}\n`,
+        );
+    }
     if (template.notice.progress) {
         const bar = `.${id}-${template.notice.progress}`;
         rules.push(`@keyframes ${id}-progress {\n  from { transform: scaleX(1); }\n  to { transform: scaleX(0); }\n}\n`, `${bar} {\n  transform-origin: left;\n  animation: ${id}-progress var(--${id}-notice-duration) linear forwards;\n}\n`, `.${id}[data-notice-pause]:hover ${bar} {\n  animation-play-state: paused;\n}\n`);
@@ -941,7 +957,9 @@ function noticeApiLines(template, name) {
         `export type ${name}Args = Omit<${name}Props, 'onClose'> & { key?: string; onClose?: () => void };`,
         `export type ${name}Api = { open: (args: ${name}Args) => string; ${types.map(t => `${t}: ${content ? `(${content}: string, ${n.duration}?: number, onClose?: () => void) => string` : `(args: ${name}Args) => string`}`).join('; ')}; destroy: (key?: string) => void };`,
         '',
-        `export function use${name}(): [${name}Api, ReactNode] {`,
+        ...(n.stack ? [`/** antd's stack: past \`threshold\` notices at a placement they pile up until the pointer spreads them; \`false\` keeps them apart. */`, `export type ${name}Config = { stack?: boolean | { threshold?: number } };`, ''] : []),
+        n.stack ? `export function use${name}(config: ${name}Config = {}): [${name}Api, ReactNode] {` : `export function use${name}(): [${name}Api, ReactNode] {`,
+        ...(n.stack ? [`  const threshold = config.stack === false ? Infinity : (typeof config.stack === 'object' ? config.stack.threshold : undefined) ?? ${n.stack.threshold};`] : []),
         `  const [items, setItems] = useState<(${name}Args & { key: string })[]>([]);`,
         '  const clocks = useRef(new Map<string, { timer?: ReturnType<typeof setTimeout>; left: number; since: number }>());',
         '  const count = useRef(0);',
@@ -976,7 +994,7 @@ function noticeApiLines(template, name) {
         '  const holder = (',
         '    <>',
         '      {places.map(place => (',
-        `        <div key={place} className="${template.id}-stack" data-stack={place}>`,
+        n.stack ? `        <div key={place} className="${template.id}-stack" data-stack={place} data-collapsed={items.filter(i => (${placed ? `i.${fallback}` : JSON.stringify(n.placement)}) === place).length > threshold || undefined}>` : `        <div key={place} className="${template.id}-stack" data-stack={place}>`,
         `          {${placed ? `items.filter(i => (i.${fallback}) === place)` : 'items'}.map(({ key, onClose, ...props }) => (`,
         `            <${name} key={key} {...props}${closes ? ' onClose={() => close({ key, onClose })}' : ''}${n.pauseOnHover ? ` onMouseEnter={() => props.${n.pauseOnHover} !== false && hold(key)} onMouseLeave={() => props.${n.pauseOnHover} !== false && arm({ key, onClose })}` : ''} />`,
         '          ))}',

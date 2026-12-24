@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -490,16 +490,19 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         for (const el of [...mount(root).querySelectorAll('[data-notice]')]) {
             const placement = el.dataset.noticePlacement;
-            let stack = noticeLayer.querySelector(`:scope > [data-stack="${placement}"]`);
+            // One stack per template and placement, of the template's class: its spacing and its pile are the template's stylesheet, as the export's are.
+            const kind = el.classList[0];
+            let stack = noticeLayer.querySelector(`:scope > .${kind}-stack[data-stack="${placement}"]`);
             if (!stack) {
-                stack = Object.assign(document.createElement('div'), { className: 'play-notice-stack' });
+                stack = Object.assign(document.createElement('div'), { className: `${kind}-stack` });
                 stack.dataset.stack = placement;
+                Object.assign(stack.style, noticeStackStyle(placement));
                 noticeLayer.append(stack);
             }
-            Object.assign(el.style, { position: 'relative', left: '', top: '', pointerEvents: 'auto' });
+            Object.assign(el.style, { position: 'relative', left: '', top: '' });
             stack.prepend(el);
-            const css = getComputedStyle(el);
-            Object.assign(stack.style, noticeStackStyle(placement, css.getPropertyValue(el.dataset.noticeInset).trim() || '0px', css.getPropertyValue(el.dataset.noticeGap).trim() || '0px'));
+            const restack = () => stack.toggleAttribute('data-collapsed', noticePiles(stack.children.length, el.getAttribute('data-notice-stack')));
+            restack();
             const clock = noticeClock(Number(el.dataset.noticeDuration), () => performance.now());
             const bar = el.querySelector('[data-notice-progress]');
             const total = clock.left();
@@ -510,7 +513,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
                 noticeTimers.delete(timer);
                 el.style.transition = reduced ? '' : 'opacity 200ms ease';
                 el.style.opacity = '0';
-                setTimeout(() => { el.remove(); if (!stack.children.length) stack.remove(); }, reduced ? 0 : 200);
+                setTimeout(() => { el.remove(); restack(); if (!stack.children.length) stack.remove(); }, reduced ? 0 : 200);
             };
             const arm = () => {
                 const left = clock.left();

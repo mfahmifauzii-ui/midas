@@ -745,9 +745,8 @@ function renderTemplate(n, template, parent, scope) {
         attrs['data-notice-placement'] = template.props[n.placement] ? String(props[n.placement]) : n.placement;
         attrs['data-notice-duration'] = String(props[n.duration] ?? 0);
         if (n.pauseOnHover && props[n.pauseOnHover]) attrs['data-notice-pause'] = '';
-        // The stack's gap and its distance from the edge are the template's tokens: the custom properties the stylesheet gives the root.
-        attrs['data-notice-gap'] = cssVarOf(template.id, n.gap);
-        attrs['data-notice-inset'] = cssVarOf(template.id, n.inset);
+        // The stack it joins piles up past this many (antd's stack); its spacing is the stylesheet's (codegen noticeRules), as the export's is.
+        if (n.stack) attrs['data-notice-stack'] = String(n.stack.threshold);
     }
     // antd's htmlType: a submit button runs the rules of the FormItems around it (form-play.js).
     if (template.element.typeProp) {

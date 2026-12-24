@@ -16,7 +16,8 @@ test('Notification and Message are valid, and Toast is gone', () => {
 });
 
 test('the notice says where the box stands, how long it stays and what pauses it', () => {
-    assert.deepEqual(notification.notice, { placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar' });
+    assert.deepEqual(notification.notice, { placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } });
+    assert.match(valid({ ...notification, notice: { ...notification.notice, stack: { threshold: 0, peek: 'nothing' } } }).join(), /notice stack must say its threshold/);
     assert.deepEqual(notification.props.placement.options, ['topLeft', 'topRight', 'bottomLeft', 'bottomRight', 'top', 'bottom']);
     assert.equal(notification.props.duration.default, 4.5);
     assert.equal(message.notice.placement, 'top');
@@ -44,7 +45,8 @@ test('Play marks a notice with its placement, duration and pause, and its progre
     assert.equal(root.attrs['data-notice-placement'], 'bottomLeft');
     assert.equal(root.attrs['data-notice-duration'], '2');
     assert.equal(root.attrs['data-notice-pause'], '');
-    assert.equal(root.attrs['data-notice-gap'], '--antd-notification-stack-gap');
+    assert.equal(root.attrs['data-notice-stack'], '3');
+    assert.equal('data-notice-stack' in playRootOf(message, {}).root.attrs, false, 'a Message does not pile up');
     const find = (el, test) => test(el) ? el : (el.children ?? []).map(c => find(c, test)).find(Boolean);
     assert.ok(find(root, el => el.attrs?.['data-notice-progress'] === ''), 'the bar is marked');
     const msg = playRootOf(message, { pauseOnHover: false }).root;
@@ -54,9 +56,10 @@ test('Play marks a notice with its placement, duration and pause, and its progre
 });
 
 test('the stack stands at its placement, and the clock pauses and goes on', async () => {
-    const { noticeStackStyle, noticeClock } = await import('../src/prototype/notice.js');
-    assert.deepEqual(noticeStackStyle('topRight', '24px', '16px'), { position: 'absolute', display: 'flex', flexDirection: 'column', gap: '16px', top: '24px', right: '24px', alignItems: 'flex-end', pointerEvents: 'none' });
-    assert.deepEqual(noticeStackStyle('bottom', '8px', '8px'), { position: 'absolute', display: 'flex', flexDirection: 'column-reverse', gap: '8px', bottom: '8px', left: '50%', transform: 'translateX(-50%)', alignItems: 'center', pointerEvents: 'none' });
+    const { noticeStackStyle, noticeClock, noticePiles } = await import('../src/prototype/notice.js');
+    assert.deepEqual(noticeStackStyle('topRight'), { position: 'absolute', top: '0', right: '0' });
+    assert.deepEqual(noticeStackStyle('bottom'), { position: 'absolute', bottom: '0', left: '50%' });
+    assert.deepEqual([noticePiles(3, '3'), noticePiles(4, '3'), noticePiles(9, null)], [false, true, false]);
     let t = 0;
     const clock = noticeClock(2, () => t);
     t = 500; assert.equal(clock.left(), 1500);
@@ -75,7 +78,6 @@ test('the export gives each notice antd\'s hook, the stack in the stylesheet, an
         return { tsx: out.files[`${componentNameOf(t)}.tsx`], css: out.files[`${componentNameOf(t)}.css`] };
     };
     const n = files(notification);
-    assert.match(n.tsx, /export function useNotification\(\): \[NotificationApi, ReactNode\]/);
     assert.match(n.tsx, /success: \(args: NotificationArgs\) => open\(\{ \.\.\.args, type: "success" \}\),/);
     assert.match(n.tsx, /const seconds = args\.duration \?\? 4\.5;/);
     assert.match(n.tsx, /items\.filter\(i => \(i\.placement \?\? "topRight"\) === place\)/);
@@ -84,9 +86,14 @@ test('the export gives each notice antd\'s hook, the stack in the stylesheet, an
     assert.match(n.tsx, /data-notice-pause=\{pauseOnHover \|\| undefined\}/);
     assert.match(n.css, /\.antd-notification-stack \{\n  position: fixed;\n  z-index: var\(--z-toast\);/);
     assert.match(n.css, /\.antd-notification-stack\[data-stack\$="Right"\] > \.antd-notification \{\n  margin-right: var\(--antd-notification-stack-inset\);/);
+    assert.match(n.tsx, /export function useNotification\(config: NotificationConfig = \{\}\)/);
+    assert.match(n.tsx, /data-collapsed=\{items\.filter\(i => \(i\.placement \?\? "topRight"\) === place\)\.length > threshold \|\| undefined\}/);
+    assert.match(n.css, /\.antd-notification-stack\[data-collapsed\]:not\(:hover\)\[data-stack\^="top"\] > \.antd-notification:nth-child\(2\) \{\n  translate: 0 calc\(1 \* var\(--antd-notification-stack-peek\)\);/);
+    assert.match(n.css, /\.antd-notification-stack\[data-collapsed\]:not\(:hover\) > \.antd-notification:nth-child\(n\+4\) \{\n  opacity: 0;/);
     assert.match(n.css, /\.antd-notification-progressBar \{\n  transform-origin: left;\n  animation: antd-notification-progress var\(--antd-notification-notice-duration\) linear forwards;/);
     assert.match(n.css, /\.antd-notification\[data-notice-pause\]:hover \.antd-notification-progressBar \{\n  animation-play-state: paused;/);
     const m = files(message);
+    assert.doesNotMatch(m.tsx, /data-collapsed/, 'a Message does not pile up');
     assert.match(m.tsx, /export function useMessage\(\): \[MessageApi, ReactNode\]/);
     assert.match(m.tsx, /loading: \(label: string, duration\?: number, onClose\?: \(\) => void\) => open\(\{ type: "loading", label, duration, onClose \}\),/);
     assert.match(m.tsx, /const places = items\.length \? \["top"\] : \[\];/);

@@ -2,16 +2,22 @@
 // middle, and each leaves after its duration unless the pointer holds it. Pure: the stack's place and the clock that pauses; play.js mounts them.
 
 /**
- * The style of the stack at a placement, `inset` px from the screen's edges (a CSS length).
+ * Where the stack at a placement stands in Play: against the screen's edges, as the export's fixed stack does. Its spacing (the distance from the edge, between two
+ * notices) and its pile are the template's stylesheet (codegen noticeRules), which Play loads: the stack carries the template's class.
  * @param {string} placement topLeft | topRight | bottomLeft | bottomRight | top | bottom
- * @param {string} inset
- * @param {string} gap
  */
-export function noticeStackStyle(placement, inset, gap) {
+export function noticeStackStyle(placement) {
     const top = placement.startsWith('top');
-    const side = placement.endsWith('Left') ? { left: inset, alignItems: 'flex-start' } : placement.endsWith('Right') ? { right: inset, alignItems: 'flex-end' } : { left: '50%', transform: 'translateX(-50%)', alignItems: 'center' };
-    return { position: 'absolute', display: 'flex', flexDirection: top ? 'column' : 'column-reverse', gap, ...(top ? { top: inset } : { bottom: inset }), ...side, pointerEvents: 'none' };
+    const side = placement.endsWith('Left') ? { left: '0' } : placement.endsWith('Right') ? { right: '0' } : { left: '50%' };
+    return { position: 'absolute', ...(top ? { top: '0' } : { bottom: '0' }), ...side };
 }
+
+/**
+ * Whether a stack piles up: it holds more notices than the threshold its notices say (antd's stack), none when they say none.
+ * @param {number} count
+ * @param {string | null} threshold
+ */
+export const noticePiles = (count, threshold) => threshold !== null && count > Number(threshold);
 
 /**
  * A notice's time on screen: `duration` seconds, none for 0 (it stays until closed). The clock pauses while the pointer holds the notice (pauseOnHover) and goes on
