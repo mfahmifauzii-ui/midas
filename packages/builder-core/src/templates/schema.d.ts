@@ -259,6 +259,8 @@ export interface TemplateSchema {
      * from it (the canvas stays static), never literals of its own. */
     motion?: MotionDef;
     /** A column filter (Play only): the root takes it while `when` holds; OK (`apply`) keeps the body rows whose text in the column is a checked value of `options`, Reset clears it. */
+    /** A click on the root opens the picture over the window in Play while the boolean prop `when` holds (an Image's preview, image-preview.js). */
+    preview?: { when: string, mask: string, fg: string, iconSize: string, gap: string };
     filter?: { when: string, icon: string, options: string, apply: string, reset: string, active: string };
     props: Record<string, PropDef>;
     tokens: TokenGroups;

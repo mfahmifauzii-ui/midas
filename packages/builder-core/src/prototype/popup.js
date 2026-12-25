@@ -76,6 +76,8 @@ export function placePopup(root, box) {
     // A list's height (`data-popup-height`): it scrolls past it.
     const tall = box.getAttribute?.('data-popup-height');
     if (tall) { box.style.maxHeight = `${tall}px`; box.style.overflowY = 'auto'; }
+    // A popup over its root (`data-popup-cover`, an Image's mask) covers it as the stylesheet says: nothing to measure.
+    if (box.hasAttribute?.('data-popup-cover')) return;
     // A popup placed by a prop (`data-popup-placement`) is positioned by the stylesheet; only `auto` is measured here.
     const placement = root.getAttribute?.('data-popup-placement');
     if (placement && placement !== 'auto') { clampPopup(box, root.ownerDocument?.defaultView); return; }

@@ -179,6 +179,7 @@
   "text-code-padding-y": { "base": "Semantic/textCodePaddingY", "derive": { "from": "Primitives/padding/2" } },
   "text-code-padding": { "base": "Semantic/textCodePaddingX", "derive": { "from": "Primitives/padding/4" } },
   "code-bg": { "base": "Semantic/colorCodeBg", "derive": { "from": "Primitives/neutral/500", "opacity": 10 } },
+  "bg-mask": { "base": "Semantic/colorBgMask", "derive": { "from": "Primitives/neutral/900", "opacity": 45 } },
   "mark-bg": { "base": "Semantic/colorMarkBg", "derive": { "from": "Primitives/warning/200" } },
   "heading-1": { "base": "Semantic/heading1" },
   "heading-2": { "base": "Semantic/heading2" },

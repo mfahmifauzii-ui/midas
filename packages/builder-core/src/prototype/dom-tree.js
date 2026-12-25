@@ -437,6 +437,9 @@ function renderTemplate(n, template, parent, scope) {
     }
     // A filterable column says so on its root, for filter.js.
     if (template.filter && props[template.filter.when] === true) attrs['data-filter-root'] = '';
+    // A picture a click previews over the window (image-preview.js).
+    // It names the custom properties of its mask colour, text colour, icon size and gap, which the preview reads off the root.
+    if (template.preview && props[template.preview.when] === true) attrs['data-image-preview'] = ['mask', 'fg', 'iconSize', 'gap'].map(k => cssVarOf(template.id, template.preview[k])).join(' ');
     if (template.press?.length || template.popups?.length || (template.slots ?? []).some(s => s.overflow)) attrs['data-press-root'] = '';
     // A prop flagged `dataAttr` is the root's own data attribute in Play (the date a calendar cell stands for, the number of a time option), while it holds something.
     for (const [name, def] of Object.entries(template.props)) if (def.dataAttr === true && props[name] !== '' && props[name] != null) attrs[`data-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`] = String(props[name]);

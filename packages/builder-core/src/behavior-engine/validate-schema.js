@@ -290,7 +290,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
@@ -1006,6 +1006,7 @@ function popupProblems(schema, templateIds) {
         else if (popup.openOn === undefined && !states.includes(popup.state)) out.push(`popup on "${popup.slot}" needs a toggleState press for "${popup.state}"`);
         if (popup.placement !== undefined && (schema.props?.[popup.placement]?.type !== 'enum' || !schema.props[popup.placement].options.includes('auto'))) out.push(`popup on "${popup.slot}" placement must be an enum prop with an "auto" option`);
         if (popup.columns !== undefined && !(Number.isInteger(popup.columns) && popup.columns >= 2)) out.push(`popup on "${popup.slot}" columns must be a whole number, 2 or more`);
+        if (popup.cover !== undefined && (popup.cover !== true || popup.flow !== undefined || popup.placement !== undefined)) out.push(`popup on "${popup.slot}" cover must be true, and cannot also be a flow or placed popup`);
         if (popup.flow !== undefined && (popup.flow !== true || popup.openOn !== undefined || popup.placement !== undefined)) out.push(`popup on "${popup.slot}" flow must be true, and cannot also be a hover or placed popup`);
         // A popup in place while a state holds, placed by its placement otherwise (a SubMenu: inline it folds in place, vertical and horizontal it floats).
         if (popup.flowWhen !== undefined && !(popup.flow === undefined && popup.placement !== undefined && schema.props?.[popup.flowWhen]?.type === 'boolean' && Object.values(schema.persistentStates ?? {}).some(st => st.prop === popup.flowWhen) && Object.entries(schema.persistentStates ?? {}).some(([name, st]) => st.prop === popup.flowWhen && schema.statePseudo?.[name]?.startsWith('[data-')))) out.push(`popup on "${popup.slot}" flowWhen must name a boolean prop with an attribute state, on a placed popup`);

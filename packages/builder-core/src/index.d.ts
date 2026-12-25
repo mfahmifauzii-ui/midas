@@ -78,6 +78,7 @@ export * from './prototype/link.js';
 export * from './prototype/overlay-place.js';
 export * from './prototype/press.js';
 export * from './prototype/filter.js';
+export * from './prototype/image-preview.js';
 export * from './prototype/window.js';
 export * from './prototype/mirror.js';
 export * from './prototype/viewport.js';

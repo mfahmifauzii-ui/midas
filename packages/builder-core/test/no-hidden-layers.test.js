@@ -23,7 +23,7 @@ const liveTypingHidden = (template, props, n) => {
     return slotWanted(template, slot, resolved) === true && slotShown(template, slot, resolved) === false;
 };
 /** A popup list a template makes hidden on the canvas (`startHidden`): Play and the export draw it from the template, the eye shows it. */
-const startsHidden = (template, n) => template.anatomy.some(s => s.startHidden === true && s.id === n.behavior?.group);
+const startsHidden = (template, n) => template.anatomy.some(s => s.startHidden === true && (s.id === n.behavior?.group || s.id === n.behavior?.slot));
 /** A layer a state hides (`hideWhen`: a Select's text while its chips stand): it is there, so it can come back. */
 const hiddenByState = (template, props, n) => template.anatomy.some(s => s.hideWhen !== undefined && resolveProps(template, props)[s.hideWhen] === true && (n.behavior?.slot === s.id || n.behavior?.group === s.id || n.name === s.id));
 const deadOf = (template, props, nodes) => nodes.filter(n => isDead(n) && !liveTypingHidden(template, props, n) && !startsHidden(template, n) && !hiddenByState(template, props, n)).map(n => n.name ?? n.id);

@@ -2127,7 +2127,7 @@ function popupRules(template) {
         // The entrance and the exit (Play and the export; the canvas is static): the box eases between shown and hidden over the Motion tokens, and `display` is a discrete
         // transition, so the box stays drawn until its fade ends and is display none after (a flow box then gives its room back). A placed box zooms from the trigger's side with
         // the individual `scale` property (its `transform` and `translate` place it); a list or a flow box drops in a few px. Reduced motion has no transition at all.
-        const away = popup.placement !== undefined ? 'scale: 0.9;' : 'transform: translateY(-4px);';
+        const away = popup.cover ? '' : popup.placement !== undefined ? 'scale: 0.9;' : 'transform: translateY(-4px);';
         const ease = 'var(--motion-duration-base) var(--motion-easing-out)';
         rules.push(
             `${box} { transition: opacity ${ease}, transform ${ease}, scale ${ease}, display ${ease} allow-discrete; }`,
@@ -2147,6 +2147,8 @@ function popupRules(template) {
         }
         // A flow popup (an Accordion's content) stays in the layout: shown or hidden by the root's attribute, never placed.
         if (popup.flow) return rules;
+        // A popup over its root (an Image's hover mask): it covers the root's box, under nothing else.
+        if (popup.cover) return [...rules, `${box} { position: absolute; inset: 0; }`];
         // A popup in place while its state holds (flowWhen): the placed rules hold only while it does not.
         const floats = popup.flowWhen === undefined ? '' : `:not(${template.statePseudo[Object.entries(template.persistentStates).find(([, st]) => st.prop === popup.flowWhen)[0]]})`;
         const placedOnly = list => (floats ? list.map(r => (r.startsWith(box) ? `.${template.id}${floats} ${r}` : r.replaceAll(`.${template.id}[data-popup-placement`, `.${template.id}${floats}[data-popup-placement`))) : list);
