@@ -1,5 +1,5 @@
 // Drawer on the canvas and in Play: a created Drawer measured at every Size mode and each prop state, within 0.5px (the same comparison as Dialog).
-// Drawer has no interaction state, so the states are its props: title, close, width and footer.
+// Drawer has no interaction state, so the states are its props: title, close, width, placement and footer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -24,7 +24,10 @@ async function frameWithRoom(page, id, room) {
 
 // Every state names all of its props: a value set in one state stays for the next.
 const STATES = [
-    { name: 'full', props: { title: 'Drawer title', closable: true, width: 'md', footer: true } },
+    { name: 'full', props: { title: 'Drawer title', closable: true, width: 'md', placement: 'right', footer: true } },
+    // A top or bottom panel: the Width is its height, its width stays the node's (400 from the side panel before).
+    { name: 'top', props: { title: 'Drawer title', closable: true, width: 'sm', placement: 'top', footer: true } },
+    { name: 'left', props: { title: 'Drawer title', closable: true, width: 'md', placement: 'left', footer: true } },
     { name: 'width-sm', props: { title: 'Drawer title', closable: true, width: 'sm', footer: true } },
     { name: 'width-lg', props: { title: 'Drawer title', closable: true, width: 'lg', footer: true } },
     { name: 'no-close', props: { title: 'Drawer title', closable: false, width: 'md', footer: true } },

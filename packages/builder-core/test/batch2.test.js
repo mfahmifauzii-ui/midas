@@ -102,10 +102,10 @@ function pel(attrs = {}, parent = null) {
     return node;
 }
 
-test('the Drawer width is a prop of 320, 400 or 480 that writes the root width', () => {
+test('the Drawer width is a prop of 320, 400 or 480 that writes the root width of a side panel', () => {
     const drawer = get('antd-drawer');
     assert.deepEqual(drawer.props.width.options, ['sm', 'md', 'lg']);
-    assert.deepEqual(drawer.props.width.node.values, { sm: 320, md: 400, lg: 480 });
+    assert.deepEqual(drawer.props.width.node.values.md, { prop: 'placement', values: { left: 400, right: 400 } });
     assert.equal(drawer.props.width.default, 'md');
 });
 

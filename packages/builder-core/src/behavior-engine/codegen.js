@@ -10,7 +10,7 @@ import { dimensionOfGroup } from './validate-schema.js';
 import { chartBodyLines, chartEntriesJsx, chartMarksJsx, chartModuleLines, chartRules } from '../charts/chart-export.js';
 import { emptySlotFloor, slotHolderLayout } from './content-slots.js';
 import { resolveProps } from './instance-props.js';
-import { conditionHolds, popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldWritersOf, rootSizingWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
+import { conditionHolds, popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldVarOf, fieldWritersOf, rootSizingWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
 import { pathCommands, svgPathD } from '../geometry/shapes.js';
 import { boxesOf, controlOf, iconDefsOf, placementsOfDef, slotDefsOf, swapDefsOf } from './anatomy.js';
 import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf, indexItems } from './tokens.js';
@@ -1133,11 +1133,17 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
-    const varPairs = fieldWritersOf(template).filter(w => w.field === 'gap' || w.field === 'width').map(w => {
+    const varPairs = fieldWritersOf(template).filter(w => w.field === 'gap' || w.field === 'width' || w.field === 'height').map(w => {
+        // An option whose value follows another prop (a Drawer's width, by its placement) looks that prop up; an option that names none sets nothing.
+        const follows = Object.values(w.values ?? {}).filter(v => v !== null && typeof v === 'object');
+        if (follows.length) {
+            const others = [...new Set(follows.map(v => v.prop))];
+            return `'${fieldVarOf(template, w)}': ((v: any) => { const n = v !== null && typeof v === 'object' ? v.values[({ ${others.join(', ')} } as Record<string, unknown>)[v.prop] as string] : v; return n == null ? undefined : \`\${n}px\`; })((${JSON.stringify(w.values)} as Record<string, unknown>)[${w.prop}])`;
+        }
         const none = template.props[w.prop].default === null ? `${w.prop} == null ? undefined : ` : '';
         // An enum prop writes the value its map gives the chosen option (a FormItem's layout is its width), never the option itself.
         const value = w.values ? `(${JSON.stringify(w.values)} as Record<string, number>)[${w.prop}]` : w.prop;
-        return `'--${template.id}-${w.prop}': ${none}\`\${${value}}px\``;
+        return `'${fieldVarOf(template, w)}': ${none}\`\${${value}}px\``;
     });
     // A column's numbers reach the Row's stylesheet (columnRules) on the Col's root.
     for (const w of fieldWritersOf(template).filter(w => w.field.startsWith('col'))) {
@@ -2028,15 +2034,21 @@ function motionRules(template) {
     const dis = disabledPseudoOf(template);
     const notDis = notDisabledOf(template);
     // The exit of a dismissed root: the fade and scale of the motion, over the transition the exit names (Play only; the export has no such attribute).
+    const decls = (d, pad = '  ') => Object.entries(d).map(([p, v]) => `${pad}${p}: ${v};`).join('\n');
+    // A motion `by` an enum prop the root says (a Drawer's placement): each option it names leaves or enters its own way, over the base rule.
+    const byOf = (by, key) => by ? Object.entries(by[key]).map(([option, d]) => ({ option, d, sel: `.${template.id}[data-${kebabCase(by.prop)}="${option}"]` })) : [];
     if (motion.exit) {
-        const { duration, timing, to } = motion.exit;
-        out.push(`.${template.id} {\n  transition: ${Object.keys(to).map(p => `${p} ${duration} ${timing}`).join(', ')};\n}\n`, `.${template.id}[data-dismissed] {\n${Object.entries(to).map(([p, v]) => `  ${p}: ${v};`).join('\n')}\n}\n`);
+        const { duration, timing, to, by } = motion.exit;
+        const props = [...new Set([...Object.keys(to), ...byOf(by, 'to').flatMap(o => Object.keys(o.d))])];
+        out.push(`.${template.id} {\n  transition: ${props.map(p => `${p} ${duration} ${timing}`).join(', ')};\n}\n`, `.${template.id}[data-dismissed] {\n${decls(to)}\n}\n`);
+        for (const o of byOf(by, 'to')) out.push(`${o.sel}[data-dismissed] {\n${decls(o.d)}\n}\n`);
     }
     // The entrance of the root: a keyframe from the `from` declarations to the root's own look, played when the root is drawn (an overlay opening, a mount).
     if (motion.enter) {
-        const { duration, timing, from } = motion.enter;
+        const { duration, timing, from, by } = motion.enter;
         const name = `midas-${template.id}-enter`;
-        out.push(`@keyframes ${name} {\n  from {\n${Object.entries(from).map(([p, v]) => `    ${p}: ${v};`).join('\n')}\n  }\n}\n`, `.${template.id} {\n  animation: ${name} ${duration} ${timing};\n}\n`);
+        out.push(`@keyframes ${name} {\n  from {\n${decls(from, '    ')}\n  }\n}\n`, `.${template.id} {\n  animation: ${name} ${duration} ${timing};\n}\n`);
+        for (const o of byOf(by, 'from')) out.push(`@keyframes ${name}-${o.option} {\n  from {\n${decls(o.d, '    ')}\n  }\n}\n`, `${o.sel} {\n  animation-name: ${name}-${o.option};\n}\n`);
     }
     const selOf = key => key === 'root' ? `.${template.id}` : `.${template.id}-${key}`;
     for (const t of motion.transitions ?? []) {
@@ -2444,7 +2456,7 @@ function fieldRules(template, master, childrenOf) {
         if (field === 'width' && key !== 'root' && fieldWritersOf(template).some(w => w.field === 'widthSizing' && w.key === key)) return [];
         const own = key === 'root' ? `.${template.id}` : `.${template.id}-${key}`;
         return [`${own} {
-  ${field === 'gap' ? `gap: var(--${template.id}-${prop})` : `width: var(--${template.id}-${prop}, auto)`};
+  ${field === 'gap' ? `gap: var(--${template.id}-${prop})` : `${field}: var(${fieldVarOf(template, { prop, field })}, auto)`};
 }
 `];
     })];

@@ -1299,6 +1299,13 @@ function motionProblems(schema, allTokens) {
     const attributed = new Set(stateAttributesOf(schema).map(a => a.state));
     const time = (what, value) => { if (typeof value !== 'string' || !CSS_TIME.test(value)) out.push(`motion ${what} must be a CSS duration (0.3s)`); };
     const ease = (what, value) => { if (typeof value !== 'string' || !CSS_EASE.test(value)) out.push(`motion ${what} must be a CSS easing (ease-in-out or cubic-bezier(...))`); };
+    // A motion `by` a prop: an enum the root says as a data attribute, each option it names with CSS declarations of its own.
+    const byProblems = (what, by, key) => {
+        if (by === undefined) return;
+        const def = schema.props?.[by?.prop];
+        if (!isPlainObject(by) || def?.source !== 'literal' || def.type !== 'enum' || def.dataAttr !== true) { out.push(`motion ${what} by must name a literal enum prop with dataAttr`); return; }
+        if (!isPlainObject(by[key]) || !Object.entries(by[key]).every(([option, d]) => def.options.includes(option) && isPlainObject(d) && Object.keys(d).length && Object.entries(d).every(([p, v]) => CSS_PROP.test(p) && typeof v === 'string' && v !== ''))) out.push(`motion ${what} by ${key} must map options of "${by.prop}" to CSS declarations`);
+    };
     for (const t of motion.transitions ?? []) {
         const where = `motion transition "${t?.key ?? '?'}"`;
         if (!isPlainObject(t)) { out.push('motion transitions must be objects'); continue; }
@@ -1315,8 +1322,10 @@ function motionProblems(schema, allTokens) {
             if (!isPlainObject(e.from) || !Object.keys(e.from).length || !Object.entries(e.from).every(([p, v]) => CSS_PROP.test(p) && typeof v === 'string' && v !== '')) out.push('motion enter from must be CSS declarations');
             time('enter duration', e.duration);
             ease('enter timing', e.timing);
+            byProblems('enter', e.by, 'from');
         }
     }
+    if (motion.exit !== undefined && isPlainObject(motion.exit)) byProblems('exit', motion.exit.by, 'to');
     for (const a of motion.appearances ?? []) {
         const where = `motion appearance "${a?.key ?? '?'}"`;
         if (!isPlainObject(a)) { out.push('motion appearances must be objects'); continue; }

@@ -103,7 +103,7 @@ export const NODE_PROPERTIES = {
 export const LOADING_OPACITY = 0.65;
 
 export const NODE_FIELDS = {
-    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutReverse: { kind: 'boolean' }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, wrapReverse: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(ROW_BREAKPOINT_FIELDS.map(f => [f, { kind: 'enum', options: ['inherit', ...Object.values(ROW_OPTIONS).flat()] }])), ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
+    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutReverse: { kind: 'boolean' }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, wrapReverse: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(ROW_BREAKPOINT_FIELDS.map(f => [f, { kind: 'enum', options: ['inherit', ...Object.values(ROW_OPTIONS).flat()] }])), ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
     // fontStyle: a boolean writes italic or normal. textDecoration: flags, each boolean prop that names one adds it to the one value (underline and line-through compose
     // as `underline line-through`, none is `none`).
     text: {
@@ -621,7 +621,8 @@ export function literalFields(template, props) {
             continue;
         }
         // An enum prop may write a different value to each of its options (the kind lays the box out as a row or a column).
-        if (values) out.push({ key, field, value: mappedValue(values, raw, props) });
+        // An option whose value follows another prop may name no value for some of its options: the field is then the node's own (a top Drawer's width).
+        if (values) { const value = mappedValue(values, raw, props); if (value !== undefined) out.push({ key, field, value }); }
         else if (spec.kind === 'boolean') out.push({ key, field, value: spec.values[String(raw === true)] });
         else if (spec.kind === 'number') out.push({ key, field, value: raw == null ? null : Number(raw) });
         else if (spec.kind === 'image') out.push({ key, field, value: raw == null || raw === '' ? null : String(raw) });
@@ -644,7 +645,7 @@ export function literalFieldNames(template) {
 const COLUMN_MOVES = ['colOffset', 'colOrder', 'colPush', 'colPull'];
 
 /** The node fields a prop's field writes: `width` is a fixed width (or hug), so it owns the width, its sizing and, for a text, whether it measures itself. */
-const OWNED_NODE_FIELDS = { justify: ['primaryAlign', 'gapAuto', 'gapKeep', 'gapMode'], counterAlign: ['counterAlign', 'alignBaseline'], width: ['w', 'layoutSizingH', 'autoW'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'] };
+const OWNED_NODE_FIELDS = { justify: ['primaryAlign', 'gapAuto', 'gapKeep', 'gapMode'], counterAlign: ['counterAlign', 'alignBaseline'], width: ['w', 'layoutSizingH', 'autoW'], height: ['h', 'layoutSizingV'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'] };
 
 /** An image fill without the natural size of its old picture. */
 function withoutNaturalSize({ iw, ih, ...rest }) {
@@ -697,6 +698,7 @@ export function nodeFieldPatch(field, value, type, node, assets) {
     // A breakpoint left empty says nothing; an offset of 0 there takes the smaller one's offset away.
     if (BREAKPOINT_FIELDS.includes(field)) return { [field]: value === '' ? undefined : value ?? undefined };
     if (COLUMN_MOVES.includes(field)) return { [field]: value || undefined };
+    if (field === 'height') return value == null ? { layoutSizingV: 'hug' } : { h: value, layoutSizingV: 'fixed' };
     if (field === 'heightSizing') return { layoutSizingV: value };
     // A width that gives way to hug comes back when the layer is fixed again (a Menu collapsed and opened keeps its 240).
     if (field === 'widthSizing' && value === 'hug' && node?.layoutSizingH === 'fixed') return { layoutSizingH: 'hug', fixedW: node.w };
@@ -743,7 +745,10 @@ export function fieldStyleOf(template, props, assets = {}) {
         else if (field === 'maxLines') { if (props[prop] != null) vars[`--${template.id}-${kebabOf(prop)}`] = String(props[prop]); }
         else if (field === 'widthSizing' && writer.key !== 'root') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (rootSizingByMap(writer)) { if (template.props[prop].type === 'boolean') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; } else attrs[`data-${prop}`] = String(props[prop]); }
-        else if ((field === 'gap' || field === 'width') && props[prop] != null) vars[`--${template.id}-${prop}`] = `${writer.values ? mappedValue(writer.values, props[prop], props) : props[prop]}px`;
+        else if ((field === 'gap' || field === 'width' || field === 'height') && props[prop] != null) {
+            const value = writer.values ? mappedValue(writer.values, props[prop], props) : props[prop];
+            if (value != null) vars[fieldVarOf(template, writer)] = `${value}px`;
+        }
         // A picture is a data attribute that clears the colour under it, and the asset's source as the root's own background image: not a custom property, which Chrome drops
         // above about 2 MB (a picture is a data URL of any size here). The export carries a short URL as a custom property the stylesheet reads.
         // The picture of the root is the root's background; a picture on another layer is that layer's own (Play draws it from the layer's fill, the export from its rule).
@@ -765,7 +770,15 @@ export function fieldStyleOf(template, props, assets = {}) {
  */
 export function fieldWritersOf(template) {
     // A nested layer's Fixed sizing is a data attribute too (its width is the layer's own `width` writer); a root's sizing is the instance's own.
-    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutReverse', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
+    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutReverse', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'height', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
+}
+/**
+ * The custom property a gap, width or height writer carries: `--<template>-<prop>`, and `-height` after it for a height, since one prop may write a width and a height.
+ * @param {{ id: string }} template
+ * @param {{ prop: string, field: string }} writer
+ */
+export function fieldVarOf(template, writer) {
+    return `--${template.id}-${writer.prop}${writer.field === 'height' ? '-height' : ''}`;
 }
 /** A root whose sizing a prop maps (a Menu that hugs while collapsed): the stylesheet says it too, so the export follows. */
 const rootSizingByMap = writer => writer.field === 'widthSizing' && writer.key === 'root' && writer.values !== undefined && Object.values(writer.values).includes('hug');

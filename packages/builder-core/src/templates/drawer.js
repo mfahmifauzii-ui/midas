@@ -4,11 +4,17 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 
 // Drawer (Modula WDS drawer; antd Drawer structure): a side panel of a header (the title and a close icon), a body (a content slot: anything) and a footer (Buttons in a slot).
 // Size is the five Midas steps (padding, gap, icon, typography). The close and the footer are layers made while their props are on, never hidden. The panel is 400 wide
-// (Modula's md); the Width prop sets 320, 400 or 480. Opening and closing it, its backdrop and a click outside are the overlay's (Prototype); Escape is `closeOnEsc`
+// (Modula's md); the Width prop sets 320, 400 or 480, the height of a top or bottom panel (placement). Opening and closing it, its backdrop and a click outside are the overlay's (Prototype); Escape is `closeOnEsc`
 // (`dismissKey`), as the Dialog's. It slides in from the right over the Motion tokens.
 
 /** The close is a quiet icon that darkens on hover (Play and the export only). */
 const CLOSE_TOKENS = { colour: 'fgSecondary', disabledColour: 'fgSecondary', size: 'closeSize', hoverColour: 'fg' };
+
+/** The panel sizes of the Width prop, written only while the placement is one of `sides`. */
+const bySide = sides => Object.fromEntries(Object.entries({ sm: 320, md: 400, lg: 480 }).map(([step, px]) => [step, { prop: 'placement', values: Object.fromEntries(sides.map(side => [side, px])) }]));
+
+/** Off the edge the panel sits against: where it slides in from and leaves to. */
+const OFF_EDGE = { left: { transform: 'translateX(-100%)' }, top: { transform: 'translateY(-100%)' }, bottom: { transform: 'translateY(100%)' } };
 
 /** @type {TemplateSchema} */
 export const DRAWER = {
@@ -40,8 +46,15 @@ export const DRAWER = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         title: { source: 'literal', type: 'string', default: 'Drawer title', node: { key: 'title', field: 'text' } },
-        // Modula's panel width: small 320, medium 400, large 480. The prop writes the root's width; the designer may still set any width on the node.
-        width: { source: 'literal', type: 'enum', options: ['sm', 'md', 'lg'], labels: { sm: 'Small', md: 'Medium', lg: 'Large' }, default: 'md', control: 'segmented', node: { key: 'root', field: 'width', values: { sm: 320, md: 400, lg: 480 } } },
+        // Modula's panel size: small 320, medium 400, large 480. It is the root's width beside a side edge and its height against the top or bottom edge (antd's size);
+        // the other side is the node's own, so the designer sets a top panel's width.
+        width: {
+            source: 'literal', type: 'enum', options: ['sm', 'md', 'lg'], labels: { sm: 'Small', md: 'Medium', lg: 'Large' }, default: 'md', control: 'segmented',
+            node: { key: 'root', field: 'width', values: bySide(['left', 'right']) },
+            nodes: [{ key: 'root', field: 'height', values: bySide(['top', 'bottom']) }],
+        },
+        // antd's placement: the edge of the window the panel sits against, slides in from and leaves to (the overlay's frame places it; the root says the side).
+        placement: { source: 'literal', type: 'enum', options: ['right', 'left', 'top', 'bottom'], labels: { right: 'Right', left: 'Left', top: 'Top', bottom: 'Bottom' }, default: 'right', dataAttr: true },
         closable: { source: 'literal', type: 'boolean', default: true },
         closeIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'closable', is: true }, remembered: true },
         closeOnEsc: { source: 'literal', type: 'boolean', default: true },
@@ -78,10 +91,10 @@ export const DRAWER = {
     parts: [],
     playOnly: [],
     press: [{ slot: 'closer', dismiss: true }],
-    // The panel slides in from the right and out again when dismissed, over the global Motion tokens (transform only; the canvas is static).
+    // The panel slides in from its edge (the right by default) and out again when dismissed, over the global Motion tokens (transform only; the canvas is static).
     motion: {
-        enter: { duration: 'var(--motion-duration-slow)', timing: 'var(--motion-easing-out)', from: { transform: 'translateX(100%)' } },
-        exit: { duration: 'var(--motion-duration-slow)', timing: 'var(--motion-easing-out)', to: { transform: 'translateX(100%)' } },
+        enter: { duration: 'var(--motion-duration-slow)', timing: 'var(--motion-easing-out)', from: { transform: 'translateX(100%)' }, by: { prop: 'placement', from: OFF_EDGE } },
+        exit: { duration: 'var(--motion-duration-slow)', timing: 'var(--motion-easing-out)', to: { transform: 'translateX(100%)' }, by: { prop: 'placement', to: OFF_EDGE } },
     },
     dismissKey: { key: 'Escape', prop: 'closeOnEsc' },
     display: {

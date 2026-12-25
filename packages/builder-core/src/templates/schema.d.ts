@@ -221,9 +221,10 @@ export interface MotionPress {
 /** Motion behaviour of a template: transitions, appearances, at most one slide and one press grow. */
 export interface MotionDef {
     /** The exit of a dismissed element (a press with `dismiss`): the properties it takes at the end, over the duration and easing (Play only). */
-    exit?: { duration: string, timing: string, to: Record<string, string> };
+    exit?: { duration: string, timing: string, to: Record<string, string>, by?: { prop: string, to: Record<string, Record<string, string>> } };
     /** The entrance of the root when it is drawn (an overlay opening, a mount): it animates from these declarations to its own look (Play and the export). */
-    enter?: { duration: string, timing: string, from: Record<string, string> };
+    /** `by` names an enum prop the root says (`dataAttr`): each option it maps enters from (or leaves to) declarations of its own (a Drawer's side). */
+    enter?: { duration: string, timing: string, from: Record<string, string>, by?: { prop: string, from: Record<string, Record<string, string>> } };
     transitions?: MotionTransition[];
     appearances?: MotionAppearance[];
     press?: MotionPress;
