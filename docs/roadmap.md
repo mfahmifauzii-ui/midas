@@ -9,7 +9,7 @@ Diperbarui 2026-12-25. Sumber: [prioritas-p0-p3.md](prioritas-p0-p3.md) (bagian 
 | Bagian | Keadaan |
 |---|---|
 | P0 Foundations | Selesai (2026-12-14) |
-| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Tahap 1 sampai 6 selesai (2026-12-25); belum selengkap antd (Tahap 7) |
+| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Tahap 1 sampai 6 selesai (2026-12-25); Tahap 7 item 27 sampai 29 selesai dan item 30 diaudit (2026-12-25), selisih audit belum dibangun |
 | P2 dan P3 | Sebagian dibangun; status per komponen di `prioritas-p0-p3.md` 4.1a dan 6.1 |
 | Stabilisasi Button | Selesai |
 | Prototype + Play | Selesai (conditional, variable, overlay) |
@@ -74,7 +74,7 @@ Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-genera
 27. Progress: teks persen, lingkaran. **Selesai** (2026-12-25): `type` line | circle, `percent`, `showInfo`, `format` ({percent}), `status` normal | success | exception (ikon antd menggantikan teks); belum: steps, segmen success, dashboard, gradien, active, ujung bulat
 28. Avatar Group, badge di pojok elemen. **Selesai** (2026-12-25): Avatar Group (avatar bertumpuk -8, Size dan Shape diteruskan, border putih di grup, Max count dengan avatar "+N"); Badge dengan children (Children on: count atau dot di pojok kanan atas elemen, Avatar persegi di awal); belum: `max.popover`, `offset`
 29. Slider (marks, vertical), Button (shape, ghost). Rate setengah bintang sudah selesai di Tahap 6 (2026-12-25). Button **selesai** (2026-12-25): `shape` default | circle | round, `ghost` (tanpa warna hover sendiri). Slider **selesai** (2026-12-25): `vertical` (rel berdiri, nilai minimum di bawah, drag dan tombol panah di Play) dan `marks` (label di titiknya, di bawah rel atau di sampingnya); belum: titik di rel, `included`, `step` null, tooltip, `reverse`
-30. Audit satu per satu semua komponen yang belum disebut
+30. Audit satu per satu semua komponen yang belum disebut. **Audit selesai** (2026-12-25): hasil per komponen dan urutan kerja di [audit-tahap7.md](audit-tahap7.md); selisihnya belum dibangun
 
 ### Tahap 8: Komponen antd khusus
 31. ColorPicker

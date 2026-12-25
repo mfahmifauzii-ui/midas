@@ -1,0 +1,75 @@
+# Audit Tahap 7 (item 30): komponen yang belum disebut di Tahap 1 sampai 7
+
+Tanggal: 2026-12-25. Pembanding: API dan demo antd v5 dari dokumentasi antd. Sumber antd (`D:/antd-ref`) tidak ada di container ini, jadi daftar ini disusun dari API antd yang terdokumentasi dan prop template Midas yang terdaftar di registry (`packages/builder-core/src/behavior-engine/registry.js`). Sebelum mengerjakan satu baris, cocokkan lagi dengan `components/<nama>/index.en-US.md` dan folder `demo/` di antd-ref.
+
+Pengecualian sama dengan definisi selesai (roadmap bagian 2): `className`, `style`, `prefixCls`, `classNames`, `styles`, `rootClassName`; demo `debug`, `_semantic`, `component-token`, `style-class`. Callback antd (`onChange` dan sejenisnya) dicatat hanya bila export belum melaporkannya.
+
+Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya ada di bagian akhir.
+
+## Form dan input
+
+| Komponen (template) | Sudah ada | Selisih dari antd |
+|---|---|---|
+| Input (`input`) | variant, status, size, value, placeholder, min/maxLength, allowClear, showCount, prefix, suffix, disabled, readOnly; kind text, password, textarea (rows, autoSize, resize) | `addonBefore`/`addonAfter` (sekarang lewat Space.Compact + Space Addon, belum prop Input); `count` (strategy, max, exceedFormatter); Password `visibilityToggle` (selalu ada mata); `onPressEnter`, `onClear` di export |
+| Search Field (`antd-search`) | prop Input dan ikon search | antd Input.Search: `enterButton` (tombol di ujung, teks atau ikon), `loading`, `onSearch`; demo search dengan tombol primary |
+| Autocomplete (`antd-autocomplete`) | Input family, daftar Select Option yang disaring di Play | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`/`onSearch`/`onSelect` di export, isi TextArea, opsi berkelompok; export belum menyimpan state saran |
+| Checkbox (`checkbox`) | checked, indeterminate, label, disabled, Color, Size | lengkap untuk prop antd; demo "check all" (Group + indeterminate) belum ada sebagai contoh |
+| Radio (`radio`) dan Radio Group (`antd-radio-group`) | checked, label, disabled; Group: direction, disabled, options/value di export | Radio.Button: `optionType: 'button'`, `buttonStyle` outline/solid, `block`; Group `size` mengikuti antd small/middle/large sudah lewat Size |
+| Switch (`switch`) | checked, loading, disabled, checkedChildren/unCheckedChildren (teks atau ikon), Size | lengkap untuk prop antd |
+| Cascader (`antd-cascader`) | trigger dan popup Select, kolom per level, path dengan " / ", placeholder, clear, loading, placement | `multiple` (dengan checkbox dan `showCheckedStrategy`), `showSearch`, `changeOnSelect`, `expandTrigger: 'hover'`, `loadData`, `displayRender`, `Cascader.Panel`; export belum menggambar kolom |
+| Date Picker (`antd-date-picker`) | trigger, popup Calendar + Time Panel, Appearance box/underline, Status, clear, min/maxDate | `picker` week, month, quarter, year; `RangePicker` sebagai komponen; `variant` outlined/filled/borderless/underlined (baru box/underline); `presets`; `format`; `showTime` sebagai prop; `needConfirm`, `showNow`, `multiple`; `disabledDate` di export |
+| Time Picker (`antd-time-picker`) | trigger, popup Time Panel, Appearance, Status, clear | `use12Hours`, `hourStep`/`minuteStep`/`secondStep`, `format`, `showNow`, `RangePicker`, `disabledTime`, variant seperti Date Picker |
+
+## Data
+
+| Komponen | Sudah ada | Selisih dari antd |
+|---|---|---|
+| Tag (`antd-tag`) | Color preset, Variant filled/solid/outlined, Size, icon, closable | `color` status (success, processing, error, warning, default) termasuk ikon status; `Tag.CheckableTag` (checked, onChange) dan grupnya; warna kustom (di luar preset, harus lewat variabel) |
+| List (`list`, `antd-list-item`) | kotak List Item, separator, Size, disabled; item: title, description, leading/trailing | `header`, `footer`, `bordered`, `itemLayout: 'vertical'`, `loading`, `loadMore`, `pagination`, `grid`; List.Item `actions` dan `extra`; List.Item.Meta `avatar` |
+| Tree (`antd-tree`, `antd-tree-node`) | daftar datar dengan Level, chevron, lipat di Play, checkable, selected | `showLine`, `showIcon`, `blockNode`, `multiple`, `draggable`, `checkStrictly` dan centang induk mengikuti anak, `defaultExpandAll`/mulai terlipat, `loadData` (sudah di TreeSelect), `DirectoryTree` |
+| Calendar (`antd-calendar`) | bulan dan tahun, nilai, range, min/max, hari ini | `fullscreen` (kartu kecil vs layar penuh), `cellRender` (isi sel, Tahap 8 "Calendar jadwal"), `headerRender` dengan Select bulan/tahun, `showWeek`, `validRange` |
+| Descriptions | sudah di Tahap 2 | - |
+| Empty (`antd-empty`) | ikon default, deskripsi, aksi | `image` simple (`PRESENTED_IMAGE_SIMPLE`), `imageStyle` |
+| Typography: Text, Title, Paragraph, Link | type, strong, italic, underline, delete, code, mark, disabled; Title level 1 sampai 5; Paragraph ellipsis, rows, expandable, copyable; Link href | `keyboard` (kbd); `editable`; `copyable` dan `ellipsis` di Text dan Title (baru di Paragraph); ellipsis `suffix`, `tooltip`, `symbol`, expandable `collapsible`; Link `target` |
+
+## Feedback dan overlay
+
+| Komponen | Sudah ada | Selisih dari antd |
+|---|---|---|
+| Alert (`antd-alert`) | type, Variant, showIcon, title, description, action, closable, banner, Size | antd tidak punya Variant (tambahan Midas, tetap); `afterClose`/`onClose` di export; demo banner loop (marquee) |
+| Dialog / Modal (`antd-dialog`) | title, closable, close icon, description, footer (slot Button), closeOnEsc, Size; buka dan tutup lewat overlay Prototype | `centered`, `mask` dan `maskClosable` sebagai prop, `okText`/`cancelText`/`okType`/`confirmLoading` (sekarang lewat Button di footer), `loading` (skeleton), metode `Modal.confirm/info/success/error/warning` dan `useModal` di export |
+| Spin (`antd-spin`) | spinning, type (dots, arc, ring), Color, Size | `tip`, `delay`, `percent` (lingkaran kemajuan, v5.18), `fullscreen`, Spin yang membungkus isi (children diredupkan) |
+| Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow` (dan `pointAtCenter`), `trigger` click/focus/contextMenu, `color` (preset), `mouseEnterDelay`/`mouseLeaveDelay`, `open` terkendali di export |
+| Popover (`antd-popover`) | Button trigger, panel judul, deskripsi, isi, aksi, placement | `arrow`, `trigger` hover/focus/contextMenu (sekarang klik), `open`/`onOpenChange` di export |
+| Skeleton (`antd-skeleton`) | type text, paragraph, avatar, button, input, image, node; active; shape; block | `paragraph.rows` dan lebar baris, `title.width`, `round`, `loading` yang membungkus isi |
+
+## Navigasi dan tata letak
+
+| Komponen | Sudah ada | Selisih dari antd |
+|---|---|---|
+| Breadcrumb (`antd-breadcrumb`, item) | item dengan href, separator teks atau ikon, truncated dengan dropdown di Play | menu dropdown pada satu item (`items[].menu`), `params`, export dropdown truncated |
+| Anchor (`antd-anchor`, link) | kolom link, ink di kiri, Size | `direction: 'horizontal'`, link bersarang, `affix`, `offsetTop`/`targetOffset`; gulir ke target ada di Tahap 8 item 40 |
+| Layout (`antd-layout`, Header/PageHeader, Content, Footer, Sider via Menu) | slot header, sider, footer; Sider Theme, logo | Sider `collapsible`, `collapsed`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; header tetap (fixed) |
+| Card (`antd-card`) | head (title, extra), cover, body, actions, Size, Variant, Type inner, hoverable | `loading` (skeleton), `tabList`/`activeTabKey`/`tabBarExtraContent`, `Card.Grid`, `Card.Meta` (avatar, title, description) |
+| Divider (`antd-divider`) | orientation, teks, placement start/center/end, plain, Style dashed/dotted | `orientationMargin`; Size antd small/middle/large untuk jarak (Divider tidak punya Size di Midas, keputusan 2026-11-19) |
+
+## Bukan komponen antd (Modula atau Midas)
+
+SectionHeader, Profile, Filter Bar, Chart, Leaderboard, Goal Card, CellValue, Code Cell, Table Toolbar, PageHeader dan Icon Button tidak punya padanan antd v5 (PageHeader ada di antd v4 dan ProComponents). Tidak diaudit terhadap antd; strukturnya mengikuti Modula atau keputusan user.
+
+## Urutan kerja berikutnya (usulan)
+
+Disusun dari yang paling sering dipakai di halaman CMS:
+
+1. Radio.Button (`optionType`, `buttonStyle`, `block`) dan Tag status serta CheckableTag
+2. Input.Search `enterButton` dan `loading`; Input `addonBefore`/`addonAfter`
+3. Card `loading`, `Card.Meta`, `tabList`
+4. Dialog `centered`, `mask`, `maskClosable`, `confirmLoading`, `useModal`
+5. Tooltip dan Popover `arrow` dan `trigger`
+6. List `header`, `footer`, `bordered`, `itemLayout`, `actions`, `extra`, `pagination`
+7. Date Picker `picker` dan `RangePicker`, `variant` lengkap, `presets`; Time Picker `use12Hours` dan step
+8. Tree `showLine`, `showIcon`, `multiple`, centang induk; Cascader `multiple`, `showSearch`, `changeOnSelect`
+9. Spin `tip`, `percent`, membungkus isi; Skeleton `paragraph.rows`, `round`
+10. Typography `copyable`/`ellipsis` di Text dan Title, `keyboard`, `editable`, Link `target`
+11. Layout Sider `collapsible`/`breakpoint`; Anchor horizontal dan bersarang
+12. Empty simple, Calendar `fullscreen` dan header Select, Divider `orientationMargin`
