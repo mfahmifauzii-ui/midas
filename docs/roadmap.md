@@ -1,6 +1,6 @@
 # Midas Roadmap
 
-Diperbarui 2026-12-23. Sumber: [prioritas-p0-p3.md](prioritas-p0-p3.md) (bagian 0 menang), `AGENTS.md`, [behavior-spec.md](behavior-spec.md). Kalau beda, dokumen-dokumen itu yang menang.
+Diperbarui 2026-12-25. Sumber: [prioritas-p0-p3.md](prioritas-p0-p3.md) (bagian 0 menang), `AGENTS.md`, [behavior-spec.md](behavior-spec.md). Kalau beda, dokumen-dokumen itu yang menang.
 
 **Target:** semua komponen seperti antd (prop, varian, state, slot, struktur, perilaku, keyboard, animasi, tampilan, contoh), kecuali token.
 
@@ -9,7 +9,7 @@ Diperbarui 2026-12-23. Sumber: [prioritas-p0-p3.md](prioritas-p0-p3.md) (bagian 
 | Bagian | Keadaan |
 |---|---|
 | P0 Foundations | Selesai (2026-12-14) |
-| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Tahap 1 sampai 3 selesai (2026-12-24); belum selengkap antd (Tahap 4 sampai 7) |
+| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Tahap 1 sampai 5 selesai (2026-12-25); belum selengkap antd (Tahap 6 dan 7) |
 | P2 dan P3 | Sebagian dibangun; status per komponen di `prioritas-p0-p3.md` 4.1a dan 6.1 |
 | Stabilisasi Button | Selesai |
 | Prototype + Play | Selesai (conditional, variable, overlay) |
@@ -52,7 +52,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 13. Notification, Message: **selesai** (2026-12-24; Notification menggantikan Toast, keputusan user: type, title, description, actions, closable, placement 6 posisi, duration, showProgress, pauseOnHover; Message: type termasuk loading, duration; aksi Prototype "Show notification"; export `useNotification`/`useMessage` seperti antd, diuji di browser; stack antd: lebih dari 3 menumpuk, hover membuka)
 14. Toast: **diganti Notification** (2026-12-24; penempatan dan durasi ada di Notification)
 
-### Tahap 5: Navigasi dan data
+### Tahap 5: Navigasi dan data (selesai 2026-12-25)
 15. Menu: submenu, group, horizontal, collapsed (menggantikan SideNavbar dan NavItem, dengan Layout Sider). Rancangan: [superpowers/specs/2026-12-24-menu-design.md](superpowers/specs/2026-12-24-menu-design.md). Slice 1 **selesai** (2026-12-24): Menu Item (theme light|dark, danger, extra), SideNavbar dihapus, Layout Sider dengan Sider Theme dan slot logo. Slice 2 **selesai**: SubMenu (lipat di tempat, indent per level), Menu Group, Divider, seleksi tunggal di seluruh menu. Slice 3 **selesai**: mode inline | vertical | horizontal (vertical: sub menu melayang di kanan judul; horizontal: baris yang hug, item bergaris bawah tanpa fill, sub menu melayang di bawah dan itemnya vertical), judul SubMenu berwarna saat anaknya terpilih, placeholder logo. Slice 4 **selesai**: inline collapsed (ikon saja, 80 lebar di md, sub menu melayang di samping), sub menu melayang terbuka saat hover (`triggerSubMenuAction`), tooltip label saat item collapsed di-hover
 16. Dropdown Menu: danger, divider, submenu, placement. **Selesai** (2026-12-25): item Menu Item / SubMenu / Group / Divider, danger, sub menu melayang di kanan, `placement` (6 posisi antd + auto), `trigger` hover | click | contextMenu (default hover), `arrow`, `disabled`, `selectable` (default off)
 17. Tabs: isi panel, posisi. Isi panel **selesai** (2026-12-25): komponen Tab Pane, satu per tab, hanya panel tab aktif yang tampil (canvas dan Play), Plus/minus menambah dan membuang tab beserta panelnya. Posisi **selesai** (2026-12-25): `tabPlacement` atas | bawah | kiri | kanan, garis dan indikator di sisi yang menghadap panel, tab samping memakai padding dan jarak antd. Tampilan card di posisi samping dan bawah juga selesai (sudut membulat menjauhi panel, sisi yang menyentuh panel terbuka saat aktif).

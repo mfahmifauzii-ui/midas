@@ -1,6 +1,6 @@
 # Table: status and next steps
 
-Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di builder-core yang menjalankannya. Status terakhir: 2026-12-08. Tambahan sesudahnya (Plain header, Row numbers, Highlight, Pagination, Pinned columns, Fixed layout, CellValue) ada di `AGENTS.md`.
+Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di builder-core yang menjalankannya. Status terakhir: 2026-12-25 (filter kolom, baris expand, Mini Table dihapus). Tambahan lain sesudah 2026-12-08 (Plain header, Row numbers, Highlight, Pagination, Pinned columns, Fixed layout, CellValue) ada di `AGENTS.md`.
 
 ## Keputusan user
 
@@ -60,6 +60,6 @@ Dokumen ini untuk melanjutkan Table. Keputusan di sini milik user; kode di build
 
 ## Tes
 
-- builder-core: 3183 lulus (2026-12-08).
-- studio: 9 gagal, sama dengan baseline sebelum perubahan Table (tidak terkait).
-- browser: `table-sort.browser.test.mjs` lulus (layer tree on, off, on; Col; Plus; Play asc, desc, kembali ke urutan kanvas). `table-divider.browser.test.mjs` lulus (garis 1 px di semua sel).
+- builder-core: 4595 lulus, studio: 383 lulus, 0 gagal (2026-12-25).
+- browser (2026-12-25): `table-expand`, `table-filter`, `preview-filter-export` (export filter), `table-selected`, `table-striped`, `table-sticky`, `table-views`, `table-divider`, `table-size` dan kasus Table di `template-parity` lulus.
+- browser (2026-12-08): `table-sort.browser.test.mjs` lulus (layer tree on, off, on; Col; Plus; Play asc, desc, kembali ke urutan kanvas). `table-divider.browser.test.mjs` lulus (garis 1 px di semua sel).
