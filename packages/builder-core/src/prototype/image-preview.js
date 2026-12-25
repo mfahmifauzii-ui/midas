@@ -68,17 +68,19 @@ export function urlOfBackground(value) {
  * @returns {boolean} whether a preview opened
  */
 export function openImagePreview(target) {
-    const root = target.closest?.('[data-image-preview]');
+    // A press that previews another layer's picture (an upload card's eye) names that layer's class and the preview's tokens.
+    const press = target.closest?.('[data-press-preview]');
+    const root = press ? press.closest('[data-press-root]')?.querySelector(`.${press.getAttribute('data-press-preview')}`) : target.closest?.('[data-image-preview]');
     const doc = root?.ownerDocument, win = doc?.defaultView;
     if (!root || !win) return false;
     const css = win.getComputedStyle(root);
     // In a group (an Image Group's root), the preview holds every picture of the group that previews, in order.
-    const group = root.closest('[data-image-group]');
+    const group = press ? null : root.closest('[data-image-group]');
     const roots = group ? [...group.querySelectorAll('[data-image-preview]')].filter(r => r.closest('[data-image-group]') === group) : [root];
     const sources = roots.map(r => urlOfBackground(win.getComputedStyle(r).backgroundImage));
     let index = roots.indexOf(root);
     if (!sources[index]) return false;
-    const [mask, fg, iconSize, gap] = root.getAttribute('data-image-preview').split(' ').map(name => css.getPropertyValue(name).trim());
+    const [mask, fg, iconSize, gap] = (press ? press.getAttribute('data-press-preview-vars') : root.getAttribute('data-image-preview')).split(' ').map(name => css.getPropertyValue(name).trim());
     const host = root.closest('.play-overlay') ?? doc.body;
     const layer = doc.createElement('div');
     layer.setAttribute('data-image-preview-layer', '');

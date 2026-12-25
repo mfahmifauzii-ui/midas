@@ -122,6 +122,8 @@ export function applyPress(target) {
     // A disabled element does not copy, expand or toggle.
     if (root.hasAttribute('aria-disabled')) return false;
     if (glyph.getAttribute('data-press') === 'sort') return applySort(root);
+    // A press that tells the host (an upload's download, or its preview, which image-preview.js opens): Play has nothing more to do.
+    if (glyph.getAttribute('data-press') === 'report') return true;
     // A copy puts the text of the slot it names on the clipboard.
     if (glyph.getAttribute('data-press') === 'copy') {
         const text = root.querySelector(`.${glyph.getAttribute('data-press-copy')}`)?.textContent ?? '';

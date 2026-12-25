@@ -211,6 +211,8 @@ export function pressAttrsOf(template, slot) {
     // A copy press says which text it copies: the class of that slot's element, which Play reads the text from.
     if (entry.copy !== undefined) return { 'data-press': 'copy', 'data-press-copy': `${template.id}-${entry.copy}` };
     if (entry.dismiss) return { 'data-press': 'dismiss' };
+    // A press that tells the host (an upload's preview or download); a preview says the class of the frame whose picture Play shows, and the tokens of the preview's look.
+    if (entry.report !== undefined) return { 'data-press': 'report', ...(entry.preview ? { 'data-press-preview': `${template.id}-${entry.preview.frame}`, 'data-press-preview-vars': ['mask', 'fg', 'iconSize', 'gap'].map(k => `--${template.id}-${entry.preview[k].replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`).join(' ') } : {}) };
     // A clear press empties a picker (picker-play.js).
     if (entry.clear) return { 'data-press': 'clear' };
     // A page step (a Pagination arrow) moves the windowed page list of its root (window.js applyPageStep).

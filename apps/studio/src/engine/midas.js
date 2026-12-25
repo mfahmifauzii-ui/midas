@@ -11259,8 +11259,11 @@ function iconOfSlot(slot) {
 }
 /** Whether a layer is one of an icon's layers inside a managed slot (not the slot itself). */
 function iconLayerOf(n, getNode) {
-    for (let p = getNode(n.parentId); p; p = getNode(p.parentId))
-        if (isManagedLayer(p)) return true;
+    // A component of a template (an Upload Item in an Upload's managed list) is no icon, nor is anything inside it: the walk stops at it.
+    for (let p = n; p; p = getNode(p.parentId)) {
+        if (p.isInstance && (getNode(p.sourceId) ?? componentById(p.sourceId))?.behavior?.templateId !== undefined) return false;
+        if (p !== n && isManagedLayer(p)) return true;
+    }
     return false;
 }
 /** The managed slot a layer belongs to (the layer itself, or the slot above it), or null. Its icon's layers are managed through it. */

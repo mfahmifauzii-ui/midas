@@ -879,7 +879,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
 }
 
 /** What the host is told by a press or a commit: the next value of a switch, a step's direction, a copied or committed text, or only that it closed. */
-const callbackType = name => name === 'onClose' ? '() => void' : name === 'onCopy' || name === 'onCommit' ? '(text: string) => void' : name === 'onStep' ? "(step: number | 'first' | 'prev' | 'next' | 'last') => void" : '(value: boolean) => void';
+const callbackType = name => name === 'onClose' || name === 'onPreview' || name === 'onDownload' ? '() => void' : name === 'onCopy' || name === 'onCommit' ? '(text: string) => void' : name === 'onStep' ? "(step: number | 'first' | 'prev' | 'next' | 'last') => void" : '(value: boolean) => void';
 
 /**
  * The component source for a template. Problems found on the way are pushed onto `problems`.
@@ -926,6 +926,8 @@ function pressHandlerJsx(template, slot) {
     const own = template.toggle ? 'e.stopPropagation(); ' : '';
     if (entry.toggleState !== undefined) return ` ${own ? 'onClickCapture' : 'onClick'}={(${own ? 'e' : ''}) => { ${own}${disabled || entry.disabledBy || triggerBy ? `if (!(${[disabled, entry.disabledBy, triggerBy && (triggerBy.startsWith('(') ? triggerBy : `${triggerBy} !== 'click'`)].filter(Boolean).join(' || ')})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
     if (entry.dismiss) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { setDismissed(true); onClose?.(); }` : 'setDismissed(true); onClose?.();'} }}`;
+    // A press that tells the host (an upload's preview and download): the host opens or fetches the file.
+    if (entry.report !== undefined) return ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${entry.report}?.(); }}`;
     // A sort is Play only: the export has no sort state, so the glyph takes no handler (shortcut: export sort, when a sort state is wanted in code).
     if (entry.sort) return '';
     // The calendar's arrows and title report their action: the export draws the date its props say, so the host moves it (onCalendar('prev' | 'next' | 'view')).
@@ -1185,7 +1187,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     // A pressable glyph reports its press: a toggle the next value of its prop, a step its direction.
     const before = params.length;
     if (controlOf(template)?.number) params.push('onCommit');
-    for (const entry of (template.press ?? []).filter(p => !p.resize && p.toggleState === undefined && p.calendar === undefined && !p.clear)) { const name = entry.toggle !== undefined ? toggleCallback(entry.toggle) : entry.dismiss ? 'onClose' : entry.copy !== undefined ? 'onCopy' : 'onStep'; if (!params.includes(name)) params.push(name); }
+    for (const entry of (template.press ?? []).filter(p => !p.resize && p.toggleState === undefined && p.calendar === undefined && !p.clear)) { const name = entry.toggle !== undefined ? toggleCallback(entry.toggle) : entry.dismiss ? 'onClose' : entry.copy !== undefined ? 'onCopy' : entry.report !== undefined ? entry.report : 'onStep'; if (!params.includes(name)) params.push(name); }
     const callbacks = params.slice(before);
     if ((template.press ?? []).some(p => p.calendar !== undefined)) params.push('onCalendar');
     if ((template.press ?? []).some(p => p.clear)) params.push('onClear');
@@ -1555,7 +1557,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(blockClickProps.length ? ['data-blocked={blocked || undefined}'] : []),
         ...template.events.map(event => `${DOM_EVENT[event.name]}={${event.name === 'onClick' ? (template.interaction?.wave ? 'blocked ? undefined : (e) => { if (onClick) onClick(e); waveDown(e.currentTarget); }' : 'blocked ? undefined : onClick') : event.name}}`),
         '{...rest}',
-    ];
+    // An attribute two rules both write (a marker state's attribute that a wrap writer also says) is written once: JSX takes no attribute twice.
+    ].filter((attr, i, all) => { const name = /^([\w-]+)=/.exec(attr)?.[1]; return !name || all.findIndex(a => /^([\w-]+)=/.exec(a)?.[1] === name) === i; });
     const indent = (/** @type {string} */ text, /** @type {number} */ n) => text.split('\n').map(line => ' '.repeat(n) + line).join('\n');
     const [attrType, elementType] = ELEMENT_TYPES[fixedTag] ?? ['HTMLAttributes', `HTMLElementTagNameMap['${fixedTag}']`];
     const allParams = [...params, ...slotPropsOf(template).map(s => s.prop), ...(template.element.codeProps ? ['component', 'flex'] : []), 'className', 'style', '...rest'];

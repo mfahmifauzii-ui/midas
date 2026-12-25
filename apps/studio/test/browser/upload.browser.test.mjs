@@ -49,6 +49,15 @@ test('Upload measures the same on the canvas and in Play at every Size, with its
     await setProp(page, 'type', 'drag');
     await settle(page, 6);
     await everySize(page, browser, id, 'upload', 'drag', failures);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'type', 'select');
+    await setProp(page, 'listType', 'picture-card');
+    await settle(page, 6);
+    await everySize(page, browser, id, 'upload', 'card', failures);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'listType', 'picture-circle');
+    await settle(page, 6);
+    await everySize(page, browser, id, 'upload', 'circle', failures);
     assert.deepEqual(errors, [], 'console errors while measuring');
     assert.deepEqual(failures, [], 'canvas and Play differ');
 });
@@ -56,7 +65,7 @@ test('Upload measures the same on the canvas and in Play at every Size, with its
 test('Upload Item measures the same on the canvas and in Play at every Size: done, uploading, error and as a picture', async t => {
     const { page, browser, id, errors } = await open(t, 'antd-upload-item');
     const failures = [];
-    for (const [tag, props] of [['done', {}], ['uploading', { status: 'uploading' }], ['error', { status: 'error' }], ['picture', { status: 'done', listType: 'picture' }]]) {
+    for (const [tag, props] of [['done', {}], ['uploading', { status: 'uploading' }], ['error', { status: 'error' }], ['picture', { status: 'done', listType: 'picture' }], ['download', { listType: 'text', showDownloadIcon: true }], ['card', { listType: 'picture-card' }], ['circle', { listType: 'picture-circle' }]]) {
         await page.evaluate(id => window.midas.select([id]), id);
         for (const [name, value] of Object.entries(props)) await setProp(page, name, value);
         await settle(page, 4);
@@ -89,5 +98,36 @@ test('in Play a drop on the drop area adds the files to the list, Max count keep
     await page.waitForTimeout(500);
     assert.deepEqual(await names(), ['c.pdf'], 'the bin takes the file out');
     await page.locator(`${root}`).first().screenshot({ path: `${ARTIFACTS}/upload-play.png` });
+    assert.deepEqual(errors, [], 'console errors');
+});
+
+test('in Play a card shows its actions while the pointer is over it, and its eye opens the picture large', async t => {
+    const { page, id, errors } = await open(t, 'antd-upload-item');
+    await setProp(page, 'listType', 'picture-card');
+    await setProp(page, 'showDownloadIcon', true);
+    // A picture for the card: the placeholder the file holds as an asset.
+    await page.evaluate(id => window.midas.transaction('Picture', () => {
+        const doc = window.midas.doc, inst = doc.get(id);
+        const asset = 'probe-thumb';
+        doc.data.assets = { ...(doc.data.assets ?? {}), [asset]: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8Dwn4GBgYGJAQoAABgAAf8BIn2tAAAAAElFTkSuQmCC' };
+        inst.behavior = { ...inst.behavior, props: { ...inst.behavior.props, thumbUrl: asset } };
+        doc.touch(inst);
+    }), id);
+    await settle(page, 6);
+    await page.locator('#play').click();
+    await page.waitForSelector('.play-overlay .play-stage');
+    await settle(page, 8);
+    const root = page.locator(`.play-overlay [data-node-id="${id}"]`);
+    const mask = root.locator('.antd-upload-item-maskBox');
+    const clear = c => c === 'rgba(0, 0, 0, 0)' || c === 'transparent';
+    assert.ok(clear(await mask.evaluate(m => getComputedStyle(m).backgroundColor)), 'the mask is clear at rest');
+    await root.hover();
+    await settle(page, 12);
+    assert.ok(!clear(await mask.evaluate(m => getComputedStyle(m).backgroundColor)), 'the pointer over the card shows the mask');
+    for (const action of ['previewBox', 'cardDownloadBox', 'cardRemoveBox']) assert.ok(await root.locator(`.antd-upload-item-${action}`).isVisible(), `${action} is on the mask`);
+    await root.locator('.antd-upload-item-previewBox').click();
+    await settle(page, 4);
+    assert.equal(await page.locator('.play-overlay [data-image-preview-layer]').count(), 1, 'the eye opens the preview');
+    await page.keyboard.press('Escape');
     assert.deepEqual(errors, [], 'console errors');
 });

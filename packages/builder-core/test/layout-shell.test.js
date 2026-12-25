@@ -79,12 +79,42 @@ test('Upload holds a Button trigger or a drop area, then its Upload Items; an it
     const upload = get('antd-upload'), item = get('antd-upload-item');
     assert.deepEqual([validateTemplateSchema(upload), validateTemplateSchema(item)], [[], []]);
     const list = upload.slots.find(s => s.id === 'fileList');
-    assert.deepEqual([list.accepts, list.box, list.propagate], [['antd-upload-item'], 'listBox', { listType: 'listType', disabled: 'disabled' }]);
+    assert.deepEqual([list.accepts, list.box, list.propagate], [['antd-upload-item'], 'listBox', { listType: 'listType', disabled: 'disabled', showPreviewIcon: 'showPreviewIcon', showDownloadIcon: 'showDownloadIcon', showRemoveIcon: 'showRemoveIcon' }]);
     assert.deepEqual(upload.slots.find(s => s.id === 'trigger').seed[0].props, { label: 'Click to Upload', hasIcon: true });
     assert.deepEqual([item.slots[0].accepts, item.slots[0].shownWhen], [['antd-progress'], { prop: 'status', is: 'uploading' }]);
     assert.deepEqual(templateDependencies(upload, [...TEMPLATES.values()]).sort(), ['antd-upload-item', 'button']);
     const css = exportOf(upload, 'Upload')['Upload.css'];
     assert.match(css, /outline: var\(--antd-upload-border-width\) dashed var\(--antd-upload-border\);/);
+});
+
+test('Upload picture-card and picture-circle: the files are cards in a wrapping row, the trigger a dashed card after them; each card shows its picture and, on hover, its actions', async () => {
+    const { resolveProps } = await import('../src/behavior-engine/instance-props.js');
+    const { pressAttrsOf } = await import('../src/behavior-engine/display.js');
+    const { modelFor, instanceFor } = await import('./helpers/box-template.js');
+    const upload = get('antd-upload'), item = get('antd-upload-item');
+    const layersOf = (t, props) => instanceFor(modelFor(t), props).slice(1).map(n => n.behavior?.slot ?? n.behavior?.group ?? n.name);
+    const card = layersOf(upload, { listType: 'picture-card' });
+    assert.ok(card.includes('cardBox') && card.includes('cardIcon') && card.includes('cardText') && !card.includes('selectBox'), 'the card trigger stands for the Button');
+    assert.ok(!layersOf(upload, {}).includes('cardBox'));
+    assert.equal(resolveProps(upload, { listType: 'picture-circle' }).isCard, true);
+    assert.deepEqual(upload.props.isCard.nodes.map(n => `${n.key}.${n.field}`), ['root.layoutWrap', 'listBox.layout', 'listBox.widthSizing']);
+    assert.deepEqual(upload.slots.find(s => s.id === 'fileList').upload.area, ['selectBox', 'dragBox', 'cardBox']);
+    const asCard = layersOf(item, { listType: 'picture-card', showDownloadIcon: true });
+    for (const id of ['cardThumb', 'maskBox', 'previewBox', 'cardDownloadBox', 'cardRemoveBox']) assert.ok(asCard.includes(id), id);
+    assert.ok(!asCard.includes('removeBox') && !asCard.includes('downloadBox'), 'a card has its actions on the mask');
+    assert.equal(item.anatomy.find(a => a.id === 'lineBox').hideWhen, 'isCard');
+    assert.deepEqual(item.persistentStates.isCard.tokens.rootMin, 'cardSize');
+    assert.deepEqual(item.persistentStates.isCircle.tokens, { radius: 'radiusFull' });
+    assert.deepEqual([item.anatomy.find(a => a.id === 'maskBox').parent, item.tokenRoles.maskBg, item.previewStates.hover.maskBg], ['cardThumb', 'transparent', 'mask-bg-hover'], 'the mask is clear until the pointer is over the card');
+    const list = layersOf(item, { showDownloadIcon: true });
+    assert.ok(list.includes('downloadBox') && list.includes('removeBox') && !list.includes('previewBox'), 'a list item downloads beside its remove');
+    assert.ok(!layersOf(item, { showRemoveIcon: false }).includes('removeBox'));
+    assert.deepEqual(pressAttrsOf(item, 'downloadBox'), { 'data-press': 'report' });
+    assert.deepEqual(pressAttrsOf(item, 'previewBox'), { 'data-press': 'report', 'data-press-preview': 'antd-upload-item-cardThumb', 'data-press-preview-vars': '--antd-upload-item-mask-bg-hover --antd-upload-item-mask-fg-hover --antd-upload-item-mask-icon-size --antd-upload-item-mask-gap' });
+    const tsx = exportOf(item, 'UploadItem')['UploadItem.tsx'];
+    assert.match(tsx, /onPreview\?: \(\) => void;/);
+    assert.match(tsx, /onDownload\?: \(\) => void;/);
+    assert.match(tsx, /onDownload\?\.\(\);/);
 });
 
 test('CellValue shows one form by Kind: text, Tags, a Rating or actions, each a content slot in its own container', () => {
