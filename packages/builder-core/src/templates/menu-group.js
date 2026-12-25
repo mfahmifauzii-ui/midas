@@ -32,6 +32,8 @@ export const MENU_GROUP = {
         mode: { source: 'literal', type: 'enum', options: ['inline', 'vertical', 'horizontal'], default: 'inline'  },
         // antd's triggerSubMenuAction: a floating sub menu opens on hover (default) or on a click; an inline one always on a click.
         triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
+        // antd's selectable (the Menu's, true; a Dropdown's menu, false): a picked item stays selected only while it holds.
+        selectable: { source: 'literal', type: 'boolean', default: true },
 
     },
     slots: [{

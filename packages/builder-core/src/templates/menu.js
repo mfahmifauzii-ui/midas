@@ -26,6 +26,8 @@ export const MENU = {
         // antd's mode: inline folds sub menus in place, vertical floats them beside, horizontal lays the items in a row (its sub menus float below).
         // antd's triggerSubMenuAction: a floating sub menu opens on hover (default) or on a click; an inline one always on a click.
         triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
+        // antd's selectable (the Menu's, true; a Dropdown's menu, false): a picked item stays selected only while it holds.
+        selectable: { source: 'literal', type: 'boolean', default: true },
         mode: { source: 'literal', type: 'enum', options: MENU_MODES, default: 'inline', nodes: [{ key: 'itemsBox', field: 'layout', values: { inline: 'vertical', vertical: 'vertical', horizontal: 'horizontal' } }, { key: 'itemsBox', field: 'widthSizing', values: { inline: 'fill', vertical: 'fill', horizontal: 'hug' } }] },
         // antd's inlineCollapsed (inline only): the items show their icons alone and the Menu hugs them (80 wide at the middle Size); sub menus float beside.
         inlineCollapsed: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'mode', is: 'inline' }, nodes: [{ key: 'root', field: 'widthSizing', values: { true: 'hug', false: 'fixed' } }] },

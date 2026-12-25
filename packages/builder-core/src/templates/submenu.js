@@ -26,6 +26,7 @@ export const menuPropagate = (levels, placements, modes = Object.fromEntries(MEN
     ...(collapses ? { collapsed: { from: collapses, prop: 'collapsed', map: { true: true, false: false } } } : {}),
     popupPlacement: { from: 'mode', prop: 'popupPlacement', map: placements },
     triggerSubMenuAction: { prop: 'triggerSubMenuAction', map: { hover: 'hover', click: 'click' } },
+    selectable: { prop: 'selectable', map: { true: true, false: false } },
 });
 /** A sub menu inside a sub menu floats beside it, in every mode. */
 const NESTED = { inline: 'right-top', vertical: 'right-top', horizontal: 'right-top' };
@@ -69,6 +70,8 @@ export const SUBMENU = {
         popupPlacement: { source: 'literal', type: 'enum', options: SUBMENU_PLACEMENTS, default: 'right-top' },
         // antd's triggerSubMenuAction: a floating sub menu opens on hover (default) or on a click; an inline one always on a click.
         triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
+        // antd's selectable (the Menu's, true; a Dropdown's menu, false): a picked item stays selected only while it holds.
+        selectable: { source: 'literal', type: 'boolean', default: true },
         // antd's inlineCollapsed, written by what holds it: the label goes, the icon stands centred, a sub menu floats beside.
         collapsed: { source: 'literal', type: 'boolean', default: false },
         // A collapsed inline sub menu floats as a vertical one does.

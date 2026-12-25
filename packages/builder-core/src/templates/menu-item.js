@@ -49,6 +49,9 @@ export const MENU_ITEM = {
         collapsed: { source: 'literal', type: 'boolean', default: false },
         // Where the collapsed item's tooltip opens (antd: to the right of the menu).
         tooltipPlacement: { source: 'literal', type: 'enum', options: ['right', 'left', 'auto'], default: 'right', visibleIf: { prop: 'collapsed', is: true } },
+        // antd's selectable (the Menu's, true; a Dropdown's menu, false): a picked item stays selected only while it holds.
+        selectable: { source: 'literal', type: 'boolean', default: true },
+        unselectable: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'selectable', is: false } } },
         selected: { source: 'literal', type: 'boolean', default: false },
         danger: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
@@ -102,6 +105,8 @@ export const MENU_ITEM = {
     persistentStates: {
         level2: { prop: 'isLevel2', tokens: { indent: 'indent2' }, marker: true },
         level3: { prop: 'isLevel3', tokens: { indent: 'indent3' }, marker: true },
+        // The attribute a click reads to stand down (`toggle.unless`): no tokens.
+        unselectable: { prop: 'unselectable', tokens: {}, marker: true },
         collapsed: { prop: 'collapsed', tokens: { paddingX: 'collapsedPadding', indent: 'collapsedPadding' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected', underline: 'underline-selected' } },
         // After Selected: a horizontal item is underlined, never filled, selected or not (antd).
@@ -110,9 +115,9 @@ export const MENU_ITEM = {
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled', 'fg-extra': 'fg-disabled' } },
     },
     previewStates: { hover: { bg: 'bg-hover' } },
-    statePseudo: { collapsed: '[data-collapsed]', horizontal: '[data-is-horizontal]', level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
+    statePseudo: { unselectable: '[data-unselectable]', collapsed: '[data-collapsed]', horizontal: '[data-is-horizontal]', level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
     // One item is selected in the whole Menu (antd), sub menus included: the rivals are the items of the same main component inside the Menu.
-    toggle: { prop: 'selected', once: true, exclusive: true, within: 'antd-menu', aria: 'selected' },
+    toggle: { prop: 'selected', once: true, exclusive: true, within: ['antd-menu', 'antd-dropdown-menu'], unless: 'unselectable', aria: 'selected' },
     cursor: [{ value: 'pointer' }],
     motion: { transitions: [{ key: 'root', props: ['background-color'], duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' }] },
     parts: [],

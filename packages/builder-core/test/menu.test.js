@@ -33,8 +33,8 @@ test('both schemas are valid; the Menu holds Menu Items, three to start, the fir
 
 test('a Menu Item takes the brand text and fill while selected, is exclusive in its box, turns red when danger, and disabled wins', () => {
     assert.deepEqual(item.persistentStates.selected.tokens, { bg: 'bg-selected', fg: 'fg-selected', underline: 'underline-selected' });
-    assert.deepEqual(Object.keys(item.persistentStates), ['level2', 'level3', 'collapsed', 'selected', 'horizontal', 'danger', 'disabled']);
-    assert.deepEqual(item.toggle, { prop: 'selected', once: true, exclusive: true, within: 'antd-menu', aria: 'selected' });
+    assert.deepEqual(Object.keys(item.persistentStates), ['level2', 'level3', 'unselectable', 'collapsed', 'selected', 'horizontal', 'danger', 'disabled']);
+    assert.deepEqual(item.toggle, { prop: 'selected', once: true, exclusive: true, within: ['antd-menu', 'antd-dropdown-menu'], unless: 'unselectable', aria: 'selected' });
     // antd's themes: light is the quiet row, dark the brand panel (white text, brand fill on hover and when selected).
     assert.deepEqual(item.props.menuTheme.modes, ['light', 'dark']);
     assert.equal(item.tokenRoles['fg-selected'].light, 'preset-primary-text');

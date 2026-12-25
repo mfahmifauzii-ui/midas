@@ -1160,7 +1160,8 @@ function toggleProblems(schema, templateIds) {
     if (schema.toggle.once !== undefined && typeof schema.toggle.once !== 'boolean') out.push('toggle once must be true or false');
     if (schema.toggle.exclusive !== undefined && typeof schema.toggle.exclusive !== 'boolean') out.push('toggle exclusive must be true or false');
     if (schema.toggle.aria !== undefined && !['checked', 'selected'].includes(schema.toggle.aria)) out.push('toggle aria must be checked or selected');
-    if (schema.toggle.within !== undefined && (schema.toggle.exclusive !== true || typeof schema.toggle.within !== 'string' || (templateIds && !templateIds.has(schema.toggle.within)))) out.push('toggle within must name a registered template, on an exclusive toggle (the rivals are inside its nearest instance)');
+    const withins = schema.toggle.within === undefined ? [] : [schema.toggle.within].flat();
+    if (schema.toggle.within !== undefined && (schema.toggle.exclusive !== true || !withins.length || withins.some(w => typeof w !== 'string' || (templateIds && !templateIds.has(w))))) out.push('toggle within must name registered templates, on an exclusive toggle (the rivals are inside the nearest instance of one)');
     return out;
 }
 

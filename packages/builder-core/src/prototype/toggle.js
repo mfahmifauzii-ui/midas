@@ -47,7 +47,8 @@ export function applyToggle(root) {
         // The same rule as the canvas (selection.js): only the items of the same master (data-toggle-group) select among each other.
         // A toggle that is single in a whole container (a Menu's items, sub menus included) takes its rivals from the nearest instance of that template.
         const within = root.getAttribute('data-toggle-within');
-        const scope = within ? root.parentElement?.closest?.(`.${within}`) : null;
+        // The nearest of the templates it names (a Menu, or a Dropdown's menu).
+        const scope = within ? root.parentElement?.closest?.(within.split(' ').map(id => `.${id}`).join(', ')) : null;
         const pool = scope ? scope.querySelectorAll('[data-toggle-group]') : root.parentElement?.children ?? [];
         const items = Array.from(pool, node => ({ node, group: node.getAttribute('data-toggle-group'), on: node.hasAttribute(attr) }));
         for (const { node } of exclusiveRivals({ node: root, group: root.getAttribute('data-toggle-group') }, items)) {

@@ -54,7 +54,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 
 ### Tahap 5: Navigasi dan data
 15. Menu: submenu, group, horizontal, collapsed (menggantikan SideNavbar dan NavItem, dengan Layout Sider). Rancangan: [superpowers/specs/2026-12-24-menu-design.md](superpowers/specs/2026-12-24-menu-design.md). Slice 1 **selesai** (2026-12-24): Menu Item (theme light|dark, danger, extra), SideNavbar dihapus, Layout Sider dengan Sider Theme dan slot logo. Slice 2 **selesai**: SubMenu (lipat di tempat, indent per level), Menu Group, Divider, seleksi tunggal di seluruh menu. Slice 3 **selesai**: mode inline | vertical | horizontal (vertical: sub menu melayang di kanan judul; horizontal: baris yang hug, item bergaris bawah tanpa fill, sub menu melayang di bawah dan itemnya vertical), judul SubMenu berwarna saat anaknya terpilih, placeholder logo. Slice 4 **selesai**: inline collapsed (ikon saja, 80 lebar di md, sub menu melayang di samping), sub menu melayang terbuka saat hover (`triggerSubMenuAction`), tooltip label saat item collapsed di-hover
-16. Dropdown Menu: danger, divider, submenu, placement
+16. Dropdown Menu: danger, divider, submenu, placement. **Selesai** (2026-12-25): item Menu Item / SubMenu / Group / Divider, danger, sub menu melayang di kanan, `placement` (6 posisi antd + auto), `trigger` hover | click | contextMenu (default hover), `arrow`, `disabled`, `selectable` (default off)
 17. Tabs: isi panel, posisi
 18. Pagination: quick jumper, mode simple
 19. Drawer: placement

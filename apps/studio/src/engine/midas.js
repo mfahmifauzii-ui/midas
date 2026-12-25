@@ -12582,9 +12582,9 @@ function syncSelectedWithin(owner) {
 }
 /** The items an exclusive toggle chooses among: its box's, or every one inside the nearest instance of the template its toggle names (a Menu: its sub menus too). */
 function exclusiveScopeOf(inst, parent) {
-    const within = templateOfInstance(inst)?.toggle?.within;
-    let scope = within ? doc.get(inst.parentId) : null;
-    while (scope && !(scope.isInstance && templateOfInstance(scope)?.id === within)) scope = doc.get(scope.parentId);
+    const within = [templateOfInstance(inst)?.toggle?.within ?? []].flat();
+    let scope = within.length ? doc.get(inst.parentId) : null;
+    while (scope && !(scope.isInstance && within.includes(templateOfInstance(scope)?.id))) scope = doc.get(scope.parentId);
     if (scope) return doc.descendants(scope.id).filter(n => n.isInstance && n.sourceId === inst.sourceId);
     return parent ? doc.children(parent.id) : [];
 }
@@ -13689,6 +13689,9 @@ function instantiate(id, at = null, parent = null, opts = {}) {
         doc.touch(root);
         syncInstance(root);
         if (tpl) seedBoxes(root, tpl);
+        // Put into an instance's box, it takes what that instance passes on (a SubMenu in a Dropdown's menu is vertical), as an item the Plus row adds does.
+        const owner = parent ? ancestorInstancesOf(root)[0] : undefined, ownerTemplate = owner && templateOfInstance(owner);
+        if (ownerTemplate?.slots?.some(s => s.propagate)) syncPropagated(owner, ownerTemplate);
         applyVariantStroke(root);
         // Created from a component and not yet filled: its slots are below their minimum, which the notice of this edit leaves out.
         for (const n of [root, ...doc.descendants(root.id)])
