@@ -2668,8 +2668,10 @@ function groupRules(template, master, childrenOf) {
         const mapped = template.display[slot.id] ?? {};
         if (['paddingX', 'paddingY', 'paddingStart', 'paddingEnd', 'paddingBottom'].some(p => mapped[p] !== undefined)) delete layout.padding;
         if (mapped.gap !== undefined) { delete layout.columnGap; delete layout.rowGap; }
+        // A container that clips its content (a Rate Star's halves) clips it here too, as the canvas does; a time panel's column scrolls instead (timePanelRules).
+        const clip = slot.clip === true && !(template.timePanel?.columns ?? []).includes(slot.id) ? { overflow: 'clip' } : {};
         return `.${template.id}-${slot.id} {
-${cssDecls({ ...layout, ...sizing }).join('')}}
+${cssDecls({ ...layout, ...sizing, ...clip }).join('')}}
 ${node.layout === 'none' ? `.${template.id}-${slot.id} > * {
   grid-area: 1 / 1;
 }

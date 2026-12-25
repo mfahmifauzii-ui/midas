@@ -23,6 +23,8 @@ const CASES = [
     { name: 'Steps vertical', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { direction: 'vertical', current: 1, status: 'error' } },
     { name: 'Steps dot', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { progressDot: true, current: 2 } },
     { name: 'Rate', id: 'antd-rate', deps: ['antd-rate-star'], pixelShare: 0.08 },
+    { name: 'Rate half', id: 'antd-rate', deps: ['antd-rate-star'], pixelShare: 0.08, props: { allowHalf: true, value: 2.5 } },
+    { name: 'Rate text character', id: 'antd-rate', deps: ['antd-rate-star'], pixelShare: 0.08, props: { characterKind: 'text', character: 'A', allowHalf: true, value: 1.5 } },
     // A ratio width is written by the studio's prop sync, so a Slider or a Progress is measured once a prop has been written (a new instance holds a hair until then).
     { name: 'Slider', id: 'antd-slider', deps: [], props: { value: 50 } },
     { name: 'Calendar', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row'] },

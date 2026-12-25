@@ -2,9 +2,11 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Rate (antd Rate): a row of Rate Stars, Count of them (a count box: no Plus), the first Value filled. Size sets the stars' size and the gap between them; the stars take
-// their Size from the Rate's. Play draws the value, a pointer over a star previews it, and a click on a star sets it (with Allow clear, a click on the last filled star
-// clears it) unless Disabled is on (fill-play.js); the export draws the value. Not built: allowHalf, character, tooltips, keyboard.
+// Rate (antd Rate): a row of Rate Stars, Count of them (a count box: no Plus), the first Value filled. Allow half (antd's allowHalf) lets the value end in the middle of a
+// star (2.5 half fills the third): the star fills its first half. Character is antd's: an icon (the star, or the icon chosen) or a text, passed to every star. Tooltips are
+// antd's, one per star, separated by commas: a star shows its own above itself while the pointer is over it. Size sets the stars' size and the gap between them; the
+// stars take their Size from the Rate's. Play draws the value, a pointer over a star previews it, and a click on a star sets it (on its left half, a half star while Allow
+// half is on; with Allow clear, a click that gives the value again clears it) unless Disabled is on (fill-play.js); the export draws the value. Not built: keyboard.
 
 /** @type {TemplateSchema} */
 export const RATE = {
@@ -21,8 +23,15 @@ export const RATE = {
     rootPrimaryAlign: 'start',
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
-        value: { source: 'literal', type: 'number', default: 3 },
+        value: { source: 'literal', type: 'number', decimal: true, default: 3 },
         count: { source: 'literal', type: 'number', default: 5 },
+        allowHalf: { source: 'literal', type: 'boolean', default: false },
+        // antd's character: the star (or the icon chosen), or a text such as a letter.
+        characterKind: { source: 'literal', type: 'enum', options: ['icon', 'text'], labels: { icon: 'Icon', text: 'Text' }, default: 'icon', control: 'segmented' },
+        characterIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'characterKind', is: 'icon' } },
+        character: { source: 'literal', type: 'string', default: 'A', visibleIf: { prop: 'characterKind', is: 'text' } },
+        // antd's tooltips: one per star, separated by commas.
+        tooltips: { source: 'literal', type: 'string', default: '' },
         // Allow clear (antd, on by default): a click on the last filled star clears the value.
         allowClear: { source: 'literal', type: 'boolean', default: true },
         // Disabled (antd): the stars show the value and take no click (a read-only rate).
@@ -34,6 +43,9 @@ export const RATE = {
             layout: 'horizontal', box: 'starsBox', seed: [{ template: 'antd-rate-star', follow: { size: 'size' } }], count: 'count',
             // The first `value` stars are filled.
             fillBy: { value: 'value', prop: 'filled', readOnly: 'disabled', clear: 'allowClear' },
+            halfBy: { value: 'value', when: 'allowHalf', prop: 'half' },
+            listBy: { value: 'tooltips', prop: 'tooltip' },
+            propagate: { characterKind: { prop: 'textCharacter', is: 'text' }, character: 'character', characterIcon: 'icon' },
         },
     ],
     tokens: { fromSize: ['gap'] },

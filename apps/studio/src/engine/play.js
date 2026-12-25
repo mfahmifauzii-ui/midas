@@ -736,7 +736,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     overlay.addEventListener('focusout', e => hoverPopup(e.target, e.relatedTarget, false, true));
     overlay.addEventListener('contextmenu', e => { if (contextPopup(e.target)) e.preventDefault(); });
     // The pointer over a star previews the rating a click would give (see fill-play.js).
-    overlay.addEventListener('pointerover', e => previewFill(e.target, true));
+    overlay.addEventListener('pointerover', e => previewFill(e.target, true, e.clientX));
     overlay.addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('[data-fill-by]')) previewFill(e.target, false); });
     // Files dragged over Play must not make the browser open them; a drop on an upload's area adds them (see upload.js).
     overlay.addEventListener('dragover', e => e.preventDefault());
@@ -790,7 +790,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         // A time panel's options and actions write the time into its field (see time-play.js).
         applyTime(e.target);
         // A rating's stars fill up to the one clicked (see fill-play.js).
-        applyFill(e.target);
+        applyFill(e.target, e.clientX);
         // An upload's drop area opens the file dialog; the picked files become cards (see upload.js).
         pickFiles(e.target);
         // A picker's clear button empties it (see picker-play.js).

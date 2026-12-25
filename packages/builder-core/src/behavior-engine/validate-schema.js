@@ -504,7 +504,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy'];
+const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -760,6 +760,16 @@ function slotProblems(schema, templateIds, schemas) {
             else if (fb.readOnly !== undefined && props[fb.readOnly]?.type !== 'boolean') out.push(`${tag} fillBy readOnly must name a boolean prop`);
             else if (fb.clear !== undefined && props[fb.clear]?.type !== 'boolean') out.push(`${tag} fillBy clear must name a boolean prop`);
             if (slot.box === undefined) out.push(`${tag} fillBy needs a box: the fill follows the items' place`);
+        }
+        if (slot.halfBy !== undefined) {
+            const hb = slot.halfBy;
+            if (!isPlainObject(hb) || schema.props?.[hb.value]?.type !== 'number' || props[hb.when]?.type !== 'boolean' || !isName(hb.prop)) out.push(`${tag} halfBy must name a number prop of the owner as value, a boolean prop as when and the item's boolean prop`);
+            if (slot.box === undefined) out.push(`${tag} halfBy needs a box: the half follows the items' place`);
+        }
+        if (slot.listBy !== undefined) {
+            const lb = slot.listBy;
+            if (!isPlainObject(lb) || props[lb.value]?.type !== 'string' || !isName(lb.prop)) out.push(`${tag} listBy must name a text prop of the owner as value and the item's text prop`);
+            if (slot.box === undefined) out.push(`${tag} listBy needs a box: an entry follows the items' place`);
         }
         // Mirror: the owner's text shows the label of the selected item (a Select's trigger); it needs the selection and an anatomy text to write.
         if (slot.mirror !== undefined && (!isName(slot.mirror) || slot.selected === undefined || !(Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === slot.mirror && s.kind === 'text')))) out.push(`${tag} mirror must name an anatomy text of the template, and needs selected`);

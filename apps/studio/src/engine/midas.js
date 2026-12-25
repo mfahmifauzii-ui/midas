@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11849,6 +11849,8 @@ function syncStatuses(inst, template) {
         numberBy: (by, own) => rowNumbersByIndex(values[by.when], own, by.start ? Number(values[by.start] ?? 0) + 1 : 1),
         charBy: (by, own) => charsByIndex(values[by.value], by.mask ? values[by.mask] : false, own.length),
         fillBy: (by, own) => filledByValue(values[by.value], own.length),
+        halfBy: (by, own) => halvesByValue(values[by.value], values[by.when], own.length),
+        listBy: (by, own) => listByIndex(values[by.value], own.length),
     };
     syncRowSpans(inst, template, values);
     for (const def of template.slots ?? []) {
@@ -11884,7 +11886,15 @@ function syncPropagated(inst, template) {
             const itemValues = resolveProps(templateOfInstance(item), item.behavior?.props ?? {});
             for (const [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map === undefined)) {
                 // A mode or an enum option may set a boolean: { prop, is } is true while the owner's mode (or option) is `is`.
-                const to = typeof spec === 'string' ? spec : spec.prop, value = typeof spec === 'string' ? values[from] : (modeNames[from] ?? values[from]) === spec.is;
+                const to = typeof spec === 'string' ? spec : spec.prop;
+                let value = typeof spec === 'string' ? values[from] : (modeNames[from] ?? values[from]) === spec.is;
+                // A prop the item hides (by its own other props) is not written: a Rate's character icon while its stars draw a text.
+                if (!isPropVisible(templateOfInstance(item), to, resolveProps(templateOfInstance(item), item.behavior?.props ?? {}))) continue;
+                // An icon the owner leaves empty gives the item its role's glyph (a Rate with no character icon draws stars).
+                if (value === null && templateOfInstance(item)?.props[to]?.type === 'iconComponent') {
+                    const role = (templateOfInstance(item).icons ?? []).find(d => d.component === to)?.role;
+                    value = (typeof role === 'string' ? roleIconIds()[role] : undefined) ?? defaultIconId() ?? null;
+                }
                 if (to === 'disabled') {
                     // Inherited, never written over an item's own.
                     const next = inheritedDisabled(item, value === true);

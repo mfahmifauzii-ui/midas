@@ -681,6 +681,8 @@ function renderTemplate(n, template, parent, scope) {
         const fillSlot = (template.slots ?? []).find(s => s.fillBy !== undefined && s.box === slot.id);
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true) popupAttrs['data-fill-by'] = `data-${fillSlot.fillBy.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true && fillSlot.fillBy.clear !== undefined && props[fillSlot.fillBy.clear] === true) popupAttrs['data-fill-clear'] = '';
+        const halfSlot = fillSlot?.halfBy;
+        if (fillSlot && props[fillSlot.fillBy.readOnly] !== true && halfSlot && props[halfSlot.when] === true) popupAttrs['data-fill-half'] = `data-${halfSlot.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
         // A suggestion box (an autocomplete's list): it names the class of its items' labels, so Play can match them against the typed text and write a pick into the field (suggest.js).
         const suggestSlot = (template.slots ?? []).find(s => s.suggest === true && s.box === slot.id);
         if (suggestSlot) { const item = TEMPLATES.get(suggestSlot.seed?.[0]?.template); popupAttrs['data-suggest-label'] = `${item.id}-${item.primarySlot}`; }

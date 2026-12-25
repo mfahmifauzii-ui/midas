@@ -5,7 +5,7 @@ import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { generateComponent } from '../src/behavior-engine/codegen.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
 import { templateDependencies } from '../src/behavior-engine/design-system.js';
-import { filledByValue } from '../src/behavior-engine/box-status.js';
+import { filledByValue, halvesByValue, listByIndex } from '../src/behavior-engine/box-status.js';
 import { shareOf, ratioShare, ratioPx } from '../src/behavior-engine/ratio.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 import { playRootOf } from './helpers/play-root.js';
@@ -37,10 +37,41 @@ test('the Rate holds `count` stars, the first `value` filled, and depends on the
 
 test('a star is the warning colour while filled and the split colour while empty', () => {
     const star = get('antd-rate-star');
-    assert.equal(star.tokenRoles.fg, 'border-secondary');
+    assert.equal(star.tokenRoles.fgFirst, 'border-secondary');
+    assert.equal(star.tokenRoles.fgSecond, 'border-secondary');
     assert.equal(star.tokenRoles['fg-filled'], 'preset-warning-solid');
-    assert.equal(star.persistentStates.filled.tokens.fg, 'fg-filled');
-    assert.equal(star.icons[0].role, 'star');
+    assert.deepEqual(star.persistentStates.filled.tokens, { fgFirst: 'fg-filled', fgSecond: 'fg-filled' });
+    assert.deepEqual(star.persistentStates.half.tokens, { fgFirst: 'fg-filled' }, 'a half star fills its first half');
+    assert.deepEqual(star.icons.map(d => [d.slot, d.role, d.component, d.tokens.colour]), [['starFirst', 'star', 'icon', 'fgFirst'], ['starSecond', 'star', 'icon', 'fgSecond']]);
+});
+
+test('a star is two clipped halves that each hold the whole character: the icon, or a text in a box as wide as the star', () => {
+    const star = get('antd-rate-star');
+    const anatomy = Object.fromEntries(star.anatomy.map(a => [a.id, a]));
+    assert.deepEqual(['firstHalf', 'secondHalf'].map(id => [anatomy[id].parent, anatomy[id].clip, anatomy[id].fill, anatomy[id].primaryAlign]), [['starBox', true, true, 'start'], ['starBox', true, true, 'end']]);
+    assert.deepEqual(layers(star, {}).filter(k => /^(star|char)(First|Second)/.test(k)), ['starFirst', 'starSecond'], 'an icon star by default');
+    assert.deepEqual(layers(star, { textCharacter: true, character: 'A' }).filter(k => /^(star|char)(First|Second)/.test(k)), ['charFirstBox', 'charFirst', 'charSecondBox', 'charSecond']);
+    assert.deepEqual([star.display.charFirstBox.width, star.display.starBox.size], ['iconSize', 'iconSize']);
+    assert.ok(!layers(star, {}).includes('tipBox'), 'no tooltip without a text');
+    assert.ok(layers(star, { tooltip: 'good' }).includes('tipBox'));
+    assert.deepEqual(star.popups, [{ slot: 'tipContent', state: 'tipOpen', openOn: 'hover', placement: 'tooltipPlacement', layer: 'tooltip' }]);
+});
+
+test('the Rate half fills the star its value ends in the middle of, passes its character, and gives each star its tooltip', () => {
+    const [stars] = get('antd-rate').slots;
+    assert.deepEqual(stars.halfBy, { value: 'value', when: 'allowHalf', prop: 'half' });
+    assert.deepEqual(stars.listBy, { value: 'tooltips', prop: 'tooltip' });
+    assert.deepEqual(stars.propagate, { characterKind: { prop: 'textCharacter', is: 'text' }, character: 'character', characterIcon: 'icon' });
+    assert.deepEqual(halvesByValue(2.5, true, 5), [false, false, true, false, false]);
+    assert.deepEqual(halvesByValue(2.5, false, 5), [false, false, false, false, false], 'no halves without Allow half');
+    assert.deepEqual(halvesByValue(3, true, 5), [false, false, false, false, false]);
+    assert.deepEqual(halvesByValue(2.4, true, 3), [false, false, false], 'less than a half fills none');
+    assert.deepEqual(filledByValue(2.5, 4), [true, true, false, false]);
+    assert.deepEqual(listByIndex('terrible, bad, normal', 5), ['terrible', 'bad', 'normal', '', '']);
+    assert.deepEqual(listByIndex('', 2), ['', '']);
+    const play = JSON.stringify(playRootOf(get('antd-rate'), { allowHalf: true }).root);
+    assert.ok(play.includes('"data-fill-half":"data-half"'));
+    assert.ok(!JSON.stringify(playRootOf(get('antd-rate'), {}).root).includes('data-fill-half'));
 });
 
 test('the share a layer covers is its stretch of the scale, clamped, and the width is that share of the rail less the thumbs', () => {
@@ -633,7 +664,29 @@ test('the pointer over a star previews the rating up to it, and leaving the box 
     previewFill(stars[0], false);
     assert.ok(stars.every(s => !s.hasAttribute('data-fill-preview')));
     previewFill(fakeEl('div'), true);
-    assert.equal(get('antd-rate-star').persistentStates.preview.tokens.fg, 'fg-filled');
+    assert.deepEqual(get('antd-rate-star').persistentStates.preview.tokens, { fgFirst: 'fg-filled', fgSecond: 'fg-filled' });
+});
+
+test('with halves a point on the left of a star gives its half: a click and a preview, and the same value again clears it', () => {
+    const box = fakeEl('div', { 'data-fill-by': 'data-filled', 'data-fill-half': 'data-half', 'data-fill-clear': '' });
+    const stars = Array.from({ length: 4 }, (_, i) => Object.assign(fakeEl('span', {}, box), { getBoundingClientRect: () => ({ left: i * 20, width: 20 }) }));
+    const state = () => stars.map(s => (s.hasAttribute('data-filled') ? 'F' : s.hasAttribute('data-half') ? 'h' : 'e')).join('');
+    applyFill(stars[2], 45);
+    assert.equal(state(), 'FFhe', '2.5');
+    applyFill(stars[2], 55);
+    assert.equal(state(), 'FFFe', 'the right half fills it');
+    applyFill(stars[2], 55);
+    assert.equal(state(), 'eeee', 'the same value again clears');
+    applyFill(stars[0], 5);
+    assert.equal(state(), 'heee');
+    previewFill(stars[1], true, 25);
+    assert.deepEqual(stars.map(s => [s.hasAttribute('data-fill-preview'), s.hasAttribute('data-fill-preview-half')]), [[true, false], [false, true], [false, false], [false, false]]);
+    previewFill(stars[1], false);
+    assert.ok(stars.every(s => !s.hasAttribute('data-fill-preview') && !s.hasAttribute('data-fill-preview-half')));
+    const whole = fakeEl('div', { 'data-fill-by': 'data-filled' });
+    const two = Array.from({ length: 2 }, () => fakeEl('span', {}, whole));
+    applyFill(two[1], 1);
+    assert.deepEqual(two.map(s => s.hasAttribute('data-filled')), [true, true], 'without halves a point gives the whole star');
 });
 
 test('Date Picker Min and Max pass to the Calendar of its popup', async () => {

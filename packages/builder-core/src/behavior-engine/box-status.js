@@ -69,6 +69,31 @@ export function charsByIndex(value, masked, count) {
 }
 
 /**
+ * The half flag of each item of a box that fills by a value in halves (antd's allowHalf): the item the value ends in the middle of (a half or more of it, under a whole one)
+ * is half filled; no other is. Without halves none is.
+ * @param {number} value
+ * @param {boolean} on whether halves are allowed
+ * @param {number} count how many items the box holds
+ * @returns {boolean[]}
+ */
+export function halvesByValue(value, on, count) {
+    const v = Number.isFinite(value) ? value : 0, whole = Math.floor(v);
+    return Array.from({ length: count }, (_, i) => on === true && i === whole && v - whole >= 0.5);
+}
+
+/**
+ * The text of each item of a box that takes one entry of the owner's list by its place (a Rate's tooltips): the list is split at commas and trimmed; an item past its end
+ * takes no text.
+ * @param {unknown} list the owner's text
+ * @param {number} count how many items the box holds
+ * @returns {string[]}
+ */
+export function listByIndex(list, count) {
+    const entries = String(list ?? '').split(',').map(t => t.trim());
+    return Array.from({ length: count }, (_, i) => (String(list ?? '').trim() === '' ? '' : entries[i] ?? ''));
+}
+
+/**
  * The filled flag of each item of a box that fills by a value (a rating's stars): the first `value` items are on, the rest off. A value that is not a number fills none; one above
  * the count fills all.
  * @param {number} value
