@@ -366,7 +366,31 @@ export function rangeLabel(format, total, size, page) {
     return String(format ?? '').replaceAll('{total}', String(n)).replaceAll('{start}', String(start)).replaceAll('{end}', String(end));
 }
 
+/**
+ * A number as antd's Statistic shows it: the whole part grouped by threes with the group separator, the decimals cut or padded to the precision (none given: as typed),
+ * after the decimal separator. A value that is not a number is shown as it is.
+ * @param {unknown} value
+ * @param {unknown} precision the decimals (a negative or empty one keeps them as typed)
+ * @param {unknown} group the group separator
+ * @param {unknown} decimal the decimal separator
+ */
+export function numberLabel(value, precision, group, decimal) {
+    const text = String(value ?? '').trim();
+    const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
+    if (!m) return text;
+    const p = precision === null || precision === undefined || precision === '' || Number(precision) < 0 ? undefined : Math.floor(Number(precision));
+    const [, sign, whole, frac = ''] = m;
+    let int = whole, dec = frac;
+    if (p !== undefined) {
+        const rounded = Number(`${whole}.${frac || '0'}`).toFixed(p);
+        [int, dec = ''] = rounded.split('.');
+    }
+    const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, String(group ?? ''));
+    return `${sign}${grouped}${dec ? `${String(decimal ?? '.')}${dec}` : ''}`;
+}
+
 function derivedTextOf(text, props) {
+    if (text?.number) return numberLabel(props[text.number.value], props[text.number.precision], props[text.number.group], props[text.number.decimal]);
     if (text?.range) return rangeLabel(props[text.range.format], props[text.range.total], props[text.range.size], props[text.range.page]);
     if (text?.counter) return counterLabel(props[text.counter.value], props[text.counter.max]);
     if (text?.overflow) return overflowLabel(props[text.overflow.value], props[text.overflow.limit]);

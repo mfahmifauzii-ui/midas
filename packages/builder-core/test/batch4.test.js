@@ -50,21 +50,13 @@ test('Input OTP: a row of Code Cells that spell the value, masked on demand, the
     assert.deepEqual(cell.props.variant.modes, ['outlined', 'filled', 'borderless', 'underlined']);
     assert.equal(cell.props.filled.derived.when.prop, 'char');
 });
-test('Stat Card: the change is green when it is good and red when it is bad, Inverse flips the direction, Bordered draws the border, the trend and the footer are slots', async () => {
+test('a stat card is a Card whose body holds a Statistic: the body takes any content', async () => {
     const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
-    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
-    const card = TEMPLATES.get('antd-stat-card');
-    assert.deepEqual(validateTemplateSchema(card, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(card.props.tone.modes, ['neutral', 'primary', 'success', 'warning', 'danger', 'info']);
-    assert.deepEqual(card.props.deltaDirection.options, ['up', 'down', 'neutral']);
-    assert.deepEqual(Object.keys(card.persistentStates), ['deltaUp', 'deltaDown', 'deltaGood', 'deltaBad', 'bordered']);
-    assert.equal(card.persistentStates.deltaGood.tokens['delta-fg'], 'delta-fg-good');
-    assert.equal(card.persistentStates.deltaBad.tokens['delta-fg'], 'delta-fg-bad');
-    assert.equal(card.persistentStates.bordered.tokens.borderWidth, 'borderWidthOn');
-    assert.deepEqual(card.slots.map(s => [s.id, s.parent, s.holds]), [['trend', 'trendBox', 'content'], ['footer', 'footerBox', 'content']]);
-    assert.equal(card.props.bordered.default, false);
-    assert.equal(card.props.withTrend.default, false);
-    assert.equal(card.props.withFooter.default, false);
+    const card = TEMPLATES.get('antd-card');
+    const body = card.slots.find(s => s.id === 'body');
+    assert.deepEqual([body.holds, body.accepts], ['content', undefined]);
+    assert.ok(TEMPLATES.get('antd-statistic'));
+    assert.equal(TEMPLATES.get('antd-stat-card'), undefined);
 });
 
 test('Timeline: Mode passes to its items, every second item of an alternate Timeline turns, the last draws no tail, Pending adds a turning item', async () => {

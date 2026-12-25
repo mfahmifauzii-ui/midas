@@ -290,7 +290,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema), ...numberTextProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
@@ -1138,6 +1138,23 @@ function rangeProblems(schema) {
         const out = [];
         if (props[r.format]?.type !== 'string') out.push(`anatomy slot "${a.id}" text range format "${r.format}" is not a text prop`);
         for (const key of ['total', 'size', 'page']) if (props[r[key]]?.type !== 'number') out.push(`anatomy slot "${a.id}" text range ${key} "${r[key]}" is not a number prop`);
+        return out;
+    });
+}
+
+/**
+ * Problems in a number text (`text.number`, antd's Statistic): a text prop for the value and the two separators, a number prop for the precision.
+ * @param {any} schema
+ * @returns {string[]}
+ */
+function numberTextProblems(schema) {
+    const props = isPlainObject(schema.props) ? schema.props : {};
+    return (Array.isArray(schema.anatomy) ? schema.anatomy : []).filter(a => a?.text?.number !== undefined).flatMap(a => {
+        const n = a.text.number;
+        if (!isPlainObject(n)) return [`anatomy slot "${a.id}" text number must be an object`];
+        const out = [];
+        for (const key of ['value', 'group', 'decimal']) if (props[n[key]]?.type !== 'string') out.push(`anatomy slot "${a.id}" text number ${key} "${n[key]}" is not a text prop`);
+        if (props[n.precision]?.type !== 'number') out.push(`anatomy slot "${a.id}" text number precision "${n.precision}" is not a number prop`);
         return out;
     });
 }

@@ -27,9 +27,11 @@ const CASES = [
         // Statistic is the last thing in its frame, so Play's viewport clips its shot at the bottom: the frame gets room below, as Search Field does.
         room: 200,
         states: [
-            { name: 'plain', props: { hasPrefix: false, hasSuffix: false } },
-            { name: 'prefix', props: { hasPrefix: true, hasSuffix: false } },
-            { name: 'suffix', props: { hasPrefix: false, hasSuffix: true } },
+            { name: 'plain', props: { hasPrefix: false, hasSuffix: false, loading: false } },
+            { name: 'prefix icon', props: { hasPrefix: true, prefixKind: 'icon', hasSuffix: false } },
+            { name: 'suffix text', props: { hasPrefix: false, hasSuffix: true, suffixText: '%' } },
+            { name: 'precision', props: { hasSuffix: false, value: '1128.9', precision: 2 } },
+            { name: 'loading', props: { loading: true } },
         ],
     },
     {

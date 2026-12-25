@@ -1,10 +1,12 @@
-// Statistic: a title above a value, with an optional prefix and suffix icon beside the value. The title is a managed text, made while it is not empty; the value
-// is always drawn; the icons show by hasPrefix and hasSuffix. No variable props: the typography and colours are tokens of the template's roles.
+// Statistic (antd Statistic): a title over the value, a text or icon prefix and suffix, the value formatted as antd formats a number (precision, group and decimal
+// separators), Status colouring the value, Loading in place of the value. The export is compiled and run for its formatting.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { transformSync } from 'esbuild';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
 import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
+import { numberLabel } from '../src/behavior-engine/display.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 
 const statistic = TEMPLATES.get('antd-statistic');
@@ -13,43 +15,44 @@ const model = modelFor(statistic);
 /** The layers of an instance under these props, root excluded, by their anatomy id (a slot's behavior key). */
 const slotsOf = props => instanceFor(model, props).slice(1).map(n => n.behavior?.slot ?? n.name);
 
-test('Statistic is registered, valid, and takes its Size from the variable collection, the rest from literals', () => {
-    assert.ok(statistic, 'Statistic is in the registry');
-    assert.equal(statistic.name, 'Statistic');
+test('Statistic is registered and valid; Size and Status are variables, the rest literals', () => {
     assert.deepEqual(validateTemplateSchema(statistic, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(statistic.props).sort(), ['hasPrefix', 'hasSuffix', 'prefix', 'size', 'suffix', 'title', 'value']);
-    assert.equal(statistic.props.size.source, 'variable');
-    for (const [name, def] of Object.entries(statistic.props)) if (name !== 'size') assert.equal(def.source, 'literal', `${name} is a literal`);
+    assert.deepEqual(Object.entries(statistic.props).filter(([, d]) => d.source === 'variable').map(([p]) => p), ['size', 'status']);
+    assert.deepEqual(statistic.props.status.modes, ['default', 'success', 'error']);
     assert.ok(!statistic.element.disabledState, 'a status-like element has no disabled state');
 });
 
-test('the title shows while it is not empty; the value is always drawn', () => {
-    assert.ok(slotsOf({ title: 'Active users', value: '112' }).includes('title'));
-    assert.ok(!slotsOf({ title: '', value: '112' }).includes('title'), 'an empty title asks for no layer');
-    assert.ok(slotsOf({ title: '', value: '112' }).includes('value'), 'the value is there without a title');
+test('a number is grouped by threes and its decimals follow the precision; a value that is not a number is shown as it is', () => {
+    assert.equal(numberLabel('112893', null, ',', '.'), '112,893');
+    assert.equal(numberLabel('112893.456', 2, ',', '.'), '112,893.46');
+    assert.equal(numberLabel('93.1', 3, '.', ','), '93,100');
+    assert.equal(numberLabel('-1234567', 0, ' ', '.'), '-1 234 567');
+    assert.equal(numberLabel('12.5%', 2, ',', '.'), '12.5%');
 });
 
-test('the prefix and suffix icons show by hasPrefix and hasSuffix', () => {
-    const off = slotsOf({ hasPrefix: false, hasSuffix: false, value: '1' });
-    assert.ok(!off.includes('prefix') && !off.includes('suffix'));
-    const on = slotsOf({ hasPrefix: true, hasSuffix: true, value: '1' });
-    assert.ok(on.includes('prefix') && on.includes('suffix'));
+test('the canvas value is the formatted number', () => {
+    const value = instanceFor(model, { value: '1128.9', precision: 2 }).find(n => (n.behavior?.slot ?? n.name) === 'value');
+    assert.equal(value.text, '1,128.90');
 });
 
-test('the value is the text the props give it', () => {
-    const value = instanceFor(model, { value: '93%' }).find(n => (n.behavior?.slot ?? n.name) === 'value');
-    assert.equal(value.text, '93%');
+test('the title shows while it is not empty; a prefix or suffix is a text or an icon by its kind; Loading puts a block in place of the value', () => {
+    assert.ok(!slotsOf({ title: '' }).includes('title'));
+    assert.ok(slotsOf({ hasPrefix: true, prefixText: '$' }).includes('prefixText'));
+    const icon = slotsOf({ hasPrefix: true, prefixKind: 'icon', hasSuffix: true, suffixText: '%' });
+    assert.ok(icon.includes('prefixIcon') && !icon.includes('prefixText') && icon.includes('suffixText'));
+    assert.ok(slotsOf({ loading: true }).includes('loadingBox'));
+    assert.ok(!slotsOf({}).includes('loadingBox'));
 });
 
-test('the export draws the title and value, and the value takes the value typography', () => {
-    const files = generateComponent(statistic, model.binding, model.variables, componentNameOf(statistic), model.frame, () => []).files;
-    assert.match(files['Statistic.tsx'], /className="antd-statistic-value"/, 'the value is drawn');
-    assert.match(files['Statistic.tsx'], /className="antd-statistic-title"/, 'the title is drawn');
-});
-
-test('the value row keeps the anatomy order: the prefix before the value, the suffix after it, whatever order the props turn them on', () => {
-    const row = props => { const nodes = instanceFor(model, props); const box = nodes.find(n => n.name === 'valueBox'); return nodes.filter(n => n.parentId === box.id).map(n => n.behavior?.slot ?? n.name); };
-    assert.deepEqual(row({ hasPrefix: true, hasSuffix: true, value: '112' }), ['prefix', 'value', 'suffix']);
-    assert.deepEqual(row({ hasPrefix: false, hasSuffix: true, value: '112' }), ['value', 'suffix']);
-    assert.deepEqual(row({ hasPrefix: true, hasSuffix: false, value: '112' }), ['prefix', 'value']);
+test('the exported value is formatted as on the canvas, and hidden while it loads', () => {
+    const files = generateComponent(statistic, model.binding, model.variables, componentNameOf(statistic), model.frame, id => model.created.filter(n => n.parentId === id)).files;
+    const code = transformSync(files['Statistic.tsx'], { loader: 'tsx', format: 'cjs', jsx: 'transform' }).code;
+    const module = { exports: {} };
+    const React = { createElement: (tag, attrs, ...children) => ({ tag, attrs: attrs ?? {}, children: children.flat(Infinity) }), Fragment: 'fragment', forwardRef: f => p => f(p, null) };
+    new Function('module', 'exports', 'require', 'React', code)(module, module.exports, id => (id === 'react' ? React : {}), React);
+    const find = (el, cls) => (el?.attrs?.className === cls ? el : (el?.children ?? []).map(c => find(c, cls)).find(Boolean));
+    const value = props => find(module.exports.Statistic(props), 'antd-statistic-value')?.children.join('');
+    assert.equal(value({ value: '112893' }), '112,893');
+    assert.equal(value({ value: '112893.456', precision: 2, groupSeparator: '.', decimalSeparator: ',' }), '112.893,46');
+    assert.match(files['Statistic.css'], /\[data-loading\][^{]*\.antd-statistic-valueBox|antd-statistic-loadingBox/);
 });
