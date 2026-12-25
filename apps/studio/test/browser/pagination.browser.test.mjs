@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { createFromPanel, isolatedStage, setProp } from './parity-helpers.mjs';
+import { createFromPanel, isolatedStage, setProp, templateAlone, frameComponent } from './parity-helpers.mjs';
 import { clampPage, pageWindowOf } from '../../../../packages/builder-core/src/behavior-engine/box-window.js';
 
 // The page buttons of a Pagination on the canvas: their labels and whether each is active, and any layer that is not a button or its own label.
@@ -175,5 +175,73 @@ test('Pagination at 100 pages: the window moves with page on the canvas and in P
     await page.waitForSelector('.play-overlay', { state: 'detached' });
 
     assert.deepEqual(failures, [], 'canvas and Play must agree at every window, and a Play click must move the page');
+    assert.deepEqual(errors, [], 'console errors');
+});
+
+test('Pagination in Play: the quick jumper goes to a typed page on Enter and empties; the simple field goes to a typed page and shows it, between the arrows', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'pagination-jump.midas', allIcons: true }));
+    await templateAlone(page, 'antd-pagination-item', { name: 'antd-pagination-item' });
+    const id = await templateAlone(page, 'antd-pagination', { name: 'Pagination' });
+    await frameComponent(page, id, { fill: '#ffffff' });
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'pageCount', 20);
+    await setProp(page, 'showQuickJumper', true);
+    const failures = [];
+    const root = `.play-overlay [data-node-id="${id}"]`;
+    const open = async () => {
+        await page.evaluate(id => window.midas.select([id]), id);
+        await page.locator('#play').click();
+        await page.waitForSelector(`${root} .antd-pagination-item`, { state: 'attached' });
+        await settle(page, 2);
+    };
+    const close = async () => {
+        await page.mouse.move(400, 4);
+        await settle(page, 2);
+        await page.locator('[aria-label="Close (Esc)"]').click();
+        await page.waitForSelector('.play-overlay', { state: 'detached' });
+    };
+    const current = () => page.evaluate(sel => document.querySelector(`${sel} [data-window-max]`).getAttribute('data-window-page'), root);
+
+    await open();
+    await page.locator(`${root} .antd-pagination-jumpField`).click();
+    await page.keyboard.type('12');
+    const typed = await page.locator(`${root} .antd-pagination-jumpField`).textContent();
+    if (typed.trim() !== '12') failures.push(`the jumper shows ${JSON.stringify(typed)} while typed`);
+    await page.keyboard.press('Enter');
+    if (await current() !== '12') failures.push(`Enter in the jumper went to page ${await current()}, want 12`);
+    if ((await page.locator(`${root} .antd-pagination-jumpField`).textContent()).trim() !== '') failures.push('the jumper does not empty after Enter');
+    const active = await page.evaluate(sel => document.querySelector(`${sel} .antd-pagination-item[data-active]`)?.textContent.trim(), root);
+    if (active !== '12') failures.push(`the active number is ${active}, want 12`);
+    await page.keyboard.type('99');
+    await page.keyboard.press('Enter');
+    if (await current() !== '20') failures.push(`a page past the count went to ${await current()}, want 20`);
+    await page.screenshot({ path: `${ARTIFACTS}/pagination-jumper-play.png` });
+    await close();
+
+    await setProp(page, 'showQuickJumper', false);
+    await setProp(page, 'page', 3);
+    await setProp(page, 'simple', true);
+    await open();
+    const shown = () => page.evaluate(sel => ({ value: document.querySelector(`${sel} .antd-pagination-simpleField`).textContent.trim(), total: document.querySelector(`${sel} .antd-pagination-simpleTotal`).textContent.trim(), pages: getComputedStyle(document.querySelector(`${sel} .antd-pagination-pagesBox`)).display }), root);
+    const s0 = await shown();
+    if (s0.value !== '3' || s0.total !== '20' || s0.pages !== 'none') failures.push(`simple at rest: ${JSON.stringify(s0)}`);
+    await page.locator(`${root} .antd-pagination-simpleField`).click();
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type('7');
+    await page.keyboard.press('Enter');
+    const s1 = await shown();
+    if (await current() !== '7' || s1.value !== '7') failures.push(`simple after typing 7: page ${await current()}, ${JSON.stringify(s1)}`);
+    await page.locator(`${root} .antd-pagination-btnNext`).click();
+    const s2 = await shown();
+    if (s2.value !== '8') failures.push(`the next arrow leaves the simple field at ${s2.value}, want 8`);
+    await page.screenshot({ path: `${ARTIFACTS}/pagination-simple-play.png` });
+    await close();
+
+    assert.deepEqual(failures, [], 'the typed page must move the list');
     assert.deepEqual(errors, [], 'console errors');
 });

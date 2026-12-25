@@ -36,6 +36,41 @@ export function applyPageStep(target) {
     return true;
 }
 
+/** The text of a page field: its own element of the class the field names, made when the field has none (an empty quick jumper). */
+function fieldText(field) {
+    const cls = field.getAttribute('data-page-jump');
+    let el = field.querySelector(`.${cls}`);
+    if (!el) {
+        el = field.ownerDocument.createElement('span');
+        el.className = cls;
+        field.appendChild(el);
+    }
+    return el;
+}
+
+/**
+ * A key typed in a field that takes a page (a Pagination's quick jumper or simple field): a digit is added, Backspace takes the last one, and Enter goes to the
+ * typed page, held within the pages. The quick jumper empties after Enter; the simple field shows the page it went to. Returns whether the key was the field's.
+ * @param {any} target the focused element
+ * @param {string} key
+ * @returns {boolean}
+ */
+export function pageJumpKey(target, key) {
+    const field = target?.closest?.('[data-page-jump]');
+    const box = field?.closest('[data-press-root]')?.querySelector('[data-window-max]');
+    if (!field || !box) return false;
+    const text = fieldText(field);
+    if (/^\d$/.test(key)) { text.textContent = (text.textContent ?? '') + key; return true; }
+    if (key === 'Backspace') { text.textContent = (text.textContent ?? '').slice(0, -1); return true; }
+    if (key !== 'Enter') return false;
+    const typed = Number(text.textContent);
+    const total = Number(box.getAttribute('data-window-total'));
+    if (String(text.textContent ?? '').trim() !== '' && typed > 0) setWindowPage(box, clampPage(total, typed));
+    if (!field.hasAttribute('data-page-mirror')) text.textContent = '';
+    else text.textContent = box.getAttribute('data-window-page');
+    return true;
+}
+
 /** Sets the box's page and brings each item in line with the window of that page: its label, whether it is active, and whether it is an ellipsis. */
 function setWindowPage(box, page) {
     const total = Number(box.getAttribute('data-window-total'));
@@ -44,6 +79,8 @@ function setWindowPage(box, page) {
     const root = box.closest('[data-press-root]');
     if (page <= 1) root?.setAttribute('data-at-start', ''); else root?.removeAttribute('data-at-start');
     if (page >= total) root?.setAttribute('data-at-end', ''); else root?.removeAttribute('data-at-end');
+    // A simple field shows the page.
+    for (const field of root?.querySelectorAll('[data-page-jump][data-page-mirror]') ?? []) fieldText(field).textContent = String(page);
     const slots = pageWindowOf(total, page);
     const labelClass = box.getAttribute('data-window-label');
     for (const item of box.querySelectorAll(':scope > [data-window-index]')) {

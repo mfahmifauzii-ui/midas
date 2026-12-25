@@ -434,7 +434,11 @@ export function partWrites(template, props) {
     // A text with `centerWhen` is centred while that state holds (the number between a spinner's buttons).
     for (const slot of (template.anatomy ?? []).filter(s => s.centerWhen !== undefined)) out.push({ key: slot.id, field: 'textAlign', value: props[slot.centerWhen] === true ? 'center' : 'left' });
     // A container with `hideWhen` is there but not drawn while that state holds (a Select's clear button while nothing is chosen): the last word on its visibility.
-    for (const slot of (template.anatomy ?? []).filter(s => s.hideWhen !== undefined && props[s.hideWhen] === true)) out.push({ key: slot.id, field: 'visible', value: false });
+    // One with no condition of its own is drawn again once the state is off (a Pagination's page numbers after Simple).
+    for (const slot of (template.anatomy ?? []).filter(s => s.hideWhen !== undefined)) {
+        if (props[slot.hideWhen] === true) out.push({ key: slot.id, field: 'visible', value: false });
+        else if (slot.shownWhen === undefined) out.push({ key: slot.id, field: 'visible', value: true });
+    }
     return out;
 }
 
@@ -562,15 +566,18 @@ export function textPropOfKey(template, key) {
  * @param {any} template
  * @param {Record<string, unknown>} props the instance's resolved props
  * @param {(key: string) => string | undefined} textOf
- * @returns {Record<string, string>} prop -> text, only where the layer and the prop differ
+ * @returns {Record<string, string | number>} prop -> text (a number for a number prop), only where the layer and the prop differ
  */
 export function textWriteBacks(template, props, textOf) {
-    /** @type {Record<string, string>} */
+    /** @type {Record<string, string | number>} */
     const out = {};
     for (const { prop, key, field } of nodeWritersOf(template)) {
         if (field !== 'text' || masked(template, prop, props)) continue;
         const text = textOf(key);
-        if (typeof text === 'string' && text !== String(props[prop] ?? '')) out[prop] = text;
+        if (typeof text !== 'string' || text === String(props[prop] ?? '')) continue;
+        // A number prop takes back only a whole numeral (the page typed in a Pagination's simple field); other text leaves it alone.
+        if (template.props[prop]?.type === 'number') { if (/^\d+$/.test(text.trim())) out[prop] = Number(text.trim()); }
+        else out[prop] = text;
     }
     return out;
 }

@@ -19211,6 +19211,15 @@ function propValueFor(n, pid, pmap, idx) {
     }
     return { found: false };
 }
+// Whether a box of an instance's anatomy is not drawn while a state of the instance holds (`hideWhen`: a Pagination's page numbers in Simple).
+function hiddenByState(n) {
+    let inst = doc.get(n.parentId);
+    while (inst && !inst.isInstance) inst = doc.get(inst.parentId);
+    const binding = inst && componentById(inst.sourceId)?.behavior;
+    const template = binding && 'templateId' in binding ? BEHAVIOR_TEMPLATES.get(binding.templateId) : null;
+    const slot = template?.anatomy.find(s => s.id === n.name && s.hideWhen !== undefined);
+    return !!slot && resolveProps(template, inst.behavior?.props ?? {})[slot.hideWhen] === true;
+}
 // Fields of an instance layer currently driven by a text / boolean property value.
 function propControlled(n, src, pmap, idx, kidCount = () => 0) {
     const bind = src?.propBind || n.propBind, out = {};
@@ -19221,7 +19230,7 @@ function propControlled(n, src, pmap, idx, kidCount = () => 0) {
         if (field === 'slot') {
             const prop = isContentSlot(n) && !Object.hasOwn(n.overrides || {}, 'visible') ? cpropById(pid) : null;
             if (prop)
-                out.visible = slotVisible(prop, (src ?? n).visible !== false, kidCount(n.id));
+                out.visible = slotVisible(prop, (src ?? n).visible !== false, kidCount(n.id)) && !hiddenByState(n);
             continue;
         }
         if (field !== 'text' && field !== 'visible')

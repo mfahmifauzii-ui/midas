@@ -1287,6 +1287,17 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     }
     // A container is one element of the template's class around the slots that name it, in anatomy order; its layout is the box frame's own (see boxRules).
     function emitContainer(slot, out) {
+        // A field that takes a typed page (a Pagination's quick jumper or simple field) is an input: Enter reports the page through onStep, held within the
+        // pages (the windowed box's count). The simple field shows the page, and starts again from it when the page changes.
+        const jump = (template.pageJump ?? []).find(j => j.box === slot.id);
+        if (jump) {
+            const windowed = (template.slots ?? []).find(s => s.window !== undefined);
+            const enter = `if (e.key === "Enter") { const n = Number(e.currentTarget.value); if (e.currentTarget.value.trim() !== "" && n > 0) onStep?.(Math.min(Math.round(n), Number(${windowed.count}))); ${jump.mirror ? `e.currentTarget.value = String(${windowed.window.page});` : 'e.currentTarget.value = "";'} }`;
+            const value = jump.mirror ? ` key={${windowed.window.page}} defaultValue={${windowed.window.page}}` : '';
+            const input = `<input className="${template.id}-${slot.id} ${template.id}-${jump.text}" inputMode="numeric" aria-label="Page" style={{ textAlign: "center" }}${value} onKeyDown={(e) => { ${enter} }} />`;
+            out.push(slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${input}}` : input);
+            return;
+        }
         const inner = [];
         for (const child of template.anatomy.filter(c => c.parent === slot.id)) emitSlot(child, inner);
         for (const part of parented(slot.id)) inner.push(framePartJsx(part));
@@ -1629,8 +1640,11 @@ function displayRules(template, master, childrenOf, geometry) {
         if (key === 'root' && (template.interaction?.wave || template.anatomy.some(s => s.corner) || 'stroke' in (template.display.root ?? {}))) decls.push('  position: relative;\n');
         // A box of the anatomy (a group frame) draws its own border the same way, from its own layer: its size includes the border.
         if (key !== 'root' && kind === 'frame' && 'stroke' in props) {
-            const box = under.find(({ node: c }) => c.behavior?.group === key)?.node ?? managedBox(key) ?? master;
-            const w = rootBorderWidthOf(box);
+            const held = under.find(({ node: c }) => c.behavior?.group === key)?.node;
+            const made = held ? undefined : managedBox(key);
+            const box = held ?? made ?? master;
+            // A managed box the master does not hold (made while a prop is on: a Pagination's simple field) draws the stroke its width token gives.
+            const w = made !== undefined && 'strokeWidth' in props ? Math.max(1, rootBorderWidthOf(box)) : rootBorderWidthOf(box);
             const side = box.strokeSides;
             // A box with a stroke on one side only (the handler column's inline-start and the divider above the down half) draws that side as an inset shadow of the width token. The canvas draws it without taking room, so a child is laid out on the full box.
             const bands = side === undefined && lineStyleOf(box) === 'solid' && !('shadow' in props) ? sideBandsOf(template, props) : null;
@@ -2420,6 +2434,12 @@ const clipsAtCorners = (template, key) => template.display[key]?.radius !== unde
 
 /** A text with `centerWhen` is centred while the root says that state. */
 const centerRules = template => template.anatomy.filter(s => s.centerWhen !== undefined).map(s => `.${template.id}${template.statePseudo[s.centerWhen]} .${template.id}-${s.id} {\n  text-align: center;\n}\n`);
+/** A field that takes a typed page draws its focus as its border in the focus colour (antd's input focus), not the browser's ring: Play's focusable box and the export's input. */
+const pageJumpRules = template => (template.pageJump ?? []).filter(j => j.focus !== undefined).map(j => {
+    const d = template.display[j.box];
+    return `.${template.id}-${j.box}:focus {\n  outline: none;\n  box-shadow: inset 0 0 0 var(${cssVarOf(template.id, d.strokeWidth)}) var(${cssVarOf(template.id, j.focus)});\n}\n`;
+});
+
 /** A container with `hideWhen` is not drawn while the root says that state (dom-tree.js draws it in any case, so it can come back). */
 const hideWhenRules = template => template.anatomy.filter(s => s.hideWhen !== undefined).map(s => `.${template.id}${template.statePseudo[s.hideWhen]} .${template.id}-${s.id} {\n  display: none;\n}\n`);
 
@@ -2701,7 +2721,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

@@ -285,7 +285,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema), ...pageJumpProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
@@ -1103,6 +1103,29 @@ function pinProblems(schema) {
     return out;
 }
 
+/**
+ * Problems in the fields that take a typed page (`pageJump`): each names a frame of the anatomy and a text slot whose look the typed text takes, and the template has a windowed box (the
+ * page list the typed page moves).
+ * @param {any} schema
+ * @returns {string[]}
+ */
+function pageJumpProblems(schema) {
+    if (schema.pageJump === undefined) return [];
+    if (!Array.isArray(schema.pageJump)) return ['pageJump must be a list'];
+    const anatomy = Array.isArray(schema.anatomy) ? schema.anatomy : [];
+    const out = [];
+    if (!(schema.slots ?? []).some(s => s.window !== undefined)) out.push('pageJump needs a windowed box (a slot with window)');
+    for (const jump of schema.pageJump) {
+        if (!isPlainObject(jump)) { out.push('a pageJump entry must be an object'); continue; }
+        if (!anatomy.some(a => a.id === jump.box && a.kind === 'frame')) out.push(`pageJump box "${jump.box}" is not a frame of the anatomy`);
+        if (!anatomy.some(a => a.id === jump.text && a.kind === 'text')) out.push(`pageJump text "${jump.text}" is not a text slot of the anatomy`);
+        if (jump.mirror !== undefined && typeof jump.mirror !== 'boolean') out.push('pageJump mirror must be a boolean');
+        if (jump.focus !== undefined && schema.tokenKinds?.[jump.focus] !== 'color') out.push(`pageJump focus "${jump.focus}" is not a colour token of the template`);
+        if (jump.focus !== undefined && schema.display?.[jump.box]?.strokeWidth === undefined) out.push(`pageJump box "${jump.box}" needs a stroke width for its focus border`);
+    }
+    return out;
+}
+
 function stickyProblems(schema) {
     if (schema.sticky === undefined) return [];
     if (!isPlainObject(schema.sticky)) return ['sticky must be an object'];
@@ -1314,7 +1337,8 @@ function nodeProblems(schema) {
             // A field made of flags (the text decoration) takes boolean props that each name the flag they add; no other field takes a flag.
             if (field.flags !== undefined && !field.flags.includes(node.flag)) { out.push(`prop "${name}" writes "${node.field}", so its node must name a flag of ${field.flags.join(' or ')}`); continue; }
             if (field.flags === undefined && node.flag !== undefined) { out.push(`prop "${name}" names a flag, which "${node.field}" does not take`); continue; }
-            if (def.type !== field.kind) out.push(`prop "${name}" is ${def.type} but writes "${node.field}", which takes ${field.kind}`);
+            // A number may write a text: the text is its numeral (a Pagination's page and page count in the simple field).
+            if (def.type !== field.kind && !(def.type === 'number' && field.kind === 'string')) out.push(`prop "${name}" is ${def.type} but writes "${node.field}", which takes ${field.kind}`);
             else if (field.kind === 'enum') for (const option of def.options ?? []) if (!field.options.includes(option)) out.push(`prop "${name}" offers "${option}", which "${node.field}" does not take`);
         }
     }

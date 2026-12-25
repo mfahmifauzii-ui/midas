@@ -679,6 +679,9 @@ function renderTemplate(n, template, parent, scope) {
             const attr = item && stateAttributesOf(item).find(a => a.prop === showSlot.showBy.prop)?.attr;
             if (attr) Object.assign(popupAttrs, { 'data-show-by': attr, 'data-show-from': `${template.id}-${from.box}` });
         }
+        // A field that takes a typed page (a Pagination's quick jumper and simple field): it takes the focus, and Play reads the keys into its text (window.js).
+        const jump = (template.pageJump ?? []).find(j => j.box === slot.id);
+        if (jump) Object.assign(popupAttrs, { 'data-page-jump': `${template.id}-${jump.text}`, tabindex: '0', ...(jump.mirror ? { 'data-page-mirror': '' } : {}) });
         // An upload's card list: Play adds a copy of a card for each file (upload.js).
         if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';
         // A notice's progress bar: Play shrinks it over the duration (prototype/notice.js).

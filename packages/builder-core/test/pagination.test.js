@@ -6,6 +6,7 @@ import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
 import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
+import { literalFields } from '../src/behavior-engine/display.js';
 
 const pagination = TEMPLATES.get('antd-pagination');
 const item = TEMPLATES.get('antd-pagination-item');
@@ -72,4 +73,35 @@ test('the arrows are drawn in their normal colour by default and muted only by t
     assert.equal(value(base, 'nav-end-fg'), fg);
     assert.equal(value(rule('[data-at-start]'), 'nav-start-fg'), value(base, 'fg-disabled'));
     assert.equal(value(rule('[data-at-end]'), 'nav-end-fg'), value(base, 'fg-disabled'));
+});
+
+test('Simple hides the page numbers, first and last and the rows per page, and shows the page over the page count between the arrows', () => {
+    assert.deepEqual(validateTemplateSchema(pagination), []);
+    const ids = pagination.anatomy.map(a => a.id);
+    assert.ok(ids.indexOf('navPrev') < ids.indexOf('simpleBox') && ids.indexOf('simpleBox') < ids.indexOf('navNext'), 'between previous and next');
+    for (const id of ['btnFirst', 'btnLast', 'pagesBox']) assert.equal(pagination.anatomy.find(a => a.id === id).hideWhen, 'simple', id);
+    const writes = literalFields(pagination, { ...Object.fromEntries(Object.entries(pagination.props).map(([k, d]) => [k, d.default])), page: 3, pageCount: 50, simple: true });
+    assert.equal(writes.find(w => w.key === 'simpleValue').value, '3');
+    assert.equal(writes.find(w => w.key === 'simpleTotal').value, '50');
+    assert.deepEqual(pagination.anatomy.find(a => a.id === 'selection').shownWhen, { all: [{ prop: 'showRowsPerPage', is: true }, { prop: 'simple', is: false }] });
+});
+
+test('the quick jumper: Go to, a page field, Page, after the arrows, outside simple', () => {
+    const ids = pagination.anatomy.map(a => a.id);
+    assert.ok(ids.indexOf('navNext') < ids.indexOf('jumperBox'));
+    assert.deepEqual(pagination.anatomy.filter(a => a.parent === 'jumperBox').map(a => a.id), ['jumpLabel', 'jumpField', 'jumpUnit']);
+    assert.deepEqual(pagination.pageJump, [{ box: 'jumpField', text: 'jumpLabel', focus: 'border-focus' }, { box: 'simpleField', text: 'simpleValue', mirror: true, focus: 'border-focus' }]);
+});
+
+test('a page field is an input in the export: Enter reports the page through onStep, held within the pages', () => {
+    const jsx = generateComponent(pagination, model.binding, model.variables, pagination.name, model.frame, id => model.created.filter(n => n.parentId === id)).files[`${pagination.name}.tsx`];
+    assert.match(jsx, /<input className="antd-pagination-jumpField antd-pagination-jumpLabel" inputMode="numeric"/);
+    assert.match(jsx, /onStep\?\.\(Math\.min\(Math\.round\(n\), Number\(pageCount\)\)\)/);
+    assert.match(jsx, /<input className="antd-pagination-simpleField antd-pagination-simpleValue"[^>]*key=\{page\} defaultValue=\{page\}/);
+});
+
+test('a page field draws its focus as a brand border, not the browser ring, and a field made only on an instance keeps its border', () => {
+    const css = generateComponent(pagination, model.binding, model.variables, pagination.name, model.frame, id => model.created.filter(n => n.parentId === id)).files[`${pagination.name}.css`];
+    assert.match(css, /\.antd-pagination-jumpField:focus \{\n  outline: none;\n  box-shadow: inset 0 0 0 var\(--antd-pagination-border-width\) var\(--antd-pagination-border-focus\);/);
+    assert.match(css, /\.antd-pagination-simpleField \{\n  box-sizing: border-box;\n  box-shadow: inset 0 0 0 var\(--antd-pagination-border-width\) var\(--antd-pagination-border\);/);
 });

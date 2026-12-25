@@ -1,4 +1,9 @@
-import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
+import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
+
+/** The Selection item shows while Show rows per page is on, outside simple. */
+const ROWS = { all: [{ prop: 'showRowsPerPage', is: true }, { prop: 'simple', is: false }] };
+/** The quick jumper shows while it is on, outside simple. */
+const JUMPER = { all: [{ prop: 'showQuickJumper', is: true }, { prop: 'simple', is: false }] };
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
@@ -17,23 +22,34 @@ export const PAGINATION = {
     element: { tag: 'nav', attrs: { 'aria-label': 'Pagination' }, blockClickProps: [] },
     anatomy: [
         // The Selection item: the Compact Select (its value and chevron) and the "Showing" text. Its switch is the Show rows per page prop: off, none of it is a layer.
-        { id: 'selection', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'showRowsPerPage', is: true } },
-        { id: 'select', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', parent: 'selection', managed: true, shownWhen: { prop: 'showRowsPerPage', is: true } },
-        { id: 'selectValue', kind: 'text', parent: 'select', managed: true, optional: true, typography: 'text', defaultText: '10', shownWhen: { prop: 'showRowsPerPage', is: true } },
+        { id: 'selection', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: ROWS },
+        { id: 'select', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', parent: 'selection', managed: true, shownWhen: ROWS },
+        { id: 'selectValue', kind: 'text', parent: 'select', managed: true, optional: true, typography: 'text', defaultText: '10', shownWhen: ROWS },
         { id: 'selectIcon', kind: 'icon', parent: 'select', managed: true, alwaysVisible: true },
-        { id: 'rowsText', kind: 'text', parent: 'selection', managed: true, optional: true, typography: 'text', shownWhen: { prop: 'showRowsPerPage', is: true } },
+        { id: 'rowsText', kind: 'text', parent: 'selection', managed: true, optional: true, typography: 'text', shownWhen: ROWS },
         // The Navigation's groups sit in the root row (the root's gap is the 12px between them): a group holds its buttons, a button its icon.
         { id: 'navPrev', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },
-        { id: 'btnFirst', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', parent: 'navPrev' },
+        { id: 'btnFirst', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', parent: 'navPrev', hideWhen: 'simple' },
         { id: 'first', kind: 'icon', parent: 'btnFirst', managed: true, alwaysVisible: true },
         { id: 'btnPrev', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', parent: 'navPrev' },
         { id: 'prev', kind: 'icon', parent: 'btnPrev', managed: true, alwaysVisible: true },
-        { id: 'pagesBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },
+        { id: 'pagesBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', hideWhen: 'simple' },
+        // Simple (antd's simple): the page in a field, a slash and the page count, between previous and next. The field takes a typed page in Play (`pageJump`).
+        { id: 'simpleBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: { prop: 'simple', is: true } },
+        { id: 'simpleField', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', parent: 'simpleBox', managed: true, shownWhen: { prop: 'simple', is: true } },
+        { id: 'simpleValue', kind: 'text', optional: true, parent: 'simpleField', managed: true, typography: 'text', shownWhen: { prop: 'simple', is: true } },
+        { id: 'simpleSlash', kind: 'text', optional: true, parent: 'simpleBox', managed: true, typography: 'text', defaultText: '/', shownWhen: { prop: 'simple', is: true } },
+        { id: 'simpleTotal', kind: 'text', optional: true, parent: 'simpleBox', managed: true, typography: 'text', shownWhen: { prop: 'simple', is: true } },
         { id: 'navNext', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },
         { id: 'btnNext', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', parent: 'navNext' },
         { id: 'next', kind: 'icon', parent: 'btnNext', managed: true, alwaysVisible: true },
-        { id: 'btnLast', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', parent: 'navNext' },
+        { id: 'btnLast', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', parent: 'navNext', hideWhen: 'simple' },
         { id: 'last', kind: 'icon', parent: 'btnLast', managed: true, alwaysVisible: true },
+        // The quick jumper (antd's showQuickJumper): "Go to", a field that takes a typed page in Play, "Page". Not in simple.
+        { id: 'jumperBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: JUMPER },
+        { id: 'jumpLabel', kind: 'text', optional: true, parent: 'jumperBox', managed: true, typography: 'text', defaultText: 'Go to', shownWhen: JUMPER },
+        { id: 'jumpField', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', parent: 'jumperBox', managed: true, shownWhen: JUMPER },
+        { id: 'jumpUnit', kind: 'text', optional: true, parent: 'jumperBox', managed: true, typography: 'text', defaultText: 'Page', shownWhen: JUMPER },
     ],
     icons: [
         { slot: 'selectIcon', component: 'selectIcon', label: 'Rows icon', role: 'chevronDown', tokens: { colour: 'fg', disabledColour: 'fg-disabled', size: 'iconSize' } },
@@ -50,10 +66,14 @@ export const PAGINATION = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         // The page numbers: the count of Pagination Items in the box, and the current one (its item is active).
-        pageCount: { source: 'literal', type: 'number', default: 5 },
-        page: { source: 'literal', type: 'number', default: 1 },
+        pageCount: { source: 'literal', type: 'number', default: 5, node: { key: 'simpleTotal', field: 'text' } },
+        page: { source: 'literal', type: 'number', default: 1, node: { key: 'simpleValue', field: 'text' } },
+        // Simple: previous, the page in a field over the page count, next (antd's simple); the page numbers and first and last are not drawn.
+        simple: { source: 'literal', type: 'boolean', default: false },
+        // The quick jumper after the arrows: type a page and press Enter (Play).
+        showQuickJumper: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'simple', is: false } },
         // Show rows per page: the Selection item is a layer while on, and none while off.
-        showRowsPerPage: { source: 'literal', type: 'boolean', default: true },
+        showRowsPerPage: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'simple', is: false } },
         rowsText: { source: 'literal', type: 'string', default: 'Showing 1-10 of 100 results', node: { key: 'rowsText', field: 'text' }, visibleIf: { prop: 'showRowsPerPage', is: true }, remembered: true },
         // The icons: the role glyph until the designer picks another (as Icon Button's icon does).
         selectIcon: { source: 'literal', type: 'iconComponent', default: null },
@@ -74,12 +94,12 @@ export const PAGINATION = {
         },
     ],
     tokens: {
-        fromSize: ['cell', 'iconSize', 'radius', 'gap', 'gapSmall', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'bg', 'fg', 'fg-disabled', 'border', 'page-hover', 'nav-start-fg', 'nav-end-fg'],
+        fromSize: ['cell', 'iconSize', 'radius', 'gap', 'gapSmall', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'jumpWidth', 'bg', 'fg', 'fg-disabled', 'border', 'border-focus', 'page-hover', 'nav-start-fg', 'nav-end-fg'],
     },
     tokenKinds: {
         cell: 'length', iconSize: 'length', radius: 'length', gap: 'length', gapSmall: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length',
-        textTypography: 'typography',
-        bg: 'color', fg: 'color', 'fg-disabled': 'color', border: 'color', 'page-hover': 'color', 'nav-start-fg': 'color', 'nav-end-fg': 'color',
+        textTypography: 'typography', jumpWidth: 'length',
+        bg: 'color', fg: 'color', 'fg-disabled': 'color', border: 'color', 'border-focus': 'color', 'page-hover': 'color', 'nav-start-fg': 'color', 'nav-end-fg': 'color',
     },
     tokenRoles: {
         cell: roleLadder(['height-xs', 'height-sm', 'height', 'height-lg', 'height-xl']),
@@ -90,11 +110,15 @@ export const PAGINATION = {
         paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
         paddingY: roleLadder(['padding-y-xs', 'padding-y-sm', 'gap-lg', 'gap-lg', 'gap-xl']),
         borderWidth: 'border-width',
+        // antd's quick jumper and simple field: 50 wide at the middle Size.
+        jumpWidth: spaceLadder([40, 40, 48, 56, 64]),
         textTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         bg: 'bg',
         fg: 'fg',
         'fg-disabled': 'fg-disabled',
         border: 'border',
+        // A page field takes the brand border while it has the focus (antd's input).
+        'border-focus': 'brand',
         'page-hover': 'bg-subtle',
         'nav-start-fg': 'fg',
         'nav-end-fg': 'fg',
@@ -103,9 +127,13 @@ export const PAGINATION = {
     persistentStates: {
         atStart: { prop: 'atStart', tokens: { 'nav-start-fg': 'fg-disabled' } },
         atEnd: { prop: 'atEnd', tokens: { 'nav-end-fg': 'fg-disabled' } },
+        simple: { prop: 'simple', tokens: {}, marker: true },
     },
     previewStates: {},
-    statePseudo: { atStart: '[data-at-start]', atEnd: '[data-at-end]' },
+    statePseudo: { atStart: '[data-at-start]', atEnd: '[data-at-end]', simple: '[data-simple]' },
+    // The fields that take a typed page in Play: Enter goes to it, held within the pages; the simple field shows the current page (`mirror`). The typed text takes the
+    // look of `text` (the empty quick jumper has no text layer: an empty text has no box to match the canvas).
+    pageJump: [{ box: 'jumpField', text: 'jumpLabel', focus: 'border-focus' }, { box: 'simpleField', text: 'simpleValue', mirror: true, focus: 'border-focus' }],
     // Each arrow steps the page in Play and takes a fill on hover (the page numbers are Pagination Items, which hover themselves); at its limit it is muted and takes no click.
     press: [
         { slot: 'btnFirst', pageStep: 'first', hoverFill: 'page-hover', blockedBy: 'atStart' },
@@ -122,7 +150,17 @@ export const PAGINATION = {
         selectValue: { fill: 'fg', typography: 'textTypography' },
         selectIcon: { size: 'iconSize' },
         rowsText: { fill: 'fg', typography: 'textTypography' },
-                navNext: { gap: 'gapSmall' },
+        navPrev: { gap: 'gapSmall' },
+        navNext: { gap: 'gapSmall' },
+        simpleBox: { gap: 'gap' },
+        simpleField: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', height: 'cell', width: 'jumpWidth', paddingX: 'gapSmall' },
+        simpleValue: { fill: 'fg', typography: 'textTypography' },
+        simpleSlash: { fill: 'fg', typography: 'textTypography' },
+        simpleTotal: { fill: 'fg', typography: 'textTypography' },
+        jumperBox: { gap: 'gap' },
+        jumpLabel: { fill: 'fg', typography: 'textTypography' },
+        jumpField: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', height: 'cell', width: 'jumpWidth', paddingX: 'gapSmall' },
+        jumpUnit: { fill: 'fg', typography: 'textTypography' },
         btnFirst: { size: 'cell', radius: 'radius' },
         btnPrev: { size: 'cell', radius: 'radius' },
         btnNext: { size: 'cell', radius: 'radius' },

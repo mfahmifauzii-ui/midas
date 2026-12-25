@@ -14,11 +14,16 @@ const CASES = [
         before: ['antd-pagination-item'],
         // Every state names all of its props: a set prop stays on for the next state.
         states: [
-            { name: 'start', props: { page: 1, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 1-10 of 100 results' } },
-            { name: 'mid', props: { page: 5, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 41-50 of 100 results' } },
-            { name: 'end', props: { page: 10, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 91-100 of 100 results' } },
+            // Simple first: while it is on, the quick jumper and the rows per page are not in the panel.
+            { name: 'start', props: { simple: false, showQuickJumper: false, page: 1, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 1-10 of 100 results' } },
+            { name: 'mid', props: { simple: false, showQuickJumper: false, page: 5, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 41-50 of 100 results' } },
+            { name: 'end', props: { simple: false, showQuickJumper: false, page: 10, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 91-100 of 100 results' } },
             // The Selection item is no layer while Show rows per page is off (its rows text is not in the panel then).
-            { name: 'no-rows', props: { page: 5, pageCount: 10, showRowsPerPage: false } },
+            { name: 'no-rows', props: { simple: false, showQuickJumper: false, page: 5, pageCount: 10, showRowsPerPage: false } },
+            // The quick jumper after the arrows: Go to, a page field, Page.
+            { name: 'jumper', props: { simple: false, showQuickJumper: true, page: 5, pageCount: 10, showRowsPerPage: false } },
+            // Simple: previous, the page over the page count, next.
+            { name: 'simple', props: { showQuickJumper: false, showRowsPerPage: false, simple: true, page: 3, pageCount: 10 } },
         ],
     },
     {

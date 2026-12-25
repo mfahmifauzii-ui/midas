@@ -2,7 +2,7 @@
 // Element-like objects stand in for the DOM (the attributes and the label text are all that is read).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyWindowPick, applyPageStep } from '../src/prototype/window.js';
+import { applyWindowPick, applyPageStep, pageJumpKey } from '../src/prototype/window.js';
 
 function el(attrs = {}, extra = {}) {
     const a = { ...attrs };
@@ -55,6 +55,7 @@ test('an arrow steps the page and the root says whether it is at the start or th
     const root = el({ 'data-press-root': '', 'data-at-start': '' });
     box.closest = sel => (sel === '[data-press-root]' ? root : null);
     root.querySelector = () => box;
+    root.querySelectorAll = () => [];
     const arrow = step => { const a = el({ 'data-press': 'page', 'data-press-page': step }); a.closest = sel => (sel === '[data-press="page"]' ? a : root); return a; };
     assert.equal(applyPageStep(arrow('prev')), false, 'previous on page 1 stays');
     assert.equal(applyPageStep(arrow('next')), true);
@@ -67,4 +68,42 @@ test('an arrow steps the page and the root says whether it is at the start or th
     assert.equal(applyPageStep(arrow('first')), true);
     assert.equal(root.hasAttribute('data-at-start'), true);
     assert.equal(root.hasAttribute('data-at-end'), false);
+});
+
+// A field that takes a typed page (a Pagination's quick jumper, its simple field): digits and Backspace edit its text, Enter goes to the page, held within the pages.
+function jumpRig({ mirror }) {
+    const box = listOnPage(1);
+    const root = el({ 'data-press-root': '' });
+    const text = { className: 'antd-pagination-jumpLabel', textContent: mirror ? '1' : '' };
+    const field = el({ 'data-page-jump': 'antd-pagination-jumpLabel', ...(mirror ? { 'data-page-mirror': '' } : {}) }, { querySelector: () => text });
+    field.closest = sel => (sel === '[data-page-jump]' ? field : sel === '[data-press-root]' ? root : null);
+    box.closest = sel => (sel === '[data-press-root]' ? root : null);
+    root.querySelector = () => box;
+    root.querySelectorAll = sel => (sel.includes('data-page-mirror') && mirror ? [field] : []);
+    return { box, root, field, text };
+}
+
+test('the quick jumper takes digits, Backspace and Enter: it goes to the typed page and empties', () => {
+    const { box, field, text } = jumpRig({ mirror: false });
+    for (const k of ['4', '2', '7']) assert.equal(pageJumpKey(field, k), true);
+    assert.equal(pageJumpKey(field, 'Backspace'), true);
+    assert.equal(text.textContent, '42');
+    assert.equal(pageJumpKey(field, 'a'), false, 'a letter is not the field\'s');
+    assert.equal(pageJumpKey(field, 'Enter'), true);
+    assert.equal(box.getAttribute('data-window-page'), '42');
+    assert.equal(text.textContent, '', 'the jumper empties');
+    for (const k of ['9', '9', '9', 'Enter']) pageJumpKey(field, k);
+    assert.equal(box.getAttribute('data-window-page'), '100', 'held within the pages');
+});
+
+test('the simple field goes to the typed page and shows it', () => {
+    const { box, root, field, text } = jumpRig({ mirror: true });
+    pageJumpKey(field, 'Backspace');
+    for (const k of ['7', 'Enter']) pageJumpKey(field, k);
+    assert.equal(box.getAttribute('data-window-page'), '7');
+    assert.equal(text.textContent, '7');
+    assert.equal(root.hasAttribute('data-at-start'), false);
+    for (const k of ['Backspace', 'Enter']) pageJumpKey(field, k);
+    assert.equal(box.getAttribute('data-window-page'), '7', 'an empty field leaves the page');
+    assert.equal(text.textContent, '7', 'and shows it again');
 });
