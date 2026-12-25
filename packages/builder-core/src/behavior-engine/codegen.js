@@ -2563,7 +2563,8 @@ function onCornerRules(template) {
 /** The marks of a slider in the export: the list the marks text gives (parseMarks), each label at its point along the rail or up it. */
 function sliderMarksJsx(template, standing) {
     const { min, max } = template.slider, marks = template.slider.marks.prop;
-    const thumb = `var(${cssVarOf(template.id, template.display[standing ? 'thumbV' : 'thumb'].size)})`;
+    const spec = ratioSpecsOf(template.ratio)[standing ? 1 : 0];
+    const thumb = `var(${cssVarOf(template.id, template.display[spec.thumb].size)})`;
     const share = `Math.min(1, Math.max(0, (m.value - Number(${min})) / ((Number(${max}) - Number(${min})) || 1)))`;
     const point = '`calc(' + thumb + ' / 2 + (100% - ' + thumb + ') * ${' + share + '})`';
     const at = standing ? `bottom: ${point}, left: 0, transform: "translateY(50%)"` : `left: ${point}, top: 0, transform: "translateX(-50%)"`;

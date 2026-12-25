@@ -11769,7 +11769,7 @@ function syncSliderMarks(inst, template) {
     if (!binding) return;
     const values = resolveProps(template, inst.behavior?.props ?? {}), standing = values[template.slider.vertical] === true;
     const find = id => doc.descendants(inst.id).find(y => y.behavior?.group === id || y.behavior?.slot === id);
-    const box = find(standing ? m.boxV : m.box), rail = find(standing ? template.slider.railV : template.slider.rail), thumb = find(standing ? 'thumbV' : 'thumb');
+    const box = find(standing ? m.boxV : m.box), rail = find(standing ? template.slider.railV : template.slider.rail), thumb = find(activeRatioSpec(template.ratio, values).thumb);
     if (!box || !rail) return;
     const old = doc.children(box.id);
     if (old.length) doc.remove(old.map(c => c.id));
