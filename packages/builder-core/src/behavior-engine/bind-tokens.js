@@ -96,7 +96,7 @@ export function planManagedTextBindings({ template, binding, props, layers, vari
             const want = state?.on ? stateHit.item : base.item;
             for (const varKey of VARIABLE_KEYS[prop] || []) {
                 const current = node.vars?.[varKey];
-                const ours = current === undefined || !known.has(current) || current === base.item.id || current === stateHit?.item.id;
+                const ours = current === undefined || !known.has(current) || current === base.item.id || (state?.stateTokens ?? []).some(t => itemOf(t).item?.id === current);
                 if (ours && current !== want.id) ops.push({ key, varKey, itemId: want.id });
             }
         }

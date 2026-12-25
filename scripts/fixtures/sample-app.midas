@@ -1082,7 +1082,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -1345,7 +1346,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -2890,7 +2892,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -3173,7 +3176,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -3287,7 +3291,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -4844,7 +4849,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -5349,7 +5355,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -5719,7 +5726,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -6238,7 +6246,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -6743,7 +6752,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -7111,7 +7121,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -8608,7 +8619,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -8869,7 +8881,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -9016,7 +9029,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -10492,7 +10506,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -10743,7 +10758,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -11351,7 +11367,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           }
         },
         {
@@ -12216,7 +12233,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -12330,7 +12348,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -12581,7 +12600,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -12876,7 +12896,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -13021,7 +13042,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -14356,8 +14378,88 @@
         }
       },
       {
+        "id": "p-n9999",
+        "name": "number/literal-31",
+        "type": "number",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": 9999
+        }
+      },
+      {
+        "id": "sem-n9999",
+        "name": "number/literal-31",
+        "type": "number",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-n9999"
+          }
+        }
+      },
+      {
+        "id": "p-n15",
+        "name": "number/literal-32",
+        "type": "number",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": 15
+        }
+      },
+      {
+        "id": "sem-n15",
+        "name": "number/literal-32",
+        "type": "number",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-n15"
+          }
+        }
+      },
+      {
+        "id": "p-n28",
+        "name": "number/literal-33",
+        "type": "number",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": 28
+        }
+      },
+      {
+        "id": "sem-n28",
+        "name": "number/literal-33",
+        "type": "number",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-n28"
+          }
+        }
+      },
+      {
+        "id": "p-n0",
+        "name": "number/literal-34",
+        "type": "number",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": 0
+        }
+      },
+      {
+        "id": "sem-n0",
+        "name": "number/literal-34",
+        "type": "number",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-n0"
+          }
+        }
+      },
+      {
         "id": "p-h00000000",
-        "name": "color/literal-31",
+        "name": "color/literal-35",
         "type": "color",
         "collectionId": "c-primitives",
         "values": {
@@ -14366,7 +14468,7 @@
       },
       {
         "id": "sem-h00000000",
-        "name": "color/literal-31",
+        "name": "color/literal-35",
         "type": "color",
         "collectionId": "c-semantic",
         "values": {
@@ -14377,7 +14479,7 @@
       },
       {
         "id": "p-hffffff",
-        "name": "color/literal-32",
+        "name": "color/literal-36",
         "type": "color",
         "collectionId": "c-primitives",
         "values": {
@@ -14386,7 +14488,7 @@
       },
       {
         "id": "sem-hffffff",
-        "name": "color/literal-32",
+        "name": "color/literal-36",
         "type": "color",
         "collectionId": "c-semantic",
         "values": {
@@ -14397,7 +14499,7 @@
       },
       {
         "id": "p-hf4f4f5",
-        "name": "color/literal-33",
+        "name": "color/literal-37",
         "type": "color",
         "collectionId": "c-primitives",
         "values": {
@@ -14406,7 +14508,7 @@
       },
       {
         "id": "sem-hf4f4f5",
-        "name": "color/literal-33",
+        "name": "color/literal-37",
         "type": "color",
         "collectionId": "c-semantic",
         "values": {
@@ -14417,7 +14519,7 @@
       },
       {
         "id": "p-ha1a1aa",
-        "name": "color/literal-34",
+        "name": "color/literal-38",
         "type": "color",
         "collectionId": "c-primitives",
         "values": {
@@ -14426,7 +14528,7 @@
       },
       {
         "id": "sem-ha1a1aa",
-        "name": "color/literal-34",
+        "name": "color/literal-38",
         "type": "color",
         "collectionId": "c-semantic",
         "values": {
@@ -15222,6 +15324,20 @@
         }
       },
       {
+        "id": "c-color-ghost",
+        "name": "color-ghost",
+        "type": "color",
+        "collectionId": "col-color",
+        "values": {
+          "primary": {
+            "alias": "sem-h6F4E37"
+          },
+          "danger": {
+            "alias": "sem-hDC2626"
+          }
+        }
+      },
+      {
         "id": "s-height",
         "name": "height",
         "type": "number",
@@ -15402,6 +15518,98 @@
           },
           "mode-xl": {
             "alias": "sem-n2"
+          }
+        }
+      },
+      {
+        "id": "s-radiusRound",
+        "name": "radiusRound",
+        "type": "number",
+        "collectionId": "col-size",
+        "values": {
+          "mode-xs": {
+            "alias": "sem-n9999"
+          },
+          "mode-sm": {
+            "alias": "sem-n9999"
+          },
+          "mode-md": {
+            "alias": "sem-n9999"
+          },
+          "mode-lg": {
+            "alias": "sem-n9999"
+          },
+          "mode-xl": {
+            "alias": "sem-n9999"
+          }
+        }
+      },
+      {
+        "id": "s-paddingXRound",
+        "name": "paddingXRound",
+        "type": "number",
+        "collectionId": "col-size",
+        "values": {
+          "mode-xs": {
+            "alias": "sem-n12"
+          },
+          "mode-sm": {
+            "alias": "sem-n15"
+          },
+          "mode-md": {
+            "alias": "sem-n20"
+          },
+          "mode-lg": {
+            "alias": "sem-n24"
+          },
+          "mode-xl": {
+            "alias": "sem-n28"
+          }
+        }
+      },
+      {
+        "id": "s-paddingXNone",
+        "name": "paddingXNone",
+        "type": "number",
+        "collectionId": "col-size",
+        "values": {
+          "mode-xs": {
+            "alias": "sem-n0"
+          },
+          "mode-sm": {
+            "alias": "sem-n0"
+          },
+          "mode-md": {
+            "alias": "sem-n0"
+          },
+          "mode-lg": {
+            "alias": "sem-n0"
+          },
+          "mode-xl": {
+            "alias": "sem-n0"
+          }
+        }
+      },
+      {
+        "id": "s-minWidth",
+        "name": "minWidth",
+        "type": "number",
+        "collectionId": "col-size",
+        "values": {
+          "mode-xs": {
+            "alias": "sem-n0"
+          },
+          "mode-sm": {
+            "alias": "sem-n0"
+          },
+          "mode-md": {
+            "alias": "sem-n0"
+          },
+          "mode-lg": {
+            "alias": "sem-n0"
+          },
+          "mode-xl": {
+            "alias": "sem-n0"
           }
         }
       },
@@ -15636,6 +15844,48 @@
         }
       },
       {
+        "id": "v-ghost-bg",
+        "name": "ghost-bg",
+        "type": "color",
+        "collectionId": "col-variant",
+        "values": {
+          "solid": {
+            "alias": "sem-outlineTransparent"
+          },
+          "outlined": {
+            "alias": "sem-outlineTransparent"
+          }
+        }
+      },
+      {
+        "id": "v-ghost-fg",
+        "name": "ghost-fg",
+        "type": "color",
+        "collectionId": "col-variant",
+        "values": {
+          "solid": {
+            "alias": "c-color-ghost"
+          },
+          "outlined": {
+            "alias": "c-color-ghost"
+          }
+        }
+      },
+      {
+        "id": "v-ghost-border",
+        "name": "ghost-border",
+        "type": "color",
+        "collectionId": "col-variant",
+        "values": {
+          "solid": {
+            "alias": "c-color-ghost"
+          },
+          "outlined": {
+            "alias": "c-color-ghost"
+          }
+        }
+      },
+      {
         "id": "mo-duration-fast",
         "name": "duration-fast",
         "type": "number",
@@ -15726,21 +15976,30 @@
         }
       },
       {
-        "id": "mo-z-toast",
-        "name": "z-toast",
-        "type": "number",
-        "collectionId": "mo-c2",
-        "values": {
-          "base": 1040
-        }
-      },
-      {
         "id": "mo-z-tooltip",
         "name": "z-tooltip",
         "type": "number",
         "collectionId": "mo-c2",
         "values": {
           "base": 1050
+        }
+      },
+      {
+        "id": "mo-z-message",
+        "name": "z-message",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1060
+        }
+      },
+      {
+        "id": "mo-z-notification",
+        "name": "z-notification",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1070
         }
       },
       {

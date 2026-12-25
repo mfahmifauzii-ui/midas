@@ -33,19 +33,26 @@ export const BUTTON = {
         disabled: { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'loading', clearsPreview: true },
         // antd's htmlType: a submit button runs the rules of the FormItems around it first.
         htmlType: { source: 'literal', type: 'enum', options: ['button', 'submit'], default: 'button' },
+        // antd's shape: round is a pill (the full radius, half the height across), circle at least as wide as it is tall with no padding across.
+        shape: { source: 'literal', type: 'enum', options: ['default', 'circle', 'round'], default: 'default' },
+        isRound: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'shape', is: 'round' } } },
+        isCircle: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'shape', is: 'circle' } } },
+        // antd's ghost: no background, the text and the border in the Color's ghost colour (white for default, as on a dark backdrop).
+        ghost: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['height', 'labelTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'borderWidth', 'outlineWidth'],
-        fromVariant: ['bg', 'fg', 'border', 'bg-hover', 'fg-hover', 'border-hover', 'bg-active', 'fg-active', 'border-active', 'bg-disabled', 'fg-disabled', 'outline-color', 'outline-color-active', 'wave-color'],
+        fromSize: ['height', 'labelTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'borderWidth', 'outlineWidth', 'radiusRound', 'paddingXRound', 'paddingXNone', 'minWidth'],
+        fromVariant: ['bg', 'fg', 'border', 'bg-hover', 'fg-hover', 'border-hover', 'bg-active', 'fg-active', 'border-active', 'bg-disabled', 'fg-disabled', 'outline-color', 'outline-color-active', 'wave-color', 'ghost-bg', 'ghost-fg', 'ghost-border'],
         fromColor: [
             'color', 'color-hover', 'color-active', 'color-border', 'color-border-hover', 'color-border-active',
             'color-bg', 'color-bg-hover', 'color-bg-active', 'color-text', 'color-text-hover', 'color-text-active',
-            'color-text-bg-hover', 'color-text-bg-active', 'color-solid', 'color-solid-hover', 'color-solid-active', 'color-solid-text', 'color-outline',
+            'color-text-bg-hover', 'color-text-bg-active', 'color-solid', 'color-solid-hover', 'color-solid-active', 'color-solid-text', 'color-outline', 'color-ghost',
         ],
     },
     // The kind of value each token holds: `length` is a number in px, `ratio` a unitless number, `color` a CSS colour string.
     tokenKinds: {
         height: 'length', labelTypography: 'typography', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', borderWidth: 'length', outlineWidth: 'length',
+        radiusRound: 'length', paddingXRound: 'length', paddingXNone: 'length', minWidth: 'length', 'ghost-bg': 'color', 'ghost-fg': 'color', 'ghost-border': 'color', 'color-ghost': 'color',
         bg: 'color', fg: 'color', border: 'color', 'bg-hover': 'color', 'fg-hover': 'color', 'border-hover': 'color', 'bg-active': 'color', 'fg-active': 'color', 'border-active': 'color',
         'bg-disabled': 'color', 'fg-disabled': 'color', 'outline-color': 'color', 'outline-color-active': 'color', 'wave-color': 'color',
         color: 'color', 'color-hover': 'color', 'color-active': 'color', 'color-border': 'color', 'color-border-hover': 'color', 'color-border-active': 'color',
@@ -64,6 +71,14 @@ export const BUTTON = {
         iconSize: { xs: 'icon-xs', sm: 'icon-sm', md: 'icon-md', lg: 'icon-lg', xl: 'icon-xl', default: 'icon-md' },
         borderWidth: 'border-width',
         outlineWidth: 'outline-width',
+        // The shapes: round and circle take the full radius; round is half the height across (antd's controlHeight / 2); circle has no padding across and the height
+        // as its least width (antd's minWidth controlHeight). A Button has no least width otherwise.
+        radiusRound: 'radius-full', paddingXRound: { xs: 'space-8', sm: 'space-12', md: 'space-16', lg: 'space-20', xl: 'space-24', default: 'space-16' },
+        paddingXNone: 'space-0', minWidth: 'space-0',
+        // Ghost: clear, and the text and border in the Color's ghost colour (a link or text button keeps its own text colour and no border).
+        'ghost-bg': 'transparent',
+        'ghost-fg': { outlined: './color-ghost', dashed: './color-ghost', solid: './color-ghost', filled: './color-ghost', text: './color-text', link: './color-text', default: './color-ghost' },
+        'ghost-border': { outlined: './color-ghost', dashed: './color-ghost', solid: './color-ghost', filled: './color-ghost', text: 'transparent', link: 'transparent', default: './color-ghost' },
         bg: { outlined: 'bg', dashed: 'bg', solid: './color-solid', filled: './color-bg', text: 'transparent', link: 'transparent', default: 'bg' },
         fg: { outlined: './color-text', dashed: './color-text', solid: './color-solid-text', filled: './color', text: './color-text', link: './color-text', default: './color-text' },
         border: { outlined: './color-border', dashed: './color-border', solid: 'transparent', filled: 'transparent', text: 'transparent', link: 'transparent', default: './color-border' },
@@ -93,6 +108,7 @@ export const BUTTON = {
         'color-solid-active': { default: 'brand-active', primary: 'brand-active', danger: 'danger-active' },
         'color-solid-text': 'solid-text',
         'color-outline': { default: 'outline', primary: 'outline', danger: 'danger-outline' },
+        'color-ghost': { default: 'bg', primary: 'brand', danger: 'danger' },
     },
     // The parts the canvas draws: the spinner is an arc node before the label, shown while `loading` is set.
     parts: [
@@ -110,6 +126,11 @@ export const BUTTON = {
     ],
     // Persistent: stored on the instance and drawn on the canvas. `tokens` says which base token the state replaces.
     persistentStates: {
+        isRound: { prop: 'isRound', tokens: { radius: 'radiusRound', paddingX: 'paddingXRound' }, marker: true },
+        isCircle: { prop: 'isCircle', tokens: { radius: 'radiusRound', paddingX: 'paddingXNone', minWidth: 'height' }, marker: true },
+        // Ghost: hover and press draw nothing of their own (the guard of a state that replaces their tokens).
+        ghost: { prop: 'ghost', tokens: { bg: 'ghost-bg', fg: 'ghost-fg', border: 'ghost-border' }, marker: true },
+        // Declared last, so it wins a token another state changes.
         disabled: { prop: 'disabled', tokens: { bg: 'bg-disabled', fg: 'fg-disabled' } },
     },
     // Preview only: studio-side, colours only. Never written to the document.
@@ -119,14 +140,14 @@ export const BUTTON = {
         focus: { 'outline-color': 'outline-color-active' },
     },
     // The CSS pseudo-class each state is written as.
-    statePseudo: { disabled: ':disabled', hover: ':hover', active: ':active', focus: ':focus-visible' },
+    statePseudo: { isRound: '[data-is-round]', isCircle: '[data-is-circle]', ghost: '[data-ghost]', disabled: ':disabled', hover: ':hover', active: ':active', focus: ':focus-visible' },
     // The cross-axis alignment of the root: the label and the icon slots share one centre line, and the height is the Size token.
     // Padding excludes the 1px border (antd's lineWidth is subtracted in the token), and the root is border-box, so the box is exactly `height`.
     rootAlign: 'center',
     rootPrimaryAlign: 'center',
     // Which token drives which property of which node (root, or an anatomy slot). Literal props write their node field (see props).
     display: {
-        root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', height: 'height', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
+        root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', height: 'height', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap', minWidth: 'minWidth' },
         label: { fill: 'fg', typography: 'labelTypography' },
         ...ICON_DISPLAY,
         spinner: ICON_PART_DISPLAY,

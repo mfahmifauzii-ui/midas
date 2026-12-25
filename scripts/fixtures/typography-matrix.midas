@@ -59,7 +59,8 @@
       "h": "s-height",
       "padH": "s-paddingX",
       "padV": "s-paddingY",
-      "gap": "s-gap"
+      "gap": "s-gap",
+      "minW": "s-minWidth"
      }
     },
     {
@@ -293,7 +294,8 @@
       "h": "s-height",
       "padH": "s-paddingX",
       "padV": "s-paddingY",
-      "gap": "s-gap"
+      "gap": "s-gap",
+      "minW": "s-minWidth"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -404,7 +406,8 @@
       "h": "s-height",
       "padH": "s-paddingX",
       "padV": "s-paddingY",
-      "gap": "s-gap"
+      "gap": "s-gap",
+      "minW": "s-minWidth"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -515,7 +518,8 @@
       "h": "s-height",
       "padH": "s-paddingX",
       "padV": "s-paddingY",
-      "gap": "s-gap"
+      "gap": "s-gap",
+      "minW": "s-minWidth"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -626,7 +630,8 @@
       "h": "s-height",
       "padH": "s-paddingX",
       "padV": "s-paddingY",
-      "gap": "s-gap"
+      "gap": "s-gap",
+      "minW": "s-minWidth"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -737,7 +742,8 @@
       "h": "s-height",
       "padH": "s-paddingX",
       "padV": "s-paddingY",
-      "gap": "s-gap"
+      "gap": "s-gap",
+      "minW": "s-minWidth"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -1617,7 +1623,7 @@
   "items": [
    {
     "id": "p-h18181b",
-    "name": "color/literal-27",
+    "name": "color/literal-28",
     "type": "color",
     "collectionId": "c-primitives",
     "values": {
@@ -1626,7 +1632,7 @@
    },
    {
     "id": "sem-h18181b",
-    "name": "color/literal-27",
+    "name": "color/literal-28",
     "type": "color",
     "collectionId": "c-semantic",
     "values": {
@@ -1977,7 +1983,7 @@
    },
    {
     "id": "p-hffffff",
-    "name": "color/literal-25",
+    "name": "color/literal-26",
     "type": "color",
     "collectionId": "c-primitives",
     "values": {
@@ -1986,7 +1992,7 @@
    },
    {
     "id": "sem-hffffff",
-    "name": "color/literal-25",
+    "name": "color/literal-26",
     "type": "color",
     "collectionId": "c-semantic",
     "values": {
@@ -2057,7 +2063,7 @@
    },
    {
     "id": "p-n24",
-    "name": "number/literal-9",
+    "name": "number/literal-10",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2066,7 +2072,7 @@
    },
    {
     "id": "sem-n24",
-    "name": "number/literal-9",
+    "name": "number/literal-10",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2077,7 +2083,7 @@
    },
    {
     "id": "p-n32",
-    "name": "number/literal-10",
+    "name": "number/literal-11",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2086,7 +2092,7 @@
    },
    {
     "id": "sem-n32",
-    "name": "number/literal-10",
+    "name": "number/literal-11",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2097,7 +2103,7 @@
    },
    {
     "id": "p-n36",
-    "name": "number/literal-11",
+    "name": "number/literal-12",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2106,7 +2112,7 @@
    },
    {
     "id": "sem-n36",
-    "name": "number/literal-11",
+    "name": "number/literal-12",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2117,7 +2123,7 @@
    },
    {
     "id": "p-n40",
-    "name": "number/literal-12",
+    "name": "number/literal-13",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2126,7 +2132,7 @@
    },
    {
     "id": "sem-n40",
-    "name": "number/literal-12",
+    "name": "number/literal-13",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2137,7 +2143,7 @@
    },
    {
     "id": "p-n48",
-    "name": "number/literal-13",
+    "name": "number/literal-14",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2146,7 +2152,7 @@
    },
    {
     "id": "sem-n48",
-    "name": "number/literal-13",
+    "name": "number/literal-14",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2157,7 +2163,7 @@
    },
    {
     "id": "p-n8",
-    "name": "number/literal-14",
+    "name": "number/literal-15",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2166,7 +2172,7 @@
    },
    {
     "id": "sem-n8",
-    "name": "number/literal-14",
+    "name": "number/literal-15",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2177,7 +2183,7 @@
    },
    {
     "id": "p-n12",
-    "name": "number/literal-15",
+    "name": "number/literal-16",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2186,7 +2192,7 @@
    },
    {
     "id": "sem-n12",
-    "name": "number/literal-15",
+    "name": "number/literal-16",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2197,7 +2203,7 @@
    },
    {
     "id": "p-n16",
-    "name": "number/literal-16",
+    "name": "number/literal-17",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2206,7 +2212,7 @@
    },
    {
     "id": "sem-n16",
-    "name": "number/literal-16",
+    "name": "number/literal-17",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2217,7 +2223,7 @@
    },
    {
     "id": "p-n20",
-    "name": "number/literal-17",
+    "name": "number/literal-18",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2226,7 +2232,7 @@
    },
    {
     "id": "sem-n20",
-    "name": "number/literal-17",
+    "name": "number/literal-18",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2237,7 +2243,7 @@
    },
    {
     "id": "p-n2",
-    "name": "number/literal-18",
+    "name": "number/literal-19",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2246,7 +2252,7 @@
    },
    {
     "id": "sem-n2",
-    "name": "number/literal-18",
+    "name": "number/literal-19",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2257,7 +2263,7 @@
    },
    {
     "id": "p-n6",
-    "name": "number/literal-19",
+    "name": "number/literal-20",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2266,7 +2272,7 @@
    },
    {
     "id": "sem-n6",
-    "name": "number/literal-19",
+    "name": "number/literal-20",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2277,7 +2283,7 @@
    },
    {
     "id": "p-n10",
-    "name": "number/literal-20",
+    "name": "number/literal-21",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2286,7 +2292,7 @@
    },
    {
     "id": "sem-n10",
-    "name": "number/literal-20",
+    "name": "number/literal-21",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2297,7 +2303,7 @@
    },
    {
     "id": "p-n4",
-    "name": "number/literal-21",
+    "name": "number/literal-22",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2306,7 +2312,7 @@
    },
    {
     "id": "sem-n4",
-    "name": "number/literal-21",
+    "name": "number/literal-22",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2317,7 +2323,7 @@
    },
    {
     "id": "p-n14",
-    "name": "number/literal-22",
+    "name": "number/literal-23",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2326,7 +2332,7 @@
    },
    {
     "id": "sem-n14",
-    "name": "number/literal-22",
+    "name": "number/literal-23",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2337,7 +2343,7 @@
    },
    {
     "id": "p-n18",
-    "name": "number/literal-23",
+    "name": "number/literal-24",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2346,7 +2352,7 @@
    },
    {
     "id": "sem-n18",
-    "name": "number/literal-23",
+    "name": "number/literal-24",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
@@ -2357,7 +2363,7 @@
    },
    {
     "id": "p-n1",
-    "name": "number/literal-24",
+    "name": "number/literal-25",
     "type": "number",
     "collectionId": "c-primitives",
     "values": {
@@ -2366,12 +2372,52 @@
    },
    {
     "id": "sem-n1",
-    "name": "number/literal-24",
+    "name": "number/literal-25",
     "type": "number",
     "collectionId": "c-semantic",
     "values": {
      "base": {
       "alias": "p-n1"
+     }
+    }
+   },
+   {
+    "id": "p-n9999",
+    "name": "number/literal-38",
+    "type": "number",
+    "collectionId": "c-primitives",
+    "values": {
+     "base": 9999
+    }
+   },
+   {
+    "id": "sem-n9999",
+    "name": "number/literal-38",
+    "type": "number",
+    "collectionId": "c-semantic",
+    "values": {
+     "base": {
+      "alias": "p-n9999"
+     }
+    }
+   },
+   {
+    "id": "p-n0",
+    "name": "number/literal-39",
+    "type": "number",
+    "collectionId": "c-primitives",
+    "values": {
+     "base": 0
+    }
+   },
+   {
+    "id": "sem-n0",
+    "name": "number/literal-39",
+    "type": "number",
+    "collectionId": "c-semantic",
+    "values": {
+     "base": {
+      "alias": "p-n0"
      }
     }
    },
@@ -2397,7 +2443,7 @@
    },
    {
     "id": "p-ha1a1aa",
-    "name": "color/literal-30",
+    "name": "color/literal-31",
     "type": "color",
     "collectionId": "c-primitives",
     "values": {
@@ -2406,7 +2452,7 @@
    },
    {
     "id": "sem-ha1a1aa",
-    "name": "color/literal-30",
+    "name": "color/literal-31",
     "type": "color",
     "collectionId": "c-semantic",
     "values": {
@@ -3259,6 +3305,23 @@
     }
    },
    {
+    "id": "c-color-ghost",
+    "name": "color-ghost",
+    "type": "color",
+    "collectionId": "c-color",
+    "values": {
+     "default": {
+      "alias": "sem-hffffff"
+     },
+     "primary": {
+      "alias": "sem-h4338ca"
+     },
+     "danger": {
+      "alias": "sem-hdc2626"
+     }
+    }
+   },
+   {
     "id": "s-height",
     "name": "height",
     "type": "number",
@@ -3439,6 +3502,98 @@
      },
      "xl": {
       "alias": "sem-n2"
+     }
+    }
+   },
+   {
+    "id": "s-radiusRound",
+    "name": "radiusRound",
+    "type": "number",
+    "collectionId": "c-size",
+    "values": {
+     "xs": {
+      "alias": "sem-n9999"
+     },
+     "sm": {
+      "alias": "sem-n9999"
+     },
+     "md": {
+      "alias": "sem-n9999"
+     },
+     "lg": {
+      "alias": "sem-n9999"
+     },
+     "xl": {
+      "alias": "sem-n9999"
+     }
+    }
+   },
+   {
+    "id": "s-paddingXRound",
+    "name": "paddingXRound",
+    "type": "number",
+    "collectionId": "c-size",
+    "values": {
+     "xs": {
+      "alias": "sem-n8"
+     },
+     "sm": {
+      "alias": "sem-n12"
+     },
+     "md": {
+      "alias": "sem-n16"
+     },
+     "lg": {
+      "alias": "sem-n20"
+     },
+     "xl": {
+      "alias": "sem-n24"
+     }
+    }
+   },
+   {
+    "id": "s-paddingXNone",
+    "name": "paddingXNone",
+    "type": "number",
+    "collectionId": "c-size",
+    "values": {
+     "xs": {
+      "alias": "sem-n0"
+     },
+     "sm": {
+      "alias": "sem-n0"
+     },
+     "md": {
+      "alias": "sem-n0"
+     },
+     "lg": {
+      "alias": "sem-n0"
+     },
+     "xl": {
+      "alias": "sem-n0"
+     }
+    }
+   },
+   {
+    "id": "s-minWidth",
+    "name": "minWidth",
+    "type": "number",
+    "collectionId": "c-size",
+    "values": {
+     "xs": {
+      "alias": "sem-n0"
+     },
+     "sm": {
+      "alias": "sem-n0"
+     },
+     "md": {
+      "alias": "sem-n0"
+     },
+     "lg": {
+      "alias": "sem-n0"
+     },
+     "xl": {
+      "alias": "sem-n0"
      }
     }
    },
@@ -3841,6 +3996,84 @@
     }
    },
    {
+    "id": "v-ghost-bg",
+    "name": "ghost-bg",
+    "type": "color",
+    "collectionId": "c-variant",
+    "values": {
+     "outlined": {
+      "alias": "sem-outlineTransparent"
+     },
+     "dashed": {
+      "alias": "sem-outlineTransparent"
+     },
+     "solid": {
+      "alias": "sem-outlineTransparent"
+     },
+     "filled": {
+      "alias": "sem-outlineTransparent"
+     },
+     "text": {
+      "alias": "sem-outlineTransparent"
+     },
+     "link": {
+      "alias": "sem-outlineTransparent"
+     }
+    }
+   },
+   {
+    "id": "v-ghost-fg",
+    "name": "ghost-fg",
+    "type": "color",
+    "collectionId": "c-variant",
+    "values": {
+     "outlined": {
+      "alias": "c-color-ghost"
+     },
+     "dashed": {
+      "alias": "c-color-ghost"
+     },
+     "solid": {
+      "alias": "c-color-ghost"
+     },
+     "filled": {
+      "alias": "c-color-ghost"
+     },
+     "text": {
+      "alias": "c-color-text"
+     },
+     "link": {
+      "alias": "c-color-text"
+     }
+    }
+   },
+   {
+    "id": "v-ghost-border",
+    "name": "ghost-border",
+    "type": "color",
+    "collectionId": "c-variant",
+    "values": {
+     "outlined": {
+      "alias": "c-color-ghost"
+     },
+     "dashed": {
+      "alias": "c-color-ghost"
+     },
+     "solid": {
+      "alias": "c-color-ghost"
+     },
+     "filled": {
+      "alias": "c-color-ghost"
+     },
+     "text": {
+      "alias": "sem-outlineTransparent"
+     },
+     "link": {
+      "alias": "sem-outlineTransparent"
+     }
+    }
+   },
+   {
     "id": "mo-duration-fast",
     "name": "duration-fast",
     "type": "number",
@@ -3931,21 +4164,30 @@
     }
    },
    {
-    "id": "mo-z-toast",
-    "name": "z-toast",
-    "type": "number",
-    "collectionId": "mo-c2",
-    "values": {
-     "base": 1040
-    }
-   },
-   {
     "id": "mo-z-tooltip",
     "name": "z-tooltip",
     "type": "number",
     "collectionId": "mo-c2",
     "values": {
      "base": 1050
+    }
+   },
+   {
+    "id": "mo-z-message",
+    "name": "z-message",
+    "type": "number",
+    "collectionId": "mo-c2",
+    "values": {
+     "base": 1060
+    }
+   },
+   {
+    "id": "mo-z-notification",
+    "name": "z-notification",
+    "type": "number",
+    "collectionId": "mo-c2",
+    "values": {
+     "base": 1070
     }
    },
    {
@@ -4109,8 +4351,28 @@
     }
    },
    {
+    "id": "p-h1677ff",
+    "name": "color/literal-9",
+    "type": "color",
+    "collectionId": "c-primitives",
+    "values": {
+     "base": "#1677ff"
+    }
+   },
+   {
+    "id": "sem-h1677ff",
+    "name": "color/literal-9",
+    "type": "color",
+    "collectionId": "c-semantic",
+    "values": {
+     "base": {
+      "alias": "p-h1677ff"
+     }
+    }
+   },
+   {
     "id": "p-hf5f5f5",
-    "name": "color/literal-26",
+    "name": "color/literal-27",
     "type": "color",
     "collectionId": "c-primitives",
     "values": {
@@ -4119,7 +4381,7 @@
    },
    {
     "id": "sem-hf5f5f5",
-    "name": "color/literal-26",
+    "name": "color/literal-27",
     "type": "color",
     "collectionId": "c-semantic",
     "values": {
@@ -4130,7 +4392,7 @@
    },
    {
     "id": "p-hbfbfbf",
-    "name": "color/literal-28",
+    "name": "color/literal-29",
     "type": "color",
     "collectionId": "c-primitives",
     "values": {
@@ -4139,7 +4401,7 @@
    },
    {
     "id": "sem-hbfbfbf",
-    "name": "color/literal-28",
+    "name": "color/literal-29",
     "type": "color",
     "collectionId": "c-semantic",
     "values": {
@@ -4150,7 +4412,7 @@
    },
    {
     "id": "p-h595959",
-    "name": "color/literal-29",
+    "name": "color/literal-30",
     "type": "color",
     "collectionId": "c-primitives",
     "values": {
@@ -4159,7 +4421,7 @@
    },
    {
     "id": "sem-h595959",
-    "name": "color/literal-29",
+    "name": "color/literal-30",
     "type": "color",
     "collectionId": "c-semantic",
     "values": {
@@ -4170,7 +4432,7 @@
    },
    {
     "id": "p-heeeeee",
-    "name": "color/literal-31",
+    "name": "color/literal-32",
     "type": "color",
     "collectionId": "c-primitives",
     "values": {
@@ -4179,7 +4441,7 @@
    },
    {
     "id": "sem-heeeeee",
-    "name": "color/literal-31",
+    "name": "color/literal-32",
     "type": "color",
     "collectionId": "c-semantic",
     "values": {
@@ -4304,6 +4566,23 @@
      },
      "warning": {
       "alias": "sem-hff4d4f"
+     }
+    }
+   },
+   {
+    "id": "in-st-feedback-validating",
+    "name": "feedback-validating",
+    "type": "color",
+    "collectionId": "c-input-status",
+    "values": {
+     "default": {
+      "alias": "sem-h1677ff"
+     },
+     "error": {
+      "alias": "sem-h1677ff"
+     },
+     "warning": {
+      "alias": "sem-h1677ff"
      }
     }
    },

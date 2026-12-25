@@ -36,6 +36,10 @@ const CASES = [
     { name: 'Date Picker', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04 },
     { name: 'Time Picker', id: 'antd-time-picker', deps: ['button', 'antd-time-option', 'antd-time-panel'] },
     { name: 'Progress', id: 'antd-progress', deps: [], props: { percent: 50 } },
+    // The boxes agree; the label lands on a different sub-pixel (16 px in from a hugging root), the text rasterizer's residual.
+    { name: 'Button round', id: 'button', deps: [], pixelShare: 0.04, props: { shape: 'round' } },
+    { name: 'Button circle', id: 'button', deps: [], props: { shape: 'circle', label: 'A' } },
+    { name: 'Button ghost', id: 'button', deps: [], props: { ghost: true } },
     { name: 'Badge on an Avatar', id: 'antd-badge', deps: ['antd-avatar'], props: { hasChildren: true, count: 5 } },
     { name: 'Badge dot on an Avatar', id: 'antd-badge', deps: ['antd-avatar'], props: { hasChildren: true, type: 'dot' } },
     { name: 'Avatar Group', id: 'antd-avatar-group', deps: ['antd-avatar'] },

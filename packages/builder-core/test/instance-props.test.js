@@ -15,6 +15,10 @@ test('an instance with no stored props resolves every literal prop to its schema
         loading: false,
         disabled: false,
         htmlType: 'button',
+        shape: 'default',
+        isRound: false,
+        isCircle: false,
+        ghost: false,
     });
 });
 

@@ -13,9 +13,9 @@ export const BUTTON_SIZES = SIZE_MODES.map(id => ({ id, name: id }));
 
 /** Hex values per colour: the accent, its tint, its solid fill, and the text on solid. */
 const PALETTE = {
-    default: { accent: '#18181b', accentHover: '#4338ca', accentActive: '#312e81', tint: '#f4f4f5', tintHover: '#e4e4e7', tintActive: '#d4d4d8', text: '#18181b', textHover: '#18181b', textActive: '#18181b', solid: '#18181b', solidHover: '#3f3f46', solidActive: '#27272a', solidText: '#ffffff', outline: '#18181b1a' },
-    primary: { accent: '#4338ca', accentHover: '#3730a3', accentActive: '#312e81', tint: '#e0e7ff', tintHover: '#c7d2fe', tintActive: '#a5b4fc', text: '#4338ca', textHover: '#3730a3', textActive: '#312e81', solid: '#4338ca', solidHover: '#3730a3', solidActive: '#312e81', solidText: '#ffffff', outline: '#4338ca33' },
-    danger: { accent: '#dc2626', accentHover: '#b91c1c', accentActive: '#991b1b', tint: '#fee2e2', tintHover: '#fecaca', tintActive: '#fca5a5', text: '#dc2626', textHover: '#b91c1c', textActive: '#991b1b', solid: '#dc2626', solidHover: '#b91c1c', solidActive: '#991b1b', solidText: '#ffffff', outline: '#dc262633' },
+    default: { accent: '#18181b', accentHover: '#4338ca', accentActive: '#312e81', tint: '#f4f4f5', tintHover: '#e4e4e7', tintActive: '#d4d4d8', text: '#18181b', textHover: '#18181b', textActive: '#18181b', solid: '#18181b', solidHover: '#3f3f46', solidActive: '#27272a', solidText: '#ffffff', outline: '#18181b1a', ghost: '#ffffff' },
+    primary: { accent: '#4338ca', accentHover: '#3730a3', accentActive: '#312e81', tint: '#e0e7ff', tintHover: '#c7d2fe', tintActive: '#a5b4fc', text: '#4338ca', textHover: '#3730a3', textActive: '#312e81', solid: '#4338ca', solidHover: '#3730a3', solidActive: '#312e81', solidText: '#ffffff', outline: '#4338ca33', ghost: '#4338ca' },
+    danger: { accent: '#dc2626', accentHover: '#b91c1c', accentActive: '#991b1b', tint: '#fee2e2', tintHover: '#fecaca', tintActive: '#fca5a5', text: '#dc2626', textHover: '#b91c1c', textActive: '#991b1b', solid: '#dc2626', solidHover: '#b91c1c', solidActive: '#991b1b', solidText: '#ffffff', outline: '#dc262633', ghost: '#dc2626' },
 };
 
 /** Colour tokens: the palette key each one holds. */
@@ -25,7 +25,7 @@ const COLOR_TOKENS = {
     'color-bg': 'tint', 'color-bg-hover': 'tintHover', 'color-bg-active': 'tintActive',
     'color-text': 'text', 'color-text-hover': 'textHover', 'color-text-active': 'textActive',
     'color-text-bg-hover': 'tint', 'color-text-bg-active': 'tintActive',
-    'color-solid': 'solid', 'color-solid-hover': 'solidHover', 'color-solid-active': 'solidActive', 'color-solid-text': 'solidText', 'color-outline': 'outline',
+    'color-solid': 'solid', 'color-solid-hover': 'solidHover', 'color-solid-active': 'solidActive', 'color-solid-text': 'solidText', 'color-outline': 'outline', 'color-ghost': 'ghost',
 };
 
 /** Variant values per mode: `c:` a Color token, a hex literal, or `transparent`. The same rules as the library's Button. */
@@ -35,6 +35,7 @@ const OUTLINED = {
     'bg-active': '#ffffff', 'fg-active': 'c:color-active', 'border-active': 'c:color-border-active',
     'bg-disabled': '#f4f4f5', 'fg-disabled': '#a1a1aa', 'outline-color': 'transparent',
     'outline-color-active': 'c:color-outline', 'wave-color': 'c:color-border',
+    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost',
 };
 const SOLID = {
     bg: 'c:color-solid', fg: 'c:color-solid-text', border: 'transparent',
@@ -42,6 +43,7 @@ const SOLID = {
     'bg-active': 'c:color-solid-active', 'fg-active': 'c:color-solid-text', 'border-active': 'transparent',
     'bg-disabled': '#f4f4f5', 'fg-disabled': '#a1a1aa', 'outline-color': 'transparent',
     'outline-color-active': 'c:color-outline', 'wave-color': 'c:color-solid',
+    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost',
 };
 const FILLED = {
     bg: 'c:color-bg', fg: 'c:color', border: 'transparent',
@@ -49,6 +51,7 @@ const FILLED = {
     'bg-active': 'c:color-bg-active', 'fg-active': 'c:color', 'border-active': 'transparent',
     'bg-disabled': '#f4f4f5', 'fg-disabled': '#a1a1aa', 'outline-color': 'transparent',
     'outline-color-active': 'c:color-outline', 'wave-color': 'c:color',
+    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost',
 };
 const TEXT = {
     bg: 'transparent', fg: 'c:color-text', border: 'transparent',
@@ -57,6 +60,7 @@ const TEXT = {
     'bg-active': 'transparent', 'fg-active': 'c:color-text-active', 'border-active': 'transparent',
     'bg-disabled': 'transparent', 'fg-disabled': '#a1a1aa', 'outline-color': 'transparent',
     'outline-color-active': 'c:color-outline', 'wave-color': 'c:color-text',
+    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-text', 'ghost-border': 'transparent',
 };
 const LINK = { ...TEXT };
 const VARIANT_VALUES = { outlined: OUTLINED, dashed: OUTLINED, solid: SOLID, filled: FILLED, text: TEXT, link: LINK };
@@ -65,6 +69,7 @@ const DEFAULT_SIZE_VALUES = {
     height: { xs: 16, sm: 24, md: 32, lg: 40, xl: 48 },
     paddingX: { xs: 7, sm: 7, md: 15, lg: 15, xl: 15 }, paddingY: { xs: 4, sm: 6, md: 6, lg: 8, xl: 8 },
     gap: { xs: 4, sm: 6, md: 8, lg: 8, xl: 10 }, radius: { xs: 4, sm: 6, md: 6, lg: 8, xl: 8 }, iconSize: { xs: 12, sm: 14, md: 14, lg: 16, xl: 20 }, borderWidth: { xs: 1, sm: 1, md: 1, lg: 1, xl: 1 }, outlineWidth: { xs: 2, sm: 2, md: 2, lg: 2, xl: 2 },
+    radiusRound: { xs: 9999, sm: 9999, md: 9999, lg: 9999, xl: 9999 }, paddingXRound: { xs: 8, sm: 12, md: 16, lg: 20, xl: 24 }, paddingXNone: { xs: 0, sm: 0, md: 0, lg: 0, xl: 0 }, minWidth: { xs: 0, sm: 0, md: 0, lg: 0, xl: 0 },
 };
 /** The Size modes each typography token takes, as the Semantic text style it aliases (the Button's text roles). */
 const BUTTON_TYPOGRAPHY = { labelTypography: { xs: 'textXs', sm: 'textSm', md: 'textBase', lg: 'textLg', xl: 'textXl' } };

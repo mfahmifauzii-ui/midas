@@ -20,7 +20,7 @@ const noKids = () => [];
 test('the component takes every prop of the schema, with the schema default', () => {
     const { files } = generateComponent(button, binding(), variables(), 'Button', master, noKids);
     const jsx = files['Button.tsx'];
-    assert.match(jsx, /function Button\(\{ variant = "[^"]+", color = "[^"]+", size = "[^"]+", label = "Button", hasIcon = false, iconPlacement = "start", icon = null, iconEnd = null, loading = false, disabled = false, htmlType = "button", rootFill, rootGradient, rootPattern, onClick, onHover, onFocus, onBlur, className, style, ...rest \}, ref\)/);
+    assert.match(jsx, /function Button\(\{ variant = "[^"]+", color = "[^"]+", size = "[^"]+", label = "Button", hasIcon = false, iconPlacement = "start", icon = null, iconEnd = null, loading = false, disabled = false, htmlType = "button", shape = "default", ghost = false, rootFill, rootGradient, rootPattern, onClick, onHover, onFocus, onBlur, className, style, ...rest \}, ref\)/);
 });
 
 test('anatomy renders in order, and a managed icon only when the placement asks for it', () => {
@@ -46,7 +46,7 @@ test('each variant, colour and size mode gets its base tokens on its own selecto
 
 test('a state block holds only the tokens that state changes', () => {
     const css = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.css'];
-    const hover = /\.button\[data-variant="solid"\]\[data-color="primary"\]\[data-size="sm"\]:hover:not\(:disabled\):not\(\[data-blocked\]\) \{\n([^}]*)\}/.exec(css);
+    const hover = /\.button\[data-variant="solid"\]\[data-color="primary"\]\[data-size="sm"\]:hover:not\(\[data-ghost\]\):not\(:disabled\):not\(\[data-blocked\]\) \{\n([^}]*)\}/.exec(css);
     assert.ok(hover, 'expected a hover block');
     assert.match(hover[1], /--button-bg: #3730a3;/);
     assert.doesNotMatch(hover[1], /--button-fg/);
@@ -80,8 +80,9 @@ test('a loading Button is faded and inert, and no interaction state applies whil
     const css = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.css'];
     assert.match(css, /\.button\[data-blocked\]:not\(:disabled\) \{\n  background-color: color-mix\(in srgb, var\(--button-bg\) 65%, #ffffff\);\n  border-color: color-mix\(in srgb, var\(--button-border\) 65%, transparent\);\n  pointer-events: none;\n\}/);
     assert.match(css, /\.button\[data-blocked\]:not\(:disabled\) > \* \{\n  opacity: 0\.65;\n\}/);
-    assert.match(css, /:hover:not\(:disabled\):not\(\[data-blocked\]\) \{/);
-    assert.match(css, /:active:not\(:disabled\):not\(\[data-blocked\]\) \{/);
+    // A ghost Button has no hover or press colours of its own: its state replaces the same tokens.
+    assert.match(css, /:hover:not\(\[data-ghost\]\):not\(:disabled\):not\(\[data-blocked\]\) \{/);
+    assert.match(css, /:active:not\(\[data-ghost\]\):not\(:disabled\):not\(\[data-blocked\]\) \{/);
     assert.match(css, /:focus-visible:not\(:disabled\):not\(\[data-blocked\]\) \{/);
 });
 
@@ -92,8 +93,9 @@ test('the export marks a blockable root with data-blocked, so the loading rule m
 
 test('no interaction state applies to a disabled Button: hover, active and focus are guarded, and the disabled block is not', () => {
     const css = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.css'];
-    assert.match(css, /:hover:not\(:disabled\):not\(\[data-blocked\]\) \{/);
-    assert.match(css, /:active:not\(:disabled\):not\(\[data-blocked\]\) \{/);
+    // A ghost Button has no hover or press colours of its own: its state replaces the same tokens.
+    assert.match(css, /:hover:not\(\[data-ghost\]\):not\(:disabled\):not\(\[data-blocked\]\) \{/);
+    assert.match(css, /:active:not\(\[data-ghost\]\):not\(:disabled\):not\(\[data-blocked\]\) \{/);
     assert.match(css, /:focus-visible:not\(:disabled\):not\(\[data-blocked\]\) \{/);
     assert.doesNotMatch(css, /:(hover|active|focus) \{/);
     assert.match(css, /\.button\[data-variant="solid"\]\[data-color="primary"\]\[data-size="sm"\]:disabled \{/);

@@ -58,42 +58,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
-          }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "main-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "main",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           }
         },
         {
@@ -191,7 +157,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -241,45 +208,6 @@
             "w": "s-iconSize",
             "h": "s-iconSize"
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "inst-start-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "inst-start",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -364,25 +292,42 @@
           "name": "check",
           "type": "path",
           "parentId": "inst-start-iconStart-ic-icon-check",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
+          "x": 2.5,
+          "y": 5,
+          "w": 19,
+          "h": 14.5,
+          "pathW": 19,
+          "pathH": 14.5,
           "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 4
+              "x": 0,
+              "y": 7.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 2.5,
+              "y": 5
             },
             {
-              "x": 4,
-              "y": 20
+              "x": 7,
+              "y": 9.5
+            },
+            {
+              "x": 16.5,
+              "y": 0
+            },
+            {
+              "x": 19,
+              "y": 2.5
+            },
+            {
+              "x": 7,
+              "y": 14.5
             }
           ],
           "fills": [
@@ -458,7 +403,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -468,45 +414,6 @@
             "c-color": "danger",
             "c-size": "lg"
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "inst-plain-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "inst-plain",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -608,7 +515,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -664,45 +572,6 @@
             "typography": "s-labelTypography"
           },
           "sourceId": "main-label",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "inst-end-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "inst-end",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
           "component": false,
           "isInstance": false,
           "overrides": {}
@@ -781,26 +650,66 @@
           "name": "arrow",
           "type": "path",
           "parentId": "inst-end-iconEnd-ic-icon-arrow",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
-          "closed": false,
+          "x": 3,
+          "y": 4,
+          "w": 17.5,
+          "h": 16,
+          "pathW": 17.5,
+          "pathH": 16,
+          "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 12
+              "x": 0,
+              "y": 6.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 12,
+              "y": 6.5
+            },
+            {
+              "x": 7.5,
+              "y": 2
+            },
+            {
+              "x": 9.5,
+              "y": 0
+            },
+            {
+              "x": 17.5,
+              "y": 8
+            },
+            {
+              "x": 9.5,
+              "y": 16
+            },
+            {
+              "x": 7.5,
+              "y": 14
+            },
+            {
+              "x": 12,
+              "y": 9.5
+            },
+            {
+              "x": 0,
+              "y": 9.5
             }
           ],
-          "fills": [],
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#20202a",
+              "opacity": 1,
+              "visible": true
+            }
+          ],
           "stroke": "#20202a",
-          "strokeWidth": 2,
+          "strokeWidth": 0,
           "rotation": 0,
           "opacity": 1,
           "visible": true,
@@ -813,7 +722,7 @@
           "sourceId": "icon-arrow-path",
           "overrides": {},
           "vars": {
-            "stroke": "v-fg"
+            "fills.0": "v-fg"
           }
         },
         {
@@ -920,25 +829,42 @@
           "name": "check",
           "type": "path",
           "parentId": "icon-check",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
+          "x": 2.5,
+          "y": 5,
+          "w": 19,
+          "h": 14.5,
+          "pathW": 19,
+          "pathH": 14.5,
           "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 4
+              "x": 0,
+              "y": 7.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 2.5,
+              "y": 5
             },
             {
-              "x": 4,
-              "y": 20
+              "x": 7,
+              "y": 9.5
+            },
+            {
+              "x": 16.5,
+              "y": 0
+            },
+            {
+              "x": 19,
+              "y": 2.5
+            },
+            {
+              "x": 7,
+              "y": 14.5
             }
           ],
           "fills": [
@@ -990,26 +916,66 @@
           "name": "arrow",
           "type": "path",
           "parentId": "icon-arrow",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
-          "closed": false,
+          "x": 3,
+          "y": 4,
+          "w": 17.5,
+          "h": 16,
+          "pathW": 17.5,
+          "pathH": 16,
+          "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 12
+              "x": 0,
+              "y": 6.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 12,
+              "y": 6.5
+            },
+            {
+              "x": 7.5,
+              "y": 2
+            },
+            {
+              "x": 9.5,
+              "y": 0
+            },
+            {
+              "x": 17.5,
+              "y": 8
+            },
+            {
+              "x": 9.5,
+              "y": 16
+            },
+            {
+              "x": 7.5,
+              "y": 14
+            },
+            {
+              "x": 12,
+              "y": 9.5
+            },
+            {
+              "x": 0,
+              "y": 9.5
             }
           ],
-          "fills": [],
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#20202a",
+              "opacity": 1,
+              "visible": true
+            }
+          ],
           "stroke": "#20202a",
-          "strokeWidth": 2,
+          "strokeWidth": 0,
           "rotation": 0,
           "opacity": 1,
           "visible": true,
@@ -1074,7 +1040,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -1130,45 +1097,6 @@
             "typography": "s-labelTypography"
           },
           "sourceId": "main-label",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "inst-cross-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "inst-cross",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
           "component": false,
           "isInstance": false,
           "overrides": {}
@@ -1247,26 +1175,66 @@
           "name": "arrow",
           "type": "path",
           "parentId": "inst-cross-iconEnd-ic-icon-arrow",
-          "x": 0,
-          "y": 0,
-          "w": 24,
-          "h": 24,
-          "pathW": 24,
-          "pathH": 24,
-          "closed": false,
+          "x": 3,
+          "y": 4,
+          "w": 17.5,
+          "h": 16,
+          "pathW": 17.5,
+          "pathH": 16,
+          "closed": true,
+          "layoutPositioning": "absolute",
+          "constraintH": "scale",
+          "constraintV": "scale",
+          "layoutSizingH": "fixed",
+          "layoutSizingV": "fixed",
           "points": [
             {
-              "x": 4,
-              "y": 12
+              "x": 0,
+              "y": 6.5
             },
             {
-              "x": 20,
-              "y": 12
+              "x": 12,
+              "y": 6.5
+            },
+            {
+              "x": 7.5,
+              "y": 2
+            },
+            {
+              "x": 9.5,
+              "y": 0
+            },
+            {
+              "x": 17.5,
+              "y": 8
+            },
+            {
+              "x": 9.5,
+              "y": 16
+            },
+            {
+              "x": 7.5,
+              "y": 14
+            },
+            {
+              "x": 12,
+              "y": 9.5
+            },
+            {
+              "x": 0,
+              "y": 9.5
             }
           ],
-          "fills": [],
+          "fills": [
+            {
+              "type": "solid",
+              "color": "#20202a",
+              "opacity": 1,
+              "visible": true
+            }
+          ],
           "stroke": "#20202a",
-          "strokeWidth": 2,
+          "strokeWidth": 0,
           "rotation": 0,
           "opacity": 1,
           "visible": true,
@@ -1279,7 +1247,7 @@
           "sourceId": "icon-arrow-path",
           "overrides": {},
           "vars": {
-            "stroke": "v-fg"
+            "fills.0": "v-fg"
           }
         }
       ]
@@ -1375,7 +1343,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -1408,45 +1377,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "home-next-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "home-next",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -1546,7 +1476,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -1578,45 +1509,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "home-delete-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "home-delete",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -1716,7 +1608,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -1747,45 +1640,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "home-off-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "home-off",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -1932,7 +1786,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -1958,45 +1813,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "details-back-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "details-back",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -2096,7 +1912,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -2129,45 +1946,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "details-continue-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "details-continue",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -2267,7 +2045,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -2298,45 +2077,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "details-cart-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "details-cart",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -2480,7 +2220,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -2511,45 +2252,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "confirm-done-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "confirm-done",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -2649,7 +2351,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -2681,45 +2384,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "confirm-cancel-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "confirm-cancel",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -2842,7 +2506,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -2874,45 +2539,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "done-home-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "done-home",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -3051,7 +2677,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -3082,45 +2709,6 @@
               }
             ]
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "checkout-pay-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "checkout-pay",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -3535,7 +3123,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -3545,45 +3134,6 @@
             "c-color": "primary",
             "c-size": "lg"
           }
-        },
-        {
-          "x": 0,
-          "y": 0,
-          "rotation": 0,
-          "stroke": "#18181b",
-          "strokeWidth": 1.5,
-          "radius": 0,
-          "opacity": 1,
-          "visible": false,
-          "locked": false,
-          "clip": false,
-          "version": 0,
-          "id": "login-done-spinner",
-          "name": "spinner",
-          "type": "ellipse",
-          "parentId": "login-done",
-          "w": 14,
-          "h": 14,
-          "arcStart": -90,
-          "arcSweep": 25,
-          "arcRatio": 75,
-          "fills": [],
-          "strokeAlign": "inside",
-          "layoutSizingH": "fixed",
-          "layoutSizingV": "fixed",
-          "behavior": {
-            "version": 2,
-            "part": "spinner"
-          },
-          "vars": {
-            "stroke": "v-fg",
-            "w": "s-iconSize",
-            "h": "s-iconSize"
-          },
-          "sourceId": "main-spinner",
-          "component": false,
-          "isInstance": false,
-          "overrides": {}
         },
         {
           "x": 0,
@@ -4075,20 +3625,6 @@
         ]
       },
       {
-        "id": "col-flag",
-        "name": "Flag",
-        "modes": [
-          {
-            "id": "mode-on",
-            "name": "On"
-          },
-          {
-            "id": "mode-off",
-            "name": "Off"
-          }
-        ]
-      },
-      {
         "id": "mo-c0",
         "name": "Motion Duration",
         "modes": [
@@ -4105,6 +3641,30 @@
           {
             "id": "base",
             "name": "Base"
+          }
+        ]
+      },
+      {
+        "id": "mo-c2",
+        "name": "Z-index",
+        "modes": [
+          {
+            "id": "base",
+            "name": "Base"
+          }
+        ]
+      },
+      {
+        "id": "col-flag",
+        "name": "Flag",
+        "modes": [
+          {
+            "id": "mode-on",
+            "name": "On"
+          },
+          {
+            "id": "mode-off",
+            "name": "Off"
           }
         ]
       }
@@ -4871,8 +4431,48 @@
         }
       },
       {
+        "id": "p-n9999",
+        "name": "number/literal-38",
+        "type": "number",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": 9999
+        }
+      },
+      {
+        "id": "sem-n9999",
+        "name": "number/literal-38",
+        "type": "number",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-n9999"
+          }
+        }
+      },
+      {
+        "id": "p-n0",
+        "name": "number/literal-39",
+        "type": "number",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": 0
+        }
+      },
+      {
+        "id": "sem-n0",
+        "name": "number/literal-39",
+        "type": "number",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-n0"
+          }
+        }
+      },
+      {
         "id": "p-h00000000",
-        "name": "color/literal-38",
+        "name": "color/literal-40",
         "type": "color",
         "collectionId": "c-primitives",
         "values": {
@@ -4881,7 +4481,7 @@
       },
       {
         "id": "sem-h00000000",
-        "name": "color/literal-38",
+        "name": "color/literal-40",
         "type": "color",
         "collectionId": "c-semantic",
         "values": {
@@ -4892,7 +4492,7 @@
       },
       {
         "id": "p-ha1a1aa",
-        "name": "color/literal-39",
+        "name": "color/literal-41",
         "type": "color",
         "collectionId": "c-primitives",
         "values": {
@@ -4901,7 +4501,7 @@
       },
       {
         "id": "sem-ha1a1aa",
-        "name": "color/literal-39",
+        "name": "color/literal-41",
         "type": "color",
         "collectionId": "c-semantic",
         "values": {
@@ -5136,6 +4736,81 @@
         }
       },
       {
+        "id": "tp-text/xs-medium",
+        "name": "text/xs-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 10,
+            "fontWeight": "Medium",
+            "lineHeight": 12,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
+        "id": "tp-text/sm-medium",
+        "name": "text/sm-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 12,
+            "fontWeight": "Medium",
+            "lineHeight": 16,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
+        "id": "tp-text/base-medium",
+        "name": "text/base-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 14,
+            "fontWeight": "Medium",
+            "lineHeight": 20,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
+        "id": "tp-text/lg-medium",
+        "name": "text/lg-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 16,
+            "fontWeight": "Medium",
+            "lineHeight": 24,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
+        "id": "tp-text/xl-medium",
+        "name": "text/xl-medium",
+        "type": "typography",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": {
+            "fontFamily": "Inter",
+            "fontSize": 20,
+            "fontWeight": "Medium",
+            "lineHeight": 28,
+            "letterSpacing": 0
+          }
+        }
+      },
+      {
         "id": "ts-textXs",
         "name": "textXs",
         "type": "typography",
@@ -5297,6 +4972,61 @@
         "values": {
           "base": {
             "alias": "tp-text/xl-strong"
+          }
+        }
+      },
+      {
+        "id": "ts-textXsMedium",
+        "name": "textXsMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/xs-medium"
+          }
+        }
+      },
+      {
+        "id": "ts-textSmMedium",
+        "name": "textSmMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/sm-medium"
+          }
+        }
+      },
+      {
+        "id": "ts-textBaseMedium",
+        "name": "textBaseMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/base-medium"
+          }
+        }
+      },
+      {
+        "id": "ts-textLgMedium",
+        "name": "textLgMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/lg-medium"
+          }
+        }
+      },
+      {
+        "id": "ts-textXlMedium",
+        "name": "textXlMedium",
+        "type": "typography",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "tp-text/xl-medium"
           }
         }
       },
@@ -5624,6 +5354,23 @@
         }
       },
       {
+        "id": "c-color-ghost",
+        "name": "color-ghost",
+        "type": "color",
+        "collectionId": "c-color",
+        "values": {
+          "default": {
+            "alias": "sem-hffffff"
+          },
+          "primary": {
+            "alias": "sem-h4338ca"
+          },
+          "danger": {
+            "alias": "sem-hdc2626"
+          }
+        }
+      },
+      {
         "id": "s-height",
         "name": "height",
         "type": "number",
@@ -5804,6 +5551,98 @@
           },
           "xl": {
             "alias": "sem-n2"
+          }
+        }
+      },
+      {
+        "id": "s-radiusRound",
+        "name": "radiusRound",
+        "type": "number",
+        "collectionId": "c-size",
+        "values": {
+          "xs": {
+            "alias": "sem-n9999"
+          },
+          "sm": {
+            "alias": "sem-n9999"
+          },
+          "md": {
+            "alias": "sem-n9999"
+          },
+          "lg": {
+            "alias": "sem-n9999"
+          },
+          "xl": {
+            "alias": "sem-n9999"
+          }
+        }
+      },
+      {
+        "id": "s-paddingXRound",
+        "name": "paddingXRound",
+        "type": "number",
+        "collectionId": "c-size",
+        "values": {
+          "xs": {
+            "alias": "sem-n8"
+          },
+          "sm": {
+            "alias": "sem-n12"
+          },
+          "md": {
+            "alias": "sem-n16"
+          },
+          "lg": {
+            "alias": "sem-n20"
+          },
+          "xl": {
+            "alias": "sem-n24"
+          }
+        }
+      },
+      {
+        "id": "s-paddingXNone",
+        "name": "paddingXNone",
+        "type": "number",
+        "collectionId": "c-size",
+        "values": {
+          "xs": {
+            "alias": "sem-n0"
+          },
+          "sm": {
+            "alias": "sem-n0"
+          },
+          "md": {
+            "alias": "sem-n0"
+          },
+          "lg": {
+            "alias": "sem-n0"
+          },
+          "xl": {
+            "alias": "sem-n0"
+          }
+        }
+      },
+      {
+        "id": "s-minWidth",
+        "name": "minWidth",
+        "type": "number",
+        "collectionId": "c-size",
+        "values": {
+          "xs": {
+            "alias": "sem-n0"
+          },
+          "sm": {
+            "alias": "sem-n0"
+          },
+          "md": {
+            "alias": "sem-n0"
+          },
+          "lg": {
+            "alias": "sem-n0"
+          },
+          "xl": {
+            "alias": "sem-n0"
           }
         }
       },
@@ -6206,41 +6045,81 @@
         }
       },
       {
-        "id": "i-card-bg-v",
-        "name": "card/bg",
+        "id": "v-ghost-bg",
+        "name": "ghost-bg",
         "type": "color",
         "collectionId": "c-variant",
         "values": {
-          "outlined": "#ffffff",
-          "dashed": "#ffffff",
-          "solid": "#ffffff",
-          "filled": "#ffffff",
-          "text": "#ffffff",
-          "link": "#ffffff"
+          "outlined": {
+            "alias": "sem-outlineTransparent"
+          },
+          "dashed": {
+            "alias": "sem-outlineTransparent"
+          },
+          "solid": {
+            "alias": "sem-outlineTransparent"
+          },
+          "filled": {
+            "alias": "sem-outlineTransparent"
+          },
+          "text": {
+            "alias": "sem-outlineTransparent"
+          },
+          "link": {
+            "alias": "sem-outlineTransparent"
+          }
         }
       },
       {
-        "id": "i-card-fg-v",
-        "name": "card/fg",
+        "id": "v-ghost-fg",
+        "name": "ghost-fg",
         "type": "color",
         "collectionId": "c-variant",
         "values": {
-          "outlined": "#20202a",
-          "dashed": "#20202a",
-          "solid": "#20202a",
-          "filled": "#20202a",
-          "text": "#20202a",
-          "link": "#20202a"
+          "outlined": {
+            "alias": "c-color-ghost"
+          },
+          "dashed": {
+            "alias": "c-color-ghost"
+          },
+          "solid": {
+            "alias": "c-color-ghost"
+          },
+          "filled": {
+            "alias": "c-color-ghost"
+          },
+          "text": {
+            "alias": "c-color-text"
+          },
+          "link": {
+            "alias": "c-color-text"
+          }
         }
       },
       {
-        "id": "var-flag",
-        "name": "Flag",
-        "type": "boolean",
-        "collectionId": "col-flag",
+        "id": "v-ghost-border",
+        "name": "ghost-border",
+        "type": "color",
+        "collectionId": "c-variant",
         "values": {
-          "mode-on": true,
-          "mode-off": false
+          "outlined": {
+            "alias": "c-color-ghost"
+          },
+          "dashed": {
+            "alias": "c-color-ghost"
+          },
+          "solid": {
+            "alias": "c-color-ghost"
+          },
+          "filled": {
+            "alias": "c-color-ghost"
+          },
+          "text": {
+            "alias": "sem-outlineTransparent"
+          },
+          "link": {
+            "alias": "sem-outlineTransparent"
+          }
         }
       },
       {
@@ -6295,6 +6174,107 @@
         "collectionId": "mo-c1",
         "values": {
           "base": "linear"
+        }
+      },
+      {
+        "id": "mo-z-dropdown",
+        "name": "z-dropdown",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1000
+        }
+      },
+      {
+        "id": "mo-z-popover",
+        "name": "z-popover",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1010
+        }
+      },
+      {
+        "id": "mo-z-drawer",
+        "name": "z-drawer",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1020
+        }
+      },
+      {
+        "id": "mo-z-modal",
+        "name": "z-modal",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1030
+        }
+      },
+      {
+        "id": "mo-z-tooltip",
+        "name": "z-tooltip",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1050
+        }
+      },
+      {
+        "id": "mo-z-message",
+        "name": "z-message",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1060
+        }
+      },
+      {
+        "id": "mo-z-notification",
+        "name": "z-notification",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1070
+        }
+      },
+      {
+        "id": "i-card-bg-v",
+        "name": "card/bg",
+        "type": "color",
+        "collectionId": "c-variant",
+        "values": {
+          "outlined": "#ffffff",
+          "dashed": "#ffffff",
+          "solid": "#ffffff",
+          "filled": "#ffffff",
+          "text": "#ffffff",
+          "link": "#ffffff"
+        }
+      },
+      {
+        "id": "i-card-fg-v",
+        "name": "card/fg",
+        "type": "color",
+        "collectionId": "c-variant",
+        "values": {
+          "outlined": "#20202a",
+          "dashed": "#20202a",
+          "solid": "#20202a",
+          "filled": "#20202a",
+          "text": "#20202a",
+          "link": "#20202a"
+        }
+      },
+      {
+        "id": "var-flag",
+        "name": "Flag",
+        "type": "boolean",
+        "collectionId": "col-flag",
+        "values": {
+          "mode-on": true,
+          "mode-off": false
         }
       }
     ]

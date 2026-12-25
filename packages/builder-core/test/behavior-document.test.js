@@ -19,8 +19,8 @@ test('a file with no behavior data opens normally', () => {
 });
 
 test('an instance prop that the template does not have fails, naming the node and the prop', () => {
-    const doc = docWith(master, instance({ shape: 'round' }));
-    assert.throws(() => assertBehaviorData(doc), err => err instanceof BehaviorDataError && /"Save button" \(i1\)/.test(err.message) && /prop "shape" is not a prop of button/.test(err.message));
+    const doc = docWith(master, instance({ elevation: 'high' }));
+    assert.throws(() => assertBehaviorData(doc), err => err instanceof BehaviorDataError && /"Save button" \(i1\)/.test(err.message) && /prop "elevation" is not a prop of button/.test(err.message));
 });
 
 test('an instance prop with the wrong type fails, naming the prop', () => {

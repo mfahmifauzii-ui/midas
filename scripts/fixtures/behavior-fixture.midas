@@ -58,7 +58,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           }
         },
         {
@@ -156,7 +157,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -401,7 +403,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -512,7 +515,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -844,7 +848,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           }
         },
         {
@@ -1134,7 +1139,8 @@
             "h": "s-height",
             "padH": "s-paddingX",
             "padV": "s-paddingY",
-            "gap": "s-gap"
+            "gap": "s-gap",
+            "minW": "s-minWidth"
           },
           "sourceId": "main",
           "isInstance": true,
@@ -2285,8 +2291,48 @@
         }
       },
       {
+        "id": "p-n9999",
+        "name": "number/literal-38",
+        "type": "number",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": 9999
+        }
+      },
+      {
+        "id": "sem-n9999",
+        "name": "number/literal-38",
+        "type": "number",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-n9999"
+          }
+        }
+      },
+      {
+        "id": "p-n0",
+        "name": "number/literal-39",
+        "type": "number",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": 0
+        }
+      },
+      {
+        "id": "sem-n0",
+        "name": "number/literal-39",
+        "type": "number",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-n0"
+          }
+        }
+      },
+      {
         "id": "p-h00000000",
-        "name": "color/literal-38",
+        "name": "color/literal-40",
         "type": "color",
         "collectionId": "c-primitives",
         "values": {
@@ -2295,7 +2341,7 @@
       },
       {
         "id": "sem-h00000000",
-        "name": "color/literal-38",
+        "name": "color/literal-40",
         "type": "color",
         "collectionId": "c-semantic",
         "values": {
@@ -2306,7 +2352,7 @@
       },
       {
         "id": "p-ha1a1aa",
-        "name": "color/literal-39",
+        "name": "color/literal-41",
         "type": "color",
         "collectionId": "c-primitives",
         "values": {
@@ -2315,7 +2361,7 @@
       },
       {
         "id": "sem-ha1a1aa",
-        "name": "color/literal-39",
+        "name": "color/literal-41",
         "type": "color",
         "collectionId": "c-semantic",
         "values": {
@@ -3168,6 +3214,23 @@
         }
       },
       {
+        "id": "c-color-ghost",
+        "name": "color-ghost",
+        "type": "color",
+        "collectionId": "c-color",
+        "values": {
+          "default": {
+            "alias": "sem-hffffff"
+          },
+          "primary": {
+            "alias": "sem-h4338ca"
+          },
+          "danger": {
+            "alias": "sem-hdc2626"
+          }
+        }
+      },
+      {
         "id": "s-height",
         "name": "height",
         "type": "number",
@@ -3348,6 +3411,98 @@
           },
           "xl": {
             "alias": "sem-n2"
+          }
+        }
+      },
+      {
+        "id": "s-radiusRound",
+        "name": "radiusRound",
+        "type": "number",
+        "collectionId": "c-size",
+        "values": {
+          "xs": {
+            "alias": "sem-n9999"
+          },
+          "sm": {
+            "alias": "sem-n9999"
+          },
+          "md": {
+            "alias": "sem-n9999"
+          },
+          "lg": {
+            "alias": "sem-n9999"
+          },
+          "xl": {
+            "alias": "sem-n9999"
+          }
+        }
+      },
+      {
+        "id": "s-paddingXRound",
+        "name": "paddingXRound",
+        "type": "number",
+        "collectionId": "c-size",
+        "values": {
+          "xs": {
+            "alias": "sem-n8"
+          },
+          "sm": {
+            "alias": "sem-n12"
+          },
+          "md": {
+            "alias": "sem-n16"
+          },
+          "lg": {
+            "alias": "sem-n20"
+          },
+          "xl": {
+            "alias": "sem-n24"
+          }
+        }
+      },
+      {
+        "id": "s-paddingXNone",
+        "name": "paddingXNone",
+        "type": "number",
+        "collectionId": "c-size",
+        "values": {
+          "xs": {
+            "alias": "sem-n0"
+          },
+          "sm": {
+            "alias": "sem-n0"
+          },
+          "md": {
+            "alias": "sem-n0"
+          },
+          "lg": {
+            "alias": "sem-n0"
+          },
+          "xl": {
+            "alias": "sem-n0"
+          }
+        }
+      },
+      {
+        "id": "s-minWidth",
+        "name": "minWidth",
+        "type": "number",
+        "collectionId": "c-size",
+        "values": {
+          "xs": {
+            "alias": "sem-n0"
+          },
+          "sm": {
+            "alias": "sem-n0"
+          },
+          "md": {
+            "alias": "sem-n0"
+          },
+          "lg": {
+            "alias": "sem-n0"
+          },
+          "xl": {
+            "alias": "sem-n0"
           }
         }
       },
@@ -3750,6 +3905,84 @@
         }
       },
       {
+        "id": "v-ghost-bg",
+        "name": "ghost-bg",
+        "type": "color",
+        "collectionId": "c-variant",
+        "values": {
+          "outlined": {
+            "alias": "sem-outlineTransparent"
+          },
+          "dashed": {
+            "alias": "sem-outlineTransparent"
+          },
+          "solid": {
+            "alias": "sem-outlineTransparent"
+          },
+          "filled": {
+            "alias": "sem-outlineTransparent"
+          },
+          "text": {
+            "alias": "sem-outlineTransparent"
+          },
+          "link": {
+            "alias": "sem-outlineTransparent"
+          }
+        }
+      },
+      {
+        "id": "v-ghost-fg",
+        "name": "ghost-fg",
+        "type": "color",
+        "collectionId": "c-variant",
+        "values": {
+          "outlined": {
+            "alias": "c-color-ghost"
+          },
+          "dashed": {
+            "alias": "c-color-ghost"
+          },
+          "solid": {
+            "alias": "c-color-ghost"
+          },
+          "filled": {
+            "alias": "c-color-ghost"
+          },
+          "text": {
+            "alias": "c-color-text"
+          },
+          "link": {
+            "alias": "c-color-text"
+          }
+        }
+      },
+      {
+        "id": "v-ghost-border",
+        "name": "ghost-border",
+        "type": "color",
+        "collectionId": "c-variant",
+        "values": {
+          "outlined": {
+            "alias": "c-color-ghost"
+          },
+          "dashed": {
+            "alias": "c-color-ghost"
+          },
+          "solid": {
+            "alias": "c-color-ghost"
+          },
+          "filled": {
+            "alias": "c-color-ghost"
+          },
+          "text": {
+            "alias": "sem-outlineTransparent"
+          },
+          "link": {
+            "alias": "sem-outlineTransparent"
+          }
+        }
+      },
+      {
         "id": "mo-duration-fast",
         "name": "duration-fast",
         "type": "number",
@@ -3840,21 +4073,30 @@
         }
       },
       {
-        "id": "mo-z-toast",
-        "name": "z-toast",
-        "type": "number",
-        "collectionId": "mo-c2",
-        "values": {
-          "base": 1040
-        }
-      },
-      {
         "id": "mo-z-tooltip",
         "name": "z-tooltip",
         "type": "number",
         "collectionId": "mo-c2",
         "values": {
           "base": 1050
+        }
+      },
+      {
+        "id": "mo-z-message",
+        "name": "z-message",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1060
+        }
+      },
+      {
+        "id": "mo-z-notification",
+        "name": "z-notification",
+        "type": "number",
+        "collectionId": "mo-c2",
+        "values": {
+          "base": 1070
         }
       },
       {
@@ -4215,6 +4457,84 @@
           },
           "link": {
             "alias": "c-color-text"
+          }
+        }
+      },
+      {
+        "id": "b-v-ghost-bg",
+        "name": "ghost-bg",
+        "type": "color",
+        "collectionId": "c-variant-b",
+        "values": {
+          "outlined": {
+            "alias": "sem-outlineTransparent"
+          },
+          "dashed": {
+            "alias": "sem-outlineTransparent"
+          },
+          "solid": {
+            "alias": "sem-outlineTransparent"
+          },
+          "filled": {
+            "alias": "sem-outlineTransparent"
+          },
+          "text": {
+            "alias": "sem-outlineTransparent"
+          },
+          "link": {
+            "alias": "sem-outlineTransparent"
+          }
+        }
+      },
+      {
+        "id": "b-v-ghost-fg",
+        "name": "ghost-fg",
+        "type": "color",
+        "collectionId": "c-variant-b",
+        "values": {
+          "outlined": {
+            "alias": "c-color-ghost"
+          },
+          "dashed": {
+            "alias": "c-color-ghost"
+          },
+          "solid": {
+            "alias": "c-color-ghost"
+          },
+          "filled": {
+            "alias": "c-color-ghost"
+          },
+          "text": {
+            "alias": "c-color-text"
+          },
+          "link": {
+            "alias": "c-color-text"
+          }
+        }
+      },
+      {
+        "id": "b-v-ghost-border",
+        "name": "ghost-border",
+        "type": "color",
+        "collectionId": "c-variant-b",
+        "values": {
+          "outlined": {
+            "alias": "c-color-ghost"
+          },
+          "dashed": {
+            "alias": "c-color-ghost"
+          },
+          "solid": {
+            "alias": "c-color-ghost"
+          },
+          "filled": {
+            "alias": "c-color-ghost"
+          },
+          "text": {
+            "alias": "sem-outlineTransparent"
+          },
+          "link": {
+            "alias": "sem-outlineTransparent"
           }
         }
       },

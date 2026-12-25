@@ -209,8 +209,8 @@ const LOOKS = {
 
 /** The brand colours of the Color collection: the roast accent, its cream tint, and the danger red. */
 const BRAND_PALETTE = {
-    primary: { accent: '#6F4E37', accentHover: '#5C3E2A', accentActive: '#4A3121', tint: '#F5EBE1', tintHover: '#EADACA', tintActive: '#DEC8B4', text: '#6F4E37', textHover: '#5C3E2A', textActive: '#4A3121', solid: '#6F4E37', solidHover: '#5C3E2A', solidActive: '#4A3121', solidText: '#FFFFFF', outline: '#6F4E3733' },
-    danger: { accent: '#DC2626', accentHover: '#B91C1C', accentActive: '#991B1B', tint: '#FEE2E2', tintHover: '#FECACA', tintActive: '#FCA5A5', text: '#DC2626', textHover: '#B91C1C', textActive: '#991B1B', solid: '#DC2626', solidHover: '#B91C1C', solidActive: '#991B1B', solidText: '#FFFFFF', outline: '#DC262633' },
+    primary: { accent: '#6F4E37', accentHover: '#5C3E2A', accentActive: '#4A3121', tint: '#F5EBE1', tintHover: '#EADACA', tintActive: '#DEC8B4', text: '#6F4E37', textHover: '#5C3E2A', textActive: '#4A3121', solid: '#6F4E37', solidHover: '#5C3E2A', solidActive: '#4A3121', solidText: '#FFFFFF', outline: '#6F4E3733', ghost: '#6F4E37' },
+    danger: { accent: '#DC2626', accentHover: '#B91C1C', accentActive: '#991B1B', tint: '#FEE2E2', tintHover: '#FECACA', tintActive: '#FCA5A5', text: '#DC2626', textHover: '#B91C1C', textActive: '#991B1B', solid: '#DC2626', solidHover: '#B91C1C', solidActive: '#991B1B', solidText: '#FFFFFF', outline: '#DC262633', ghost: '#DC2626' },
 };
 
 function buildVariables() {
@@ -232,6 +232,7 @@ function buildVariables() {
         typography: { labelTypography: { [MODES.size.xs]: 'textXs', [MODES.size.sm]: 'textSm', [MODES.size.md]: 'textBase', [MODES.size.lg]: 'textLg', [MODES.size.xl]: 'textXl' } },
         sizeValues: {
             height: sMode(24, 30, 40, 48, 56), paddingX: sMode(8, 12, 16, 20, 24),
+            radiusRound: sMode(9999, 9999, 9999, 9999, 9999), paddingXRound: sMode(12, 15, 20, 24, 28), paddingXNone: sMode(0, 0, 0, 0, 0), minWidth: sMode(0, 0, 0, 0, 0),
             paddingY: sMode(4, 6, 10, 14, 16), gap: sMode(4, 6, 8, 10, 12), radius: sMode(4, 6, 8, 10, 12), iconSize: sMode(12, 14, 16, 18, 20),
             borderWidth: sMode(1, 1, 1, 1, 1), outlineWidth: sMode(2, 2, 2, 2, 2),
         },

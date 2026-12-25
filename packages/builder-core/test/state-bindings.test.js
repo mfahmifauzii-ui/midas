@@ -11,6 +11,10 @@ const items = [
     item('i-bg', 'bg'), item('i-bg-disabled', 'bg-disabled'),
     item('i-fg', 'fg'), item('i-fg-disabled', 'fg-disabled'),
     item('i-border', 'border'), item('i-card', 'card/bg'),
+    // Ghost swaps the same fills and stroke (off in these tests).
+    item('i-ghost-bg', 'ghost-bg'), item('i-ghost-fg', 'ghost-fg'), item('i-ghost-border', 'ghost-border'),
+    // The shapes swap the radius and the padding across.
+    item('i-radius-round', 'radiusRound', 'c-size'), item('i-px-round', 'paddingXRound', 'c-size'), item('i-px-none', 'paddingXNone', 'c-size'), item('i-min-width', 'minWidth', 'c-size'), item('i-height', 'height', 'c-size'),
 ];
 const variables = (over = items) => ({ collections: [variant, size], items: over });
 const binding = { version: 2, templateId: 'button', variables: { variant: 'c-variant', size: 'c-size' } };

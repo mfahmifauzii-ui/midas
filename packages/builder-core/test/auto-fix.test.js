@@ -112,7 +112,8 @@ const SNAPSHOT_DERIVED = ["Primitives/transparent","Semantic/controlHeightXL","S
 // The snapshot derived names, then the two heading line heights the text styles derive (see text-styles.json).
 const TEXT_DERIVED = ['Primitives/heading/1', 'Primitives/heading/2'];
 const EXPECTED_DERIVED = {
-    button: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED],
+    // The Button's round and circle shapes read the space steps of their padding.
+    button: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED, 'Semantic/space8', 'Semantic/space12', 'Semantic/space16', 'Semantic/space20', 'Semantic/space24', 'Semantic/space0'],
     input: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED, 'Semantic/presetPrimarySolid'],
 };
 
