@@ -72,3 +72,9 @@ test('each side casts antd\'s drawer shadow away from its edge', () => {
     const css = exported['Drawer.css'];
     for (const [attr, first] of [['at-left', '6px 0px 16px 0px'], ['at-top', '0px 6px 16px 0px'], ['at-bottom', '0px -6px 16px 0px']]) assert.match(css, new RegExp(`\\[data-${attr}\\] \\{\\n  --antd-drawer-shadow: ${first} #00000014`), attr);
 });
+
+test('a top or bottom panel spans its container in the export; a side one keeps its Width', () => {
+    const css = exported['Drawer.css'];
+    assert.match(css, /\.antd-drawer\[data-placement="top"\],\n\.antd-drawer\[data-placement="bottom"\] \{\n  width: 100%;\n\}/);
+    assert.ok(validateTemplateSchema({ ...drawer, props: { ...drawer.props, title: { ...drawer.props.title, node: { ...drawer.props.title.node, fillWhenNone: true } } } }).some(p => /fillWhenNone/.test(p)));
+});

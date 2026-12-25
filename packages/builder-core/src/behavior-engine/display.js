@@ -526,7 +526,7 @@ export const VARIABLE_KEYS = {
 function nodeWritersOf(template) {
     return Object.entries(template.props)
         .filter(([, def]) => def.source === 'literal')
-        .flatMap(([prop, def]) => [/** @type {any} */ (def).node, .../** @type {any} */ (def).nodes ?? []].filter(Boolean).map(n => ({ prop, key: n.key, field: n.field, values: n.values, flag: n.flag })));
+        .flatMap(([prop, def]) => [/** @type {any} */ (def).node, .../** @type {any} */ (def).nodes ?? []].filter(Boolean).map(n => ({ prop, key: n.key, field: n.field, values: n.values, flag: n.flag, fillWhenNone: n.fillWhenNone })));
 }
 
 /**

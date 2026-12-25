@@ -1387,6 +1387,8 @@ function nodeProblems(schema) {
             if (!kind) { out.push(`prop "${name}" writes "${node.key}", which is not root or an anatomy slot`); continue; }
             const field = NODE_FIELDS[kind]?.[node.field];
             if (!field) { out.push(`prop "${name}" writes "${node.field}", which a ${kind} does not take`); continue; }
+            // A width whose following map names no value for some options spans its container there (the export); the followed prop must be said on the root.
+            if (node.fillWhenNone !== undefined && !(node.fillWhenNone === true && node.field === 'width' && Object.values(node.values ?? {}).every(v => v === null || typeof v !== 'object' || (schema.props?.[v.prop]?.dataAttr === true && schema.props[v.prop].type === 'enum')))) out.push(`prop "${name}" fillWhenNone needs a width whose value map follows an enum prop with dataAttr`);
             // An enum prop with a value map writes the mapped value of each option, which the field must take.
             if (node.values !== undefined) {
                 for (const option of def.options ?? []) {

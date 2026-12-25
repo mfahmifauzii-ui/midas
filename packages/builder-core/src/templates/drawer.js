@@ -50,7 +50,8 @@ export const DRAWER = {
         // the other side is the node's own, so the designer sets a top panel's width.
         width: {
             source: 'literal', type: 'enum', options: ['sm', 'md', 'lg'], labels: { sm: 'Small', md: 'Medium', lg: 'Large' }, default: 'md', control: 'segmented',
-            node: { key: 'root', field: 'width', values: bySide(['left', 'right']) },
+            // At the top or bottom the width is the node's on the canvas and spans the container in the export (antd's top and bottom drawers are the window's width).
+            node: { key: 'root', field: 'width', values: bySide(['left', 'right']), fillWhenNone: true },
             nodes: [{ key: 'root', field: 'height', values: bySide(['top', 'bottom']) }],
         },
         // antd's placement: the edge of the window the panel sits against, slides in from and leaves to (the overlay's frame places it; the root says the side).

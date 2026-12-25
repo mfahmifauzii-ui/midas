@@ -2462,7 +2462,7 @@ function turnedOverlapRules(template) {
 function fieldRules(template, master, childrenOf) {
     // The decoration lines of one layer compose: one rule per line on its own, then one for every pair (more specific, so it wins) with the value the node holds.
     const flagWriters = fieldWritersOf(template).filter(w => w.flag !== undefined);
-    return [...turnedOverlapRules(template), ...[...fieldWritersOf(template), ...rootSizingWritersOf(template)].flatMap(({ prop, key, field, values, flag }) => {
+    return [...turnedOverlapRules(template), ...[...fieldWritersOf(template), ...rootSizingWritersOf(template)].flatMap(({ prop, key, field, values, flag, fillWhenNone }) => {
         const target = key === 'root' ? '' : boxSelector(template, key);
         if (field === 'fontStyle') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  font-style: italic;\n}\n`];
         if (flag !== undefined) {
@@ -2565,6 +2565,9 @@ function fieldRules(template, master, childrenOf) {
         // A nested layer with a sizing writer takes its width only while that says Fixed (the rule above): a filling layer keeps its flex size.
         if (field === 'width' && key !== 'root' && fieldWritersOf(template).some(w => w.field === 'widthSizing' && w.key === key)) return [];
         const own = key === 'root' ? `.${template.id}` : `.${template.id}-${key}`;
+        // An option a following map gives no width (a Drawer at the top or bottom) spans its container in the export, as antd's does (Play draws the node's own width inline).
+        const spans = field === 'width' && fillWhenNone === true ? [...new Set(Object.values(values ?? {}).filter(v => v !== null && typeof v === 'object').flatMap(v => (template.props[v.prop]?.options ?? []).filter(o => v.values[o] === undefined).map(o => `${own}[data-${kebabCase(v.prop)}="${o}"]`)))] : [];
+        if (spans.length) return [`${own} {\n  width: var(${fieldVarOf(template, { prop, field })}, auto);\n}\n`, `${spans.join(',\n')} {\n  width: 100%;\n}\n`];
         return [`${own} {
   ${field === 'gap' ? `gap: var(--${template.id}-${prop})` : `${field}: var(${fieldVarOf(template, { prop, field })}, auto)`};
 }
