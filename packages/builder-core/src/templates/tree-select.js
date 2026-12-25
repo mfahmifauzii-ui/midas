@@ -5,7 +5,7 @@ import { SELECT } from './select.js';
 // TreeSelect (antd TreeSelect): the Select's trigger and popup over a tree: the popup holds one flat list of Tree Node instances, each with its Level (indented under the one
 // above, as the Tree's), four to start. A click on a node chooses it and writes its label into the trigger (one, or several joined in mode multiple, with chips); a node's
 // chevron folds the nodes under it (Play). Search matches the node labels. treeCheckable puts a checkbox in every node that picks it (several, as mode multiple).
-// Not built: treeData (a data source), loading children.
+// The export also takes treeData (antd's nested { title, value, children }). Not built: loading children.
 
 /** The Select's props without the tags mode (antd's TreeSelect has none). */
 const props = Object.fromEntries(Object.entries(SELECT.props).filter(([name]) => !['tagging', 'tokenSeparators'].includes(name)));
@@ -37,6 +37,8 @@ export const TREE_SELECT = {
         seed: [{ template: 'antd-tree-node', props: { label: 'Node' }, follow: { size: 'size' } }],
         selected: 'selected',
         propagate: { treeCheckable: 'checkable', checksPick: 'checkSelects' },
+        // The export takes antd's treeData: each node at the Level of its depth, with its chevron when it has children.
+        tree: { level: 'level', parent: 'hasChildren' },
     } : slot)),
     popups: SELECT.popups.map(({ tags, separators, ...popup }) => popup),
 };

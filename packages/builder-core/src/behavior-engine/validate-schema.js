@@ -504,7 +504,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy'];
+const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -638,6 +638,11 @@ function slotProblems(schema, templateIds, schemas) {
         }
         if (slot.onlyAccepts !== undefined && typeof slot.onlyAccepts !== 'boolean') out.push(`${tag} onlyAccepts must be a boolean`);
         else if (slot.onlyAccepts === true && !(acceptsOk && slot.accepts?.length)) out.push(`${tag} onlyAccepts needs accepts: it restricts to the templates accepts names`);
+        // A tree of options (the export's treeData): the item's Level prop (a variable) and its boolean that says it has children.
+        if (slot.tree !== undefined) {
+            const item = schemas?.get?.(slot.accepts?.[0]);
+            if (!isPlainObject(slot.tree) || typeof slot.tree.level !== 'string' || typeof slot.tree.parent !== 'string' || (item && !(item.props?.[slot.tree.level]?.source === 'variable' && item.props?.[slot.tree.parent]?.type === 'boolean'))) out.push(`${tag} tree must name the item's Level variable and its has-children boolean`);
+        }
         for (const flag of ['showEmpty', 'required', 'fillCounter', 'fillCross', 'fill']) {
             if (slot[flag] !== undefined && typeof slot[flag] !== 'boolean') out.push(`${tag} ${flag} must be a boolean`);
         }

@@ -15,3 +15,16 @@ test('treeCheckable gives the nodes a checkbox that picks them, and picks severa
     assert.deepEqual(node.link, { prop: 'selected', within: 'checkSelects', when: 'checkSelects' });
     assert.ok(validateTemplateSchema({ ...node, link: { ...node.link, when: 'nope' } }).some(p => /link when/.test(p)));
 });
+
+test('the export takes treeData: the nested nodes as one list, each at its depth\'s Level, with its chevron when it has children', async () => {
+    const { generateComponent } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    assert.deepEqual(treeSelect.slots.find(s => s.id === 'options').tree, { level: 'level', parent: 'hasChildren' });
+    const m = modelFor(treeSelect);
+    const tsx = generateComponent(treeSelect, m.binding, m.variables, 'TreeSelect', m.frame, x => m.created.filter(n => n.parentId === x), { composed: x => modelFor(TEMPLATES.get(x)).binding }).files['TreeSelect.tsx'];
+    assert.match(tsx, /treeData\?: TreeSelectTreeItem\[\];/);
+    assert.match(tsx, /export type TreeSelectTreeItem = \{ value: string; title: ReactNode; disabled\?: boolean; children\?: TreeSelectTreeItem\[\] \};/);
+    assert.match(tsx, /const options: TreeSelectItem\[\] \| undefined = treeData \? \(function walk/);
+    assert.match(tsx, /<TreeNode key=\{o\.value\} level=\{o\.depth === undefined \? undefined : ITEM_LEVELS\[/);
+    assert.ok(validateTemplateSchema({ ...treeSelect, slots: treeSelect.slots.map(s => (s.id === 'options' ? { ...s, tree: { level: 'size', parent: 'nope' } } : s)) }, { schemas: TEMPLATES }).some(p => /tree must name/.test(p)));
+});

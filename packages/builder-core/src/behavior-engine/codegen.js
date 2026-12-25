@@ -266,7 +266,9 @@ function choiceOf(template, binding, variables, bindingOf) {
     const collectionOf = id => variables.collections.find(c => c.id === id);
     const sizes = Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(own.variables?.size), m.name)?.id]));
     // A slot whose many is a mode (`multiple.when`) takes one value or a list, decided when the component runs.
-    return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, many: slot.multiple?.when, multiple: slot.multiple !== undefined || (slot.checks !== undefined && slot.single !== true) };
+    // A tree of options (`tree`: a TreeSelect's nodes) gives each node the mode of its depth in the item's Level collection, in order.
+    const levels = slot.tree ? (collectionOf(own.variables?.[slot.tree.level])?.modes ?? []).map(m => m.id) : null;
+    return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, levels, many: slot.multiple?.when, multiple: slot.multiple !== undefined || (slot.checks !== undefined && slot.single !== true) };
 }
 
 /**
@@ -459,7 +461,7 @@ function validationLines() {
 }
 
 /** The chosen value and the options drawn from it. */
-function choiceLines(template, { slot, name, multiple, many, chips }) {
+function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
     const empty = slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '');
     const popup = (template.popups ?? []).find(p => p.slot === slot.id);
     const set = popup ? `set${popup.state[0].toUpperCase()}${popup.state.slice(1)}(false)` : '';
@@ -492,6 +494,8 @@ function choiceLines(template, { slot, name, multiple, many, chips }) {
     const source = popup?.search === undefined ? `(${given} ?? [])` : '(all ?? [])';
     const chosen = either(`${source}.filter(o => ${list}.includes(o.value)${notHeading})`, `${source}.filter(o => o.value === current${notHeading})`);
     return [
+        // treeData, when given, is the flat list of nodes in order, each with its depth and whether it has children.
+        ...(levels ? [`  const options: ${componentNameOf(template)}Item[] | undefined = treeData ? (function walk(list: ${componentNameOf(template)}TreeItem[], depth: number): ${componentNameOf(template)}Item[] { return list.flatMap(n => [{ value: n.value, label: n.title, disabled: n.disabled, depth, hasKids: !!n.children?.length }, ...walk(n.children ?? [], depth + 1)]); })(treeData, 0) : optionsProp;`] : []),
         `  const [innerValue, setInnerValue] = useState<${valueType}>(defaultValue ?? ${multiple && many === undefined ? '[]' : 'null'});`,
         `  const current = value !== undefined ? value : innerValue;`,
         `  const choose = (next: ${valueType}) => { setInnerValue(next); onChange?.(next${many !== undefined ? '' : ` as ${type}`}); };`,
@@ -528,7 +532,7 @@ function choiceLines(template, { slot, name, multiple, many, chips }) {
         ]),
         ...(popup?.maxCount === undefined || many === undefined ? [] : [`  const full = ${many} && ${popup.maxCount} > 0 && ${list}.length >= ${popup.maxCount};`]),
         popup?.search === undefined ? `  const items = ${given}?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
-        `    <${name} key={o.value} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
+        `    <${name} key={o.value}${levels ? ` ${slot.tree.level}={o.depth === undefined ? undefined : ITEM_LEVELS[Math.min(o.depth, ITEM_LEVELS.length - 1)]} ${slot.tree.parent}={!!o.hasKids}` : ''} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
         `  ));`,
     ];
 }
@@ -787,6 +791,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : 'ReactNode'};`);
     if (choice) {
         const value = choice.many !== undefined ? 'string | string[] | null' : choice.multiple ? 'string[]' : 'string | null';
+        // antd's treeData: the nodes as a tree ({ title, value, children }), drawn as the flat list of nodes, each at its depth.
+        if (choice.levels) lines.push(`  treeData?: ${name}TreeItem[];`);
         lines.push(`  options?: ${name}Item[];`, `  value?: ${value};`, `  defaultValue?: ${value};`, `  onChange?: (value: ${value}) => void;`);
         for (const [prop, type] of choiceExtrasOf(template, choice, name)) lines.push(`  ${prop}?: ${type};`);
         if (searchedPopupOf(template, choice)) lines.push(`  filterOption?: boolean | ((input: string, option: ${name}Item) => boolean);`, '  onSearch?: (value: string) => void;');
@@ -815,7 +821,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     if (shownValueOf(template)) lines.push(`  value?: ${shownValueOf(template).type};`);
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
@@ -837,7 +843,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ...(validatesOf(template) ? ["import { brokenRule, type FormCheck, type FormRule } from './formRules';"] : []),
         ...(formStatus !== null ? [`const FORM_STATUS: Record<string, string> = ${JSON.stringify(formStatus)};`, ''] : []),
         ...(code ? [`import { ${code.name} } from './${code.name}';`, `const CELL_MODES: Record<string, Record<string, string | undefined>> = ${JSON.stringify(code.modes)};`, ''] : []),
-        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`} };`, ''] : []),
+        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`}${choice.levels ? '; depth?: number; hasKids?: boolean' : ''} };`,
+            ...(choice.levels ? [`export type ${name}TreeItem = { value: string; title: ReactNode; disabled?: boolean; children?: ${name}TreeItem[] };`, `const ITEM_LEVELS: string[] = ${JSON.stringify(choice.levels)};`] : []), ''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
         ...lines,
         '};',
@@ -1071,7 +1078,8 @@ export const glyphJsx = (template, slot) => `<span className="${template.id}-${s
 
 function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null, formStatus = null) {
     const params = Object.entries(template.props).filter(([prop, def]) => def.derived === undefined && !def.internal && !(validatesOf(template) && RULE_PROPS.includes(prop))).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
-    if (choice) params.push('options', 'value', 'defaultValue', 'onChange');
+    if (choice) params.push(choice.levels ? 'options: optionsProp' : 'options', 'value', 'defaultValue', 'onChange');
+    if (choice?.levels) params.push('treeData');
     if (code) params.push('onChange', 'formatter');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
