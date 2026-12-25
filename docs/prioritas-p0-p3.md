@@ -363,6 +363,7 @@ Ditambahkan 2026-12-23:
 | Satu halaman penuh P1 | Lulus | `p1-page.browser.test.mjs`: Layout, navigasi, form, pilihan, Card, Table dengan Pagination, Dialog konfirmasi. Parity 0,5 px dan interaksi Play |
 | Tooltip sampai Input Number, Text, Title, Link, Icon Button, Radio Group, Breadcrumb | Lulus | `template-parity.browser.test.mjs` |
 | Input OTP, InputNumber spinner, Filter Bar, Statistic success (2026-12-25); Timeline (mode right, alternate, pending; item dengan label dan Avatar, 2026-12-25) | Lulus | `template-parity.browser.test.mjs` |
+| Rate (setengah, karakter teks, tooltip, keyboard), Steps (label vertikal, inline, navigation, percent, klik), Statistic countdown, Upload picture-card dan picture-circle (2026-12-25) | Lulus | `template-parity`, `rate`, `steps`, `statistic-timer`, `upload` browser tests |
 | Select mode multiple, Autocomplete, Cascader, Anchor, Leaderboard, Goal Card, Chart (column, pie, line) | Lulus | `template-parity` dan tes perilaku Play; Chart tipe lain hanya digambar (`play-input-behaviour`) |
 | Tab badge, Table plain header/Row numbers/Highlight, Table Pagination | Lulus | `template-parity.browser.test.mjs` |
 | Table Pinned dan Fixed layout, Table Toolbar filter | Perilaku Play lulus | `play-layout-behaviour`; canvas tidak menggambar pin |

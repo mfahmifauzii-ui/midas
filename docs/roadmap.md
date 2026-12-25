@@ -73,7 +73,7 @@ Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-genera
 ### Tahap 7: Lengkapi komponen lain
 27. Progress: teks persen, lingkaran
 28. Avatar Group, badge di pojok elemen
-29. Slider (marks, vertical), Rate (setengah bintang), Button (shape, ghost)
+29. Slider (marks, vertical), Button (shape, ghost). Rate setengah bintang sudah selesai di Tahap 6 (2026-12-25)
 30. Audit satu per satu semua komponen yang belum disebut
 
 ### Tahap 8: Komponen antd khusus
