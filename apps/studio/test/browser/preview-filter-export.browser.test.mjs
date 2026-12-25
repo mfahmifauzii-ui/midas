@@ -22,19 +22,21 @@ function exportOf(id) {
 
 test('the exported Image previews, and the exported Table Cell filters through its host', async t => {
     mkdirSync(DIR, { recursive: true });
-    const files = { ...exportOf('antd-image'), ...exportOf('antd-table-cell') };
+    const files = { ...exportOf('antd-image'), ...exportOf('antd-image-group'), ...exportOf('antd-table-cell') };
     const css = Object.entries(files).filter(([f]) => f.endsWith('.css')).map(([, text]) => text).join('\n');
     for (const [file, text] of Object.entries(files)) writeFileSync(resolve(DIR, file), file.endsWith('.css') ? '' : text);
     const picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="#36f"/></svg>');
     writeFileSync(resolve(DIR, 'entry.jsx'), `import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Image } from './Image.tsx';
+import { ImageGroup } from './ImageGroup.tsx';
 import { TableCell } from './TableCell.tsx';
 function App() {
   const [filtered, setFiltered] = useState(false);
   const [log, setLog] = useState([]);
   return <>
     <div style={{ padding: 40 }}><Image id="image" src=${JSON.stringify(picture)} alt="A blue box" /></div>
+    <ImageGroup id="group">{['#f00', '#0a0', '#00f'].map((c, i) => <Image key={c} id={'g' + i} width={60} height={60} src={'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="' + c + '"/></svg>')} />)}</ImageGroup>
     <div style={{ padding: 40 }}><Image id="broken" src="data:image/png;base64,broken" fallback=${JSON.stringify(picture)} placeholder preview={false} /></div>
     <div style={{ padding: 40, width: 240 }}>
       <TableCell id="cell" header filterable label="Name" filtered={filtered}
@@ -74,6 +76,17 @@ createRoot(document.getElementById('app')).render(<App />);
     await page.click('#image');
     await page.mouse.click(10, 10);
     assert.equal(await preview.count(), 0, 'a click on the mask closes it');
+
+    // A group: the preview opens on the clicked picture and steps through the others.
+    await page.click('#g1');
+    assert.equal(await page.locator('.antd-image-preview-count').textContent(), '2 / 3');
+    await page.click('.antd-image-preview-next');
+    assert.equal(await page.locator('.antd-image-preview-count').textContent(), '3 / 3');
+    assert.equal(await page.locator('.antd-image-preview-next').isDisabled(), true, 'no further than the last');
+    assert.match(await page.locator('.antd-image-preview-image').getAttribute('src'), /%2300f/);
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await page.locator('.antd-image-preview-count').textContent(), '2 / 3');
+    await page.keyboard.press('Escape');
 
     // A picture that fails shows its fallback, and the placeholder fill is gone once it settled.
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#broken')).backgroundImage.includes('svg'));

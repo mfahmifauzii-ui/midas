@@ -3,7 +3,7 @@
 // give the same text. If any token is unresolved for any mode, nothing is written: the result has no files and lists the reasons.
 import { previewOf } from './preview.js';
 import { modeNamed } from './compose.js';
-import { PREVIEW_ACTIONS, PREVIEW_REST, PREVIEW_ZOOM } from '../prototype/image-preview.js';
+import { PREVIEW_ACTIONS, PREVIEW_NAV, PREVIEW_REST, PREVIEW_ZOOM } from '../prototype/image-preview.js';
 import { getFills, gradientCss, imageAdjustFilter, imageFillLayout, imageRotationOf, isGradientFill, patternLayout, topFillOf, videoObjectFit, videoObjectPosition } from '../geometry/fills.js';
 import { TEMPLATES, variableProps } from './registry.js';
 export { gradientLayerOf, patternLayerOf } from './export-fill.js';
@@ -1140,13 +1140,18 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const confirmLines = composed.length ? composedPressLines(template) : [];
     const previewLines = template.preview ? [
         '  const [previewOpen, setPreviewOpen] = useState(false);',
-        `  const [previewAt, setPreviewAt] = useState(${PREVIEW_REST_JS});`,
+        // In an Image Group the preview holds the group's pictures (each Image root says its own in data-preview-src) and steps through them.
+        '  const [previewSources, setPreviewSources] = useState<string[]>([]);',
+        '  const [previewIndex, setPreviewIndex] = useState(0);',
+        '  const previewGo = (by: number) => { setPreviewIndex(i => Math.min(previewSources.length - 1, Math.max(0, i + by))); setPreviewAt(PREVIEW_REST); };',
+        `  const PREVIEW_REST = ${PREVIEW_REST_JS};`,
+        '  const [previewAt, setPreviewAt] = useState(PREVIEW_REST);',
         '  useEffect(() => {',
-        `    if (!previewOpen) { setPreviewAt(${PREVIEW_REST_JS}); return; }`,
-        '    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPreviewOpen(false); };',
+        '    if (!previewOpen) { setPreviewAt(PREVIEW_REST); return; }',
+        '    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPreviewOpen(false); if (e.key === "ArrowLeft") previewGo(-1); if (e.key === "ArrowRight") previewGo(1); };',
         '    document.addEventListener("keydown", onKey);',
         '    return () => document.removeEventListener("keydown", onKey);',
-        '  }, [previewOpen]);',
+        '  }, [previewOpen, previewSources.length]);',
     ] : [];
     const load = template.loading;
     const loadingLines = load ? [
@@ -1424,7 +1429,10 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A picture a click previews over the window while its prop holds.
         // A picture that loads with a placeholder shows its fill until it is there.
         ...(template.loading ? [`data-image-loading={(${template.loading.placeholder} && ${template.loading.src} && imageState === 'loading') || undefined}`] : []),
-        ...(template.preview ? [`onClick={() => { if (${template.preview.when}) setPreviewOpen(true); }}`] : []),
+        ...(template.preview ? [
+            `data-preview-src={${template.loading?.src === 'src' ? 'imageShown' : 'src'} || undefined}`,
+            `onClick={(e) => { if (!${template.preview.when}) return; const group = e.currentTarget.closest("[data-image-group]"); const all = group ? Array.from(group.querySelectorAll<HTMLElement>("[data-preview-src]")) : [e.currentTarget]; setPreviewSources(all.map(el => el.dataset.previewSrc ?? "")); setPreviewIndex(Math.max(0, all.indexOf(e.currentTarget))); setPreviewOpen(true); }}`,
+        ] : []),
         // An enum the stylesheet reads from the root (a glyph that follows it: a form control's feedback).
         ...Object.entries(template.props).filter(([, def]) => def.dataAttr === true && def.type === 'enum').map(([name]) => `data-${name}={${name}}`),
         ...triggerByAttrs(template),
@@ -2015,8 +2023,10 @@ const PREVIEW_STEPS = {
 /** The preview of a picture over the window (antd's Image preview): the picture on the mask and the toolbar; a click on the mask or close, or Escape, closes it. */
 function previewJsx(template) {
     const id = template.id;
+    const arrow = (way, d) => `<button type="button" className="${id}-preview-${way}" aria-label="${way === 'prev' ? 'Previous' : 'Next'}" disabled={previewIndex === ${way === 'prev' ? '0' : 'previewSources.length - 1'}} onClick={() => previewGo(${way === 'prev' ? -1 : 1})}><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="${d}" /></svg></button>`;
+    const nav = `{previewSources.length > 1 && <><div className="${id}-preview-count">{previewIndex + 1} / {previewSources.length}</div>${Object.entries(PREVIEW_NAV).map(([way, d]) => arrow(way, d)).join('')}</>}`;
     const buttons = PREVIEW_ACTIONS.map(([action, d]) => `<button type="button" aria-label="${action}" onClick={() => ${action === 'close' ? 'setPreviewOpen(false)' : `setPreviewAt(at => ${PREVIEW_STEPS[action]})`}}><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="${d}" /></svg></button>`);
-    return `{previewOpen && <div className="${id}-preview" role="dialog" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) setPreviewOpen(false); }}><img className="${id}-preview-image" src={src ?? undefined} alt={alt} style={{ transform: \`scale(\${previewAt.flipX ? -previewAt.scale : previewAt.scale}, \${previewAt.flipY ? -previewAt.scale : previewAt.scale}) rotate(\${previewAt.rotate}deg)\` }} /><div className="${id}-preview-bar">${buttons.join('')}</div></div>}`;
+    return `{previewOpen && <div className="${id}-preview" role="dialog" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) setPreviewOpen(false); }}><img className="${id}-preview-image" src={previewSources[previewIndex] || (src ?? undefined)} alt={alt} style={{ transform: \`scale(\${previewAt.flipX ? -previewAt.scale : previewAt.scale}, \${previewAt.flipY ? -previewAt.scale : previewAt.scale}) rotate(\${previewAt.rotate}deg)\` }} /><div className="${id}-preview-bar">${buttons.join('')}</div>${nav}</div>}`;
 }
 
 /** The preview's look, from the template's own tokens (the mask, its text colour, the icon size and the gap). */
@@ -2030,6 +2040,11 @@ function previewRules(template) {
         `.${id}-preview-image {\n  max-width: 100%;\n  max-height: 100%;\n  transition: transform var(--motion-duration-base) var(--motion-easing-out);\n}\n`,
         `.${id}-preview-bar {\n  position: absolute;\n  left: 50%;\n  bottom: calc(${v('gap')} * 4);\n  transform: translateX(-50%);\n  display: flex;\n  gap: calc(${v('gap')} * 3);\n  padding: ${v('gap')};\n  color: ${v('fg')};\n  background: ${v('mask')};\n  border-radius: 9999px;\n}\n`,
         ...loading,
+        `.${id}-preview-count {\n  position: absolute;\n  left: 50%;\n  top: calc(${v('gap')} * 4);\n  transform: translateX(-50%);\n  color: ${v('fg')};\n}\n`,
+        `.${id}-preview-prev, .${id}-preview-next {\n  all: unset;\n  cursor: pointer;\n  position: absolute;\n  top: 50%;\n  transform: translateY(-50%);\n  display: flex;\n  width: calc(${v('iconSize')} * 2);\n  height: calc(${v('iconSize')} * 2);\n  color: ${v('fg')};\n  background: ${v('mask')};\n  border-radius: 9999px;\n}\n`,
+        `.${id}-preview-prev {\n  left: calc(${v('gap')} * 4);\n}\n`,
+        `.${id}-preview-next {\n  right: calc(${v('gap')} * 4);\n}\n`,
+        `.${id}-preview-prev:disabled, .${id}-preview-next:disabled {\n  opacity: 0.3;\n  cursor: default;\n}\n`,
         `.${id}-preview-bar button {\n  all: unset;\n  cursor: pointer;\n  display: flex;\n  width: ${v('iconSize')};\n  height: ${v('iconSize')};\n}\n`,
     ];
 }

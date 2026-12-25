@@ -45,6 +45,7 @@ const MODELS = {
     'antd-autocomplete': generated('antd-autocomplete'),
     'antd-cascader-option': generated('antd-cascader-option'),
     'antd-cascader': generated('antd-cascader'),
+    'antd-image-group': generated('antd-image-group'),
     'antd-image': generated('antd-image'),
     'antd-tree-select': generated('antd-tree-select'),
     'antd-anchor-link': generated('antd-anchor-link'),
