@@ -10,7 +10,7 @@ import { dimensionOfGroup } from './validate-schema.js';
 import { chartBodyLines, chartEntriesJsx, chartMarksJsx, chartModuleLines, chartRules } from '../charts/chart-export.js';
 import { emptySlotFloor, slotHolderLayout } from './content-slots.js';
 import { resolveProps } from './instance-props.js';
-import { popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldWritersOf, rootSizingWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
+import { conditionHolds, popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldWritersOf, rootSizingWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
 import { pathCommands, svgPathD } from '../geometry/shapes.js';
 import { boxesOf, controlOf, iconDefsOf, placementsOfDef, slotDefsOf, swapDefsOf } from './anatomy.js';
 import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf, indexItems } from './tokens.js';
@@ -1371,8 +1371,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.notice?.pauseOnHover ? [`data-notice-pause={${template.notice.pauseOnHover} || undefined}`] : []),
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
-        ...fieldWritersOf(template).filter(w => w.field === 'layout' || w.field === 'justify').map(w => `data-${w.prop}={${w.prop}}`),
-        ...rootSizingWritersOf(template).filter(w => !fieldWritersOf(template).some(f => (f.field === 'layout' || f.field === 'justify') && f.prop === w.prop)).map(w => template.props[w.prop].type === 'boolean' ? `data-${kebabCase(w.prop)}={${w.prop} || undefined}` : `data-${w.prop}={${w.prop}}`),
+        ...[...new Set(fieldWritersOf(template).filter(w => w.field === 'layout' || w.field === 'layoutReverse' || w.field === 'justify').map(w => w.prop))].map(prop => `data-${prop}={${prop}}`),
+        ...rootSizingWritersOf(template).filter(w => !fieldWritersOf(template).some(f => (f.field === 'layout' || f.field === 'layoutReverse' || f.field === 'justify') && f.prop === w.prop)).map(w => template.props[w.prop].type === 'boolean' ? `data-${kebabCase(w.prop)}={${w.prop} || undefined}` : `data-${w.prop}={${w.prop}}`),
         ...hideAttrsOf(template),
         ...fieldWritersOf(template).filter(w => ROW_BREAKPOINT_FIELDS.includes(w.field)).map(w => `data-${kebabCase(w.prop)}={${w.prop} === 'inherit' ? undefined : ${w.prop}}`),
         ...imageFitPropsOf(template).map(prop => `data-${prop}={${prop} ? "" : undefined}`),
@@ -2279,10 +2279,33 @@ function boxSelector(template, key) {
     return `${holds ? ' >' : ''} .${template.id}-${key}`;
 }
 
+/**
+ * The overlap of a negative gap (each flow child after the first takes min(0px, gap) as its margin) for a layer whose direction or order an enum turns (a
+ * Tabs' tabPlacement): per option, the margin on the side its flow meets the previous child.
+ */
+function turnedOverlapRules(template) {
+    const writers = fieldWritersOf(template).filter(w => (w.field === 'layout' || w.field === 'layoutReverse') && template.props[w.prop]?.type === 'enum');
+    // Only a layer an enum turns round (`layoutReverse`): the others keep the one overlap rule of their anatomy's direction.
+    return [...new Set(writers.filter(w => w.field === 'layoutReverse').map(w => `${w.key}\u0000${w.prop}`))].flatMap(pair => {
+        const [key, prop] = pair.split('\u0000');
+        const gap = template.display?.[key]?.gap;
+        if (gap === undefined) return [];
+        const target = key === 'root' ? '' : boxSelector(template, key);
+        const layoutW = writers.find(w => w.key === key && w.prop === prop && w.field === 'layout'), reverseW = writers.find(w => w.key === key && w.prop === prop && w.field === 'layoutReverse');
+        const still = key === 'root' ? template.rootLayout : template.anatomy.find(a => a.id === key)?.layout;
+        return template.props[prop].options.map(option => {
+            const vertical = (layoutW ? layoutW.values?.[option] ?? option : still) === 'vertical', reversed = reverseW?.values?.[option] === true;
+            const [start, end] = vertical ? ['margin-top', 'margin-bottom'] : ['margin-left', 'margin-right'];
+            const [crossA, crossB] = vertical ? ['margin-left', 'margin-right'] : ['margin-top', 'margin-bottom'];
+            return `.${template.id}[data-${prop}="${option}"]${target} > * + * {\n  ${crossA}: 0;\n  ${crossB}: 0;\n  ${reversed ? start : end}: 0;\n  ${reversed ? end : start}: min(0px, var(${cssVarOf(template.id, gap)}));\n}\n`;
+        });
+    });
+}
+
 function fieldRules(template, master, childrenOf) {
     // The decoration lines of one layer compose: one rule per line on its own, then one for every pair (more specific, so it wins) with the value the node holds.
     const flagWriters = fieldWritersOf(template).filter(w => w.flag !== undefined);
-    return [...fieldWritersOf(template), ...rootSizingWritersOf(template)].flatMap(({ prop, key, field, values, flag }) => {
+    return [...turnedOverlapRules(template), ...[...fieldWritersOf(template), ...rootSizingWritersOf(template)].flatMap(({ prop, key, field, values, flag }) => {
         const target = key === 'root' ? '' : boxSelector(template, key);
         if (field === 'fontStyle') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  font-style: italic;\n}\n`];
         if (flag !== undefined) {
@@ -2304,9 +2327,18 @@ function fieldRules(template, master, childrenOf) {
         // Fixed on a nested layer: the layer keeps the width its `width` writer gives (the master class fills it otherwise, with flex 1 1 0).
         if (field === 'widthSizing') {
             // An enum that maps its options to sizings (a Menu's mode: its row hugs its items): the options that hug drop the fill of the master's class.
-            if (values !== undefined && Object.values(values).includes('hug') && !fieldWritersOf(template).some(w => w.field === 'width' && w.key === key)) return (template.props[prop].options ?? Object.keys(values)).filter(option => values[option] === 'hug').map(option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target} {\n  flex: none;\n  align-self: auto;\n  width: auto;\n}\n`);
+            // And the options that fill take what is left along their holder's direction for that option (a Tab's row beside its side bar).
+            const holderLayout = option => { const holder = key === 'root' ? undefined : template.anatomy.find(a => a.id === key)?.parent ?? 'root'; const w = fieldWritersOf(template).find(x => x.field === 'layout' && x.key === holder && x.prop === prop); return w ? (w.values?.[option] ?? option) : holder === 'root' ? template.rootLayout : template.anatomy.find(a => a.id === holder)?.layout; };
+            const optionSel = option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target}`;
+            const fills = values !== undefined && key !== 'root' && template.props[prop].type === 'enum' ? template.props[prop].options.filter(option => values[option] === 'fill').map(option => `${optionSel(option)} {\n${holderLayout(option) === 'horizontal' ? '  flex: 1 1 0%;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`) : [];
+            if (values !== undefined && Object.values(values).includes('hug') && !fieldWritersOf(template).some(w => w.field === 'width' && w.key === key)) return [...fills, ...(template.props[prop].options ?? Object.keys(values)).filter(option => values[option] === 'hug').map(option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target} {\n  flex: none;\n  align-self: auto;\n  width: auto;\n}\n`)];
             const width = fieldWritersOf(template).find(w => w.field === 'width' && w.key === key);
             return width ? [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex: none;\n  width: var(--${template.id}-${width.prop}, auto);\n}\n`] : [];
+        }
+        // Flipped: the children run in reverse order (the canvas's layoutReverse), along the layout the same prop gives the layer, else the anatomy's.
+        if (field === 'layoutReverse') {
+            const layoutOf = option => { const w = fieldWritersOf(template).find(x => x.field === 'layout' && x.key === key && x.prop === prop); return w ? (w.values?.[option] ?? option) : key === 'root' ? template.rootLayout : template.anatomy.find(a => a.id === key)?.layout; };
+            return (template.props[prop].options ?? []).filter(option => values?.[option] === true).map(option => `.${template.id}[data-${prop}="${option}"]${target} {\n  flex-direction: ${layoutOf(option) === 'horizontal' ? 'row' : 'column'}-reverse;\n}\n`);
         }
         if (field === 'layout') {
             // A slot that fills the width it is given takes the cross axis of a vertical root and what is left of the row in a horizontal one (flowSizing, per option).
@@ -2375,7 +2407,7 @@ function fieldRules(template, master, childrenOf) {
   ${field === 'gap' ? `gap: var(--${template.id}-${prop})` : `width: var(--${template.id}-${prop}, auto)`};
 }
 `];
-    });
+    })];
 }
 
 /** An anatomy box that is rounded, stroked and clips its children (a bordered Descriptions). */
@@ -2424,7 +2456,10 @@ function groupRules(template, master, childrenOf) {
         const frames = template.anatomy.filter(s => s.kind === 'frame' && s.parent === slot.parent);
         const sameCondition = frames.every(s => JSON.stringify(s.shownWhen) === JSON.stringify(slot.shownWhen));
         const shares = slot.parent === undefined || !sameCondition ? 1 : fillShareCount(holder, frames.map(s => layerOf(s)));
-        const sizing = flowSizing(node, holder, shares);
+        // A box shown only for some options of an enum that turns its holder (a Tabs' side line, there while the bar is beside the panes) sits in the holder as those options lay it out.
+        const turner = slot.shownWhen && fieldWritersOf(template).find(w => w.field === 'layout' && w.key === (slot.parent ?? 'root') && template.props[w.prop]?.type === 'enum');
+        const turned = turner ? [...new Set(template.props[turner.prop].options.filter(o => conditionHolds(slot.shownWhen, resolveProps(template, { [turner.prop]: o }))).map(o => turner.values?.[o] ?? o))] : [];
+        const sizing = flowSizing(node, turned.length === 1 ? { ...holder, layout: turned[0] } : holder, shares);
         if (node.vars?.w !== undefined) delete sizing.width;
         if (node.vars?.h !== undefined) delete sizing.height;
         // Padding and gap a display token maps are the token's: the layer's own fallback numbers would be written after it and win.

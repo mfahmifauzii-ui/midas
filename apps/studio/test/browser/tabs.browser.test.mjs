@@ -75,3 +75,47 @@ test('a Tabs shows the pane of its active tab; Plus and minus add and take a tab
     await page.screenshot({ path: resolve(ARTIFACTS, 'tabs-panes-play.png') });
     assert.deepEqual(errors, [], 'no page errors');
 });
+
+test('tabPlacement: top, bottom, left and right put the bar above, under or beside the panes, the line and the active bar on the side facing them; canvas and Play measure the same', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'tabs-placement.midas' }));
+    for (const dep of ['antd-tab', 'antd-tab-pane']) await templateAlone(page, dep, { name: dep });
+    const id = await templateAlone(page, 'antd-tabs');
+    await frameComponent(page, id, { fill: '#ffffff' });
+    await settle(page, 6);
+    const failures = [];
+    for (const placement of ['top', 'bottom', 'left', 'right']) {
+        await page.evaluate(id => window.midas.select([id]), id);
+        await setProp(page, 'tabPlacement', placement);
+        await settle(page, 8);
+        const r = await measurePair(page, browser, id, `tabs ${placement}`, `pair-antd-tabs-${placement}`, { outline: false, matchBackdrop: true, maskEdges: true });
+        failures.push(...r.failures);
+        await page.evaluate(id => window.midas.select([id]), id);
+        await page.locator('#play').click();
+        const root = `.play-overlay [data-node-id="${id}"]`;
+        await page.waitForSelector(`${root} [role="tab"]`);
+        await settle(page, 6);
+        const g = await page.evaluate(sel => {
+            const box = q => { const el = document.querySelector(`${sel} ${q}`); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+            return { nav: box('.antd-tabs-navBox'), panes: box('.antd-tabs-panesBox'), line: box('.antd-tabs-baseline') ?? box('.antd-tabs-sideBaseline'), bar: box('[role="tab"][aria-selected="true"] .antd-tab-indicator') ?? box('[role="tab"][aria-selected="true"] .antd-tab-sideIndicator'), tab: box('[role="tab"][aria-selected="true"]') };
+        }, root);
+        await page.screenshot({ path: resolve(ARTIFACTS, `tabs-placement-${placement}.png`) });
+        const docTab = await page.evaluate(id => { const doc = window.midas.doc; const box = doc.descendants(id).find(n => n.propBind?.slot === 'items'); const t = doc.children(box.id).filter(c => c.isInstance)[0]; return { placement: t.behavior?.props?.placement, flip: t.layoutFlip, layout: t.layout, kids: doc.children(t.id).map(k => k.name) }; }, id);
+        g.docTab = docTab;
+        const near = (a, b) => Math.abs(a - b) < 1.5;
+        if (placement === 'top') assert.ok(g.nav.b <= g.panes.y + 0.5 && near(g.line.b, g.nav.b) && near(g.bar.b, g.tab.b) && g.line.h < 2, `top: ${JSON.stringify(g)}`);
+        if (placement === 'bottom') assert.ok(g.panes.b <= g.nav.y + 0.5 && near(g.line.y, g.nav.y) && near(g.bar.y, g.tab.y) && g.line.h < 2, `bottom: ${JSON.stringify(g)}`);
+        if (placement === 'left') assert.ok(g.nav.r <= g.panes.x + 0.5 && near(g.line.r, g.nav.r) && near(g.bar.r, g.tab.r) && g.line.w < 2 && g.line.h > g.tab.h, `left: ${JSON.stringify(g)}`);
+        if (placement === 'right') assert.ok(g.panes.r <= g.nav.x + 0.5 && near(g.line.x, g.nav.x) && near(g.bar.x, g.tab.x) && g.line.w < 2 && g.line.h > g.tab.h, `right: ${JSON.stringify(g)}`);
+        await page.mouse.move(400, 4);
+        await settle(page, 4);
+        await page.locator('button[aria-label="Close (Esc)"]').click();
+        await settle(page, 4);
+    }
+    assert.deepEqual(failures, [], 'canvas and Play differ');
+    assert.deepEqual(errors, [], 'no page errors');
+});

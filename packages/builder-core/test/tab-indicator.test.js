@@ -31,7 +31,7 @@ test('the box places the indicator by Align, centred by default', () => {
 
 test('Tabs propagates its indicator props to the tab it makes', () => {
     const slot = tabs.slots.find(s => s.id === 'items');
-    assert.deepEqual(slot.propagate, { indicatorWidth: 'indicatorWidth', indicatorSize: { prop: 'indicatorFixed', is: 'custom' }, indicatorAlign: 'indicatorAlign', closable: 'closable', hasIcon: 'hasIcon', type: { prop: 'card', is: 'card' }, showIndicator: 'showIndicator' });
+    assert.deepEqual(slot.propagate, { tabPlacement: { prop: 'placement', map: { top: 'top', bottom: 'bottom', left: 'left', right: 'right' } }, indicatorWidth: 'indicatorWidth', indicatorSize: { prop: 'indicatorFixed', is: 'custom' }, indicatorAlign: 'indicatorAlign', closable: 'closable', hasIcon: 'hasIcon', type: { prop: 'card', is: 'card' }, showIndicator: 'showIndicator' });
     for (const [from, spec] of Object.entries(slot.propagate)) {
         assert.ok(tabs.props[from], `Tabs has ${from}`);
         assert.ok(tab.props[typeof spec === 'string' ? spec : spec.prop], `Tab has ${typeof spec === 'string' ? spec : spec.prop}`);
@@ -40,7 +40,8 @@ test('Tabs propagates its indicator props to the tab it makes', () => {
 
 test('Tabs Type is a segmented variable (normal | card), and the indicator box is shown by the Tab switch', () => {
     assert.deepEqual(tabs.props.type, { source: 'variable', collection: 'Type', modes: ['normal', 'card'], defaultMode: 'normal', control: 'segmented' });
-    assert.deepEqual(tab.anatomy.find(a => a.id === 'indicatorBox').shownWhen, { prop: 'showIndicator', is: true });
+    assert.deepEqual(tab.anatomy.find(a => a.id === 'indicatorBox').shownWhen, { all: [{ prop: 'showIndicator', is: true }, { any: [{ prop: 'placement', is: 'top' }, { prop: 'placement', is: 'bottom' }] }] });
+    assert.deepEqual(tab.anatomy.find(a => a.id === 'sideIndicatorBox').shownWhen, { all: [{ prop: 'showIndicator', is: true }, { any: [{ prop: 'placement', is: 'left' }, { prop: 'placement', is: 'right' }] }] });
 });
 
 test('Fixed reaches Play as a data attribute on the Tab root, so the bar keeps its width there', async () => {

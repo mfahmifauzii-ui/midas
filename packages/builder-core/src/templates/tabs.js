@@ -16,8 +16,9 @@ export const TABS = {
         // antd's nav: the tabs over the baseline, which overlaps their bottom edge (a gap of -1); the tabs paint over it (first on top).
         { id: 'navBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, reverseZ: true },
         { id: 'itemsBox', kind: 'frame', parent: 'navBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'end' },
-        // The baseline is a line of its own under the tabs (the second child, so it sits below the items in the vertical flow).
-        { id: 'baseline', kind: 'frame', parent: 'navBox', layout: 'none', fill: true },
+        // The baseline is a line of its own under the tabs (the second child, so it sits below the items in the vertical flow); a left or right bar's runs down its edge.
+        { id: 'baseline', kind: 'frame', parent: 'navBox', layout: 'none', fill: true, managed: true, shownWhen: { any: [{ prop: 'tabPlacement', is: 'top' }, { prop: 'tabPlacement', is: 'bottom' }] } },
+        { id: 'sideBaseline', kind: 'frame', parent: 'navBox', layout: 'none', fillV: true, managed: true, shownWhen: { any: [{ prop: 'tabPlacement', is: 'left' }, { prop: 'tabPlacement', is: 'right' }] } },
         // antd's content holder: the panes, of which the active tab's shows.
         { id: 'panesBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
     ],
@@ -35,6 +36,18 @@ export const TABS = {
         closable: { source: 'literal', type: 'boolean', default: false },
         // Centred: the bar fills its width and its tabs sit in the middle; off, the bar hugs the tabs at the start.
         centered: { source: 'literal', type: 'boolean', default: false, node: { key: 'navBox', field: 'counterAlign', values: { true: 'center', false: 'start' } } },
+        // antd's tabPlacement: the bar above the panes (top), under them (bottom), or beside them (left, right). Its tabs take it.
+        tabPlacement: { source: 'literal', type: 'enum', options: ['top', 'bottom', 'left', 'right'], default: 'top', nodes: [
+            { key: 'root', field: 'layout', values: { top: 'vertical', bottom: 'vertical', left: 'horizontal', right: 'horizontal' } },
+            { key: 'root', field: 'layoutReverse', values: { top: false, bottom: true, left: false, right: true } },
+            { key: 'navBox', field: 'layout', values: { top: 'vertical', bottom: 'vertical', left: 'horizontal', right: 'horizontal' } },
+            { key: 'navBox', field: 'layoutReverse', values: { top: false, bottom: true, left: false, right: true } },
+            { key: 'navBox', field: 'widthSizing', values: { top: 'fill', bottom: 'fill', left: 'hug', right: 'hug' } },
+            { key: 'itemsBox', field: 'layout', values: { top: 'horizontal', bottom: 'horizontal', left: 'vertical', right: 'vertical' } },
+            // A left or right bar runs the panes' height.
+            { key: 'root', field: 'counterAlign', values: { top: 'start', bottom: 'start', left: 'stretch', right: 'stretch' } },
+        ] },
+        side: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'tabPlacement', is: 'left' }, { prop: 'tabPlacement', is: 'right' }] } } },
         // The indicator switch: the Tabs sets it and its tabs follow (see Tab's showIndicator). Its settings show only while it is on.
         showIndicator: { source: 'literal', type: 'boolean', default: true },
         // Indicator size: Fill is the bar across the tab; Custom sets its width and align (the tabs take Custom as their own indicatorFixed).
@@ -45,9 +58,9 @@ export const TABS = {
     slots: [
         {
             id: 'items', name: 'Tab', description: 'The Tab rows of the bar', holds: 'instance', accepts: ['antd-tab'], onlyAccepts: true, min: 0, showEmpty: true,
-            layout: 'horizontal', box: 'itemsBox', seed: [{ template: 'antd-tab', props: { label: 'Tab' }, follow: { size: 'size', type: 'type' } }], start: 2,
+            layout: 'horizontal', fillCounter: true, box: 'itemsBox', seed: [{ template: 'antd-tab', props: { label: 'Tab' }, follow: { size: 'size', type: 'type' } }], start: 2,
             // The Tabs' indicator props are the tabs' own: a change here is copied to every tab in the box (and to a new one).
-            propagate: { indicatorWidth: 'indicatorWidth', indicatorSize: { prop: 'indicatorFixed', is: 'custom' }, indicatorAlign: 'indicatorAlign', closable: 'closable', hasIcon: 'hasIcon', type: { prop: 'card', is: 'card' }, showIndicator: 'showIndicator' },
+            propagate: { tabPlacement: { prop: 'placement', map: { top: 'top', bottom: 'bottom', left: 'left', right: 'right' } }, indicatorWidth: 'indicatorWidth', indicatorSize: { prop: 'indicatorFixed', is: 'custom' }, indicatorAlign: 'indicatorAlign', closable: 'closable', hasIcon: 'hasIcon', type: { prop: 'card', is: 'card' }, showIndicator: 'showIndicator' },
             // The first tab is selected at creation, and stays selected until another is picked: the box keeps one of its tabs selected.
             selected: 'active',
         },
@@ -60,11 +73,13 @@ export const TABS = {
     ],
     tokens: {
         fromSize: ['gapRoot', 'paneGap', 'baseline', 'baselineWidth'],
-        fromType: ['gap'],
+        fromType: ['gap', 'gapSide'],
     },
-    tokenKinds: { gap: 'length', gapRoot: 'length', paneGap: 'length', baseline: 'color', baselineWidth: 'length' },
+    tokenKinds: { gapSide: 'length', gap: 'length', gapRoot: 'length', paneGap: 'length', baseline: 'color', baselineWidth: 'length' },
     tokenRoles: {
         gap: { normal: 'space-32', card: 'space-2' },
+        // antd's verticalItemMargin: 16 between the tabs of a side bar (a card's stay 2 apart).
+        gapSide: { normal: 'space-16', card: 'space-2' },
         // The bar's own gap is -1: the baseline overlaps the tabs' borders, as antd's does.
         gapRoot: 'gap-overlap',
         // antd: the nav's bottom margin, 16 at the middle Size.
@@ -72,9 +87,11 @@ export const TABS = {
         baseline: 'border-secondary',
         baselineWidth: 'border-width',
     },
-    persistentStates: {},
+    persistentStates: {
+        side: { prop: 'side', tokens: { gap: 'gapSide' }, marker: true },
+    },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { side: '[data-side]' },
     parts: [],
     playOnly: [],
     display: {
@@ -82,6 +99,7 @@ export const TABS = {
         navBox: { gap: 'gapRoot' },
         itemsBox: { gap: 'gap' },
         baseline: { fill: 'baseline', height: 'baselineWidth' },
+        sideBaseline: { fill: 'baseline', width: 'baselineWidth' },
     },
     events: [],
 };

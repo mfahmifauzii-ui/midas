@@ -9,12 +9,13 @@ const isAutoFrame = n => !!n && n.type === 'frame' && !!n.layout && n.layout !==
 
 /**
  * The order the children of an auto layout frame follow in the flow. A frame imported from Figma stores its children back to front
- * (`layoutFlip`): they are laid out in reverse list order. `kids` are the children in list order; other frames keep their order.
+ * (`layoutFlip`): they are laid out in reverse list order. A frame a prop turns round (`layoutReverse`: a Tabs whose panes come first, as CSS's
+ * `*-reverse`) runs its stored order backwards too; both together cancel. `kids` are the children in list order; other frames keep their order.
  * @param {any} parent
  * @param {any[]} kids
  * @returns {any[]}
  */
-export const layoutOrder = (parent, kids) => (parent?.layoutFlip && isAutoFrame(parent) ? [...kids].reverse() : kids);
+export const layoutOrder = (parent, kids) => (!!parent?.layoutFlip !== !!parent?.layoutReverse && isAutoFrame(parent) ? [...kids].reverse() : kids);
 
 /**
  * The stroke room inside a frame's padding: the part of its own stroke that lies inside its box, per side, when strokes are included in

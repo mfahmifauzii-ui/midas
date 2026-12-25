@@ -30,8 +30,11 @@ export const TAB = {
         { id: 'closer', kind: 'frame', parent: 'row', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'closable', is: true } },
         { id: 'close', kind: 'icon', parent: 'closer', optional: true, managed: true },
         // The indicator is a bar in its own box, which spans the tab: the box's align places the bar (start, centre or end) when it has a width.
-        { id: 'indicatorBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'showIndicator', is: true } },
+        { id: 'indicatorBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { all: [{ prop: 'showIndicator', is: true }, { any: [{ prop: 'placement', is: 'top' }, { prop: 'placement', is: 'bottom' }] }] } },
         { id: 'indicator', kind: 'frame', parent: 'indicatorBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
+        // A tab of a left or right bar: the bar is a line down its edge, beside the row.
+        { id: 'sideIndicatorBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'center', fillV: true, managed: true, shownWhen: { all: [{ prop: 'showIndicator', is: true }, { any: [{ prop: 'placement', is: 'left' }, { prop: 'placement', is: 'right' }] }] } },
+        { id: 'sideIndicator', kind: 'frame', parent: 'sideIndicatorBox', layout: 'vertical', primaryAlign: 'start', counterAlign: 'center', fillV: true, managed: true, shownWhen: { any: [{ prop: 'placement', is: 'left' }, { prop: 'placement', is: 'right' }] } },
     ],
     icons: [...ICON_DEFS, { show: 'closable', slot: 'close', component: 'closeIcon', role: 'close', tokens: CLOSE_TOKENS }],
     rootLayout: 'vertical',
@@ -59,22 +62,33 @@ export const TAB = {
         indicatorFixed: { source: 'literal', type: 'boolean', default: false, node: { key: 'indicator', field: 'widthSizing', values: { true: 'fixed', false: 'fill' } } },
         // Tab has no loading state, so the placement shows with the icon only.
         iconPlacement: { ...ICON_PROPS.iconPlacement, visibleIf: { prop: 'hasIcon', is: true } },
+        // antd's tabPlacement, written by the Tabs: a tab of a top or bottom bar stacks the row over the bar (the bar above it at the bottom); a left or right
+        // one puts the bar on its edge beside the row.
+        placement: { source: 'literal', type: 'enum', options: ['top', 'bottom', 'left', 'right'], default: 'top', nodes: [
+            { key: 'root', field: 'layout', values: { top: 'vertical', bottom: 'vertical', left: 'horizontal', right: 'horizontal' } },
+            { key: 'root', field: 'layoutReverse', values: { top: false, bottom: true, left: false, right: true } },
+            { key: 'row', field: 'widthSizing', values: { top: 'hug', bottom: 'hug', left: 'fill', right: 'fill' } },
+        ] },
         active: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
         // Card: the card's padding (by Size) and the label's centring follow this prop; the card's look is the Type mode.
-        card: { source: 'literal', type: 'boolean', default: false, node: { key: 'row', field: 'primaryAlign', values: { true: 'center', false: 'start' } } },
+        card: { source: 'literal', type: 'boolean', default: false },
+        // A tab of a left or right bar (antd: padding 8 x 24, the label centred).
+        side: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'placement', is: 'left' }, { prop: 'placement', is: 'right' }] } } },
+        // The label is centred in a card tab and in a side tab, at the start otherwise.
+        rowCentred: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'card', is: true }, { prop: 'placement', is: 'left' }, { prop: 'placement', is: 'right' }] } }, node: { key: 'row', field: 'primaryAlign', values: { true: 'center', false: 'start' } } },
         cardActive: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'card', is: true }, { prop: 'active', is: true }] } } },
     },
     // The badge: a count Badge in the tab's Size, there while Has badge is on.
     slots: [{ id: 'badge', name: 'Badge', description: 'A Badge after the label', holds: 'instance', min: 0, max: 1, accepts: ['antd-badge'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', parent: 'badgeBox', seed: [{ template: 'antd-badge', props: { type: 'count', count: 3 }, follow: { size: 'size' } }] }],
     tokens: {
-        fromSize: ['textTypography', 'paddingX', 'paddingXCard', 'paddingY', 'paddingYCard', 'gap', 'gapRoot', 'iconSize', 'borderWidth'],
+        fromSize: ['textTypography', 'paddingX', 'paddingXCard', 'paddingXSide', 'paddingY', 'paddingYCard', 'paddingYSide', 'gap', 'gapRoot', 'iconSize', 'borderWidth'],
         fromVariant: ['bg-hover', 'fg', 'fg-hover', 'fg-active', 'fg-disabled', 'indicator', 'indicator-active'],
         // The fills and borders a persistent state swaps (active, card active) are Type tokens: a state's token must sit in the same collection as its base.
         fromType: ['bg', 'bg-active', 'bgCardActive', 'border', 'borderBottom','borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'radiusTopLeft', 'radiusTopRight', 'radiusBottomLeft', 'radiusBottomRight', 'borderBottomWidthActive', 'indicatorHeight'],
     },
     tokenKinds: {
-        textTypography: 'typography', paddingX: 'length', paddingXCard: 'length', paddingY: 'length', paddingYCard: 'length', gap: 'length', gapRoot: 'length', iconSize: 'length', indicatorHeight: 'length',
+        textTypography: 'typography', paddingX: 'length', paddingXCard: 'length', paddingXSide: 'length', paddingY: 'length', paddingYCard: 'length', paddingYSide: 'length', gap: 'length', gapRoot: 'length', iconSize: 'length', indicatorHeight: 'length',
         radiusTopLeft: 'length', radiusTopRight: 'length', radiusBottomLeft: 'length', radiusBottomRight: 'length',
         borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length', borderBottomWidthActive: 'length', borderWidth: 'length',
         bg: 'color', 'bg-hover': 'color', 'bg-active': 'color', bgCardActive: 'color', border: 'color', borderBottom: 'color', fg: 'color', 'fg-hover': 'color', 'fg-active': 'color', 'fg-disabled': 'color', indicator: 'color', 'indicator-active': 'color',
@@ -86,6 +100,9 @@ export const TAB = {
         paddingX: 'padding-none',
         paddingXCard: spaceLadder([8, 8, 16, 16, 16]),
         paddingYCard: spaceLadder([4, 4, 8, 8, 12]),
+        // antd's verticalItemPadding: paddingXS by paddingLG (8 x 24 at the middle Size).
+        paddingXSide: spaceLadder([12, 16, 24, 24, 28]),
+        paddingYSide: spaceLadder([4, 6, 8, 8, 12]),
         // The Type modes: a card has antd's border, fill and top radius; normal (the line tab) has none, and a card's ink bar is zero high.
         bg: { normal: 'transparent', card: 'bg-subtle' },
         border: { normal: 'transparent', card: 'border-secondary' },
@@ -127,6 +144,7 @@ export const TAB = {
     // border (antd hides it) is still drawn: one border colour per tab, no per-side colour token yet.
     persistentStates: {
         card: { prop: 'card', tokens: { paddingX: 'paddingXCard', paddingY: 'paddingYCard' } },
+        side: { prop: 'side', tokens: { paddingX: 'paddingXSide', paddingY: 'paddingYSide' }, marker: true },
         active: { prop: 'active', tokens: { fg: 'fg-active', indicator: 'indicator-active', bg: 'bg-active', borderBottom: 'bg', borderBottomWidth: 'borderBottomWidthActive' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
         // Active card: its own fill, over Card's and Active's (its selector has two attributes, so it wins by specificity, not by order).
@@ -135,7 +153,7 @@ export const TAB = {
     previewStates: {
         hover: { fg: 'fg-hover', bg: 'bg-hover' },
     },
-    statePseudo: { card: '[data-card]', active: '[data-active]', cardActive: '[data-card-active]', disabled: ':disabled', hover: ':hover' },
+    statePseudo: { side: '[data-side]', card: '[data-card]', active: '[data-active]', cardActive: '[data-card-active]', disabled: ':disabled', hover: ':hover' },
     // One of the tabs is the selected one: a click selects this tab and deselects the others in its box (Play), the way the Behavior tab's toggle does.
     // Closing takes the tab out of the bar (Play); the canvas keeps it.
     press: [{ slot: 'closer', dismiss: true }],
@@ -158,6 +176,7 @@ export const TAB = {
         label: { fill: 'fg', typography: 'textTypography' },
         ...ICON_DISPLAY,
         indicator: { fill: 'indicator', height: 'indicatorHeight' },
+        sideIndicator: { fill: 'indicator', width: 'indicatorHeight' },
         close: { size: 'iconSize' },
     },
     events: [],

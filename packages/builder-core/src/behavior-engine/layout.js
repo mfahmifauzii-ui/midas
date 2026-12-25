@@ -198,11 +198,13 @@ export function overlapMarginOf(n) {
  */
 export function rootLayoutOf(master, flowCount) {
     const { display, columnGap, rowGap, padding, boxSizing, ...layout } = flexOf(master, flowCount);
-    return layout;
+    // A root a prop turns round (`layoutReverse`: a Tabs whose panes come first) runs its flow backwards, as the canvas does.
+    return master.layoutReverse ? { ...layout, flexDirection: `${layout.flexDirection}-reverse` } : layout;
 }
 
+
 /** The fields of an auto layout frame that place its children: an instance's own value wins, as it does on the canvas. */
-const LAYOUT_FIELDS = ['layout', 'layoutWrap', 'wrapReverse', 'primaryAlign', 'counterAlign', 'layoutAlign', 'alignBaseline', 'gapAuto', 'gapKeep', 'gapMode'];
+const LAYOUT_FIELDS = ['layout', 'layoutReverse', 'layoutWrap', 'wrapReverse', 'primaryAlign', 'counterAlign', 'layoutAlign', 'alignBaseline', 'gapAuto', 'gapKeep', 'gapMode'];
 
 /**
  * The auto layout of a template instance: its master's, with each field the instance sets itself.
