@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -791,6 +791,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         applyTime(e.target);
         // A rating's stars fill up to the one clicked (see fill-play.js).
         applyFill(e.target, e.clientX);
+        // A clickable Steps' step becomes the current one (see status-play.js).
+        applyStatusPick(e.target);
         // An upload's drop area opens the file dialog; the picked files become cards (see upload.js).
         pickFiles(e.target);
         // A picker's clear button empties it (see picker-play.js).
@@ -874,6 +876,9 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('keyup', onKeyUp, true);
     document.addEventListener('pointermove', onPointerMove, true);
+    // A timer's text (a Statistic counting down or up) ticks while Play is open (see timer.js).
+    const timerTick = setInterval(() => tickTimers(overlay, Date.now()), 200);
+    tickTimers(overlay, Date.now());
 
     /** Closes Play: removes the overlay and its style, and cancels every timer and transition. The document is not touched. */
     function close() {
@@ -885,6 +890,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         transitions.clear();
         clearTimeout(toastTimer);
         clearTimeout(labelTimer);
+        clearInterval(timerTick);
         resizeObserver.disconnect();
         areaObserver.disconnect();
         document.removeEventListener('keydown', onKey, true);

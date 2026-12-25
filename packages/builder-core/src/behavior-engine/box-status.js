@@ -35,6 +35,15 @@ export function lastByIndex(count, none = false) {
 }
 
 /**
+ * The first flag of each item of a box (a Steps' first step draws no line before its icon while the labels sit under the icons): on for the first item only.
+ * @param {number} count how many items the box holds
+ * @returns {boolean[]}
+ */
+export function firstByIndex(count) {
+    return Array.from({ length: count }, (_, i) => i === 0);
+}
+
+/**
  * The highlighted flag of each item of a box whose first rows are marked (a Table's highlighted rows): the first `count` items are on. A count that is not a number marks none.
  * @param {number} count the owner's number of rows to highlight
  * @param {number} total how many items the box holds

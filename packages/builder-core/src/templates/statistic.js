@@ -7,7 +7,9 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // The value is written as antd formats a number: grouped by threes with the Group separator, its decimals cut or padded to the Precision (none keeps them as typed) after
 // the Decimal separator; a value that is not a number is shown as it is. Status colours the value and its prefix and suffix (antd's valueStyle in its demos: green for a
 // rise, red for a fall). Loading shows a block in place of the value (antd's Skeleton). Size picks the text styles, the gap and the icon size. Put it in a Card's body for a
-// stat card. Not built: a formatter function (the export takes `formatter`), Countdown and Timer.
+// stat card. Timer is antd's Statistic.Timer (and the Countdown it replaces): countdown counts the Value, in seconds, down to zero, countup counts up from it, written in the
+// Format (antd's HH:mm:ss, D for days, SSS for milliseconds, [text] kept); Play ticks it, the export ticks it and calls `onChange` (the time in milliseconds) and, at zero,
+// `onFinish`. The export also takes antd's `formatter`, a function of the value that draws it in place of the number.
 
 const sideShown = (side, kind) => ({ all: [{ prop: `has${side}`, is: true }, { prop: `${side.toLowerCase()}Kind`, is: kind }] });
 const ICON_TOKENS = { colour: 'valueFg', disabledColour: 'valueFg', size: 'iconSize' };
@@ -26,7 +28,7 @@ export const STATISTIC = {
         { id: 'valueBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', hideWhen: 'loading' },
         { id: 'prefixText', kind: 'text', parent: 'valueBox', optional: true, managed: true, typography: 'affix', shownWhen: { all: [...sideShown('Prefix', 'text').all, { prop: 'prefixText', empty: false }] } },
         { id: 'prefixIcon', kind: 'icon', parent: 'valueBox', optional: true, managed: true },
-        { id: 'value', kind: 'text', parent: 'valueBox', typography: 'value', text: { number: { value: 'value', precision: 'precision', group: 'groupSeparator', decimal: 'decimalSeparator' } } },
+        { id: 'value', kind: 'text', parent: 'valueBox', typography: 'value', text: { number: { value: 'value', precision: 'precision', group: 'groupSeparator', decimal: 'decimalSeparator', timer: 'timer', format: 'format' } } },
         { id: 'suffixText', kind: 'text', parent: 'valueBox', optional: true, managed: true, typography: 'affix', shownWhen: { all: [...sideShown('Suffix', 'text').all, { prop: 'suffixText', empty: false }] } },
         { id: 'suffixIcon', kind: 'icon', parent: 'valueBox', optional: true, managed: true },
         // antd's loading Statistic: a Skeleton block where the value is.
@@ -45,9 +47,12 @@ export const STATISTIC = {
         status: { source: 'variable', collection: 'Status', modes: ['default', 'success', 'error'], defaultMode: 'default' },
         title: { source: 'literal', type: 'string', default: 'Active Users', node: { key: 'title', field: 'text' } },
         value: { source: 'literal', type: 'string', default: '112893' },
-        precision: { source: 'literal', type: 'number', default: null },
-        groupSeparator: { source: 'literal', type: 'string', default: ',', group: 'format', label: 'Format' },
-        decimalSeparator: { source: 'literal', type: 'string', default: '.', group: 'format', label: 'Format' },
+        // antd's Statistic.Timer: none is a plain Statistic; countdown and countup count from the value in seconds.
+        timer: { source: 'literal', type: 'enum', options: ['none', 'countdown', 'countup'], labels: { none: 'None', countdown: 'Countdown', countup: 'Countup' }, default: 'none' },
+        format: { source: 'literal', type: 'string', default: 'HH:mm:ss', visibleIf: { any: [{ prop: 'timer', is: 'countdown' }, { prop: 'timer', is: 'countup' }] } },
+        precision: { source: 'literal', type: 'number', default: null, visibleIf: { prop: 'timer', is: 'none' } },
+        groupSeparator: { source: 'literal', type: 'string', default: ',', group: 'format', label: 'Format', visibleIf: { prop: 'timer', is: 'none' } },
+        decimalSeparator: { source: 'literal', type: 'string', default: '.', group: 'format', label: 'Format', visibleIf: { prop: 'timer', is: 'none' } },
         hasPrefix: { source: 'literal', type: 'boolean', default: false },
         prefixKind: { source: 'literal', type: 'enum', options: ['text', 'icon'], default: 'text', slots: { icon: 'prefixIcon' }, control: 'segmented', visibleIf: { prop: 'hasPrefix', is: true }, remembered: true },
         prefixText: { source: 'literal', type: 'string', default: '', node: { key: 'prefixText', field: 'text' }, visibleIf: sideShown('Prefix', 'text'), remembered: true },

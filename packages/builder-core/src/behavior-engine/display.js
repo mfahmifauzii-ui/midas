@@ -389,7 +389,42 @@ export function numberLabel(value, precision, group, decimal) {
     return `${sign}${grouped}${dec ? `${String(decimal ?? '.')}${dec}` : ''}`;
 }
 
+/**
+ * A duration as antd's Statistic timer writes it (formatTimeStr): each unit the format names (Y years, M months, D days, H hours, m minutes, s seconds, S milliseconds) takes
+ * what is left of the time after the larger units, padded to as many digits as the format repeats its letter (HH:mm:ss); text in square brackets is kept as it is ([days]).
+ * Self-contained: the export embeds its source (export-sources.js).
+ * @param {number} ms the duration in milliseconds (less than nothing is nothing)
+ * @param {unknown} format
+ */
+export function durationLabel(ms, format) {
+    const letters = 'YMDHmsS', sizes = [31536e6, 2592e6, 864e5, 36e5, 6e4, 1e3, 1];
+    let left = Math.max(0, Number.isFinite(ms) ? ms : 0);
+    const escape = /\[[^\]]*]/g, kept = (String(format ?? '').match(escape) ?? []).map(t => t.slice(1, -1));
+    let text = String(format ?? '').replace(escape, '[]');
+    for (let i = 0; i < letters.length; i++) {
+        if (!text.includes(letters[i])) continue;
+        const value = Math.floor(left / sizes[i]);
+        left -= value * sizes[i];
+        text = text.replace(new RegExp(`${letters[i]}+`, 'g'), match => String(value).padStart(match.length, '0'));
+    }
+    let at = 0;
+    return text.replace(/\[]/g, () => kept[at++] ?? '');
+}
+
+/** The milliseconds a timer starts from: its value in seconds (a countdown's time left, a countup's time passed). */
+export const timerStartMs = value => { const n = Number(value); return Number.isFinite(n) ? n * 1000 : 0; };
+
+/** Whether a number text is a timer at these props (a Statistic with Timer countdown or countup). */
+export const timerOn = (number, props) => number?.timer !== undefined && ['countdown', 'countup'].includes(String(props[number.timer]));
+
+/** The sweep of an arc a number gives (a percent): 0 to 100, nothing as 0. */
+export function arcSweepOf(value) {
+    const n = Number(value);
+    return value == null || value === '' || !Number.isFinite(n) ? 0 : Math.min(100, Math.max(0, n));
+}
+
 function derivedTextOf(text, props) {
+    if (text?.number && timerOn(text.number, props)) return durationLabel(timerStartMs(props[text.number.value]), props[text.number.format]);
     if (text?.number) return numberLabel(props[text.number.value], props[text.number.precision], props[text.number.group], props[text.number.decimal]);
     if (text?.range) return rangeLabel(props[text.range.format], props[text.range.total], props[text.range.size], props[text.range.page]);
     if (text?.counter) return counterLabel(props[text.counter.value], props[text.counter.max]);
@@ -462,6 +497,8 @@ export function partWrites(template, props) {
         out.push({ key: part.id, field: 'visible', value: conditionHolds(part.shownWhen, props) && !outranked });
         const partText = derivedTextOf(part.text, props);
         if (partText !== undefined) out.push({ key: part.id, field: 'text', value: partText });
+        // An arc whose sweep a prop gives (a percent ring) takes that share of the circle, 0 to 100.
+        if (part.arc?.sweepBy !== undefined) out.push({ key: part.id, field: 'arcSweep', value: arcSweepOf(props[part.arc.sweepBy]) });
     }
     // A text slot with a condition is a layer shown while it holds (an affix text, shown with its switch and a non-empty text).
     for (const slot of template.anatomy) {

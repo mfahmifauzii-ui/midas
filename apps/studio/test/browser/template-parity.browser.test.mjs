@@ -22,6 +22,10 @@ const CASES = [
     { name: 'Steps', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { current: 1 } },
     { name: 'Steps vertical', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { direction: 'vertical', current: 1, status: 'error' } },
     { name: 'Steps dot', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { progressDot: true, current: 2 } },
+    { name: 'Steps label vertical', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { labelPlacement: 'vertical', current: 1 } },
+    { name: 'Steps inline', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { type: 'inline', current: 1 } },
+    { name: 'Steps navigation', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { type: 'navigation', current: 1 } },
+    { name: 'Steps percent', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { current: 1, percent: 60 } },
     { name: 'Rate', id: 'antd-rate', deps: ['antd-rate-star'], pixelShare: 0.08 },
     { name: 'Rate half', id: 'antd-rate', deps: ['antd-rate-star'], pixelShare: 0.08, props: { allowHalf: true, value: 2.5 } },
     { name: 'Rate text character', id: 'antd-rate', deps: ['antd-rate-star'], pixelShare: 0.08, props: { characterKind: 'text', character: 'A', allowHalf: true, value: 1.5 } },
@@ -124,6 +128,8 @@ const CASES = [
     { name: 'Tab badge', id: 'antd-tab', pixelShare: 0.06, deps: ['antd-badge'], props: { hasBadge: true } },
     // The same components with their optional parts on.
     { name: 'Statistic success', id: 'antd-statistic', deps: [], props: { status: 'success', hasPrefix: true, prefixText: '+', value: '11.28', precision: 2, hasSuffix: true, suffixText: '%' } },
+    // A format of whole days only, so the text Play ticks stays the same while it is measured; a text-only component carries the text rasterizer's residual (as Text does).
+    { name: 'Statistic countdown', id: 'antd-statistic', deps: [], props: { title: 'Countdown', timer: 'countdown', value: '172830', format: 'D [days]' }, pixelShare: 0.08 },
     { name: 'Filter Bar with parts', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker'], props: { description: 'Sales', withDateRange: true, withCompare: true, withRefresh: true } },
     // antd's modes and the activity feed form: an Avatar for a dot.
     ...['right', 'alternate'].map(mode => ({ name: `Timeline ${mode}`, id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08, props: { mode } })),

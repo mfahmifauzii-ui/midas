@@ -83,6 +83,8 @@ export * from './prototype/image-preview.js';
 export * from './prototype/popup.js';
 export * from './prototype/calendar-play.js';
 export * from './prototype/fill-play.js';
+export * from './prototype/status-play.js';
+export * from './prototype/timer.js';
 export * from './prototype/form-rules.js';
 export * from './prototype/form-play.js';
 export * from './prototype/notice.js';

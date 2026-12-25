@@ -5,7 +5,10 @@ import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { generateComponent } from '../src/behavior-engine/codegen.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
 import { templateDependencies } from '../src/behavior-engine/design-system.js';
-import { popupAttrsOf } from '../src/behavior-engine/display.js';
+import { popupAttrsOf, partWrites, arcSweepOf } from '../src/behavior-engine/display.js';
+import { resolveProps } from '../src/behavior-engine/instance-props.js';
+import { firstByIndex } from '../src/behavior-engine/box-status.js';
+import { applyStatusPick } from '../src/prototype/status-play.js';
 import { openPopups, closeOutsidePopups } from '../src/prototype/popup.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 
@@ -74,11 +77,16 @@ test('the Collapse Panel draws its arrow at the start or the end, or none, and a
 
 test('a Step shows its number while it waits or is in process, a check once it finishes, a cross on an error; the status picks the colours and the tail', () => {
     const step = get('antd-step');
-    for (const [status, mark] of [['wait', 'number'], ['process', 'number'], ['finish', 'check'], ['error', 'cross']]) {
+    // The number is always held, hidden while a mark or a dot stands in its place (a click in Play may bring it back).
+    for (const [status, mark, hidden] of [['wait', 'number', false], ['process', 'number', false], ['finish', 'check', true], ['error', 'cross', true]]) {
         const shown = layers(step, { status });
-        assert.ok(['number', 'check', 'cross'].every(m => shown.includes(m) === (m === mark)), status);
+        assert.ok(shown.includes('number'), status);
+        assert.ok(['check', 'cross'].every(m => shown.includes(m) === (m === mark)), status);
+        assert.equal(resolveProps(step, { status }).hideNumber, hidden, status);
     }
-    assert.ok(!layers(step, { dot: true, status: 'finish' }).some(l => ['number', 'check', 'cross'].includes(l)), 'a dot has no mark');
+    assert.ok(!layers(step, { dot: true, status: 'finish' }).some(l => ['check', 'cross'].includes(l)), 'a dot has no mark');
+    assert.equal(resolveProps(step, { dot: true }).hideNumber, true);
+    assert.equal(step.anatomy.find(a => a.id === 'number').hideWhen, 'hideNumber');
     assert.equal(step.persistentStates.isFinish.tokens['tail-bg'], 'tail-bg-finish');
     assert.equal(step.props.status.default, 'wait');
     assert.ok(!layers(step, { last: true }).includes('tail'));
@@ -159,8 +167,9 @@ test('statuses follow the current index by place as antd names them, the current
 test('the Steps have a direction that lays out their box and passes vertical to the steps, a current index and a status that set their status, numbers from Initial and the last step marked', () => {
     const steps = get('antd-steps');
     assert.deepEqual(steps.props.direction.node, { key: 'itemsBox', field: 'layout' });
-    assert.deepEqual(steps.slots[0].propagate, { direction: { prop: 'vertical', is: 'vertical' }, progressDot: 'dot' });
-    assert.deepEqual(steps.slots[0].statusBy, { current: 'current', prop: 'status', status: 'status' });
+    assert.deepEqual(steps.slots[0].propagate, { direction: { prop: 'vertical', is: 'vertical' }, progressDot: 'dot', labelPlacement: { prop: 'labelVertical', is: 'vertical' }, type: { prop: 'inline', is: 'inline' }, navType: { from: 'type', prop: 'nav', is: 'navigation' }, percent: 'percent' });
+    assert.deepEqual(steps.slots[0].statusBy, { current: 'current', prop: 'status', status: 'status', pick: 'clickable' });
+    assert.deepEqual(steps.slots[0].firstBy, { prop: 'first' });
     assert.deepEqual(steps.slots[0].numberBy, { prop: 'number', when: 'numbered', start: 'initial' });
     assert.deepEqual(steps.slots[0].lastBy, { prop: 'last' });
     assert.equal(steps.props.current.default, 0);
@@ -177,3 +186,92 @@ test('a Step puts its tail after the title, or under the icon while vertical, no
     assert.deepEqual(step.props.hugs.node, { key: 'root', field: 'widthSizing', values: { true: 'hug', false: 'fill' } });
     assert.ok(layers(step, { subTitle: 'Left 00:00:08' }).includes('subTitle'));
 });
+
+test('labels under the icons: the step is a column, its rail a row of the line before, the icon and the line after, the text centred; the Steps join their steps', () => {
+    const step = get('antd-step');
+    const below = resolveProps(step, { labelVertical: true });
+    assert.equal(below.labelBelow, true);
+    assert.equal(below.tailAcross, false, 'no tail beside the title');
+    assert.equal(below.hugs, false, 'the last step shares the row too');
+    assert.equal(resolveProps(step, { labelVertical: true, vertical: true }).labelBelow, false, 'down the column the labels stay beside');
+    assert.equal(resolveProps(step, { labelVertical: true, nav: true }).labelBelow, false, 'never with navigation');
+    assert.equal(resolveProps(step, { inline: true }).labelBelow, true, 'inline puts them under');
+    assert.deepEqual(layers(step, { labelVertical: true }).filter(l => ['leadLine', 'tailBelow', 'tail'].includes(l)), ['leadLine', 'tailBelow']);
+    assert.deepEqual(step.props.labelBelow.node, { key: 'root', field: 'layout', values: { true: 'vertical', false: 'horizontal' } });
+    assert.deepEqual(step.props.labelBelow.nodes.map(n => [n.key, n.field]), [['rail', 'layout'], ['rail', 'widthSizing'], ['textBox', 'counterAlign'], ['titleRow', 'primaryAlign']]);
+    assert.equal(step.persistentStates.first.tokens['lead-bg'], 'line-none');
+    assert.equal(step.persistentStates.last.tokens['tail-bg'], 'line-none');
+    assert.equal(step.persistentStates.isProcess.tokens['lead-bg'], 'tail-bg-finish', 'the line into a reached step is primary');
+    const steps = get('antd-steps');
+    assert.equal(resolveProps(steps, { labelPlacement: 'vertical' }).joined, true);
+    assert.equal(resolveProps(steps, { type: 'inline' }).joined, true);
+    assert.equal(resolveProps(steps, { labelPlacement: 'vertical', type: 'navigation' }).joined, false);
+    assert.equal(resolveProps(steps, { labelPlacement: 'vertical', direction: 'vertical' }).joined, false);
+    assert.deepEqual(steps.persistentStates.joined.tokens, { gap: 'gapNone' });
+    assert.deepEqual(firstByIndex(3), [true, false, false]);
+});
+
+test('inline is small dots with the titles under them and no description; navigation has no tails, an arrow to the next step and the current one underlined', () => {
+    const step = get('antd-step');
+    const inline = resolveProps(step, { inline: true, description: 'More', status: 'process' });
+    assert.equal(inline.dotted, true);
+    assert.equal(inline.dotAcross, false, 'the dot sits on the line, not in the title row');
+    assert.ok(!layers(step, { inline: true, description: 'More' }).includes('description'));
+    assert.equal(step.persistentStates.inline.tokens.titleTypography, 'descriptionTypography');
+    const nav = resolveProps(step, { nav: true, status: 'process' });
+    assert.deepEqual([nav.tailAcross, nav.navArrowShown, nav.navActive], [true, true, true], 'the tail is a clear spacer before the arrow');
+    assert.equal(step.persistentStates.nav.tokens['tail-bg'], 'line-none');
+    assert.equal(step.anatomy.find(a => a.id === 'navArrow').parent, 'titleRow');
+    assert.ok(layers(step, { nav: true }).includes('navArrow'));
+    assert.ok(!layers(step, { nav: true, last: true }).includes('navArrow'), 'no arrow after the last');
+    assert.equal(step.rootStrokeSides, 'bottom');
+    assert.deepEqual(step.persistentStates.navActive.tokens, { navLineWidth: 'navLineWidthOn' });
+    assert.equal(step.anatomy.find(a => a.id === 'navArrow').glyph, 'chevronRight');
+});
+
+test('percent rings the process step: an arc over its icon that sweeps to the percent, on the canvas and in the export', () => {
+    const step = get('antd-step');
+    assert.equal(resolveProps(step, { percent: 60, status: 'process' }).showPercent, true);
+    assert.equal(resolveProps(step, { percent: 60, status: 'wait' }).showPercent, false);
+    assert.equal(resolveProps(step, { status: 'process' }).showPercent, false, 'no percent, no ring');
+    assert.equal(resolveProps(step, { percent: 0, status: 'process' }).showPercent, true);
+    const ring = step.parts.find(p => p.id === 'percentRing');
+    assert.deepEqual([ring.parent, ring.arc.sweepBy], ['iconStack', 'percent']);
+    assert.deepEqual(partWrites(step, resolveProps(step, { percent: 60, status: 'process' })).find(w => w.key === 'percentRing' && w.field === 'arcSweep'), { key: 'percentRing', field: 'arcSweep', value: 60 });
+    assert.deepEqual([arcSweepOf(140), arcSweepOf(-3), arcSweepOf(null), arcSweepOf('25')], [100, 0, 0, 25]);
+    const { jsx } = exportOf(step, 'Step');
+    assert.match(jsx, /className="antd-step-percentRing"/);
+    assert.match(jsx, /Number\(percent\)/, 'the export sweeps it from the prop');
+});
+
+test('a clickable Steps picks the current step by a click: Play switches every step\'s state attributes from the sets it says, the export calls onChange', () => {
+    const box = sel({ 'data-status-pick': 'data-status', 'data-status-at': 'process' });
+    const sets = 'wait=data-is-wait;process=data-is-process;finish=data-is-finish data-show-check;error=data-is-error';
+    const items = ['finish', 'process', 'wait'].map(status => sel({ 'data-status-sets': sets, 'data-status': status, [`data-is-${status}`]: '' }, box));
+    assert.equal(applyStatusPick(items[2]), true);
+    assert.deepEqual(items.map(i => i.getAttribute('data-status')), ['finish', 'finish', 'process']);
+    assert.deepEqual(items.map(i => Object.keys(i.a).filter(k => k.startsWith('data-is') || k === 'data-show-check').sort()), [['data-is-finish', 'data-show-check'], ['data-is-finish', 'data-show-check'], ['data-is-process']]);
+    assert.equal(items[2].getAttribute('aria-current'), 'step');
+    applyStatusPick(items[0]);
+    assert.deepEqual(items.map(i => i.getAttribute('data-status')), ['process', 'wait', 'wait']);
+    assert.equal(applyStatusPick(sel({})), false);
+    const steps = get('antd-steps');
+    const { jsx } = exportOf(steps, 'Steps');
+    assert.match(jsx, /onChange\?: \(current: number\) => void;/);
+    assert.match(jsx, /if \(clickable !== true\) return;/);
+    const play = JSON.stringify(playRootOf(steps, { clickable: true }).root);
+    assert.ok(play.includes('"data-status-pick":"data-status"'));
+    assert.ok(!JSON.stringify(playRootOf(steps, {}).root).includes('data-status-pick'));
+});
+
+/** A minimal element for status-play.js: attributes, a parent, children and contains. */
+function sel(attrs, parent = null) {
+    const node = {
+        a: { ...attrs }, parentElement: parent, children: [],
+        hasAttribute: n => n in node.a, getAttribute: n => (n in node.a ? node.a[n] : null), setAttribute: (n, v) => { node.a[n] = v; }, removeAttribute: n => { delete node.a[n]; },
+        closest(q) { for (let c = node; c; c = c.parentElement) if (q.slice(1, -1) in c.a) return c; return null; },
+        contains(t) { for (let c = t; c; c = c.parentElement) if (c === node) return true; return false; },
+    };
+    parent?.children.push(node);
+    return node;
+}

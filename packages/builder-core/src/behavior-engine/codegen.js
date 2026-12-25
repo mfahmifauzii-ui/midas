@@ -647,6 +647,8 @@ function reactHooksOf(template) {
     if ((template.popups ?? []).some(popupRef)) hooks.push('useRef');
     // An image preview keeps whether it is open, its zoom and turn, and listens for Escape.
     if (template.preview || template.loading) hooks.push('useState', 'useEffect');
+    // A timer ticks in state.
+    if (timerOf(template)) hooks.push('useState', 'useEffect');
     // A notice's hook keeps the notices on screen and their timers.
     if (template.notice) hooks.push('useState', 'useRef');
     return hooks;
@@ -769,6 +771,11 @@ function popupLinesOf(template) {
     return lines;
 }
 
+/** The box slot whose items a click picks the current one of (a clickable Steps, antd's onChange), or undefined. */
+const statusPickOf = template => (template.slots ?? []).find(s => s.statusBy?.pick !== undefined);
+/** The click on such a box: while the pick prop holds, the host gets the place of the item clicked. */
+const statusPickJsx = slot => ` onClick={(e) => { if (${slot.statusBy.pick} !== true) return; const at = Array.from(e.currentTarget.children).findIndex(c => c.contains(e.target as Node)); if (at >= 0) onChange?.(at); }}`;
+
 /** The upload a template's file list declares (Upload), or undefined. */
 const uploadOf = template => (template.slots ?? []).find(s => s.upload !== undefined)?.upload;
 /** The boxes a click or a drop gives files to: one, or the one of each form (an Upload's Button box or its drop area). */
@@ -817,6 +824,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
+    if (statusPickOf(template)) lines.push('  onChange?: (current: number) => void;');
+    if (timerOf(template)) lines.push('  formatter?: (value: string) => ReactNode;', '  onChange?: (value: number) => void;', '  onFinish?: () => void;');
     if (code) lines.push('  onChange?: (value: string) => void;', '  formatter?: (value: string) => string;');
     if (validatesOf(template)) lines.push('  rules?: FormRule[];', "  validateTrigger?: ('change' | 'blur')[];");
     for (const press of controlledPresses(template)) lines.push(`  ${press.toggleState}?: boolean;`, `  on${press.toggleState[0].toUpperCase()}${press.toggleState.slice(1)}Change?: (${press.toggleState}: boolean) => void;`);
@@ -838,7 +847,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     if (shownValueOf(template)) lines.push(`  value?: ${shownValueOf(template).type};`);
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
@@ -1082,8 +1091,49 @@ function rangeJsx({ format, total, size, page }) {
     return `{String(${format} ?? "").replaceAll("{total}", String(${n})).replaceAll("{start}", String(${n} === 0 ? 0 : (${at} - 1) * ${per} + 1)).replaceAll("{end}", String(Math.min(${n}, ${at} * ${per})))}`;
 }
 
-/** The value of a number text (antd's Statistic), as numberLabel writes it on the canvas. */
-function numberJsx({ value, precision, group, decimal }) {
+/**
+ * The path of a filled ring sector whose sweep a prop gives (0 to 100, as arcSweepOf reads it): from `start` degrees clockwise, a hole of `ratio` percent of the radius; a full
+ * ring is two halves (one SVG arc cannot close on itself).
+ */
+function sweepPathJsx(size, start, ratio, prop) {
+    return `(() => { const n = Number(${prop}); const share = ${prop} == null || !Number.isFinite(n) ? 0 : Math.min(100, Math.max(0, n)); if (share <= 0) return ""; const r = ${size / 2}, inner = r * ${ratio} / 100, sweep = Math.min(359.999, share * 3.6); `
+        + `const at = (radius: number, deg: number) => \`\${(r + radius * Math.cos(deg * Math.PI / 180)).toFixed(3)} \${(r + radius * Math.sin(deg * Math.PI / 180)).toFixed(3)}\`; const end = ${start} + sweep, large = sweep > 180 ? 1 : 0; `
+        + `return \`M \${at(r, ${start})} A \${r} \${r} 0 \${large} 1 \${at(r, end)} L \${at(inner, end)} A \${inner} \${inner} 0 \${large} 0 \${at(inner, ${start})} Z\`; })()`;
+}
+
+/** The number text of a template that is a timer while a prop says so (antd's Statistic.Timer), or undefined. */
+const timerOf = template => template.anatomy.find(a => a.text?.number?.timer !== undefined)?.text.number;
+
+/** The timer's state: the time passed since the value or the way last changed, ticked while it counts; the host hears every tick and, at zero, a countdown's end. */
+function timerLines({ value, timer }) {
+    return [
+        '  const [timerPassed, setTimerPassed] = useState(0);',
+        '  useEffect(() => {',
+        `    setTimerPassed(0);`,
+        `    if (${timer} !== "countdown" && ${timer} !== "countup") return;`,
+        `    const from = Date.now(), start = (Number(${value}) || 0) * 1000;`,
+        '    const id = setInterval(() => {',
+        '      const passed = Date.now() - from;',
+        '      setTimerPassed(passed);',
+        `      const left = ${timer} === "countdown" ? Math.max(0, start - passed) : start + passed;`,
+        '      onChange?.(left);',
+        `      if (${timer} === "countdown" && left === 0) { clearInterval(id); onFinish?.(); }`,
+        '    }, 1000 / 30);',
+        '    return () => clearInterval(id);',
+        `  }, [${timer}, ${value}]);`,
+    ];
+}
+
+/** The value of a number text (antd's Statistic), as numberLabel writes it on the canvas; a timer counts from it, and a formatter draws it instead. */
+function numberJsx(number) {
+    const { value, timer, format } = number;
+    const plain = numberTextJsx(number);
+    if (timer === undefined) return plain;
+    const ms = `(${timer} === "countdown" ? Math.max(0, (Number(${value}) || 0) * 1000 - timerPassed) : (Number(${value}) || 0) * 1000 + timerPassed)`;
+    return `{${timer} === "countdown" || ${timer} === "countup" ? durationLabel(${ms}, ${format}) : formatter ? formatter(${value}) : <>${plain}</>}`;
+}
+
+function numberTextJsx({ value, precision, group, decimal }) {
     return `{(() => { const text = String(${value} ?? "").trim(); const m = /^(-?)(\\d+)(?:\\.(\\d+))?$/.exec(text); if (!m) return text; const p = ${precision} == null || Number(${precision}) < 0 ? undefined : Math.floor(Number(${precision})); let int = m[2], dec = m[3] ?? ""; if (p !== undefined) { const r = Number(\`\${m[2]}.\${m[3] || "0"}\`).toFixed(p).split("."); int = r[0]; dec = r[1] ?? ""; } return \`\${m[1]}\${int.replace(/\\B(?=(\\d{3})+(?!\\d))/g, String(${group} ?? ""))}\${dec ? String(${decimal} ?? ".") + dec : ""}\`; })()}`;
 }
 
@@ -1140,6 +1190,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if ((template.press ?? []).some(p => p.calendar !== undefined)) params.push('onCalendar');
     if ((template.press ?? []).some(p => p.clear)) params.push('onClear');
     if (uploadOf(template)) params.push('onFiles');
+    if (statusPickOf(template)) params.push('onChange');
+    if (timerOf(template)) params.push('formatter', 'onChange', 'onFinish');
     if (choice && searchedPopupOf(template, choice)) params.push('filterOption', 'onSearch');
     if (choice) params.push(...choiceExtrasOf(template, choice, componentNameOf(template)).map(([prop, , param]) => param ?? prop));
     for (const press of controlledPresses(template)) params.push(`${press.toggleState}: ${press.toggleState}Prop`, `on${press.toggleState[0].toUpperCase()}${press.toggleState.slice(1)}Change`);
@@ -1201,7 +1253,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         `  }, [${load.src}]);`,
         `  const imageShown = imageState === 'failed' && ${load.fallback} ? ${load.fallback} : ${load.src};`,
     ] : [];
-    const localLines = [...loadingLines, ...previewLines, ...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
+    const localLines = [...(timerOf(template) ? timerLines(timerOf(template)) : []), ...loadingLines, ...previewLines, ...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -1269,6 +1321,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A plain frame part (a dot) is a box the stylesheet draws from its display mapping: fill, radius and size.
         if (!part.arc) return `${when}<div className="${template.id}-${part.id}" />}`;
         const { size, start, sweep } = part.arc;
+        // An arc whose sweep a prop gives (a percent ring) is a filled ring sector drawn from the prop, as the canvas draws its arc.
+        if (part.arc.sweepBy !== undefined) return `${when}(<svg className="${template.id}-${part.id}" ${template.display?.[part.id]?.size ? `style={{ width: "var(${cssVarOf(template.id, template.display[part.id].size)})", height: "var(${cssVarOf(template.id, template.display[part.id].size)})" }}` : `width={${size}} height={${size}}`} viewBox="0 0 ${size} ${size}" aria-hidden="true"><path d={${sweepPathJsx(size, start, part.arc.ratio, part.arc.sweepBy)}} fill="currentColor" stroke="none" /></svg>)}`;
     // A user stroke width is the node's own: Play and the export draw it, so a width set by hand on the part layer wins over the template default.
     const width = partWidthOf(part);
         const node = { type: 'ellipse', w: size - width, h: size - width, arcStart: start, arcSweep: sweep, arcRatio: part.arc.ratio };
@@ -1420,7 +1474,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
         const focusable = !boxSlot && (template.press ?? []).some(p => p.slot === slot.id && p.toggleState !== undefined) ? ' tabIndex={0} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}' : '';
         const popupClick = controlledPopups(template).some(p => popupBoxOf(template, p) === slot.id) ? ' onClick={onPopupClick}' : '';
-        const div = `<${tagName} className="${template.id}-${slot.id}"${popupClick}${pressHandlerJsx(template, slot)}${focusable}${uploadAreasOf(uploadOf(template)).includes(slot.id) ? uploadAreaJsx(disabledAttr) : ''}>\n${indented}\n</${tagName}>`;
+        const div = `<${tagName} className="${template.id}-${slot.id}"${popupClick}${pressHandlerJsx(template, slot)}${focusable}${uploadAreasOf(uploadOf(template)).includes(slot.id) ? uploadAreaJsx(disabledAttr) : ''}${statusPickOf(template)?.box === slot.id ? statusPickJsx(statusPickOf(template)) : ''}>\n${indented}\n</${tagName}>`;
         out.push(slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${div}}` : div);
     }
     for (const slot of template.anatomy.filter(s => !s.parent)) {
@@ -1547,6 +1601,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             `const startResizeDrag = ${typedSource('startResizeDrag', 'box: Element, startY: number, computedOf: (el: Element) => CSSStyleDeclaration').replace('(y) =>', '(y: number) =>').replace('y => {', '(y: number) => {').replace("box.querySelector('textarea')", "box.querySelector('textarea')")};`,
         ] : []),
         ...(uploadOf(template) ? ['', typedSource('accepts', 'file: File, accept: string')] : []),
+        ...(timerOf(template) ? ['', typedSource('durationLabel', 'ms: number, format: unknown')] : []),
         ...(template.interaction?.wave ? ['', 'function waveDown(el: (HTMLElement & { disabled?: boolean }) | null) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
         ...(nodeSeparatorOf(template) === undefined ? [] : ['', 'function separated(node: ReactNode, separator: ReactNode): ReactNode {', '  return separator && node != null ? Children.toArray(node).map((item, i) => <Fragment key={i}>{i > 0 && separator}{item}</Fragment>) : node;', '}']),
         ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
@@ -2514,9 +2569,14 @@ function fieldRules(template, master, childrenOf) {
             // An enum that maps its options to sizings (a Menu's mode: its row hugs its items): the options that hug drop the fill of the master's class.
             // And the options that fill take what is left along their holder's direction for that option (a Tab's row beside its side bar).
             const holderLayout = option => { const holder = key === 'root' ? undefined : template.anatomy.find(a => a.id === key)?.parent ?? 'root'; const w = fieldWritersOf(template).find(x => x.field === 'layout' && x.key === holder && x.prop === prop); return w ? (w.values?.[option] ?? option) : holder === 'root' ? template.rootLayout : template.anatomy.find(a => a.id === holder)?.layout; };
+            // The holder's direction on the main component: the class's own sizing was written for it.
+            const restingHolderLayout = () => { const holder = template.anatomy.find(a => a.id === key)?.parent; return holder === undefined ? template.rootLayout : template.anatomy.find(a => a.id === holder)?.layout; };
             const optionSel = option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target}`;
-            const fills = values !== undefined && key !== 'root' && template.props[prop].type === 'enum' ? template.props[prop].options.filter(option => values[option] === 'fill').map(option => `${optionSel(option)} {\n${holderLayout(option) === 'horizontal' ? '  flex: 1 1 0%;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`) : [];
-            if (values !== undefined && Object.values(values).includes('hug') && !fieldWritersOf(template).some(w => w.field === 'width' && w.key === key)) return [...fills, ...(template.props[prop].options ?? Object.keys(values)).filter(option => values[option] === 'hug').map(option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target} {\n  flex: none;\n  align-self: auto;\n  width: auto;\n}\n`)];
+            const options = template.props[prop].type === 'boolean' ? ['true', 'false'] : template.props[prop].options ?? Object.keys(values ?? {});
+            const fills = values !== undefined && key !== 'root' && ['enum', 'boolean'].includes(template.props[prop].type) ? options.filter(option => values[option] === 'fill').map(option => `${optionSel(option)} {\n${holderLayout(option) === 'horizontal' ? '  flex: 1 1 0%;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`) : [];
+            // A layer that hugs across a row the main component lays out across too keeps how it sits on the row's height (a rail that fills it); elsewhere hugging is its
+            // cross size, so it stops stretching.
+            if (values !== undefined && Object.values(values).includes('hug') && !fieldWritersOf(template).some(w => w.field === 'width' && w.key === key)) return [...fills, ...options.filter(option => values[option] === 'hug').map(option => `.${template.id}${template.props[prop].type === 'boolean' ? (option === 'true' ? `[data-${kebabCase(prop)}]` : `:not([data-${kebabCase(prop)}])`) : `[data-${prop}="${option}"]`}${target} {\n  flex: none;\n${key !== 'root' && holderLayout(option) === 'horizontal' && restingHolderLayout() === 'horizontal' ? '' : '  align-self: auto;\n'}  width: auto;\n}\n`)];
             const width = fieldWritersOf(template).find(w => w.field === 'width' && w.key === key);
             return width ? [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  flex: none;\n  width: var(--${template.id}-${width.prop}, auto);\n}\n`] : [];
         }
@@ -2533,7 +2593,9 @@ function fieldRules(template, master, childrenOf) {
         if (field === 'layout') {
             // A slot that fills the width it is given takes the cross axis of a vertical root and what is left of the row in a horizontal one (flowSizing, per option).
             // What fills the root's direct box follows the layout: a content slot, or a container of the anatomy, that says `fill` (a FormItem's column).
-            const fills = key === 'root' ? [...(template.slots ?? []).filter(slot => slot.fill && slot.parent === undefined).map(slot => slot.id), ...(values === undefined ? (template.anatomy ?? []).filter(a => a.kind === 'frame' && a.fill === true && a.parent === undefined).map(a => a.id) : [])] : [];
+            // A boolean that turns a holder (a Step's labels under the icons) turns the frames that fill in it too, at the root or in a box of the anatomy.
+            const turnedFrames = values === undefined || template.props[prop].type === 'boolean' ? (template.anatomy ?? []).filter(a => a.kind === 'frame' && a.fill === true && a.parent === (key === 'root' ? undefined : key)).map(a => a.id) : [];
+            const fills = key === 'root' ? [...(template.slots ?? []).filter(slot => slot.fill && slot.parent === undefined).map(slot => slot.id), ...turnedFrames] : turnedFrames;
             const direction = option => `.${template.id}[data-${prop}="${option}"]${target} {\n  flex-direction: ${(values?.[option] ?? option) === 'horizontal' ? 'row' : 'column'};\n}\n`;
             const fill = (option, id) => `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${(values?.[option] ?? option) === 'horizontal' ? '  flex: 1 1 0;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`;
             // A boolean prop (a Segmented's vertical) says true or false on the root.

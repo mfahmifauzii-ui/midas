@@ -504,7 +504,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy'];
+const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy', 'firstBy'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -742,6 +742,8 @@ function slotProblems(schema, templateIds, schemas) {
             const sb = slot.statusBy;
             if (!isPlainObject(sb) || schema.props?.[sb.current]?.type !== 'number' || schema.props?.[sb.current]?.source !== 'literal') out.push(`${tag} statusBy must name a number prop of the owner as current`);
             else if (sb.status !== undefined && schema.props?.[sb.status]?.type !== 'enum') out.push(`${tag} statusBy status must name an enum prop of the owner`);
+            // pick: while this boolean prop holds, a click on an item makes it the current one (Play) and the export reports its place (antd's onChange).
+            else if (sb.pick !== undefined && schema.props?.[sb.pick]?.type !== 'boolean') out.push(`${tag} statusBy pick must name a boolean prop of the owner`);
             if (slot.box === undefined) out.push(`${tag} statusBy needs a box: the status follows the items' place`);
             else if (isPlainObject(sb) && !isName(sb.prop)) out.push(`${tag} statusBy must name the item's status prop`);
         }
@@ -761,6 +763,7 @@ function slotProblems(schema, templateIds, schemas) {
             else if (fb.clear !== undefined && props[fb.clear]?.type !== 'boolean') out.push(`${tag} fillBy clear must name a boolean prop`);
             if (slot.box === undefined) out.push(`${tag} fillBy needs a box: the fill follows the items' place`);
         }
+        if (slot.firstBy !== undefined && (!isPlainObject(slot.firstBy) || !isName(slot.firstBy.prop) || slot.box === undefined)) out.push(`${tag} firstBy must name the item's boolean prop, and needs a box`);
         if (slot.halfBy !== undefined) {
             const hb = slot.halfBy;
             if (!isPlainObject(hb) || schema.props?.[hb.value]?.type !== 'number' || props[hb.when]?.type !== 'boolean' || !isName(hb.prop)) out.push(`${tag} halfBy must name a number prop of the owner as value, a boolean prop as when and the item's boolean prop`);
@@ -856,6 +859,8 @@ function partParentProblems(schema) {
 }
 function partTokenProblems(schema, allTokens) {
     const out = [];
+    // An arc whose sweep a number prop gives (a step's percent ring): the share of the circle, 0 to 100.
+    for (const part of Array.isArray(schema.parts) ? schema.parts : []) if (isPlainObject(part) && part.arc?.sweepBy !== undefined && !(schema.props?.[part.arc.sweepBy]?.type === 'number' && schema.props[part.arc.sweepBy].source === 'literal')) out.push(`part "${part.id}" arc sweepBy must name a number prop`);
     for (const part of Array.isArray(schema.parts) ? schema.parts : []) {
         if (!isPlainObject(part) || part.tokens === undefined) continue;
         if (part.kind !== 'frame') { out.push(`part "${part.id}" has icon tokens but is not a frame part`); continue; }
@@ -1168,6 +1173,8 @@ function numberTextProblems(schema) {
         if (!isPlainObject(n)) return [`anatomy slot "${a.id}" text number must be an object`];
         const out = [];
         for (const key of ['value', 'group', 'decimal']) if (props[n[key]]?.type !== 'string') out.push(`anatomy slot "${a.id}" text number ${key} "${n[key]}" is not a text prop`);
+        // A timer (antd's Statistic.Timer): an enum prop with the countdown and countup options, and the text prop of its format.
+        if (n.timer !== undefined && !(props[n.timer]?.type === 'enum' && ['countdown', 'countup'].every(o => props[n.timer].options.includes(o)) && props[n.format]?.type === 'string')) out.push(`anatomy slot "${a.id}" text number timer must name an enum prop with countdown and countup, and format a text prop`);
         if (props[n.precision]?.type !== 'number') out.push(`anatomy slot "${a.id}" text number precision "${n.precision}" is not a number prop`);
         return out;
     });

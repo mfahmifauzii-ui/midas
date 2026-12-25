@@ -26,7 +26,7 @@ import { controlOf, iconDefOn, placementsOfDef, primarySlotOf, slotDefsOf, swapD
 import { flexOf, flowSizing, rootLayoutOf, instanceLayoutOf, labelLayoutOf, overlapMarginOf, rootClassWidth } from '../behavior-engine/layout.js';
 import { labelEntryOf } from '../behavior-engine/layers.js';
 import { isLiftedNode } from '../behavior-engine/template-master.js';
-import { attrOfProp, dismissKeyOf, elementTagOf, maskedOn, localAttrOf, maskUnlessOf, multilineOf, pressAttrsOf, groupPressAttrsOf, popupAttrsOf, popupPlacementOf, ariaCheckedOf, canvasPartsOf, conditionHolds, fieldStyleOf, fieldWritersOf, placeholderPartOf, stateAttributesOf, stateOn, toggleOf } from '../behavior-engine/display.js';
+import { timerOn, timerStartMs, attrOfProp, dismissKeyOf, elementTagOf, maskedOn, localAttrOf, maskUnlessOf, multilineOf, pressAttrsOf, groupPressAttrsOf, popupAttrsOf, popupPlacementOf, ariaCheckedOf, canvasPartsOf, conditionHolds, fieldStyleOf, fieldWritersOf, placeholderPartOf, stateAttributesOf, stateOn, toggleOf } from '../behavior-engine/display.js';
 import { arcActive, cornerRadii, hasRadii, strokeDashArray, strokeIsOn, strokeMiterLimit, strokeSideWidths, strokeSidesUniform, svgShapeEl, svgStrokeAttrs } from '../geometry/shapes.js';
 import { strokeAreaSourceOf, svgStrokeExtra } from '../geometry/stroke-area.js';
 import { cssBackgroundOf, displayFills, getFills, hasVideoFill, imageFillCss, imageFillStyleOf, imageSvgLayer, isGradientFill, patternLonghands, topColorOf, topOpacityOf, videoObjectFit, videoObjectPosition, videoPosterOf } from '../geometry/fills.js';
@@ -158,8 +158,12 @@ function renderNode(n, parent, scope, icon = false) {
         // A text the page count writes (a simple field's total): Play writes it again when a new page size changes the count.
         const windowed = host?.slots?.find(s => s.window !== undefined);
         const counts = windowed && host.props[windowed.count]?.node?.key === (n.behavior?.slot ?? n.name);
+        // A timer's text (a Statistic counting down or up): it says where it starts and its format, so Play ticks it (timer.js).
+        const number = host?.anatomy.find(a => a.text?.number?.timer !== undefined && a.id === (n.behavior?.slot ?? n.name))?.text.number;
+        const timerProps = number ? resolveProps(host, owningInstanceOf(n, scope)?.behavior?.props ?? {}) : null;
+        const timer = number ? timerAttrsOf(number, timerProps) : {};
         const hostProps = range ? resolveProps(host, owningInstanceOf(n, scope)?.behavior?.props ?? {}) : null;
-        const attrs = { ...(mirrored ? { 'data-mirror-to': '' } : {}), ...(textClass ? { class: textClass } : {}), ...(range ? { 'data-page-range': String(hostProps[range.format] ?? ''), 'data-range-total': String(hostProps[range.total]), 'data-range-size': String(hostProps[range.size]) } : {}), ...(counts ? { 'data-page-count': '' } : {}) };
+        const attrs = { ...timer, ...(mirrored ? { 'data-mirror-to': '' } : {}), ...(textClass ? { class: textClass } : {}), ...(range ? { 'data-page-range': String(hostProps[range.format] ?? ''), 'data-range-total': String(hostProps[range.total]), 'data-range-size': String(hostProps[range.size]) } : {}), ...(counts ? { 'data-page-count': '' } : {}) };
         return Object.keys(attrs).length ? { ...element, attrs: { ...element.attrs, ...attrs } } : element;
     }
     if (VECTOR.includes(n.type) || arcActive(n)) {
@@ -410,6 +414,12 @@ function renderTemplate(n, template, parent, scope) {
     }
     // A persistent state the stylesheet selects as an attribute is drawn from its prop, as the export writes it.
     for (const { attr, prop } of stateAttributesOf(template)) if (props[prop] === true) attrs[attr] = true;
+    // An item of a box a click picks the current one of (a clickable Steps' step): it says the state attributes each status gives it, so Play can switch them (status-play.js).
+    const picked = isBoxSlot(scope.byId.get(n.parentId)) ? statusPickPropOf(template) : null;
+    if (picked) attrs['data-status-sets'] = template.props[picked].options.map(option => {
+        const at = resolveProps(template, { ...(n.behavior?.props ?? {}), [picked]: option });
+        return `${option}=${stateAttributesOf(template).filter(({ prop }) => at[prop] === true).map(({ attr }) => attr).join(' ')}`;
+    }).join(';');
     // A derived state (Tab's card-active: card and active) is an attribute too; a click in Play keeps it in step (applyToggle reads data-derived).
     const attrOfProp = prop => stateAttributesOf(template).find(a => a.prop === prop)?.attr;
     // An `any` rule (an arrow blocked at its limit or while disabled) follows the attributes it can see: `<attr>|<attrs>`.
@@ -580,7 +590,7 @@ function renderTemplate(n, template, parent, scope) {
                     // The canvas layer is the text's source: the label is the layer labelEntryOf finds, and what it holds is what Play draws. A template with no such layer falls back to the prop.
                     const primary = slot.id === primarySlotOf(template);
                     const held = primary ? labelEntry?.node?.text : undefined;
-                    out.push({ tag: 'span', nodeId: primary ? labelEntry?.node?.id : undefined, attrs: { class: `${template.id}-${slot.id}` }, style, text: typeof held === 'string' ? held : String(props[slot.id] ?? ''), children: [] });
+                    out.push({ tag: 'span', nodeId: primary ? labelEntry?.node?.id : undefined, attrs: { class: `${template.id}-${slot.id}`, ...(slot.text?.number ? timerAttrsOf(slot.text.number, props) : {}) }, style, text: typeof held === 'string' ? held : String(props[slot.id] ?? ''), children: [] });
                 }
             }
         }
@@ -681,6 +691,9 @@ function renderTemplate(n, template, parent, scope) {
         const fillSlot = (template.slots ?? []).find(s => s.fillBy !== undefined && s.box === slot.id);
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true) popupAttrs['data-fill-by'] = `data-${fillSlot.fillBy.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true && fillSlot.fillBy.clear !== undefined && props[fillSlot.fillBy.clear] === true) popupAttrs['data-fill-clear'] = '';
+        // A box whose items take their status by place and a click picks the current one (antd's Steps onChange): it says the item's status attribute and the current item's status.
+        const statusSlot = (template.slots ?? []).find(s => s.statusBy?.pick !== undefined && s.box === slot.id);
+        if (statusSlot && props[statusSlot.statusBy.pick] === true) Object.assign(popupAttrs, { 'data-status-pick': `data-${statusSlot.statusBy.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`, 'data-status-at': String(statusSlot.statusBy.status ? props[statusSlot.statusBy.status] : 'process') });
         const halfSlot = fillSlot?.halfBy;
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true && halfSlot && props[halfSlot.when] === true) popupAttrs['data-fill-half'] = `data-${halfSlot.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
         // A suggestion box (an autocomplete's list): it names the class of its items' labels, so Play can match them against the typed text and write a pick into the field (suggest.js).
@@ -910,6 +923,17 @@ function transformOf(n) {
     if (n.flipX) parts.push('scaleX(-1)');
     if (n.flipY) parts.push('scaleY(-1)');
     return parts.join(' ');
+}
+
+/** What a timer's text says to Play (timer.js) while the props make it one: its way, the milliseconds it starts at, its format. */
+function timerAttrsOf(number, props) {
+    return timerOn(number, props) ? { 'data-timer': String(props[number.timer]), 'data-timer-ms': String(timerStartMs(props[number.value])), 'data-timer-format': String(props[number.format] ?? '') } : {};
+}
+
+/** The status prop of a template whose components a box picks among by a click (a slot's `statusBy.pick` that accepts it), or null. */
+function statusPickPropOf(template) {
+    for (const owner of TEMPLATES.values()) for (const slot of owner.slots ?? []) if (slot.statusBy?.pick !== undefined && (slot.accepts ?? []).includes(template.id) && template.props[slot.statusBy.prop]?.type === 'enum') return slot.statusBy.prop;
+    return null;
 }
 
 /**
