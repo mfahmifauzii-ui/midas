@@ -680,6 +680,7 @@ function renderTemplate(n, template, parent, scope) {
         // A fill box (a rating's stars) says the attribute of its items' filled state while it is not read only: a click fills up to the item (fill-play.js).
         const fillSlot = (template.slots ?? []).find(s => s.fillBy !== undefined && s.box === slot.id);
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true) popupAttrs['data-fill-by'] = `data-${fillSlot.fillBy.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
+        if (fillSlot && props[fillSlot.fillBy.readOnly] !== true && fillSlot.fillBy.clear !== undefined && props[fillSlot.fillBy.clear] === true) popupAttrs['data-fill-clear'] = '';
         // A suggestion box (an autocomplete's list): it names the class of its items' labels, so Play can match them against the typed text and write a pick into the field (suggest.js).
         const suggestSlot = (template.slots ?? []).find(s => s.suggest === true && s.box === slot.id);
         if (suggestSlot) { const item = TEMPLATES.get(suggestSlot.seed?.[0]?.template); popupAttrs['data-suggest-label'] = `${item.id}-${item.primarySlot}`; }

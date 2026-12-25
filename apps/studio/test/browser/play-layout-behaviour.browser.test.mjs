@@ -49,7 +49,7 @@ async function play(page, id, shot) {
 /** The text of every item of `selector` that is drawn. */
 const shownTexts = locator => locator.evaluateAll(els => els.filter(e => e.getClientRects().length).map(e => e.textContent.trim()));
 
-const TABLE_DEPS = [['antd-tag', 'Tag'], ['antd-rating-star', 'Rating Star'], ['antd-rating', 'Rating'], ['antd-cell-value', 'CellValue'], ['antd-table-cell', 'Table Cell'], ['antd-table-row', 'Table Row']];
+const TABLE_DEPS = [['antd-tag', 'Tag'], ['antd-rate-star', 'Rate Star'], ['antd-rate', 'Rate'], ['antd-cell-value', 'CellValue'], ['antd-table-cell', 'Table Cell'], ['antd-table-row', 'Table Row']];
 /** Each element's box, in layout px from the root. */
 const boxes = (root, selector) => root.evaluate((el, selector) => {
     const o = el.getBoundingClientRect(), s = o.width / el.offsetWidth;

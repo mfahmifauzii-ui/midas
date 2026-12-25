@@ -6,7 +6,7 @@ import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { slotFillPatch } from '../src/behavior-engine/slot-rules.js';
 
 test('a FormItem control slot takes an Input or a Select', () => {
-    assert.deepEqual(TEMPLATES.get('formitem').slots[0].accepts, ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rating']);
+    assert.deepEqual(TEMPLATES.get('formitem').slots[0].accepts, ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rate']);
 });
 
 test('a Table fills its Pagination across its width', () => {

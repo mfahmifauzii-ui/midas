@@ -90,7 +90,7 @@ export const FORM_ITEM = {
     previewStates: {},
     statePseudo: { isError: '[data-is-error]', isWarning: '[data-is-warning]', disabled: ':disabled' },
     // The control this item labels: any form control.
-    slots: [{ id: 'control', name: 'Control', description: 'The control this item labels', min: 1, max: 1, accepts: ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rating'], onlyAccepts: true, showEmpty: true, fillCounter: true, fill: true, layout: 'vertical', parent: 'controlBox',
+    slots: [{ id: 'control', name: 'Control', description: 'The control this item labels', min: 1, max: 1, accepts: ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rate'], onlyAccepts: true, showEmpty: true, fillCounter: true, fill: true, layout: 'vertical', parent: 'controlBox',
         propagate: { validateStatus: { prop: 'status', map: { none: 'default', success: 'default', validating: 'default', warning: 'warning', error: 'error' }, also: { prop: 'feedback', when: 'hasFeedback', map: { none: 'none', success: 'success', validating: 'validating', warning: 'warning', error: 'error' } } } } }],
     display: {
         root: {},

@@ -38,8 +38,8 @@ test('a created Segmented measures the same on the canvas and in Play at every S
     const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl);
 
     const failures = [];
-    for (const [fullWidth, name] of [[false, 'hug'], [true, 'fill']]) {
-        await setProp(page, 'fullWidth', fullWidth);
+    for (const [block, name] of [[false, 'hug'], [true, 'fill']]) {
+        await setProp(page, 'block', block);
         for (const mode of modes) {
             await page.locator('[data-inspector-tab="design"]').click();
             await page.selectOption(`select[data-var-mode="${sizeColl}"]`, mode.id);

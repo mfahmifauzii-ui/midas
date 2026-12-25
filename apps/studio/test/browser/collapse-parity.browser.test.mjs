@@ -1,4 +1,4 @@
-// Accordion on the canvas and in Play: a created Accordion (three items, closed) measured at every Size mode, the items at the same Size, within 0.5px.
+// Collapse on the canvas and in Play: a created Collapse (three panels, closed) measured at every Size mode, the panels at the same Size, within 0.5px.
 // Items start closed: the canvas hides the content (startHidden) and Play starts with it closed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
 import { isolatedStage, measurePair, setProp, templateAlone } from './parity-helpers.mjs';
 
-// Play clips the bottom of the frame at the accordion, so the frame gets room below it.
+// Play clips the bottom of the frame at the collapse, so the frame gets room below it.
 async function frameWithRoom(page, id, room) {
     const frameId = await page.evaluate(id => {
         let n = window.midas.doc.get(id);
@@ -22,19 +22,19 @@ async function frameWithRoom(page, id, room) {
     await page.evaluate(id => window.midas.select([id]), id);
 }
 
-const itemsOf = (page, id) => page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.isInstance && window.midas.doc.get(n.sourceId)?.behavior?.templateId === 'antd-accordion-item').map(n => n.id), id);
+const itemsOf = (page, id) => page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.isInstance && window.midas.doc.get(n.sourceId)?.behavior?.templateId === 'antd-collapse-panel').map(n => n.id), id);
 
-test('a created Accordion measures the same on the canvas and in Play at every Size, closed, within 0.5px', async t => {
+test('a created Collapse measures the same on the canvas and in Play at every Size, closed, within 0.5px', async t => {
     const stop = await ensureDevServers();
     t.after(stop);
     mkdirSync(ARTIFACTS, { recursive: true });
     const browser = await launchBrowser();
     t.after(() => browser.close());
-    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-accordion-parity.midas' }));
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-collapse-parity.midas' }));
 
-    // The items are seeded from an Accordion Item master the file has: built alone (Generate Design System is the slow path).
-    await templateAlone(page, 'antd-accordion-item', { name: 'Accordion Item' });
-    const id = await templateAlone(page, 'antd-accordion', { name: 'Accordion' });
+    // The items are seeded from an Collapse Panel master the file has: built alone (Generate Design System is the slow path).
+    await templateAlone(page, 'antd-collapse-panel', { name: 'Collapse Panel' });
+    const id = await templateAlone(page, 'antd-collapse', { name: 'Collapse' });
     await frameWithRoom(page, id, 200);
     const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
     const sizeColl = master.behavior.variables.size;
@@ -45,15 +45,15 @@ test('a created Accordion measures the same on the canvas and in Play at every S
 
     const failures = [];
     for (const mode of modes) {
-        // The Accordion's Size reaches its items (the nested Size rule), so each item is measured at the same Size.
+        // The Collapse's Size reaches its panels (the nested Size rule), so each item is measured at the same Size.
         await page.evaluate(id => window.midas.select([id]), id);
         await page.locator('[data-inspector-tab="design"]').click();
         await page.selectOption(`select[data-var-mode="${sizeColl}"]`, mode.id);
         await page.evaluate(() => document.fonts.ready);
         await settle(page, 6);
-        const label = `antd-accordion ${mode.name}`;
-        const pair = `pair-antd-accordion-${mode.name.toLowerCase()}`;
-        // Actual size: a top-level frame is the window in Responsive, which stretched the accordion to 1400 x 900.
+        const label = `antd-collapse ${mode.name}`;
+        const pair = `pair-antd-collapse-${mode.name.toLowerCase()}`;
+        // Actual size: a top-level frame is the window in Responsive, which stretched the collapse to 1400 x 900.
         const m = await measurePair(page, browser, id, label, pair, { outline: false, matchBackdrop: true, playMode: 'actual-size' });
         failures.push(...m.failures);
     }

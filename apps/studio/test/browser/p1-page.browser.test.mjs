@@ -14,7 +14,7 @@ const MASTERS = [
     'antd-page-header', 'antd-menu', 'antd-content', 'antd-footer', 'antd-layout',
     'antd-title', 'antd-tab', 'antd-tabs', 'input', 'antd-select-option', 'antd-select', 'formitem', 'checkbox', 'radio', 'antd-radio-group', 'switch', 'antd-divider',
     'antd-link', 'antd-tag', 'antd-card',
-    'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row', 'antd-table', 'antd-pagination-item', 'antd-pagination',
+    'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row', 'antd-table', 'antd-pagination-item', 'antd-pagination',
     'antd-dialog',
 ];
 

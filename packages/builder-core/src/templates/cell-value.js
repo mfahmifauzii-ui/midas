@@ -35,8 +35,8 @@ export const CELL_VALUE = {
             seed: [{ template: 'antd-tag', props: { label: 'Status' }, follow: { size: 'size' } }],
         },
         {
-            id: 'rating', name: 'Rating', description: 'The stars of the cell', holds: 'instance', accepts: ['antd-rating'], onlyAccepts: true, min: 0, max: 1, showEmpty: false, layout: 'horizontal', parent: 'ratingBox',
-            seed: [{ template: 'antd-rating', follow: { size: 'size' } }],
+            id: 'rating', name: 'Rating', description: 'The stars of the cell', holds: 'instance', accepts: ['antd-rate'], onlyAccepts: true, min: 0, max: 1, showEmpty: false, layout: 'horizontal', parent: 'ratingBox',
+            seed: [{ template: 'antd-rate', follow: { size: 'size' } }],
         },
         {
             id: 'actions', name: 'Action', description: 'The buttons of the cell', holds: 'instance', accepts: ['icon-button', 'button', 'antd-dropdown-menu'], onlyAccepts: true, min: 0, showEmpty: true, layout: 'horizontal', parent: 'actionsBox',

@@ -720,6 +720,7 @@ function slotProblems(schema, templateIds, schemas) {
             const nb = slot.numberBy;
             if (!isPlainObject(nb) || !isName(nb.prop) || schema.props?.[nb.when]?.type !== 'boolean' || schema.props?.[nb.when]?.source !== 'literal') out.push(`${tag} numberBy must name the item's text prop and a boolean prop of the owner as when`);
             if (slot.box === undefined) out.push(`${tag} numberBy needs a box: the number follows the items' place`);
+            if (nb?.start !== undefined && schema.props?.[nb.start]?.type !== 'number') out.push(`${tag} numberBy start must name a number prop of the owner`);
         }
         // sortBy: the items are kept in order of a score text prop, highest first, while a boolean prop of the owner holds (a Leaderboard's entries).
         if (slot.sortBy !== undefined) {
@@ -740,6 +741,7 @@ function slotProblems(schema, templateIds, schemas) {
         if (slot.statusBy !== undefined) {
             const sb = slot.statusBy;
             if (!isPlainObject(sb) || schema.props?.[sb.current]?.type !== 'number' || schema.props?.[sb.current]?.source !== 'literal') out.push(`${tag} statusBy must name a number prop of the owner as current`);
+            else if (sb.status !== undefined && schema.props?.[sb.status]?.type !== 'enum') out.push(`${tag} statusBy status must name an enum prop of the owner`);
             if (slot.box === undefined) out.push(`${tag} statusBy needs a box: the status follows the items' place`);
             else if (isPlainObject(sb) && !isName(sb.prop)) out.push(`${tag} statusBy must name the item's status prop`);
         }
@@ -756,6 +758,7 @@ function slotProblems(schema, templateIds, schemas) {
             const fb = slot.fillBy;
             if (!isPlainObject(fb) || schema.props?.[fb.value]?.type !== 'number' || schema.props?.[fb.value]?.source !== 'literal' || !isName(fb.prop)) out.push(`${tag} fillBy must name a number prop of the owner as value and the item's boolean prop`);
             else if (fb.readOnly !== undefined && props[fb.readOnly]?.type !== 'boolean') out.push(`${tag} fillBy readOnly must name a boolean prop`);
+            else if (fb.clear !== undefined && props[fb.clear]?.type !== 'boolean') out.push(`${tag} fillBy clear must name a boolean prop`);
             if (slot.box === undefined) out.push(`${tag} fillBy needs a box: the fill follows the items' place`);
         }
         // Mirror: the owner's text shows the label of the selected item (a Select's trigger); it needs the selection and an anatomy text to write.
@@ -1022,6 +1025,7 @@ function popupProblems(schema, templateIds) {
         // A turned icon is an icon slot of the anatomy, or `{ template, slot }`: the icon of a nested template (a Table Row's expand cell).
         const turnable = t => typeof t === 'string' ? (Array.isArray(schema.anatomy) ? schema.anatomy : []).some(s => isPlainObject(s) && s.id === t && s.kind === 'icon') : isPlainObject(t) && typeof t.template === 'string' && typeof t.slot === 'string' && (!templateIds || templateIds.has(t.template));
         if (popup.turn !== undefined && !(Array.isArray(popup.turn) && popup.turn.every(turnable))) out.push(`popup on "${popup.slot}" turn must list icon slots of the anatomy, or { template, slot } of a nested template`);
+        if (popup.turnDegrees !== undefined && !(popup.turn !== undefined && [90, 180].includes(popup.turnDegrees))) out.push(`popup on "${popup.slot}" turnDegrees must be 90 or 180, with a turn`);
         if (popup.layer !== undefined && !['dropdown', 'popover', 'tooltip'].includes(popup.layer)) out.push(`popup on "${popup.slot}" layer must be dropdown, popover or tooltip`);
         // A searchable list: `search` names the switch, `notFound` the line shown when nothing matches.
         if (popup.search !== undefined && !(schema.props?.[popup.search]?.type === 'boolean' && schema.props?.[popup.notFound]?.type === 'string')) out.push(`popup on "${popup.slot}" search must name a boolean prop, with a text prop as notFound`);

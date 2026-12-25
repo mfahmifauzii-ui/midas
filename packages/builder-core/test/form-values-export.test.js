@@ -15,7 +15,7 @@ const source = id => {
     return out.files[`${componentNameOf(model.template)}.tsx`];
 };
 
-for (const id of ['input', 'antd-autocomplete', 'antd-cascader', 'inputnumber', 'antd-date-picker', 'antd-time-picker', 'antd-slider', 'antd-rating']) {
+for (const id of ['input', 'antd-autocomplete', 'antd-cascader', 'inputnumber', 'antd-date-picker', 'antd-time-picker', 'antd-slider', 'antd-rate']) {
     test(`${id} reports its value to its FormItem`, () => {
         const code = source(id);
         assert.match(code, /const report = useContext\(FormValueContext\);/);

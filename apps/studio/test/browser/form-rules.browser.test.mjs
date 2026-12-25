@@ -118,11 +118,11 @@ required('Input OTP', 'antd-input-otp', ['antd-code-cell'], async (form, page) =
     await cells.first().click();
     await page.keyboard.type('12');
 });
-inForm('Rating: a minimum is checked when a star is clicked', 'antd-rating', ['antd-rating-star'], { rule: { check: 'min', value: 3 } }, async (form, page) => {
-    await form.control.locator('.antd-rating-star').first().click();
+inForm('Rate: a minimum is checked when a star is clicked', 'antd-rate', ['antd-rate-star'], { rule: { check: 'min', value: 3 } }, async (form, page) => {
+    await form.control.locator('.antd-rate-star').first().click();
     await settle(page, 4);
     assert.deepEqual(await form.help(), [MESSAGE]);
-    await form.control.locator('.antd-rating-star').nth(3).click();
+    await form.control.locator('.antd-rate-star').nth(3).click();
     await settle(page, 4);
     assert.deepEqual(await form.help(), []);
 });

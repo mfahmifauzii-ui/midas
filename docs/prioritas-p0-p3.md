@@ -61,7 +61,7 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 | Mini Table | Table size small (dihapus 2026-12-25) |
 | Stat Card | Statistic di dalam Card (dihapus dan diganti 2026-12-25) |
 | Activity Feed | Timeline (dihapus dan diganti 2026-12-25) |
-| Accordion, Stepper, Rating, Segmented | Collapse, Steps, Rate, Segmented |
+| Accordion, Stepper, Rating, Segmented | Collapse, Steps, Rate, Segmented (dihapus dan diganti 2026-12-25) |
 | Tooltip, Popover, Drawer, Slider, Calendar, pickers, Progress, Timeline, Tree, Table | komponen antd bernama sama |
 
 **Diputuskan (2026-12-23):** Filter Bar, Profile, Section Header, Page Header, Goal Card, Leaderboard, Cell Value dan Chart tidak punya padanan langsung di antd. Tetap ada, isinya disusun dari komponen antd dengan hover, fokus dan animasi antd.

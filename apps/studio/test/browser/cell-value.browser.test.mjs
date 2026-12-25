@@ -1,4 +1,4 @@
-// CellValue on the canvas and in Play at every Size, in each Kind: text, one Tag, and a Rating: every canvas node is a Play element within 0.5px. The Tags and the Rating
+// CellValue on the canvas and in Play at every Size, in each Kind: text, one Tag, and a Rate: every canvas node is a Play element within 0.5px. The Tags and the Rating
 // are the seeds of their slots, so their templates are built first.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ async function open(t) {
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'cell-value.midas' }));
-    for (const dep of ['antd-tag', 'antd-rating-star', 'antd-rating']) await templateAlone(page, dep, { name: dep });
+    for (const dep of ['antd-tag', 'antd-rate-star', 'antd-rate']) await templateAlone(page, dep, { name: dep });
     const iconButton = await templateAlone(page, 'icon-button', { name: 'icon-button' });
     const iconButtonMaster = await page.evaluate(id => window.midas.doc.get(id).sourceId, iconButton);
     const id = await templateAlone(page, 'antd-cell-value');

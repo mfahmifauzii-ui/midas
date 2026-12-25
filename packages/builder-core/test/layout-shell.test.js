@@ -90,8 +90,8 @@ test('Upload holds a Button trigger or a drop area, then its Upload Items; an it
 test('CellValue shows one form by Kind: text, Tags, a Rating or actions, each a content slot in its own container', () => {
     const cell = get('antd-cell-value');
     assert.deepEqual(validateTemplateSchema(cell), []);
-    assert.deepEqual(cell.slots.map(s => [s.id, s.accepts, s.parent]), [['badges', ['antd-tag'], 'badgesBox'], ['rating', ['antd-rating'], 'ratingBox'], ['actions', ['icon-button', 'button', 'antd-dropdown-menu'], 'actionsBox']]);
-    assert.deepEqual(templateDependencies(cell, [...TEMPLATES.values()]).sort(), ['antd-dropdown-menu', 'antd-rating', 'antd-tag', 'button', 'icon-button']);
+    assert.deepEqual(cell.slots.map(s => [s.id, s.accepts, s.parent]), [['badges', ['antd-tag'], 'badgesBox'], ['rating', ['antd-rate'], 'ratingBox'], ['actions', ['icon-button', 'button', 'antd-dropdown-menu'], 'actionsBox']]);
+    assert.deepEqual(templateDependencies(cell, [...TEMPLATES.values()]).sort(), ['antd-dropdown-menu', 'antd-rate', 'antd-tag', 'button', 'icon-button']);
 });
 
 test('a Table Cell holds a CellValue instead of its label while Has content is on, and its Row turns that on for body cells only', () => {

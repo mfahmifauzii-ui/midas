@@ -1,4 +1,4 @@
-// Rating, Slider, Calendar, Time Picker and Date Picker (Modula batch 3, P1): the stars filled by value, the slider's ratio widths, and what each of the others draws and does.
+// Rate, Slider, Calendar, Time Picker and Date Picker (Modula batch 3, P1): the stars filled by value, the slider's ratio widths, and what each of the others draws and does.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
@@ -20,14 +20,14 @@ const exportOf = (template, name) => {
 };
 
 test('every schema of the batch is valid', () => {
-    for (const id of ['antd-rating-star', 'antd-rating', 'antd-slider']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
+    for (const id of ['antd-rate-star', 'antd-rate', 'antd-slider']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
 });
 
-test('the Rating holds `max` stars, the first `value` filled, and depends on the star', () => {
-    const [stars] = get('antd-rating').slots;
-    assert.equal(stars.count, 'max');
-    assert.deepEqual(stars.fillBy, { value: 'value', prop: 'filled', readOnly: 'readOnly' });
-    assert.deepEqual(templateDependencies(get('antd-rating'), [...TEMPLATES.values()]), ['antd-rating-star']);
+test('the Rate holds `count` stars, the first `value` filled, and depends on the star', () => {
+    const [stars] = get('antd-rate').slots;
+    assert.equal(stars.count, 'count');
+    assert.deepEqual(stars.fillBy, { value: 'value', prop: 'filled', readOnly: 'disabled', clear: 'allowClear' });
+    assert.deepEqual(templateDependencies(get('antd-rate'), [...TEMPLATES.values()]), ['antd-rate-star']);
     assert.deepEqual(filledByValue(3, 5), [true, true, true, false, false]);
     assert.deepEqual(filledByValue(0, 3), [false, false, false]);
     assert.deepEqual(filledByValue(9, 2), [true, true]);
@@ -35,9 +35,9 @@ test('the Rating holds `max` stars, the first `value` filled, and depends on the
     assert.deepEqual(filledByValue(2.9, 4), [true, true, false, false], 'a part of a star does not fill it');
 });
 
-test('a star is the warning colour while filled and the disabled colour while empty', () => {
-    const star = get('antd-rating-star');
-    assert.equal(star.tokenRoles.fg, 'fg-disabled');
+test('a star is the warning colour while filled and the split colour while empty', () => {
+    const star = get('antd-rate-star');
+    assert.equal(star.tokenRoles.fg, 'border-secondary');
     assert.equal(star.tokenRoles['fg-filled'], 'preset-warning-solid');
     assert.equal(star.persistentStates.filled.tokens.fg, 'fg-filled');
     assert.equal(star.icons[0].role, 'star');
@@ -389,13 +389,13 @@ test('a Date Picker draws its trigger text and the popup for the Play marks', ()
     assert.equal(cell['data-value'], '2026-12-17');
 });
 
-// ---- the parts that were open: rating clicks, slider drag and keys ----
+// ---- the parts that were open: rate clicks, slider drag and keys ----
 
 import { applyFill } from '../src/prototype/fill-play.js';
 import { sliderSnap, sliderValueAt, startSliderDrag, sliderKey } from '../src/prototype/slider-play.js';
 
-test('a click on a star fills the stars up to it, and a click on the last filled star clears them', () => {
-    const box = fakeEl('div', { 'data-fill-by': 'data-filled' });
+test('a click on a star fills the stars up to it, and with Allow clear a click on the last filled star clears them', () => {
+    const box = fakeEl('div', { 'data-fill-by': 'data-filled', 'data-fill-clear': '' });
     const stars = Array.from({ length: 5 }, (_, i) => fakeEl('span', i < 3 ? { 'data-filled': '' } : {}, box));
     const filled = () => stars.map(s => (s.hasAttribute('data-filled') ? 'F' : 'e')).join('');
     assert.equal(applyFill(stars[4]), true);
@@ -405,14 +405,20 @@ test('a click on a star fills the stars up to it, and a click on the last filled
     applyFill(stars[1]);
     assert.equal(filled(), 'eeeee', 'the last filled star clears');
     assert.equal(applyFill(fakeEl('div')), false);
+    const kept = fakeEl('div', { 'data-fill-by': 'data-filled' });
+    const two = Array.from({ length: 3 }, (_, i) => fakeEl('span', i < 2 ? { 'data-filled': '' } : {}, kept));
+    applyFill(two[1]);
+    assert.deepEqual(two.map(x => x.hasAttribute('data-filled')), [true, true, false], 'without Allow clear the value stays');
 });
 
-test('the Rating is read only when its prop says so: the stars carry no fill attribute then', () => {
-    const on = playRootOf(get('antd-rating'), {}).root;
+test('a disabled Rate takes no click: the stars carry no fill attribute then; Allow clear says so on the box', () => {
+    const on = playRootOf(get('antd-rate'), {}).root;
     const box = n => (n.children ?? []).find(c => c.attrs?.['data-fill-by'] !== undefined || (c.children ?? []).some(x => x.attrs?.['data-fill-by'] !== undefined));
     const has = tree => JSON.stringify(tree).includes('data-fill-by');
-    assert.ok(has(on), 'a rating takes a click');
-    assert.ok(!has(playRootOf(get('antd-rating'), { readOnly: true }).root), 'a read only rating does not');
+    assert.ok(has(on), 'a rate takes a click');
+    assert.ok(JSON.stringify(on).includes('data-fill-clear'), 'Allow clear is on by default');
+    assert.ok(!JSON.stringify(playRootOf(get('antd-rate'), { allowClear: false }).root).includes('data-fill-clear'));
+    assert.ok(!has(playRootOf(get('antd-rate'), { disabled: true }).root), 'a disabled rate does not');
     assert.ok(box);
 });
 
@@ -627,7 +633,7 @@ test('the pointer over a star previews the rating up to it, and leaving the box 
     previewFill(stars[0], false);
     assert.ok(stars.every(s => !s.hasAttribute('data-fill-preview')));
     previewFill(fakeEl('div'), true);
-    assert.equal(get('antd-rating-star').persistentStates.preview.tokens.fg, 'fg-filled');
+    assert.equal(get('antd-rate-star').persistentStates.preview.tokens.fg, 'fg-filled');
 });
 
 test('Date Picker Min and Max pass to the Calendar of its popup', async () => {

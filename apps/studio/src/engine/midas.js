@@ -11842,11 +11842,11 @@ function syncStatuses(inst, template) {
     const values = resolveProps(template, inst.behavior?.props ?? {});
     // What a slot writes into its items by their place; one slot may write several (a Leaderboard highlights and numbers its entries).
     const writers = {
-        statusBy: (by, own) => statusesByIndex(values[by.current], own),
+        statusBy: (by, own) => statusesByIndex(values[by.current], own, by.status ? values[by.status] : undefined),
         stripeBy: (by, own) => stripedByIndex(values[by.when], own.length),
         lastBy: (by, own) => lastByIndex(own.length, by.unless ? values[by.unless] : false),
         highlightBy: (by, own) => highlightedByIndex(values[by.count], own.length),
-        numberBy: (by, own) => rowNumbersByIndex(values[by.when], own),
+        numberBy: (by, own) => rowNumbersByIndex(values[by.when], own, by.start ? Number(values[by.start] ?? 0) + 1 : 1),
         charBy: (by, own) => charsByIndex(values[by.value], by.mask ? values[by.mask] : false, own.length),
         fillBy: (by, own) => filledByValue(values[by.value], own.length),
     };

@@ -12,7 +12,7 @@ const cssOf = id => {
     return Object.entries(files).filter(([n]) => n.endsWith('.css')).map(([, c]) => c).join('\n');
 };
 
-for (const [id, away] of [['antd-select', 'transform: translateY\\(-4px\\)'], ['antd-accordion-item', 'transform: translateY\\(-4px\\)'], ['antd-dropdown-menu', 'scale: 0\\.9'], ['antd-popover', 'scale: 0\\.9'], ['antd-tooltip', 'scale: 0\\.9']]) {
+for (const [id, away] of [['antd-select', 'transform: translateY\\(-4px\\)'], ['antd-collapse-panel', 'transform: translateY\\(-4px\\)'], ['antd-dropdown-menu', 'scale: 0\\.9'], ['antd-popover', 'scale: 0\\.9'], ['antd-tooltip', 'scale: 0\\.9']]) {
     test(`${id}: the popup box eases in and out over the Motion tokens, and is display none once it has left`, () => {
         const css = cssOf(id);
         assert.match(css, /transition: opacity var\(--motion-duration-base\) var\(--motion-easing-out\), transform [^;]*display var\(--motion-duration-base\) var\(--motion-easing-out\) allow-discrete;/);

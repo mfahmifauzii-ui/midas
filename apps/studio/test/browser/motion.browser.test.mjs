@@ -69,7 +69,7 @@ test('Segmented: the selected fill travels to the segment clicked, then rests on
 test('Table row: every cell of a hovered row takes the hover fill', async t => {
     const { page, errors } = await open(t, 'motion-table-row.midas');
     // The body cells hold a CellValue (the row's Cell values), so its templates are built first.
-    for (const dep of ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value']) await templateAlone(page, dep, { name: dep });
+    for (const dep of ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value']) await templateAlone(page, dep, { name: dep });
     await templateAlone(page, 'antd-table-cell', { name: 'Table Cell' });
     const id = await templateAlone(page, 'antd-table-row', { name: 'Table Row' });
     await settle(page, 4);
@@ -84,19 +84,19 @@ test('Table row: every cell of a hovered row takes the hover fill', async t => {
     assert.deepEqual(errors, []);
 });
 
-test('Accordion Item: the chevron turns over the Motion duration and the content eases in as the item opens', async t => {
-    const { page, errors } = await open(t, 'motion-accordion.midas');
-    const id = await templateAlone(page, 'antd-accordion-item', { name: 'Accordion Item' });
+test('Collapse Panel: the arrow turns over the Motion duration and the content eases in as the panel opens', async t => {
+    const { page, errors } = await open(t, 'motion-collapse.midas');
+    const id = await templateAlone(page, 'antd-collapse-panel', { name: 'Collapse Panel' });
     await settle(page, 4);
-    await playIn(page, id, '.play-overlay .antd-accordion-item-header');
-    const chevron = '.play-overlay [class*="antd-accordion-item-chevron"]';
+    await playIn(page, id, '.play-overlay .antd-collapse-panel-header');
+    const chevron = '.play-overlay .antd-collapse-panel-arrowStart';
     const state = () => page.evaluate(chevronSel => {
         const el = [...document.querySelectorAll(chevronSel)].find(e => getComputedStyle(e).display !== 'none');
         const body = document.querySelector('.play-overlay [data-popup]');
         return { turn: getComputedStyle(el).transform, transition: getComputedStyle(el).transitionDuration, bodyTransition: getComputedStyle(body).transitionProperty };
     }, chevron);
     assert.equal((await state()).turn, 'none', 'closed: the chevron is not turned');
-    await page.locator('.play-overlay .antd-accordion-item-header').click();
+    await page.locator('.play-overlay .antd-collapse-panel-header').click();
     const opening = await state();
     assert.notEqual(opening.transition, '0s', 'the turn is a transition');
     assert.match(opening.bodyTransition, /opacity.*display/, 'the content eases in and out');
@@ -138,7 +138,7 @@ for (const [templateId, label] of [['antd-dialog', 'Dialog'], ['antd-drawer', 'D
         const entering = await page.evaluate(() => getComputedStyle(document.querySelector('.play-overlay-frame [data-exit]')).animationName);
         assert.match(entering, /enter/, 'the root plays its entrance as the overlay opens');
         await page.waitForTimeout(500);
-        const stage = await page.locator('.play-overlay .play-stage').boundingBox();
+        const stage = await page.locator('.play-overlay .play-stage:not(.play-notice-layer)').boundingBox();
         await page.mouse.click(stage.x + stage.width - 8, stage.y + stage.height - 8);
         await settle(page, 3);
         const leaving = await page.evaluate(() => { const f = document.querySelector('.play-overlay-frame'); return f ? { leaving: f.dataset.leaving, dismissed: f.querySelector('[data-exit]').hasAttribute('data-dismissed') } : null; });

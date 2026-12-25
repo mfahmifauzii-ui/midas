@@ -2271,7 +2271,7 @@ function popupRules(template) {
             const all = popup.turn.map(icon).join(', ');
             // A closed one inside an open one of the same template (a SubMenu in a SubMenu) keeps its icons upright: written after, at the same weight.
             const upright = popup.turn.map(t => `.${template.id}:not([${attr}]) ${icon(t)}`).join(', ');
-            rules.push(`${all} { transition: transform var(--motion-duration-slow) var(--motion-easing-in-out); }`, `${turned} { transform: rotate(180deg); }`, `${upright} { transform: none; }`, `@media (prefers-reduced-motion: reduce) { ${all} { transition: none; } }`);
+            rules.push(`${all} { transition: transform var(--motion-duration-slow) var(--motion-easing-in-out); }`, `${turned} { transform: rotate(${popup.turnDegrees ?? 180}deg); }`, `${upright} { transform: none; }`, `@media (prefers-reduced-motion: reduce) { ${all} { transition: none; } }`);
         }
         // A flow popup (an Accordion's content) stays in the layout: shown or hidden by the root's attribute, never placed.
         if (popup.flow) return rules;
@@ -2535,8 +2535,9 @@ function fieldRules(template, master, childrenOf) {
             // What fills the root's direct box follows the layout: a content slot, or a container of the anatomy, that says `fill` (a FormItem's column).
             const fills = key === 'root' ? [...(template.slots ?? []).filter(slot => slot.fill && slot.parent === undefined).map(slot => slot.id), ...(values === undefined ? (template.anatomy ?? []).filter(a => a.kind === 'frame' && a.fill === true && a.parent === undefined).map(a => a.id) : [])] : [];
             const direction = option => `.${template.id}[data-${prop}="${option}"]${target} {\n  flex-direction: ${(values?.[option] ?? option) === 'horizontal' ? 'row' : 'column'};\n}\n`;
-            const fill = (option, id) => `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${option === 'horizontal' ? '  flex: 1 1 0;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`;
-            return template.props[prop].options.flatMap(option => [direction(option), ...fills.map(id => fill(option, id))]);
+            const fill = (option, id) => `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${(values?.[option] ?? option) === 'horizontal' ? '  flex: 1 1 0;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`;
+            // A boolean prop (a Segmented's vertical) says true or false on the root.
+            return (template.props[prop].options ?? ['true', 'false']).flatMap(option => [direction(option), ...fills.map(id => fill(option, id))]);
         }
         // A prop that aligns the content to the end: one rule per side, selected on the data attribute the root carries.
         if (field === 'counterAlign') {

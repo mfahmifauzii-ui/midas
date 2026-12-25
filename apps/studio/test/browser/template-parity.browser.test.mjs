@@ -14,10 +14,15 @@ const CASES = [
     { name: 'Popconfirm', id: 'antd-popconfirm', deps: ['button'], open: 'press', placements: ['top', 'top-left', 'top-right', 'bottom', 'bottom-left', 'bottom-right', 'left', 'left-top', 'left-bottom', 'right', 'right-top', 'right-bottom'] },
     { name: 'Popconfirm pointing at the centre', id: 'antd-popconfirm', deps: ['button'], open: 'press', props: { pointAtCenter: true }, placements: ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'left-top', 'left-bottom', 'right-top', 'right-bottom'] },
     { name: 'Segmented', id: 'antd-segmented', deps: ['antd-segment'] },
-    { name: 'Accordion', id: 'antd-accordion', deps: ['antd-accordion-item'] },
+    { name: 'Segmented vertical round', id: 'antd-segmented', deps: ['antd-segment'], pixelShare: 0.03, props: { vertical: true, shape: 'round' } },
+    { name: 'Collapse', id: 'antd-collapse', deps: ['antd-collapse-panel'] },
+    { name: 'Collapse borderless', id: 'antd-collapse', deps: ['antd-collapse-panel'], props: { bordered: false } },
+    { name: 'Collapse ghost', id: 'antd-collapse', deps: ['antd-collapse-panel'], props: { ghost: true, expandIconPosition: 'end' } },
     // pixelShare: a small picture of vector glyphs (stars, step marks, dots) has its glyph edges drawn about a pixel apart by the canvas raster and the DOM's SVG while every box agrees within 0.5px (the rasterizer's residual, see AGENTS.md), so the share of differing pixels is the glyphs' outline.
-    { name: 'Stepper', id: 'antd-stepper', deps: ['antd-badge', 'antd-step'], pixelShare: 0.08 },
-    { name: 'Rating', id: 'antd-rating', deps: ['antd-rating-star'], pixelShare: 0.08 },
+    { name: 'Steps', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { current: 1 } },
+    { name: 'Steps vertical', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { direction: 'vertical', current: 1, status: 'error' } },
+    { name: 'Steps dot', id: 'antd-steps', deps: ['antd-step'], pixelShare: 0.08, props: { progressDot: true, current: 2 } },
+    { name: 'Rate', id: 'antd-rate', deps: ['antd-rate-star'], pixelShare: 0.08 },
     // A ratio width is written by the studio's prop sync, so a Slider or a Progress is measured once a prop has been written (a new instance holds a hair until then).
     { name: 'Slider', id: 'antd-slider', deps: [], props: { value: 50 } },
     { name: 'Calendar', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row'] },
@@ -32,7 +37,7 @@ const CASES = [
     { name: 'Descriptions vertical bordered', id: 'antd-descriptions', deps: ['antd-descriptions-item'], props: { bordered: true, layout: 'vertical' } },
     { name: 'Tree', id: 'antd-tree', deps: ['antd-tree-node'] },
     { name: 'Tree checkable', id: 'antd-tree', deps: ['checkbox', 'antd-tree-node'], props: { checkable: true } },
-    { name: 'Table', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
+    { name: 'Table', id: 'antd-table', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
     { name: 'Select', id: 'antd-select', deps: ['antd-select-option'] },
     { name: 'Select clear', id: 'antd-select', deps: ['antd-select-option'], props: { allowClear: true } },
     { name: 'Select loading', id: 'antd-select', deps: ['antd-select-option'], props: { loading: true } },
@@ -123,8 +128,8 @@ const CASES = [
     { name: 'Timeline pending', id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08, props: { pending: true } },
     { name: 'Timeline Item label', id: 'antd-timeline-item', deps: [], pixelShare: 0.08, props: { label: '2015-09-01', description: 'Create a services site' } },
     { name: 'Timeline Item avatar', id: 'antd-timeline-item', deps: ['antd-avatar'], pixelShare: 0.08, props: { customDot: true, description: 'Commented on the design' } },
-    { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
-    { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true }, frameFill: true },
+    { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
+    { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true }, frameFill: true },
 ];
 
 /** A second instance of the component inside its own box slot (a Compact in a Compact): before the case's props with `nestFirst`, else after them. */

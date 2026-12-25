@@ -4,8 +4,9 @@ import { ICON_END, ICON_START } from './icon-slots.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Segment (Modula WDS segmented control item): one choice of a Segmented's track, a label with an optional icon. Selected is exclusive in its box (a click in Play, or the
-// Behavior tab's Selected, turns the others off) and raises the segment on the page colour with the primary text. Size is the five Midas steps. Ant Design structure only.
+// Segment (an option of antd's Segmented): a label with an optional icon. Selected is exclusive in its box (a click in Play, or the Behavior tab's Selected, turns the
+// others off) and raises the segment on the page colour with the primary text. The Segmented sets Fill (block), Stacked (vertical), Shape and Disabled. Size is the five
+// Midas steps.
 
 /** @type {TemplateSchema} */
 export const SEGMENT = {
@@ -29,25 +30,30 @@ export const SEGMENT = {
         ...ICON_PROPS,
         hasIcon: { source: 'literal', type: 'boolean', default: false },
         iconPlacement: { ...ICON_PROPS.iconPlacement, visibleIf: { prop: 'hasIcon', is: true } },
-        // The track's full width makes each segment fill its share (the track copies it).
-        fill: { source: 'literal', type: 'boolean', default: false, node: { key: 'root', field: 'widthSizing', values: { true: 'fill', false: 'hug' } } },
+        // The track's block makes each segment fill its share, its vertical each fill the column (the track copies both).
+        fill: { source: 'literal', type: 'boolean', default: false },
+        stacked: { source: 'literal', type: 'boolean', default: false },
+        shape: { source: 'literal', type: 'enum', options: ['default', 'round'], labels: { default: 'Default', round: 'Round' }, default: 'default', control: 'segmented' },
+        fills: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'fill', is: true }, { prop: 'stacked', is: true }] } }, node: { key: 'root', field: 'widthSizing', values: { true: 'fill', false: 'hug' } } },
+        round: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'shape', is: 'round' } } },
         selected: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['textTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'bg', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'],
+        fromSize: ['textTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'radiusRound', 'iconSize', 'bg', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'],
     },
     tokenKinds: {
-        textTypography: 'typography', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length',
+        textTypography: 'typography', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', radiusRound: 'length', iconSize: 'length',
         bg: 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
     },
-    // Modula: an unselected segment is quiet text on the track, the selected one is the page colour with the primary text.
+    // antd: an unselected segment is quiet text on the track, the selected one the container colour with the text colour.
     tokenRoles: {
         textTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
         paddingX: spaceLadder([8, 12, 16, 20, 24]),
         paddingY: spaceLadder([4, 6, 8, 10, 12]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        radiusRound: 'radius-full',
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         bg: 'transparent',
         'bg-selected': 'bg',
@@ -57,11 +63,12 @@ export const SEGMENT = {
     },
     // Disabled is declared last, so it wins over selected.
     persistentStates: {
+        round: { prop: 'round', tokens: { radius: 'radiusRound' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
     previewStates: {},
-    statePseudo: { selected: '[data-selected]', disabled: ':disabled' },
+    statePseudo: { round: '[data-round]', selected: '[data-selected]', disabled: ':disabled' },
     // A click selects this segment and deselects the others in its box.
     // glideFill: the raised fill travels from the segment it left to the one clicked (Play only).
     toggle: { prop: 'selected', once: true, exclusive: true, glideFill: true },

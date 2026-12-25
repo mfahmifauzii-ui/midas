@@ -23,7 +23,7 @@ const build = f => applyTemplateToFrame(formItem, { frame: f, children: [], bind
 test('FormItem is a registered template, valid on its own: a label, its tooltip icon, one control slot that takes Input', () => {
     assert.ok(formItem, 'registered');
     assert.deepEqual(validateTemplateSchema(formItem, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(formItem.slots.map(s => [s.id, s.accepts, s.onlyAccepts, s.layout]), [['control', ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rating'], true, 'vertical']]);
+    assert.deepEqual(formItem.slots.map(s => [s.id, s.accepts, s.onlyAccepts, s.layout]), [['control', ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rate'], true, 'vertical']]);
     assert.deepEqual(layerSpecsOf(formItem).map(s => [s.key, s.role]), [['root', 'root'], ['labelBox', 'group'], ['label', 'text'], ['requiredMark', 'slot'], ['tooltipIcon', 'slot'], ['fieldBox', 'group'], ['controlBox', 'group'], ['helpText', 'slot'], ['extraText', 'slot'], ['control', 'content']]);
 });
 
@@ -37,7 +37,7 @@ test('the generator builds the master: a vertical root, the label bound to its t
     assert.ok(label.vars.typography, 'the label follows labelTypography');
     const control = out.created.find(n => n.propBind?.slot === 'control');
     assert.equal(control.layout, 'vertical');
-    assert.deepEqual(f.cprops.map(p => [p.id, p.type, p.accepts, p.onlyAccepts, p.min, p.max, p.showEmpty, p.fillCounter]), [['control', 'slot', ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rating'], true, 1, 1, true, true]]);
+    assert.deepEqual(f.cprops.map(p => [p.id, p.type, p.accepts, p.onlyAccepts, p.min, p.max, p.showEmpty, p.fillCounter]), [['control', 'slot', ['input', 'antd-select', 'inputnumber', 'antd-autocomplete', 'antd-input-otp', 'antd-date-picker', 'antd-time-picker', 'antd-cascader', 'checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group', 'switch', 'antd-slider', 'antd-rate'], true, 1, 1, true, true]]);
     assert.deepEqual(applyTemplateToFrame(formItem, { frame: f, children: out.created, binding: model.binding, variables, idOf }).created, [], 'applying again builds nothing');
 });
 

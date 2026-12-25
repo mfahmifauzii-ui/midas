@@ -1,15 +1,17 @@
 // A status-driven box (a slot with `statusBy`): the items take a status from their place and the owner's current index, as a stepper's steps do: the ones before it are
-// completed, the one at it is current, the ones after are upcoming. An item the designer set to error keeps it. A negative index leaves every item as it is.
+// finish, the one at it is process (or the owner's status), the ones after are wait. An item the designer set to error keeps it. A negative index leaves every item as it is.
 
 /**
- * The status each item of the box should have.
+ * The status each item of the box should have (antd's Steps): the ones before the current one are finish, the current one is the owner's status (process unless it says
+ * otherwise), the ones after are wait. An item the designer set to error keeps it. A negative index leaves every item as it is.
  * @param {number} current the owner's current index (0-based); a negative or non-numeric value means "leave the items alone"
  * @param {string[]} own the items' present statuses, in order
+ * @param {string} [at] the current item's status
  * @returns {string[]}
  */
-export function statusesByIndex(current, own) {
+export function statusesByIndex(current, own, at = 'process') {
     if (!Number.isFinite(current) || current < 0) return own;
-    return own.map((status, i) => (status === 'error' ? 'error' : i < current ? 'completed' : i === current ? 'current' : 'upcoming'));
+    return own.map((status, i) => (status === 'error' ? 'error' : i < current ? 'finish' : i === current ? at : 'wait'));
 }
 
 /**
@@ -46,10 +48,12 @@ export function highlightedByIndex(count, total) {
  * The label of each item of a box that numbers its rows (a Table's row numbers): 1, 2, ... while the owner's switch is on, else the items' own labels stay.
  * @param {boolean} on the owner's switch
  * @param {string[]} own the items' present labels, in order
+ * @param {number} [start] the first number (antd's Steps `initial` + 1)
  * @returns {string[]}
  */
-export function rowNumbersByIndex(on, own) {
-    return on === true ? own.map((_, i) => String(i + 1)) : own;
+export function rowNumbersByIndex(on, own, start = 1) {
+    const first = Number.isFinite(Number(start)) ? Math.floor(Number(start)) : 1;
+    return on === true ? own.map((_, i) => String(i + first)) : own;
 }
 
 /**

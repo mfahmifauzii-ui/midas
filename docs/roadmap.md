@@ -9,7 +9,7 @@ Diperbarui 2026-12-25. Sumber: [prioritas-p0-p3.md](prioritas-p0-p3.md) (bagian 
 | Bagian | Keadaan |
 |---|---|
 | P0 Foundations | Selesai (2026-12-14) |
-| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Tahap 1 sampai 5 selesai (2026-12-25); belum selengkap antd (Tahap 6 dan 7) |
+| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Tahap 1 sampai 6 selesai (2026-12-25); belum selengkap antd (Tahap 7) |
 | P2 dan P3 | Sebagian dibangun; status per komponen di `prioritas-p0-p3.md` 4.1a dan 6.1 |
 | Stabilisasi Button | Selesai |
 | Prototype + Play | Selesai (conditional, variable, overlay) |
@@ -66,7 +66,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 23. Upload (menggantikan File Upload dan File Card): **selesai** (2026-12-25): `antd-upload` (type select dengan Button, type drag seperti Dragger dengan area putus-putus; listType text | picture, multiple, accept, maxCount, showUploadList, disabled) dan `antd-upload-item` (status uploading | done | error, Progress saat upload, hapus); File Upload dan File Card dihapus. Belum: picture-card, picture-circle, aksi preview dan download
 24. Timeline (menggantikan Activity Feed): **selesai** (2026-12-25): mode left | right | alternate, label, pending, reverse, warna dot antd, dot sendiri (Avatar untuk activity feed) dan isi sendiri; item terakhir tanpa ekor. Activity Feed dan Activity Item dihapus
 25. Statistic di dalam Card (menggantikan Stat Card): **selesai** (2026-12-25): Statistic mengikuti antd (prefix dan suffix teks atau ikon, precision, pemisah ribuan dan desimal, loading, warna status); stat card adalah Card yang body-nya memuat Statistic. Stat Card dihapus. Belum: formatter, Countdown, Timer
-26. Collapse, Steps, Rate, Segmented (dari Accordion, Stepper, Rating, Segmented)
+26. Collapse, Steps, Rate, Segmented (dari Accordion, Stepper, Rating, Segmented): **selesai** (2026-12-25): Collapse (bordered, ghost, accordion, expandIconPosition, collapsible header | icon | disabled; panel dengan label, extra, showArrow, defaultOpen), Steps (current, status, initial, direction, progressDot; step wait | process | finish | error dengan subTitle), Rate (count, value, allowClear, disabled), Segmented (block, vertical, shape round, disabled). Accordion, Stepper dan Rating dihapus. Belum: Rate allowHalf, character, tooltips; Steps labelPlacement vertical, type navigation dan inline, percent, onChange
 
 Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-generate ulang.
 
