@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -12412,13 +12412,17 @@ function writeBackCanvasText(n) {
 function applyRatioWidths(inst, template, target, props) {
     const r = template.ratio, thumb = r.thumb === undefined ? null : target[r.thumb];
     if (r.thumb !== undefined && !thumb) return;
-    const total = inst.w, reserve = thumb ? thumb.w * (props[r.double] === true ? 2 : 1) : 0;
+    // The rail is the root, or the frame the ratio names (a Progress's railBox, beside its info).
+    const rail = r.rail === undefined ? inst : target[r.rail];
+    if (!rail) return;
+    const total = rail.w, reserve = thumb ? thumb.w * (props[r.double] === true ? 2 : 1) : 0;
+    const min = ratioBound(r.min, props), max = ratioBound(r.max, props);
     for (const l of r.layers) {
         const layer = target[l.layer];
         if (!layer) continue;
-        const from = l.fromIf !== undefined && props[l.fromIf] === true ? props[l.from] : props[r.min];
+        const from = l.fromIf !== undefined && props[l.fromIf] === true ? props[l.from] : min;
         // A share of nothing is a hair, not zero: a zero-wide layer is dropped from the layout.
-        const w = Math.max(0.1, ratioPx({ from, to: props[l.to], min: props[r.min], max: props[r.max], total, reserve }));
+        const w = Math.max(0.1, ratioPx({ from, to: props[l.to], min, max, total, reserve }));
         for (const [name, v] of Object.entries(nodeFieldPatch('width', w, layer.type, layer, doc.data.assets))) {
             if (layer[name] === v) continue;
             layer[name] = v;

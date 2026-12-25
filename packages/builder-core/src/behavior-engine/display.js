@@ -425,7 +425,15 @@ export function arcSweepOf(value) {
     return value == null || value === '' || !Number.isFinite(n) ? 0 : Math.min(100, Math.max(0, n));
 }
 
+/** The info of a Progress (antd's format, `{percent}%` by default): the format with {percent} the percent, held between 0 and 100 (antd's validProgress). */
+export function percentLabel(format, percent) {
+    const n = Number(percent);
+    const held = !Number.isFinite(n) || n < 0 ? 0 : Math.min(100, n);
+    return String(format ?? '').replaceAll('{percent}', String(held));
+}
+
 function derivedTextOf(text, props) {
+    if (text?.percent) return percentLabel(props[text.percent.format], props[text.percent.value]);
     if (text?.number && timerOn(text.number, props)) return durationLabel(timerStartMs(props[text.number.value]), props[text.number.format]);
     if (text?.number) return numberLabel(props[text.number.value], props[text.number.precision], props[text.number.group], props[text.number.decimal]);
     if (text?.range) return rangeLabel(props[text.range.format], props[text.range.total], props[text.range.size], props[text.range.page]);

@@ -77,7 +77,7 @@ export const UPLOAD_ITEM = {
         showClip: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'listType', is: 'text' }, { any: [{ prop: 'status', is: 'done' }, { prop: 'status', is: 'error' }] }] } } },
     },
     slots: [
-        { id: 'progress', name: 'Progress', description: 'The bar shown while the file uploads', holds: 'instance', accepts: ['antd-progress'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'vertical', fill: true, fillCounter: true, shownWhen: { prop: 'status', is: 'uploading' }, seed: [{ template: 'antd-progress', follow: { size: 'size' } }] },
+        { id: 'progress', name: 'Progress', description: 'The bar shown while the file uploads', holds: 'instance', accepts: ['antd-progress'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'vertical', fill: true, fillCounter: true, shownWhen: { prop: 'status', is: 'uploading' }, seed: [{ template: 'antd-progress', props: { showInfo: false }, follow: { size: 'size' } }] },
 
     ],
     tokens: {

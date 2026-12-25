@@ -71,7 +71,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-generate ulang.
 
 ### Tahap 7: Lengkapi komponen lain
-27. Progress: teks persen, lingkaran
+27. Progress: teks persen, lingkaran. **Selesai** (2026-12-25): `type` line | circle, `percent`, `showInfo`, `format` ({percent}), `status` normal | success | exception (ikon antd menggantikan teks); belum: steps, segmen success, dashboard, gradien, active, ujung bulat
 28. Avatar Group, badge di pojok elemen
 29. Slider (marks, vertical), Button (shape, ghost). Rate setengah bintang sudah selesai di Tahap 6 (2026-12-25)
 30. Audit satu per satu semua komponen yang belum disebut

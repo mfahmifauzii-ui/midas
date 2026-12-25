@@ -16,11 +16,48 @@ test('every schema is valid and each container depends on its item', () => {
     assert.deepEqual(templateDependencies(get('antd-tree'), all), ['antd-tree-node']);
 });
 
-test('the Progress fill is a share of the whole rail: no thumb room is taken off', () => {
+test('the Progress fill is a share of the whole rail: the rail is railBox, beside the info, and the scale is 0 to 100', () => {
     const model = modelFor(get('antd-progress'));
     const out = generateComponent(get('antd-progress'), model.binding, model.variables, 'Progress', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
     assert.match(out.files['Progress.css'], /\.antd-progress-fill \{ width: calc\(\(100% - 0px\) \* var\(--antd-progress-ratio-fill\)\); \}/);
+    assert.match(out.files['Progress.tsx'], /'--antd-progress-ratio-fill': String\(ratioShare\(0, percent, 0, 100\)\)/);
+    assert.deepEqual([get('antd-progress').ratio.min, get('antd-progress').ratio.max, get('antd-progress').ratio.rail], [0, 100, 'railBox']);
+});
+
+test('Progress follows antd: type line | circle, percent, showInfo, format and status normal | success | exception', async () => {
+    const { partWrites, percentLabel } = await import('../src/behavior-engine/display.js');
+    const { resolveProps } = await import('../src/behavior-engine/instance-props.js');
+    const p = get('antd-progress');
+    assert.deepEqual([p.props.type.options, p.props.status.options, p.props.percent.default, p.props.showInfo.default, p.props.format.default], [['line', 'circle'], ['normal', 'success', 'exception'], 40, true, '{percent}%']);
+    assert.equal(p.props.min, undefined);
+    assert.equal(p.props.value, undefined);
+    // antd's validProgress: held between 0 and 100.
+    assert.deepEqual([percentLabel('{percent}%', 40), percentLabel('{percent}%', 140), percentLabel('{percent}%', -3), percentLabel('{percent} Days', 'x'), percentLabel('Done', 70)], ['40%', '100%', '0%', '0 Days', 'Done']);
+    const writes = props => partWrites(p, resolveProps(p, props));
+    const text = props => writes(props).filter(w => w.field === 'text').map(w => [w.key, w.value]);
+    assert.deepEqual(text({ percent: 30 }), [['lineText', '30%'], ['circleText', '30%']]);
+    const visible = props => writes(props).filter(w => w.field === 'visible' && w.value).map(w => w.key);
+    assert.deepEqual(visible({}), ['railBox', 'lineText']);
+    assert.deepEqual(visible({ type: 'circle' }), ['trackRing', 'fillRing', 'circleBox', 'circleCell', 'circleText']);
+    assert.deepEqual(visible({ status: 'success' }), ['railBox', 'lineSuccess']);
+    assert.deepEqual(visible({ status: 'exception', type: 'circle' }).filter(k => /Success|Exception|Text/.test(k)), ['circleException']);
+    assert.deepEqual(visible({ showInfo: false }), ['railBox']);
+    // The ring sweeps to the percent; the track is whole.
+    assert.deepEqual(writes({ type: 'circle', percent: 75 }).filter(w => w.field === 'arcSweep'), [{ key: 'fillRing', field: 'arcSweep', value: 75 }]);
+    // A circle hugs its ring; a line keeps its width.
+    assert.deepEqual(p.props.type.nodes, [{ key: 'root', field: 'widthSizing', values: { line: 'fixed', circle: 'hug' } }]);
+});
+
+test('the Progress export draws the info from format and the ring from percent; status colours the fill', () => {
+    const model = modelFor(get('antd-progress'));
+    const out = generateComponent(get('antd-progress'), model.binding, model.variables, 'Progress', model.frame, id => model.created.filter(n => n.parentId === id));
+    const tsx = out.files['Progress.tsx'], css = out.files['Progress.css'];
+    assert.match(tsx, /<span className="antd-progress-lineText">\{String\(format \?\? ""\)\.replaceAll\("\{percent\}"/);
+    assert.match(tsx, /\{type === "circle" && \(<svg className="antd-progress-fillRing"[^\n]*Number\(percent\)/);
+    assert.match(css, /\[data-is-success\] \{\n  --antd-progress-fill: #/);
+    assert.match(css, /\.antd-progress:not\(\[data-success-shown\]\) \.antd-progress-lineSuccess/);
+    assert.match(css, /\.antd-progress\[data-type="circle"\] \{\n  flex: none;/);
 });
 
 test('the Tree starts with four nodes, the first selected; a Tree Node selects exclusively', () => {

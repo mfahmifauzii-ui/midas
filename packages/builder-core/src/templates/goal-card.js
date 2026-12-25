@@ -32,7 +32,7 @@ export const GOAL_CARD = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         title: { source: 'literal', type: 'string', default: 'Quarterly sales', node: { key: 'title', field: 'text' } },
-        // Auto share (on) writes the share from the numbers in Current and Target, as the percent text and the Progress's value.
+        // Auto share (on) writes the share from the numbers in Current and Target, as the percent text and the Progress's percent.
         autoShare: { source: 'literal', type: 'boolean', default: true },
         current: { source: 'literal', type: 'string', default: '48', node: { key: 'current', field: 'text' } },
         target: { source: 'literal', type: 'string', default: 'of 120', node: { key: 'target', field: 'text' } },
@@ -40,10 +40,10 @@ export const GOAL_CARD = {
         percent: { source: 'literal', type: 'string', default: '40%', node: { key: 'percent', field: 'text' } },
         withStatus: { source: 'literal', type: 'boolean', default: false },
     },
-    share: { from: 'current', of: 'target', text: 'percent', slot: 'progress', prop: 'value', when: 'autoShare' },
+    share: { from: 'current', of: 'target', text: 'percent', slot: 'progress', prop: 'percent', when: 'autoShare' },
     slots: [
         { id: 'status', name: 'Status', description: 'A Tag at the end of the head', holds: 'instance', accepts: ['antd-tag'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'headRow', shownWhen: { prop: 'withStatus', is: true }, seed: [{ template: 'antd-tag', props: { label: 'On track' }, follow: { size: 'size' } }] },
-        { id: 'progress', name: 'Progress', description: 'The share of the goal', holds: 'instance', accepts: ['antd-progress'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, parent: 'progressBox', seedOnCreate: true, seed: [{ template: 'antd-progress', props: { value: 40 }, follow: { size: 'size' } }] },
+        { id: 'progress', name: 'Progress', description: 'The share of the goal', holds: 'instance', accepts: ['antd-progress'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fill: true, parent: 'progressBox', seedOnCreate: true, seed: [{ template: 'antd-progress', props: { percent: 40, showInfo: false }, follow: { size: 'size' } }] },
     ],
     tokens: {
         fromSize: ['padding', 'gap', 'radius', 'borderWidth', 'titleTypography', 'valueTypography', 'noteTypography', 'strongTypography', 'bg', 'border', 'fg', 'fg-secondary'],

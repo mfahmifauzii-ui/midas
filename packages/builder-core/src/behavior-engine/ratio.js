@@ -21,3 +21,6 @@ export function ratioShare({ from, to, min, max }) {
 export function ratioPx({ from, to, min, max, total, reserve }) {
     return Math.round(ratioShare({ from, to, min, max }) * Math.max(0, total - reserve) * 100) / 100;
 }
+
+/** A bound of a ratio's scale (`ratio.min`, `ratio.max`): a fixed number, or the value of the number prop it names. */
+export const ratioBound = (bound, props) => (typeof bound === 'number' ? bound : props[bound]);

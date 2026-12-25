@@ -34,7 +34,7 @@ test('the Leaderboard sorts its entries by their value, the Goal Card derives it
     for (const t of [board, goal]) assert.deepEqual(validateTemplateSchema(t, opts), [], t.id);
     assert.deepEqual(board.slots[0].sortBy, { prop: 'value', when: 'sortByScore' });
     assert.equal(board.props.sortByScore.default, true);
-    assert.deepEqual(goal.share, { from: 'current', of: 'target', text: 'percent', slot: 'progress', prop: 'value', when: 'autoShare' });
+    assert.deepEqual(goal.share, { from: 'current', of: 'target', text: 'percent', slot: 'progress', prop: 'percent', when: 'autoShare' });
 });
 
 test('a share that names a text prop that is not one is refused', () => {

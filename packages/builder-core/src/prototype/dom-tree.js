@@ -17,7 +17,7 @@ import { resolveMode } from '../behavior-engine/modes.js';
 import { holdsMany, isBoxSlot } from '../behavior-engine/selection.js';
 import { resolveProps } from '../behavior-engine/instance-props.js';
 import { countOf } from '../behavior-engine/box-count.js';
-import { ratioShare } from '../behavior-engine/ratio.js';
+import { ratioBound, ratioShare } from '../behavior-engine/ratio.js';
 import { WINDOW_MAX, clampPage } from '../behavior-engine/box-window.js';
 import { previewOf } from '../behavior-engine/preview.js';
 import { overrideStyleOf } from './node-overrides.js';
@@ -409,7 +409,8 @@ function renderTemplate(n, template, parent, scope) {
     // A ratio layer (a Slider's fill, a Progress bar) is a share of its rail: the root carries the share the stylesheet's rule takes of the rail's width, and says it is a range.
     if (template.ratio) {
         const r = template.ratio;
-        for (const l of r.layers) fields.style[`--${template.id}-ratio-${l.layer}`] = String(ratioShare({ from: l.fromIf !== undefined && props[l.fromIf] === true ? props[l.from] : props[r.min], to: props[l.to], min: props[r.min], max: props[r.max] }));
+        const min = ratioBound(r.min, props), max = ratioBound(r.max, props);
+        for (const l of r.layers) fields.style[`--${template.id}-ratio-${l.layer}`] = String(ratioShare({ from: l.fromIf !== undefined && props[l.fromIf] === true ? props[l.from] : min, to: props[l.to], min, max }));
         if (r.double && props[r.double] === true) attrs[`data-${r.double.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`] = true;
     }
     // A persistent state the stylesheet selects as an attribute is drawn from its prop, as the export writes it.

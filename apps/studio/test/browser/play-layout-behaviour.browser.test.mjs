@@ -109,7 +109,7 @@ inStudio('Goal Card: the share follows Current and Target', 'antd-goal-card', [[
     await settle(page, 6);
     const root = await play(page, id, 'goal-card');
     assert.ok((await root.textContent()).includes('75%'), await root.textContent());
-    const [rail] = await boxes(root, '.antd-progress');
+    const [rail] = await boxes(root, '.antd-progress-railBox');
     const [fill] = await boxes(root, '.antd-progress-fill');
     assert.ok(Math.abs(fill.w / rail.w - 0.75) <= 0.02, `fill ${fill.w} of ${rail.w}`);
 });

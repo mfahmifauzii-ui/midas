@@ -290,7 +290,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema), ...numberTextProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema), ...percentTextProblems(schema), ...numberTextProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
@@ -993,7 +993,9 @@ function ratioProblems(schema) {
     const out = [];
     const num = name => props[name]?.source === 'literal' && props[name]?.type === 'number';
     const frame = id => anatomy.some(x => isPlainObject(x) && x.id === id && x.kind === 'frame');
-    for (const key of ['min', 'max']) if (!num(r[key])) out.push(`ratio ${key} must name a number prop`);
+    // A bound is a number prop, or a fixed number (a Progress's 0 to 100).
+    for (const key of ['min', 'max']) if (!(num(r[key]) || (typeof r[key] === 'number' && Number.isFinite(r[key])))) out.push(`ratio ${key} must name a number prop or be a number`);
+    if (r.rail !== undefined && !frame(r.rail)) out.push('ratio rail must name a frame of the anatomy');
     if (r.thumb !== undefined && !frame(r.thumb)) out.push('ratio thumb must name a frame of the anatomy');
     if (r.double !== undefined && !(props[r.double]?.source === 'literal' && props[r.double]?.type === 'boolean')) out.push('ratio double must name a boolean prop');
     if (!Array.isArray(r.layers) || !r.layers.length) out.push('ratio layers must be a list');
@@ -1147,6 +1149,23 @@ function pinProblems(schema) {
         if (!isPlainObject(s) || !Array.isArray(s.when) || !Array.isArray(s.boxes) || !s.when.every(flag) || !s.boxes.every(frame)) out.push('scrollX must name boolean props that a state with an attribute follows and frames of the anatomy');
     }
     return out;
+}
+
+/**
+ * Problems in the info texts of a Progress (`text.percent`, antd's format): a text prop for the format and a number prop for the percent.
+ * @param {any} schema
+ * @returns {string[]}
+ */
+function percentTextProblems(schema) {
+    const props = isPlainObject(schema.props) ? schema.props : {};
+    return (Array.isArray(schema.anatomy) ? schema.anatomy : []).filter(a => a?.text?.percent !== undefined).flatMap(a => {
+        const p = a.text.percent;
+        if (!isPlainObject(p)) return [`anatomy slot "${a.id}" text percent must be an object`];
+        return [
+            ...(props[p.format]?.type === 'string' ? [] : [`anatomy slot "${a.id}" text percent format "${p.format}" is not a text prop`]),
+            ...(props[p.value]?.type === 'number' ? [] : [`anatomy slot "${a.id}" text percent value "${p.value}" is not a number prop`]),
+        ];
+    });
 }
 
 /**

@@ -43,7 +43,7 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 | Table | filter kolom, baris expand |
 | Dropdown Menu | danger, divider, submenu, placement |
 | Tabs | isi panel, posisi |
-| Progress | teks persen, lingkaran |
+| Progress | teks persen, lingkaran: **selesai** 2026-12-25 |
 | Avatar, Badge | Avatar Group, badge di pojok elemen |
 | Drawer, Pagination | placement, quick jumper dan mode simple |
 | Slider, Rating, Button | marks dan vertical, setengah bintang, shape dan ghost |
@@ -319,7 +319,7 @@ Naik dari P2 dengan alasan P1-D: bilah kemajuan, riwayat aktivitas, dan hirarki 
 | Timeline (+ Timeline Item) | Riwayat dan aktivitas | P0 |
 | Tree (+ Tree Node) | Hirarki, struktur organisasi | P0, Checkbox |
 
-Status (2026-12-13): template dan tes unit ada (`batch4.test.js`), parity lulus di semua Size (2026-12-14, `template-parity.browser.test.mjs`). Progress: rel dengan bagian terisi selebar bagian dari nilainya (`ratio` Slider tanpa thumb: `thumb` opsional, seluruh rel adalah ruangnya), Status normal | success | error mewarnai isi, Size tinggi rel; tanpa teks info. Timeline: kolom Timeline Item (tiga di awal, Plus menambah), tiap item titik berwarna (Color default | success | error), konektor ke item berikutnya (matikan di item terakhir), judul dan deskripsi. Tree: kolom Tree Node (empat di awal, yang pertama terpilih, eksklusif), Level l1 sampai l4 menggeser baris (indent), chevron saat punya anak. Tree Checkable (2026-12-22): prop `checkable` Tree diteruskan ke node, masing-masing memegang Checkbox tanpa label (parity lulus). Tree melipat di Play (2026-12-22): chevron membalik state `collapsed`, baris di bawah baris terlipat disembunyikan menurut level (`fold.js`; export menyimpan state tapi tidak menyembunyikan; Play diuji di browser). Belum: Tree mulai dalam keadaan terlipat, checkbox induk tidak mengikuti anaknya, kolom Progress tidak punya teks persen atau tipe lingkaran.
+Status (2026-12-13): template dan tes unit ada (`batch4.test.js`), parity lulus di semua Size (2026-12-14, `template-parity.browser.test.mjs`). Progress: rel dengan bagian terisi selebar bagian dari nilainya (`ratio` Slider tanpa thumb: `thumb` opsional, seluruh rel adalah ruangnya), Status normal | success | error mewarnai isi, Size tinggi rel; tanpa teks info. Timeline: kolom Timeline Item (tiga di awal, Plus menambah), tiap item titik berwarna (Color default | success | error), konektor ke item berikutnya (matikan di item terakhir), judul dan deskripsi. Tree: kolom Tree Node (empat di awal, yang pertama terpilih, eksklusif), Level l1 sampai l4 menggeser baris (indent), chevron saat punya anak. Tree Checkable (2026-12-22): prop `checkable` Tree diteruskan ke node, masing-masing memegang Checkbox tanpa label (parity lulus). Tree melipat di Play (2026-12-22): chevron membalik state `collapsed`, baris di bawah baris terlipat disembunyikan menurut level (`fold.js`; export menyimpan state tapi tidak menyembunyikan; Play diuji di browser). Belum: Tree mulai dalam keadaan terlipat, checkbox induk tidak mengikuti anaknya. Progress punya teks persen dan tipe lingkaran sejak 2026-12-25.
 
 ### 4.1a Status parity (2026-12-23)
 
