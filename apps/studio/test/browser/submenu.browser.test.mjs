@@ -247,6 +247,19 @@ test('an inline collapsed Menu shows its icons alone and hugs them (80 wide at m
     await root.waitFor({ state: 'attached' });
     await settle(page, 6);
     assert.equal(await root.locator('.antd-menu-item-label').first().isVisible(), false, 'no label');
+    // antd: the label shows in a tooltip to the right while a collapsed item is hovered, and goes when the pointer leaves.
+    const firstItem = root.locator('.antd-menu-itemsBox > .antd-menu-item').first(), tip = firstItem.locator('.antd-menu-item-tipBox');
+    assert.equal(await tip.isVisible(), false, 'no tooltip at rest');
+    await firstItem.hover();
+    await page.waitForTimeout(400);
+    assert.equal(await tip.isVisible(), true, 'the tooltip shows on hover');
+    assert.equal((await tip.innerText()).trim(), 'Menu item');
+    const [i0, p0] = [await firstItem.boundingBox(), await tip.boundingBox()];
+    assert.ok(p0.x >= i0.x + i0.width - 1 && p0.y + p0.height / 2 > i0.y && p0.y + p0.height / 2 < i0.y + i0.height, `to the right of the item (${JSON.stringify([i0, p0])})`);
+    await page.screenshot({ path: resolve(ARTIFACTS, 'menu-collapsed-tooltip.png') });
+    await page.mouse.move(5, 300);
+    await page.waitForTimeout(400);
+    assert.equal(await tip.isVisible(), false, 'it goes when the pointer leaves');
     const subEl = root.locator(`[data-node-id="${sub}"]`), title = subEl.locator('.antd-submenu-titleBox'), box = subEl.locator('.antd-submenu-itemsBox');
     await title.hover();
     await page.waitForTimeout(400);
@@ -261,5 +274,6 @@ test('an inline collapsed Menu shows its icons alone and hugs them (80 wide at m
     await setProp(page, 'inlineCollapsed', false);
     await settle(page, 6);
     assert.equal(await page.evaluate(id => window.midas.doc.get(id).w, menu), 240, 'it opens back to its width');
+    assert.equal(await page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.behavior?.slot === 'tipBox' || n.behavior?.group === 'tipBox').length, menu), 0, 'an open menu holds no tooltips');
     assert.deepEqual(errors, [], 'console errors');
 });

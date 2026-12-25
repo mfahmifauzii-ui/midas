@@ -425,7 +425,8 @@ export function partWrites(template, props) {
     }
     // A text slot with a condition is a layer shown while it holds (an affix text, shown with its switch and a non-empty text).
     for (const slot of template.anatomy) {
-        if (slot.shownWhen) out.push({ key: slot.id, field: 'visible', value: conditionHolds(slot.shownWhen, props) });
+        // A popup box that starts hidden (a collapsed item's tooltip) stays hidden on the canvas while it is made; the designer's eye shows it.
+        if (slot.shownWhen && !(slot.startHidden === true && conditionHolds(slot.shownWhen, props))) out.push({ key: slot.id, field: 'visible', value: conditionHolds(slot.shownWhen, props) });
         // A derived text slot shows its counter's length or its overflow label, as a derived part does.
         const slotText = derivedTextOf(slot.text, props);
         if (slotText !== undefined) out.push({ key: slot.id, field: 'text', value: slotText });

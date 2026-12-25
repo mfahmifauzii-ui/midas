@@ -12097,7 +12097,7 @@ function syncInstance(inst) {
                 const holder = containerOf(inst, op.parent);
                 // A chips box made here carries its slot (`propBind`), as the generator's does.
                 const chips = template.slots?.find(s => s.chipsOf !== undefined && s.box === op.slot);
-                const n = doc.add(node('frame', { ...(chips ? { propBind: { slot: chips.id } } : {}), parentId: holder.id, name: op.slot, w: 0, h: 0, layout: def.layout, ...(def.wrap === true ? { layoutWrap: true } : {}), primaryAlign: def.primaryAlign, counterAlign: def.counterAlign, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: def.fillV === true ? 'fill' : 'hug', behavior: managedBehavior(op.slot) }));
+                const n = doc.add(node('frame', { ...(chips ? { propBind: { slot: chips.id } } : {}), ...(def.startHidden === true ? { visible: false } : {}), parentId: holder.id, name: op.slot, w: 0, h: 0, layout: def.layout, ...(def.wrap === true ? { layoutWrap: true } : {}), primaryAlign: def.primaryAlign, counterAlign: def.counterAlign, gap: 0, padding: 0, fills: [], clip: false, layoutSizingH: def.fill === true ? 'fill' : 'hug', layoutSizingV: def.fillV === true ? 'fill' : 'hug', behavior: managedBehavior(op.slot) }));
                 placeAmongChildren(holder, n, op.index);
                 // The plain anatomy frames it holds (the indicator in its box) come with it: they are groups, not managed slots, so no op makes them.
                 // Each is a copy of the master's layer (its source and bindings), so the state plan binds it like the copies the instance was made with.
@@ -12393,7 +12393,9 @@ function applyLiteralFields(inst) {
     for (const layer of managedLayersOf(inst, template)) {
         if (layer.behavior?.slot === undefined) continue;
         // A container with `hideWhen` stays hidden while that state holds (partWrites).
-        const hideWhen = template.anatomy.find(a => a.id === layer.behavior.slot)?.hideWhen;
+        const def = template.anatomy.find(a => a.id === layer.behavior.slot), hideWhen = def?.hideWhen;
+        // A popup box that starts hidden (a collapsed item's tooltip) is the designer's to show: the sync leaves it alone while it is there.
+        if (def?.startHidden === true) continue;
         const shown = slotShown(template, layer.behavior.slot, props) && !(hideWhen !== undefined && props[hideWhen] === true);
         if (layer.visible !== shown) {
             layer.visible = shown;

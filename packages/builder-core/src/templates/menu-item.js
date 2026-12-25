@@ -18,6 +18,9 @@ export const MENU_ITEM = {
         { id: 'leading', kind: 'icon', optional: true, managed: true },
         { id: 'label', kind: 'text', fill: true, typography: 'label', hideWhen: 'collapsed' },
         { id: 'extraText', name: 'Extra', kind: 'text', optional: true, managed: true, typography: 'label', shownWhen: { all: [{ prop: 'extra', empty: false }, { prop: 'collapsed', is: false }] } },
+        // antd's collapsed item: the label shows in a tooltip to the right while the item is hovered (a hover popup; hidden on the canvas, made only while collapsed).
+        { id: 'tipBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, startHidden: true, shownWhen: { prop: 'collapsed', is: true } },
+        { id: 'tip', name: 'Tooltip', kind: 'text', parent: 'tipBox', optional: true, managed: true, typography: 'tip', shownWhen: { all: [{ prop: 'collapsed', is: true }, { prop: 'label', empty: false }] } },
     ],
     icons: [
         { show: 'hasIcon', slot: 'leading', component: 'icon', label: 'Icon', tokens: { colour: 'fg', disabledColour: 'fg-disabled', size: 'iconSize' } },
@@ -31,7 +34,7 @@ export const MENU_ITEM = {
         // antd's `theme`: named apart from the export's own `theme` (the Light or Dark mode, written as data-theme).
         menuTheme: { source: 'variable', collection: 'Theme', modes: ['light', 'dark'], defaultMode: 'light' },
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
-        label: { source: 'literal', type: 'string', default: 'Menu item', node: { key: 'label', field: 'text' } },
+        label: { source: 'literal', type: 'string', default: 'Menu item', node: { key: 'label', field: 'text' }, nodes: [{ key: 'tip', field: 'text' }] },
         hasIcon: { source: 'literal', type: 'boolean', default: false },
         icon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasIcon', is: true }, remembered: true },
         extra: { source: 'literal', type: 'string', default: '', node: { key: 'extraText', field: 'text' } },
@@ -44,16 +47,18 @@ export const MENU_ITEM = {
         isLevel3: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'level', is: '3' }, { prop: 'mode', is: 'inline' }] } } },
         // antd's inlineCollapsed, written by what holds it: the label goes, the icon stands centred, a sub menu floats beside.
         collapsed: { source: 'literal', type: 'boolean', default: false },
+        // Where the collapsed item's tooltip opens (antd: to the right of the menu).
+        tooltipPlacement: { source: 'literal', type: 'enum', options: ['right', 'left', 'auto'], default: 'right', visibleIf: { prop: 'collapsed', is: true } },
         selected: { source: 'literal', type: 'boolean', default: false },
         danger: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'radiusNone', 'labelTypography', 'underlineWidth', 'underlineWidthOn', 'collapsedPadding'],
+        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'radiusNone', 'labelTypography', 'underlineWidth', 'underlineWidthOn', 'collapsedPadding', 'tipPaddingX', 'tipPaddingY', 'tipRadius', 'tipTypography', 'tip-bg', 'tip-fg'],
         fromMenuTheme: ['underline', 'underline-selected', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-extra', 'fg-selected', 'fg-danger', 'bg-danger-selected', 'fg-disabled'],
     },
     tokenKinds: {
-        radiusNone: 'length', collapsedPadding: 'length', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
+        radiusNone: 'length', collapsedPadding: 'length', tipPaddingX: 'length', tipPaddingY: 'length', tipRadius: 'length', tipTypography: 'typography', 'tip-bg': 'color', 'tip-fg': 'color', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
         paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography',
         bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-extra': 'color', 'fg-selected': 'color', 'fg-danger': 'color', 'bg-danger-selected': 'color', 'fg-disabled': 'color',
     },
@@ -81,6 +86,13 @@ export const MENU_ITEM = {
         // antd's horizontal item: a 2 px line along its bottom, the brand colour while selected.
         // antd's collapsed item: the icon centred in an 80 wide menu (at the middle Size).
         collapsedPadding: spaceLadder([12, 16, 24, 24, 28]),
+        // The Tooltip's bubble: the same roles.
+        tipPaddingX: spaceLadder([8, 10, 12, 14, 16]),
+        tipPaddingY: spaceLadder([4, 6, 8, 10, 12]),
+        tipRadius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        tipTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
+        'tip-bg': 'brand',
+        'tip-fg': 'bg',
         underlineWidth: 'border-width-none',
         underlineWidthOn: 'tab-indicator-height',
         underline: 'transparent',
@@ -111,7 +123,11 @@ export const MENU_ITEM = {
         root: { fill: 'bg', stroke: 'underline', strokeWidth: 'underlineWidth', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', gap: 'gap', radius: 'radius' },
         label: { fill: 'fg', typography: 'labelTypography' },
         extraText: { fill: 'fg-extra', typography: 'labelTypography' },
+        tipBox: { fill: 'tip-bg', radius: 'tipRadius', paddingX: 'tipPaddingX', paddingY: 'tipPaddingY' },
+        tip: { fill: 'tip-fg', typography: 'tipTypography' },
         leading: { size: 'iconSize' },
     },
+    slots: [{ id: 'tipContent', name: 'Tooltip', description: 'The label shown while a collapsed item is hovered', holds: 'content', min: 0, layout: 'horizontal', box: 'tipBox' }],
+    popups: [{ slot: 'tipContent', state: 'tipOpen', openOn: 'hover', placement: 'tooltipPlacement', layer: 'tooltip' }],
     events: [],
 };
