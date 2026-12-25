@@ -444,6 +444,7 @@ function renderTemplate(n, template, parent, scope) {
     if (upload) {
         attrs['data-upload-root'] = '';
         if (props[upload.multiple] === true) attrs['data-upload-multiple'] = '';
+        if (upload.directory !== undefined && props[upload.directory] === true) attrs['data-upload-directory'] = '';
         if (props[upload.accept]) attrs['data-upload-accept'] = String(props[upload.accept]);
         if (upload.maxCount !== undefined && Number(props[upload.maxCount]) > 0) attrs['data-upload-max'] = String(props[upload.maxCount]);
     }
@@ -694,6 +695,8 @@ function renderTemplate(n, template, parent, scope) {
         // A box whose items take their status by place and a click picks the current one (antd's Steps onChange): it says the item's status attribute and the current item's status.
         const statusSlot = (template.slots ?? []).find(s => s.statusBy?.pick !== undefined && s.box === slot.id);
         if (statusSlot && props[statusSlot.statusBy.pick] === true) Object.assign(popupAttrs, { 'data-status-pick': `data-${statusSlot.statusBy.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`, 'data-status-at': String(statusSlot.statusBy.status ? props[statusSlot.statusBy.status] : 'process') });
+        // A fill box that takes the keys (antd's keyboard) is focusable; the arrows move its value (fill-play.js fillKey).
+        if (fillSlot && props[fillSlot.fillBy.readOnly] !== true && fillSlot.fillBy.keyboard !== undefined && props[fillSlot.fillBy.keyboard] === true) Object.assign(popupAttrs, { 'data-fill-keys': '', tabindex: '0' });
         const halfSlot = fillSlot?.halfBy;
         if (fillSlot && props[fillSlot.fillBy.readOnly] !== true && halfSlot && props[halfSlot.when] === true) popupAttrs['data-fill-half'] = `data-${halfSlot.prop.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`;
         // A suggestion box (an autocomplete's list): it names the class of its items' labels, so Play can match them against the typed text and write a pick into the field (suggest.js).

@@ -26,7 +26,7 @@ test('every schema of the batch is valid', () => {
 test('the Rate holds `count` stars, the first `value` filled, and depends on the star', () => {
     const [stars] = get('antd-rate').slots;
     assert.equal(stars.count, 'count');
-    assert.deepEqual(stars.fillBy, { value: 'value', prop: 'filled', readOnly: 'disabled', clear: 'allowClear' });
+    assert.deepEqual(stars.fillBy, { value: 'value', prop: 'filled', readOnly: 'disabled', clear: 'allowClear', keyboard: 'keyboard', count: 'count' });
     assert.deepEqual(templateDependencies(get('antd-rate'), [...TEMPLATES.values()]), ['antd-rate-star']);
     assert.deepEqual(filledByValue(3, 5), [true, true, true, false, false]);
     assert.deepEqual(filledByValue(0, 3), [false, false, false]);
@@ -422,7 +422,7 @@ test('a Date Picker draws its trigger text and the popup for the Play marks', ()
 
 // ---- the parts that were open: rate clicks, slider drag and keys ----
 
-import { applyFill } from '../src/prototype/fill-play.js';
+import { applyFill, fillKey } from '../src/prototype/fill-play.js';
 import { sliderSnap, sliderValueAt, startSliderDrag, sliderKey } from '../src/prototype/slider-play.js';
 
 test('a click on a star fills the stars up to it, and with Allow clear a click on the last filled star clears them', () => {
@@ -697,4 +697,30 @@ test('Date Picker Min and Max pass to the Calendar of its popup', async () => {
     assert.equal(picker.props.minDate.default, '');
     assert.equal(TEMPLATES.get('antd-time-picker').props.minDate, undefined);
     assert.deepEqual(validateTemplateSchema(picker, { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
+});
+
+test('a Rate with Keyboard (antd keyboard) takes the focus and the arrows move its value a star, or a half with halves', () => {
+    const rate = get('antd-rate');
+    assert.equal(rate.props.keyboard.default, true);
+    const play = JSON.stringify(playRootOf(rate, {}).root);
+    assert.ok(play.includes('"data-fill-keys":""') && play.includes('"tabindex":"0"'));
+    assert.ok(!JSON.stringify(playRootOf(rate, { keyboard: false }).root).includes('data-fill-keys'));
+    assert.ok(!JSON.stringify(playRootOf(rate, { disabled: true }).root).includes('data-fill-keys'), 'a disabled rate takes no keys');
+    const box = fakeEl('div', { 'data-fill-by': 'data-filled', 'data-fill-keys': '' });
+    const stars = Array.from({ length: 3 }, (_, i) => fakeEl('span', i < 1 ? { 'data-filled': '' } : {}, box));
+    const state = () => stars.map(s => (s.hasAttribute('data-filled') ? 'F' : s.hasAttribute('data-half') ? 'h' : 'e')).join('');
+    assert.equal(fillKey(box, 'ArrowRight'), true);
+    assert.equal(state(), 'FFe');
+    fillKey(box, 'ArrowUp'); fillKey(box, 'ArrowUp');
+    assert.equal(state(), 'FFF', 'no more than the count');
+    fillKey(box, 'ArrowLeft'); fillKey(box, 'ArrowDown'); fillKey(box, 'ArrowDown'); fillKey(box, 'ArrowDown');
+    assert.equal(state(), 'eee', 'no less than none');
+    assert.equal(fillKey(box, 'Enter'), false);
+    box.setAttribute('data-fill-half', 'data-half');
+    fillKey(box, 'ArrowRight');
+    assert.equal(state(), 'hee', 'a half step with halves');
+    const { jsx } = exportOf(rate, 'Rate');
+    assert.match(jsx, /onChange\?: \(value: number\) => void;/);
+    assert.match(jsx, /tabIndex=\{keyboard && !disabled \? 0 : undefined\}/);
+    assert.match(jsx, /\(allowHalf \? 0\.5 : 1\)/);
 });

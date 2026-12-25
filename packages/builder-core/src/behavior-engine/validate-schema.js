@@ -754,13 +754,15 @@ function slotProblems(schema, templateIds, schemas) {
         if (slot.upload !== undefined) {
             const u = slot.upload;
             if (slot.box === undefined) out.push(`${tag} upload needs a box`);
-            else if (!isPlainObject(u) || ![u.area].flat().every(area => Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === area && s.kind === 'frame')) || schema.props?.[u.multiple]?.type !== 'boolean' || schema.props?.[u.accept]?.type !== 'string' || (u.maxCount !== undefined && schema.props?.[u.maxCount]?.type !== 'number')) out.push(`${tag} upload must name anatomy frames as area, a boolean prop (multiple), a text prop (accept) and, optionally, a number prop (maxCount)`);
+            else if (!isPlainObject(u) || ![u.area].flat().every(area => Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === area && s.kind === 'frame')) || schema.props?.[u.multiple]?.type !== 'boolean' || schema.props?.[u.accept]?.type !== 'string' || (u.maxCount !== undefined && schema.props?.[u.maxCount]?.type !== 'number') || (u.directory !== undefined && schema.props?.[u.directory]?.type !== 'boolean')) out.push(`${tag} upload must name anatomy frames as area, a boolean prop (multiple), a text prop (accept) and, optionally, a number prop (maxCount) and a boolean prop (directory)`);
         }
         if (slot.fillBy !== undefined) {
             const fb = slot.fillBy;
             if (!isPlainObject(fb) || schema.props?.[fb.value]?.type !== 'number' || schema.props?.[fb.value]?.source !== 'literal' || !isName(fb.prop)) out.push(`${tag} fillBy must name a number prop of the owner as value and the item's boolean prop`);
             else if (fb.readOnly !== undefined && props[fb.readOnly]?.type !== 'boolean') out.push(`${tag} fillBy readOnly must name a boolean prop`);
             else if (fb.clear !== undefined && props[fb.clear]?.type !== 'boolean') out.push(`${tag} fillBy clear must name a boolean prop`);
+            // keyboard: while this boolean prop holds, the box takes the focus and the arrows move the value (count, a number prop, is its top).
+            else if (fb.keyboard !== undefined && !(props[fb.keyboard]?.type === 'boolean' && props[fb.count]?.type === 'number')) out.push(`${tag} fillBy keyboard must name a boolean prop, with a number prop as count`);
             if (slot.box === undefined) out.push(`${tag} fillBy needs a box: the fill follows the items' place`);
         }
         if (slot.firstBy !== undefined && (!isPlainObject(slot.firstBy) || !isName(slot.firstBy.prop) || slot.box === undefined)) out.push(`${tag} firstBy must name the item's boolean prop, and needs a box`);

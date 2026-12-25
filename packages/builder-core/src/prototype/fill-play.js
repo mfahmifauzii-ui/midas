@@ -58,3 +58,21 @@ export function previewFill(target, on, x) {
     const at = on ? items.findIndex(item => item.contains(target)) : -1;
     writeValue(items, at < 0 ? 0 : valueAt(box, items[at], at, x), 'data-fill-preview', 'data-fill-preview-half');
 }
+
+/**
+ * A key on a fill box that takes the keys (`data-fill-keys`, antd's keyboard): the right and up arrows fill one item more, the left and down arrows one less (a half with
+ * halves allowed), from none to every item.
+ * @param {any} target the focused element
+ * @param {string} key
+ * @returns {boolean} whether the key moved the value
+ */
+export function fillKey(target, key) {
+    const box = target.closest?.('[data-fill-keys]');
+    const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[key];
+    if (!box || by === undefined) return false;
+    const attr = box.getAttribute('data-fill-by'), half = box.getAttribute('data-fill-half') || null;
+    const items = [...box.children];
+    const now = items.filter(item => item.hasAttribute(attr)).length + (half && items.some(item => item.hasAttribute(half)) ? 0.5 : 0);
+    writeValue(items, Math.min(items.length, Math.max(0, now + by * (half ? 0.5 : 1))), attr, half);
+    return true;
+}

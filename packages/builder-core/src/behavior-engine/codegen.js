@@ -771,6 +771,15 @@ function popupLinesOf(template) {
     return lines;
 }
 
+/** The fill box that takes the keys (a Rate with antd's keyboard), or undefined. */
+const fillKeysOf = template => (template.slots ?? []).find(s => s.fillBy?.keyboard !== undefined);
+/** Its keys: the arrows give the host the value a star (a half with halves) up or down, from none to the count, while the box takes the keys and is not read only. */
+function fillKeysJsx({ fillBy, halfBy }) {
+    const on = `${fillBy.keyboard}${fillBy.readOnly ? ` && !${fillBy.readOnly}` : ''}`;
+    const step = halfBy ? `(${halfBy.when} ? 0.5 : 1)` : '1';
+    return ` tabIndex={${on} ? 0 : undefined} onKeyDown={(e) => { if (!(${on})) return; const by = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key]; if (by === undefined) return; e.preventDefault(); onChange?.(Math.min(Number(${fillBy.count}) || 0, Math.max(0, (Number(${fillBy.value}) || 0) + by * ${step}))); }}`;
+}
+
 /** The box slot whose items a click picks the current one of (a clickable Steps, antd's onChange), or undefined. */
 const statusPickOf = template => (template.slots ?? []).find(s => s.statusBy?.pick !== undefined);
 /** The click on such a box: while the pick prop holds, the host gets the place of the item clicked. */
@@ -782,18 +791,21 @@ const uploadOf = template => (template.slots ?? []).find(s => s.upload !== undef
 const uploadAreasOf = upload => [upload?.area ?? []].flat();
 
 /** The handlers of an upload's drop area: the host gets the files (onFiles), by the rule of Play's upload.js. */
-function uploadLines({ multiple, accept, maxCount }, disabled) {
+function uploadLines({ multiple, accept, maxCount, directory }, disabled) {
     const off = disabled ?? 'false';
-    // antd's maxCount keeps the last files picked.
+    // antd's maxCount keeps the last files picked; a directory takes every file in it.
     const cap = maxCount === undefined ? '' : `.slice(${maxCount} > 0 ? -${maxCount} : 0)`;
+    const many = directory === undefined ? multiple : `(${multiple} || ${directory})`;
     return [
         '  const takeFiles = (list: Iterable<File>) => {',
-        `    const files = Array.from(list).filter(f => accepts(f, ${accept})).slice(0, ${multiple} ? undefined : 1)${cap};`,
+        `    const files = Array.from(list).filter(f => accepts(f, ${accept})).slice(0, ${many} ? undefined : 1)${cap};`,
         `    if (!(${off}) && files.length > 0) onFiles?.(files);`,
         '  };',
         '  const pickFiles = () => {',
         `    if (${off}) return;`,
-        `    const input = Object.assign(document.createElement('input'), { type: 'file', multiple: ${multiple}, accept: ${accept} });`,
+        `    const input = Object.assign(document.createElement('input'), { type: 'file', multiple: ${many}, accept: ${accept} });`,
+        // antd's directory: the dialog picks a folder.
+        ...(directory === undefined ? [] : [`    input.webkitdirectory = ${directory};`]),
         '    input.onchange = () => takeFiles(input.files ?? []);',
         '    input.click();',
         '  };',
@@ -826,6 +838,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
     if (statusPickOf(template)) lines.push('  onChange?: (current: number) => void;');
     if (timerOf(template)) lines.push('  formatter?: (value: string) => ReactNode;', '  onChange?: (value: number) => void;', '  onFinish?: () => void;');
+    if (fillKeysOf(template)) lines.push('  onChange?: (value: number) => void;');
     if (code) lines.push('  onChange?: (value: string) => void;', '  formatter?: (value: string) => string;');
     if (validatesOf(template)) lines.push('  rules?: FormRule[];', "  validateTrigger?: ('change' | 'blur')[];");
     for (const press of controlledPresses(template)) lines.push(`  ${press.toggleState}?: boolean;`, `  on${press.toggleState[0].toUpperCase()}${press.toggleState.slice(1)}Change?: (${press.toggleState}: boolean) => void;`);
@@ -847,7 +860,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     if (shownValueOf(template)) lines.push(`  value?: ${shownValueOf(template).type};`);
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
@@ -1194,6 +1207,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (uploadOf(template)) params.push('onFiles');
     if (statusPickOf(template)) params.push('onChange');
     if (timerOf(template)) params.push('formatter', 'onChange', 'onFinish');
+    if (fillKeysOf(template)) params.push('onChange');
     if (choice && searchedPopupOf(template, choice)) params.push('filterOption', 'onSearch');
     if (choice) params.push(...choiceExtrasOf(template, choice, componentNameOf(template)).map(([prop, , param]) => param ?? prop));
     for (const press of controlledPresses(template)) params.push(`${press.toggleState}: ${press.toggleState}Prop`, `on${press.toggleState[0].toUpperCase()}${press.toggleState.slice(1)}Change`);
@@ -1476,7 +1490,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
         const focusable = !boxSlot && (template.press ?? []).some(p => p.slot === slot.id && p.toggleState !== undefined) ? ' tabIndex={0} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}' : '';
         const popupClick = controlledPopups(template).some(p => popupBoxOf(template, p) === slot.id) ? ' onClick={onPopupClick}' : '';
-        const div = `<${tagName} className="${template.id}-${slot.id}"${popupClick}${pressHandlerJsx(template, slot)}${focusable}${uploadAreasOf(uploadOf(template)).includes(slot.id) ? uploadAreaJsx(disabledAttr) : ''}${statusPickOf(template)?.box === slot.id ? statusPickJsx(statusPickOf(template)) : ''}>\n${indented}\n</${tagName}>`;
+        const div = `<${tagName} className="${template.id}-${slot.id}"${popupClick}${pressHandlerJsx(template, slot)}${focusable}${uploadAreasOf(uploadOf(template)).includes(slot.id) ? uploadAreaJsx(disabledAttr) : ''}${statusPickOf(template)?.box === slot.id ? statusPickJsx(statusPickOf(template)) : ''}${fillKeysOf(template)?.box === slot.id ? fillKeysJsx(fillKeysOf(template)) : ''}>\n${indented}\n</${tagName}>`;
         out.push(slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${div}}` : div);
     }
     for (const slot of template.anatomy.filter(s => !s.parent)) {

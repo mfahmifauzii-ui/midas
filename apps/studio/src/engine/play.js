@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, fillKey, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -685,7 +685,7 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     function pickFiles(target) {
         const pick = uploadPicker(target);
         if (!pick) return;
-        const input = Object.assign(document.createElement('input'), { type: 'file', multiple: pick.multiple, accept: pick.accept });
+        const input = Object.assign(document.createElement('input'), { type: 'file', multiple: pick.multiple, accept: pick.accept, webkitdirectory: pick.directory });
         input.onchange = () => uploadFiles(target, [...input.files]);
         input.click();
     }
@@ -695,6 +695,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         e.stopPropagation();
         // A shown popup takes its keys first: Escape closes it, the arrows and Enter move and pick (see popup.js).
         if (popupKey(overlay, e.key, e.target)) { e.preventDefault(); return; }
+        // A rating that takes the keys moves its value with the arrows (see fill-play.js).
+        if (fillKey(e.target, e.key)) { e.preventDefault(); return; }
         // An open image preview takes Escape: it closes, Play stays (see image-preview.js).
         if (e.key === 'Escape' && closeImagePreview(overlay)) { e.preventDefault(); return; }
         if (stepImagePreview(overlay, e.key)) { e.preventDefault(); return; }

@@ -30,11 +30,13 @@ function uploadAt(target) {
 /**
  * The file dialog a click on `target` asks for.
  * @param {any} target the clicked element
- * @returns {{ multiple: boolean, accept: string } | null}
+ * @returns {{ multiple: boolean, accept: string, directory: boolean } | null}
  */
 export function uploadPicker(target) {
     const root = uploadAt(target);
-    return root ? { multiple: root.hasAttribute('data-upload-multiple'), accept: root.getAttribute('data-upload-accept') ?? '' } : null;
+    // A directory upload (`data-upload-directory`, antd's directory) picks a folder and takes every file in it.
+    const directory = root?.hasAttribute('data-upload-directory') ?? false;
+    return root ? { multiple: directory || root.hasAttribute('data-upload-multiple'), accept: root.getAttribute('data-upload-accept') ?? '', directory } : null;
 }
 
 /**
@@ -49,7 +51,7 @@ export function uploadFiles(target, files) {
     if (!box) return false;
     // A card closed by its remove icon stays in the box, hidden, so there is still one to copy.
     const proto = box.children[box.children.length - 1]?.cloneNode(true);
-    const multiple = root.hasAttribute('data-upload-multiple');
+    const multiple = root.hasAttribute('data-upload-multiple') || root.hasAttribute('data-upload-directory');
     const taken = Array.from(files).filter(f => accepts(f, root.getAttribute('data-upload-accept') ?? '')).slice(0, multiple ? undefined : 1);
     if (!proto || taken.length === 0) return false;
     if (!multiple) for (const c of Array.from(box.children)) c.remove();

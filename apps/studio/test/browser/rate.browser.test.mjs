@@ -55,5 +55,12 @@ test('a Rate with Allow half draws, previews and takes half stars in Play, and s
     assert.equal(await state(), 'FFFhe', 'a click on the left half gives 3.5');
     await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
     assert.equal(await state(), 'FFFFe', 'the right half gives the whole star');
+    // antd's keyboard: the stars take the focus and the arrows move the value a half at a time.
+    await page.locator(`.play-overlay [data-node-id="${id}"] .antd-rate-starsBox`).focus();
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await state(), 'FFFhe', 'the left arrow takes a half off');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await state(), 'FFFFh', 'the right arrow adds a half');
     assert.deepEqual(errors, []);
 });

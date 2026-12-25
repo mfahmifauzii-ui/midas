@@ -20,9 +20,10 @@ function card(name, size) {
     };
     return el;
 }
-function upload({ multiple, accept, disabled, names = ['old.pdf'] } = {}) {
+function upload({ multiple, directory, accept, disabled, names = ['old.pdf'] } = {}) {
     const rootAttrs = new Map([['data-upload-root', '']]);
     if (multiple) rootAttrs.set('data-upload-multiple', '');
+    if (directory) rootAttrs.set('data-upload-directory', '');
     if (accept) rootAttrs.set('data-upload-accept', accept);
     if (disabled) rootAttrs.set('disabled', '');
     const box = { children: [], appendChild(c) { c.parent = box; box.children.push(c); } };
@@ -70,7 +71,7 @@ test('a list emptied by its remove icons still takes files; a disabled upload an
 
 test('a click on the area asks for a file dialog with the upload\'s Multiple and Accept', () => {
     const u = upload({ multiple: true, accept: '.pdf' });
-    assert.deepEqual(uploadPicker(u.area), { multiple: true, accept: '.pdf' });
+    assert.deepEqual(uploadPicker(u.area), { multiple: true, accept: '.pdf', directory: false });
     assert.equal(uploadPicker(u.outside), null);
 });
 
@@ -103,4 +104,16 @@ test('Max count keeps the last files', () => {
     root.getAttribute = n => (n === 'data-upload-max' ? '2' : attrs(n));
     uploadFiles(u.area, [file('b.pdf'), file('c.pdf')]);
     assert.deepEqual(u.names(), ['b.pdf', 'c.pdf']);
+});
+
+test('a directory upload (antd directory) picks a folder and takes every file in it', () => {
+    const u = upload({ directory: true });
+    assert.deepEqual(uploadPicker(u.area), { multiple: true, accept: '', directory: true });
+    assert.deepEqual(uploadPicker(upload().area), { multiple: false, accept: '', directory: false });
+    uploadFiles(u.area, [file('a.png'), file('b.png')]);
+    assert.deepEqual(u.names(), ['old.pdf', 'a.png', 'b.png'], 'every file of the folder, after the ones there');
+    const t = TEMPLATES.get('antd-upload');
+    assert.equal(t.slots.find(s => s.id === 'fileList').upload.directory, 'directory');
+    assert.ok(JSON.stringify(playRootOf(t, { directory: true }).root).includes('"data-upload-directory":""'));
+    assert.ok(!JSON.stringify(playRootOf(t, {}).root).includes('data-upload-directory'));
 });

@@ -8,7 +8,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // List type (text | picture) and Disabled. In Play a click on the trigger picks files and a drop brings them (upload.js): Multiple, Accept and Max count apply, and the
 // remove action takes a file out; the export hands the files to `onFiles` (the host keeps the list). Size sets the drop area and the list's gaps; the Button and the items
 // follow it. List type picture-card and picture-circle are antd's cards: the files are cards in a wrapping row and the trigger is a dashed card after them, its plus over
-// its text. Show preview, Show download and Show remove are antd's showUploadList: the actions each item shows. Not built: directory, the label (FormItem's).
+// its text. Show preview, Show download and Show remove are antd's showUploadList: the actions each item shows. Directory is antd's: the dialog picks a folder and every
+// file in it is taken (as with Multiple). Not built: the label (FormItem's).
 
 /** @type {TemplateSchema} */
 export const UPLOAD = {
@@ -61,6 +62,8 @@ export const UPLOAD = {
         showRemoveIcon: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'showUploadList', is: true } },
         disabled: { source: 'literal', type: 'boolean', default: false },
         multiple: { source: 'literal', type: 'boolean', default: false },
+        // antd's directory: pick a folder, take every file in it.
+        directory: { source: 'literal', type: 'boolean', default: false },
         // The files the picker and a drop take: `.ext`, MIME types or `type/*`, comma separated; empty takes every file.
         accept: { source: 'literal', type: 'string', default: '' },
         // antd's maxCount: the list keeps the last files picked (0 is no limit).
@@ -72,7 +75,7 @@ export const UPLOAD = {
             id: 'fileList', name: 'File', description: 'The files picked: Upload Items', holds: 'instance', accepts: ['antd-upload-item'], onlyAccepts: true, min: 0, start: 1, showEmpty: false, layout: 'vertical', box: 'listBox',
             seed: [{ template: 'antd-upload-item', follow: { size: 'size' } }],
             propagate: { listType: 'listType', disabled: 'disabled', showPreviewIcon: 'showPreviewIcon', showDownloadIcon: 'showDownloadIcon', showRemoveIcon: 'showRemoveIcon' },
-            upload: { area: ['selectBox', 'dragBox', 'cardBox'], multiple: 'multiple', accept: 'accept', maxCount: 'maxCount' },
+            upload: { area: ['selectBox', 'dragBox', 'cardBox'], multiple: 'multiple', accept: 'accept', maxCount: 'maxCount', directory: 'directory' },
         },
     ],
     tokens: {
