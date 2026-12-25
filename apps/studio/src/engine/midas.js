@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, ratioPx, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11844,6 +11844,7 @@ function syncStatuses(inst, template) {
     const writers = {
         statusBy: (by, own) => statusesByIndex(values[by.current], own),
         stripeBy: (by, own) => stripedByIndex(values[by.when], own.length),
+        lastBy: (by, own) => lastByIndex(own.length, by.unless ? values[by.unless] : false),
         highlightBy: (by, own) => highlightedByIndex(values[by.count], own.length),
         numberBy: (by, own) => rowNumbersByIndex(values[by.when], own),
         charBy: (by, own) => charsByIndex(values[by.value], by.mask ? values[by.mask] : false, own.length),

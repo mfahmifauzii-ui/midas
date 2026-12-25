@@ -23,6 +23,16 @@ export function stripedByIndex(on, count) {
 }
 
 /**
+ * The last flag of each item of a box (a Timeline's last item draws no tail): on for the last item only, and for none while `none` holds (a pending item follows).
+ * @param {number} count how many items the box holds
+ * @param {boolean} [none]
+ * @returns {boolean[]}
+ */
+export function lastByIndex(count, none = false) {
+    return Array.from({ length: count }, (_, i) => none !== true && i === count - 1);
+}
+
+/**
  * The highlighted flag of each item of a box whose first rows are marked (a Table's highlighted rows): the first `count` items are on. A count that is not a number marks none.
  * @param {number} count the owner's number of rows to highlight
  * @param {number} total how many items the box holds

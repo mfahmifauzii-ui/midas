@@ -98,7 +98,6 @@ const CASES = [
     { name: 'Input OTP', id: 'antd-input-otp', deps: ['antd-code-cell'] },
     { name: 'Input OTP separator', id: 'antd-input-otp', deps: ['antd-code-cell'], props: { value: '123', separator: '-' }, pixelShare: 0.06 },
     { name: 'Stat Card', id: 'antd-stat-card', deps: [] },
-    { name: 'Activity Feed', id: 'antd-activity-feed', deps: ['antd-avatar', 'icon-button', 'antd-badge', 'antd-activity-item'] },
     { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
     { name: 'Select prefix', id: 'antd-select', deps: ['antd-select-option'], props: { hasPrefix: true, prefixText: 'User' } },
     { name: 'Select prefix icon', id: 'antd-select', deps: ['antd-select-option'], props: { hasPrefix: true, prefixKind: 'icon' } },
@@ -120,7 +119,11 @@ const CASES = [
     // The same components with their optional parts on.
     { name: 'Stat Card with parts', id: 'antd-stat-card', deps: ['antd-chart', 'button'], props: { hasIcon: true, prefix: '$', suffix: 'k', description: 'Since January', centered: true } },
     { name: 'Filter Bar with parts', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker'], props: { description: 'Sales', withDateRange: true, withCompare: true, withRefresh: true } },
-    ...['text', 'file', 'labels', 'chat'].map(type => ({ name: `Activity Item ${type}`, id: 'antd-activity-item', pixelShare: 0.03, deps: ['antd-avatar', 'icon-button', 'antd-badge', 'button', 'antd-progress', 'antd-upload-item', 'antd-tag'], props: { type } })),
+    // antd's modes and the activity feed form: an Avatar for a dot.
+    ...['right', 'alternate'].map(mode => ({ name: `Timeline ${mode}`, id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08, props: { mode } })),
+    { name: 'Timeline pending', id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08, props: { pending: true } },
+    { name: 'Timeline Item label', id: 'antd-timeline-item', deps: [], pixelShare: 0.08, props: { label: '2015-09-01', description: 'Create a services site' } },
+    { name: 'Timeline Item avatar', id: 'antd-timeline-item', deps: ['antd-avatar'], pixelShare: 0.08, props: { customDot: true, description: 'Commented on the design' } },
     { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
     { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true }, frameFill: true },
 ];

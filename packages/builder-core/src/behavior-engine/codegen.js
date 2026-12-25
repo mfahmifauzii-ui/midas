@@ -2660,7 +2660,7 @@ function groupRules(template, master, childrenOf) {
         // A frame that stacks its layers (layout none) is a grid of one cell: every layer takes the same cell, so they overlap.
         const layout = node.layout === 'none' ? { display: 'grid' } : flexOf(node, 0);
         const mapped = template.display[slot.id] ?? {};
-        if (mapped.paddingX !== undefined || mapped.paddingY !== undefined) delete layout.padding;
+        if (['paddingX', 'paddingY', 'paddingStart', 'paddingEnd', 'paddingBottom'].some(p => mapped[p] !== undefined)) delete layout.padding;
         if (mapped.gap !== undefined) { delete layout.columnGap; delete layout.rowGap; }
         return `.${template.id}-${slot.id} {
 ${cssDecls({ ...layout, ...sizing }).join('')}}

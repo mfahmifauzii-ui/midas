@@ -20,6 +20,7 @@ export const NODE_PROPERTIES = {
         paddingY: { kind: 'length', css: 'padding-block' },
         paddingStart: { kind: 'length', css: 'padding-inline-start' },
         paddingEnd: { kind: 'length', css: 'padding-inline-end' },
+        paddingBottom: { kind: 'length', css: 'padding-block-end' },
         gap: { kind: 'length', css: 'gap' },
         // The gap between wrapped rows (the canvas's gapCross).
         gapCross: { kind: 'length', css: 'row-gap' },
@@ -103,7 +104,7 @@ export const NODE_PROPERTIES = {
 export const LOADING_OPACITY = 0.65;
 
 export const NODE_FIELDS = {
-    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutReverse: { kind: 'boolean' }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, wrapReverse: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(ROW_BREAKPOINT_FIELDS.map(f => [f, { kind: 'enum', options: ['inherit', ...Object.values(ROW_OPTIONS).flat()] }])), ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
+    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutReverse: { kind: 'boolean', values: { true: true, false: false } }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, wrapReverse: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(ROW_BREAKPOINT_FIELDS.map(f => [f, { kind: 'enum', options: ['inherit', ...Object.values(ROW_OPTIONS).flat()] }])), ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
     // fontStyle: a boolean writes italic or normal. textDecoration: flags, each boolean prop that names one adds it to the one value (underline and line-through compose
     // as `underline line-through`, none is `none`).
     text: {
@@ -496,6 +497,7 @@ export const VARIABLE_KEYS = {
     paddingY: ['padV'],
     paddingStart: ['padL'],
     paddingEnd: ['padR'],
+    paddingBottom: ['padB'],
     gap: ['gap'],
     gapCross: ['gapCross'],
     fontSize: ['fontSize'],

@@ -67,21 +67,22 @@ test('Stat Card: the change is green when it is good and red when it is bad, Inv
     assert.equal(card.props.withFooter.default, false);
 });
 
-test('Activity Feed: a column of Activity Items that follow its flags and avatar shape; an item shows the block of its Type', async () => {
+test('Timeline: Mode passes to its items, every second item of an alternate Timeline turns, the last draws no tail, Pending adds a turning item', async () => {
     const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
     const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
-    const feed = TEMPLATES.get('antd-activity-feed'), item = TEMPLATES.get('antd-activity-item');
-    for (const t of [feed, item]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    const items = feed.slots[0];
-    assert.deepEqual([items.accepts, items.start, items.propagate], [['antd-activity-item'], 3, { showConnector: 'showConnector', showDot: 'showDot', showAction: 'showAction' }]);
-    assert.deepEqual(items.seed[0].follow, { size: 'size', avatarShape: 'avatarShape' });
-    assert.deepEqual(item.props.type.options, ['default', 'text', 'file', 'labels', 'chat']);
-    assert.deepEqual(item.slots.map(s => [s.id, s.accepts[0]]), [['avatar', 'antd-avatar'], ['onlineDot', 'antd-badge'], ['action', 'icon-button'], ['file', 'antd-upload-item'], ['labels', 'antd-tag']]);
-    assert.deepEqual(item.slots.find(s => s.id === 'file').shownWhen, { prop: 'isFile', is: true });
-    assert.deepEqual(item.slots.find(s => s.id === 'labels').shownWhen, { prop: 'isLabels', is: true });
-    assert.deepEqual(item.slots.find(s => s.id === 'onlineDot').shownWhen, { prop: 'dotShown', is: true });
-    assert.deepEqual(item.anatomy.find(a => a.id === 'quote').shownWhen.all[0], { prop: 'isText', is: true });
-    assert.deepEqual(item.anatomy.find(a => a.id === 'bubble').shownWhen, { prop: 'isChat', is: true });
+    const { lastByIndex, stripedByIndex } = await import('../src/behavior-engine/box-status.js');
+    const { resolveProps } = await import('../src/behavior-engine/instance-props.js');
+    const timeline = TEMPLATES.get('antd-timeline'), item = TEMPLATES.get('antd-timeline-item');
+    for (const t of [timeline, item]) assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()) }), []);
+    const items = timeline.slots[0];
+    assert.deepEqual([items.accepts, items.start, items.propagate, items.stripeBy, items.lastBy], [['antd-timeline-item'], 3, { mode: 'mode' }, { prop: 'alternated', when: 'alternates' }, { prop: 'last', unless: 'pending' }]);
+    assert.deepEqual([lastByIndex(3), lastByIndex(3, true), stripedByIndex(true, 3)], [[false, false, true], [false, false, false], [false, true, false]]);
+    assert.deepEqual(timeline.slots[1].seed[0].props, { pending: true, last: true });
+    const at = props => resolveProps(item, props);
+    assert.deepEqual([at({}).reversed, at({ mode: 'right' }).reversed, at({ mode: 'alternate', alternated: true }).reversed, at({ mode: 'alternate' }).reversed], [false, true, true, false]);
+    assert.deepEqual([at({}).centred, at({ label: '2015-09-01' }).centred, at({ mode: 'alternate' }).centred], [false, true, true]);
+    assert.deepEqual([at({}).ringDot, at({ customDot: true }).ringDot, at({ pending: true }).ringDot], [true, false, false]);
+    assert.deepEqual(item.props.color.modes, ['blue', 'green', 'red', 'gray']);
 });
 
 test('Filter Bar: a title over a description, then the controls row of presets, an optional date range, compare, refresh and the actions', async () => {
