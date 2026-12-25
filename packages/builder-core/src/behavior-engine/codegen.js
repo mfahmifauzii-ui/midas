@@ -3,7 +3,7 @@
 // give the same text. If any token is unresolved for any mode, nothing is written: the result has no files and lists the reasons.
 import { previewOf } from './preview.js';
 import { modeNamed } from './compose.js';
-import { PREVIEW_ACTIONS, PREVIEW_ZOOM } from '../prototype/image-preview.js';
+import { PREVIEW_ACTIONS, PREVIEW_REST, PREVIEW_ZOOM } from '../prototype/image-preview.js';
 import { getFills, gradientCss, imageAdjustFilter, imageFillLayout, imageRotationOf, isGradientFill, patternLayout, topFillOf, videoObjectFit, videoObjectPosition } from '../geometry/fills.js';
 import { TEMPLATES, variableProps } from './registry.js';
 export { gradientLayerOf, patternLayerOf } from './export-fill.js';
@@ -630,7 +630,7 @@ function reactHooksOf(template) {
     if (dismissKeyOf(template) || (template.popups ?? []).some(p => !p.flow && p.openOn !== 'input')) hooks.push('useEffect');
     if ((template.popups ?? []).some(popupRef)) hooks.push('useRef');
     // An image preview keeps whether it is open, its zoom and turn, and listens for Escape.
-    if (template.preview) hooks.push('useState', 'useEffect');
+    if (template.preview || template.loading) hooks.push('useState', 'useEffect');
     // A notice's hook keeps the notices on screen and their timers.
     if (template.notice) hooks.push('useState', 'useRef');
     return hooks;
@@ -1140,15 +1140,29 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const confirmLines = composed.length ? composedPressLines(template) : [];
     const previewLines = template.preview ? [
         '  const [previewOpen, setPreviewOpen] = useState(false);',
-        '  const [previewAt, setPreviewAt] = useState({ scale: 1, rotate: 0 });',
+        `  const [previewAt, setPreviewAt] = useState(${PREVIEW_REST_JS});`,
         '  useEffect(() => {',
-        '    if (!previewOpen) { setPreviewAt({ scale: 1, rotate: 0 }); return; }',
+        `    if (!previewOpen) { setPreviewAt(${PREVIEW_REST_JS}); return; }`,
         '    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPreviewOpen(false); };',
         '    document.addEventListener("keydown", onKey);',
         '    return () => document.removeEventListener("keydown", onKey);',
         '  }, [previewOpen]);',
     ] : [];
-    const localLines = [...previewLines, ...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
+    const load = template.loading;
+    const loadingLines = load ? [
+        "  const [imageState, setImageState] = useState<'loading' | 'loaded' | 'failed'>('loading');",
+        '  useEffect(() => {',
+        `    if (!${load.src}) return;`,
+        "    setImageState('loading');",
+        '    const probe = new window.Image();',
+        "    probe.onload = () => setImageState('loaded');",
+        "    probe.onerror = () => setImageState('failed');",
+        `    probe.src = ${load.src};`,
+        '    return () => { probe.onload = null; probe.onerror = null; };',
+        `  }, [${load.src}]);`,
+        `  const imageShown = imageState === 'failed' && ${load.fallback} ? ${load.fallback} : ${load.src};`,
+    ] : [];
+    const localLines = [...loadingLines, ...previewLines, ...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -1175,7 +1189,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         varPairs.push(`'--${kebabCase(w.field)}': ${w.prop} ?? ${unset}`);
     }
     // A picture reaches the stylesheet as a url() custom property (the export takes the source as a string), and a data attribute says it shows.
-    for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "': " + prop + ' ? `url("${' + prop + '}")` : undefined');
+    // A picture that is loaded first (`loading`) shows the fallback once it fails.
+    const shownOf = prop => (template.loading?.src === prop ? 'imageShown' : prop);
+    for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "': " + shownOf(prop) + ' ? `url("${' + shownOf(prop) + '}")` : undefined');
     for (const prop of imageFitPropsOf(template)) {
         const base = bases.find(x => x.prop === prop), at = `(${prop}Scale || 1)`;
         const size = base?.iw == null ? `\`\${Math.round(${at} * 10000) / 100}%\``: `\`\${Math.round(${base.iw} * ${at})}px \${Math.round(${base.ih} * ${at})}px\``;
@@ -1406,6 +1422,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A filtered column says so (its funnel takes the active colour); the host keeps which values are chosen.
         ...(template.filter ? ['data-filtered={filtered || undefined}'] : []),
         // A picture a click previews over the window while its prop holds.
+        // A picture that loads with a placeholder shows its fill until it is there.
+        ...(template.loading ? [`data-image-loading={(${template.loading.placeholder} && ${template.loading.src} && imageState === 'loading') || undefined}`] : []),
         ...(template.preview ? [`onClick={() => { if (${template.preview.when}) setPreviewOpen(true); }}`] : []),
         // An enum the stylesheet reads from the root (a glyph that follows it: a form control's feedback).
         ...Object.entries(template.props).filter(([, def]) => def.dataAttr === true && def.type === 'enum').map(([name]) => `data-${name}={${name}}`),
@@ -1982,7 +2000,12 @@ function jointRules(template) {
  * @param {any} template
  */
 /** The step of each preview action on `{ scale, rotate }` (prototype/image-preview.js previewStep). */
+/** The preview's rest (PREVIEW_REST) as a JS object literal. */
+const PREVIEW_REST_JS = `{ ${Object.entries(PREVIEW_REST).map(([k, v]) => `${k}: ${v}`).join(', ')} }`;
+
 const PREVIEW_STEPS = {
+    flipX: '({ ...at, flipX: !at.flipX })',
+    flipY: '({ ...at, flipY: !at.flipY })',
     zoomOut: `({ ...at, scale: Math.max(${PREVIEW_ZOOM.min}, at.scale - ${PREVIEW_ZOOM.step}) })`,
     zoomIn: `({ ...at, scale: Math.min(${PREVIEW_ZOOM.max}, at.scale + ${PREVIEW_ZOOM.step}) })`,
     rotateLeft: '({ ...at, rotate: at.rotate - 90 })',
@@ -1993,18 +2016,20 @@ const PREVIEW_STEPS = {
 function previewJsx(template) {
     const id = template.id;
     const buttons = PREVIEW_ACTIONS.map(([action, d]) => `<button type="button" aria-label="${action}" onClick={() => ${action === 'close' ? 'setPreviewOpen(false)' : `setPreviewAt(at => ${PREVIEW_STEPS[action]})`}}><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="${d}" /></svg></button>`);
-    return `{previewOpen && <div className="${id}-preview" role="dialog" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) setPreviewOpen(false); }}><img className="${id}-preview-image" src={src ?? undefined} alt={alt} style={{ transform: \`scale(\${previewAt.scale}) rotate(\${previewAt.rotate}deg)\` }} /><div className="${id}-preview-bar">${buttons.join('')}</div></div>}`;
+    return `{previewOpen && <div className="${id}-preview" role="dialog" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) setPreviewOpen(false); }}><img className="${id}-preview-image" src={src ?? undefined} alt={alt} style={{ transform: \`scale(\${previewAt.flipX ? -previewAt.scale : previewAt.scale}, \${previewAt.flipY ? -previewAt.scale : previewAt.scale}) rotate(\${previewAt.rotate}deg)\` }} /><div className="${id}-preview-bar">${buttons.join('')}</div></div>}`;
 }
 
 /** The preview's look, from the template's own tokens (the mask, its text colour, the icon size and the gap). */
 function previewRules(template) {
     const p = template.preview, id = template.id;
-    if (!p) return [];
+    const loading = template.loading ? [`.${id}[data-image-loading] {\n  background-color: var(${cssVarOf(id, template.loading.placeholderBg)});\n}\n`] : [];
+    if (!p) return loading;
     const v = key => `var(${cssVarOf(id, p[key])})`;
     return [
         `.${id}-preview {\n  position: fixed;\n  inset: 0;\n  z-index: var(--z-modal);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  overflow: hidden;\n  background: ${v('mask')};\n  cursor: default;\n}\n`,
         `.${id}-preview-image {\n  max-width: 100%;\n  max-height: 100%;\n  transition: transform var(--motion-duration-base) var(--motion-easing-out);\n}\n`,
         `.${id}-preview-bar {\n  position: absolute;\n  left: 50%;\n  bottom: calc(${v('gap')} * 4);\n  transform: translateX(-50%);\n  display: flex;\n  gap: calc(${v('gap')} * 3);\n  padding: ${v('gap')};\n  color: ${v('fg')};\n  background: ${v('mask')};\n  border-radius: 9999px;\n}\n`,
+        ...loading,
         `.${id}-preview-bar button {\n  all: unset;\n  cursor: pointer;\n  display: flex;\n  width: ${v('iconSize')};\n  height: ${v('iconSize')};\n}\n`,
     ];
 }

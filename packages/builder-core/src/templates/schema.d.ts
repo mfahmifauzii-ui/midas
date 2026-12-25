@@ -260,6 +260,8 @@ export interface TemplateSchema {
     motion?: MotionDef;
     /** A column filter (Play only): the root takes it while `when` holds; OK (`apply`) keeps the body rows whose text in the column is a checked value of `options`, Reset clears it. */
     /** A click on the root opens the picture over the window in Play while the boolean prop `when` holds (an Image's preview, image-preview.js). */
+    /** The export loads `src` to learn whether it shows: `fallback` (a URL prop) replaces it on an error, `placeholder` (a boolean prop) shows the `placeholderBg` fill while it loads. */
+    loading?: { src: string, fallback: string, placeholder: string, placeholderBg: string };
     preview?: { when: string, mask: string, fg: string, iconSize: string, gap: string };
     filter?: { when: string, panel: string, icon: string, options: string, apply: string, reset: string, active: string };
     props: Record<string, PropDef>;

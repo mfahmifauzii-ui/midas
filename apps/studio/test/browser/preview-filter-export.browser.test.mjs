@@ -35,6 +35,7 @@ function App() {
   const [log, setLog] = useState([]);
   return <>
     <div style={{ padding: 40 }}><Image id="image" src=${JSON.stringify(picture)} alt="A blue box" /></div>
+    <div style={{ padding: 40 }}><Image id="broken" src="data:image/png;base64,broken" fallback=${JSON.stringify(picture)} placeholder preview={false} /></div>
     <div style={{ padding: 40, width: 240 }}>
       <TableCell id="cell" header filterable label="Name" filtered={filtered}
         filters={<span id="filters">filters</span>} filterReset={<button id="reset">Reset</button>} filterOk={<button id="ok">OK</button>}
@@ -65,13 +66,18 @@ createRoot(document.getElementById('app')).render(<App />);
     await page.click('[aria-label="zoomIn"]');
     await page.click('[aria-label="zoomIn"]');
     await page.click('[aria-label="rotateRight"]');
-    assert.equal(await page.locator('.antd-image-preview-image').evaluate(i => i.style.transform), 'scale(2) rotate(90deg)');
+    await page.click('[aria-label="flipY"]');
+    assert.equal(await page.locator('.antd-image-preview-image').evaluate(i => i.style.transform), 'scale(2, -2) rotate(90deg)');
     await page.screenshot({ path: `${ARTIFACTS}/image-export-preview.png` });
     await page.keyboard.press('Escape');
     assert.equal(await preview.count(), 0, 'Escape closes it');
     await page.click('#image');
     await page.mouse.click(10, 10);
     assert.equal(await preview.count(), 0, 'a click on the mask closes it');
+
+    // A picture that fails shows its fallback, and the placeholder fill is gone once it settled.
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#broken')).backgroundImage.includes('svg'));
+    assert.equal(await page.locator('#broken').evaluate(e => e.hasAttribute('data-image-loading')), false);
 
     // Table Cell: the funnel opens the panel; OK tells the host and closes; the host's Filtered lights the funnel; Reset clears it.
     const cell = page.locator('#cell');

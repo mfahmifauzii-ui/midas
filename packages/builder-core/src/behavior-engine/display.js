@@ -773,12 +773,13 @@ export function fieldWritersOf(template) {
     return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutReverse', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'height', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
 }
 /**
- * The custom property a gap, width or height writer carries: `--<template>-<prop>`, and `-height` after it for a height, since one prop may write a width and a height.
+ * The custom property a gap, width or height writer carries: `--<template>-<prop>`, and `-height` after it for a height (one prop may write a width and a height),
+ * unless the prop is itself named height.
  * @param {{ id: string }} template
  * @param {{ prop: string, field: string }} writer
  */
 export function fieldVarOf(template, writer) {
-    return `--${template.id}-${writer.prop}${writer.field === 'height' ? '-height' : ''}`;
+    return `--${template.id}-${writer.prop}${writer.field === 'height' && writer.prop !== 'height' ? '-height' : ''}`;
 }
 /** A root whose sizing a prop maps (a Menu that hugs while collapsed): the stylesheet says it too, so the export follows. */
 const rootSizingByMap = writer => writer.field === 'widthSizing' && writer.key === 'root' && writer.values !== undefined && Object.values(writer.values).includes('hug');

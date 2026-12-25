@@ -48,8 +48,9 @@ test('Image: picture, hover mask and preview', async t => {
     assert.equal(await layer.count(), 1, 'a click opens the preview');
     await layer.locator('[data-preview-action="zoomIn"]').click();
     await layer.locator('[data-preview-action="rotateRight"]').click();
+    await layer.locator('[data-preview-action="flipX"]').click();
     await page.waitForTimeout(400);
-    assert.equal(await layer.locator('img').evaluate(i => i.style.transform), 'scale(1.5) rotate(90deg)');
+    assert.equal(await layer.locator('img').evaluate(i => i.style.transform), 'scale(-1.5, 1.5) rotate(90deg)');
     await page.screenshot({ path: `${ARTIFACTS}/image-preview.png` });
     await page.keyboard.press('Escape');
     await settle(page, 2);
