@@ -23,7 +23,8 @@ export const TABLE_ROW = {
         // The number column: a container after the selection column, there while Row numbers is on.
         { id: 'numberBox', kind: 'frame', parent: 'lineBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'rowNumbers', is: true } },
         // The cells share the row as antd's columns do: each takes its content, and the free width is split equally (contentShare).
-        { id: 'cellsBox', kind: 'frame', parent: 'lineBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true, contentShare: true },
+        // Every cell takes the line's height, so a taller column (a number cell) leaves no gap under the others.
+        { id: 'cellsBox', kind: 'frame', parent: 'lineBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true, fillV: true, contentShare: true },
         // The expanded area under the line (antd's expanded row): a body row's, there while Expandable is on. It starts hidden; Expanded shows it on the canvas, the expand cell in Play.
         { id: 'expandedBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, managed: true, startHidden: true, shownWhen: { all: [{ prop: 'expandable', is: true }, { prop: 'header', is: false }] } },
     ],
@@ -93,7 +94,7 @@ export const TABLE_ROW = {
         // The cells: only Table Cells, at least one, three to start. Each cell fills the row, so the cells share it equally.
         {
             id: 'cells', name: 'Cell', description: 'The Table Cell cells of the row', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 1, start: 3, showEmpty: true,
-            layout: 'horizontal', box: 'cellsBox', fill: true, seed: [{ template: 'antd-table-cell', props: { label: 'Cell' }, follow: { size: 'size' } }],
+            layout: 'horizontal', box: 'cellsBox', fill: true, fillCross: true, seed: [{ template: 'antd-table-cell', props: { label: 'Cell' }, follow: { size: 'size' } }],
             // The header prop is the row's own: a change here is copied to every cell in the row (and to a new one).
             propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped', highlighted: 'highlighted', plainHeader: 'plainHeader', filterable: 'filterable' },
         },

@@ -122,7 +122,7 @@ const CASES = [
     { name: 'Filter Bar with parts', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker'], props: { description: 'Sales', withDateRange: true, withCompare: true, withRefresh: true } },
     ...['text', 'file', 'labels', 'chat'].map(type => ({ name: `Activity Item ${type}`, id: 'antd-activity-item', pixelShare: 0.03, deps: ['antd-avatar', 'icon-button', 'antd-badge', 'button', 'antd-progress', 'antd-file-card', 'antd-tag'], props: { type } })),
     { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
-    { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true } },
+    { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true }, frameFill: true },
 ];
 
 /** A second instance of the component inside its own box slot (a Compact in a Compact): before the case's props with `nestFirst`, else after them. */
@@ -152,12 +152,15 @@ for (const c of CASES) {
         await nestInside(page, c, id, true);
         // In a frame of its own, as the Design tab places it: Play starts at the frame that holds the selection, and a loose instance has none.
         // The component sits in the middle of its frame, so Play's header does not cover it when the screenshot is taken.
-        await page.evaluate(id => window.midas.transaction('Frame the component', () => {
+        // A component with a transparent part over the frame (a Table's Pagination) gets a white frame (`frameFill`): the canvas stage behind it is grey, and Play's backdrop
+        // is taken from the shot's corner, which such a component covers with its own colour.
+        await page.evaluate(([id, white]) => window.midas.transaction('Frame the component', () => {
             const doc = window.midas.doc; const inst = doc.get(id);
             const w = Math.max(960, Math.round(inst.w) + 600), h = Math.max(360, Math.round(inst.h) + 480);
-            const frame = doc.add({ id: `parity-frame-${id}`, type: 'frame', name: 'Parity', parentId: null, x: 0, y: 0, w, h, fills: [], clip: true, component: false, visible: true });
+            const fills = white ? [{ type: 'solid', color: '#ffffff', opacity: 1, visible: true }] : [];
+            const frame = doc.add({ id: `parity-frame-${id}`, type: 'frame', name: 'Parity', parentId: null, x: 0, y: 0, w, h, fills, clip: true, component: false, visible: true });
             inst.parentId = frame.id; inst.x = Math.round((w - inst.w) / 2); inst.y = Math.round((h - inst.h) / 2); doc.refresh(); doc.touch(inst); // rebuilds the child index, as instantiate does
-        }), id);
+        }), [id, c.frameFill === true]);
         await settle(page, 4);
         for (const [name, value] of Object.entries(c.props ?? {})) {
             await page.evaluate(id => window.midas.select([id]), id);
