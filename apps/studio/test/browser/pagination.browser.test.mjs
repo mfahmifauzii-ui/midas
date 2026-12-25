@@ -30,7 +30,7 @@ const want = (count, page) => {
     return { labels: slots.map(v => (v === null ? '…' : String(v))), active: slots.map(v => v === current) };
 };
 
-test('Pagination: pageCount and page follow on the canvas and in Play, on the master and an instance alike, with no leftover layers', async t => {
+test('Pagination: total and page follow on the canvas and in Play, on the master and an instance alike, with no leftover layers', async t => {
     const stop = await ensureDevServers();
     t.after(stop);
     mkdirSync(ARTIFACTS, { recursive: true });
@@ -61,15 +61,15 @@ test('Pagination: pageCount and page follow on the canvas and in Play, on the ma
         await page.waitForSelector('.play-overlay', { state: 'detached' });
     };
 
-    // The demo instance and the master start with the same sample values: pageCount 5, page 1.
+    // The demo instance and the master start with the same sample values: 50 items, 10 a page (5 pages), page 1.
     await checkCanvas(id, want(5, 1), 'instance start');
     await checkPlay(want(5, 1), 'instance start');
     await checkCanvas(masterId, want(5, 1), 'master start');
 
-    await setProp(page, 'pageCount', 9);
+    await setProp(page, 'total', 90);
     await checkCanvas(id, want(9, 1), 'instance pageCount 9');
     await checkPlay(want(9, 1), 'instance pageCount 9');
-    await setProp(page, 'pageCount', 3);
+    await setProp(page, 'total', 30);
     await checkCanvas(id, want(3, 1), 'instance pageCount 3');
     await checkPlay(want(3, 1), 'instance pageCount 3');
     await setProp(page, 'page', 2);
@@ -80,7 +80,7 @@ test('Pagination: pageCount and page follow on the canvas and in Play, on the ma
 
     // The master's own props are its defaults (the Behavior tab of a master has no instance props to set): an instance that is set back to them shows
     // the same buttons as the master.
-    await setProp(page, 'pageCount', 5);
+    await setProp(page, 'total', 50);
     await setProp(page, 'page', 1);
     await checkCanvas(id, want(5, 1), 'instance back to the master defaults');
     await checkCanvas(masterId, want(5, 1), 'master (defaults)');
@@ -98,7 +98,7 @@ test('Pagination at 100 pages: the window moves with page on the canvas and in P
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'pagination-100.midas' }));
     const id = await createFromPanel(page, 'antd-pagination');
     await page.evaluate(id => window.midas.select([id]), id);
-    await setProp(page, 'pageCount', 100);
+    await setProp(page, 'total', 1000);
 
     const failures = [];
     // The window at each page: the labels and the active slot, on the canvas (which the studio keeps) and in Play.
@@ -185,11 +185,11 @@ test('Pagination in Play: the quick jumper goes to a typed page on Enter and emp
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'pagination-jump.midas', allIcons: true }));
-    await templateAlone(page, 'antd-pagination-item', { name: 'antd-pagination-item' });
+    for (const dep of ['antd-pagination-item', 'antd-select-option', 'antd-select']) await templateAlone(page, dep, { name: dep });
     const id = await templateAlone(page, 'antd-pagination', { name: 'Pagination' });
     await frameComponent(page, id, { fill: '#ffffff' });
     await page.evaluate(id => window.midas.select([id]), id);
-    await setProp(page, 'pageCount', 20);
+    await setProp(page, 'total', 200);
     await setProp(page, 'showQuickJumper', true);
     const failures = [];
     const root = `.play-overlay [data-node-id="${id}"]`;
@@ -243,5 +243,89 @@ test('Pagination in Play: the quick jumper goes to a typed page on Enter and emp
     await close();
 
     assert.deepEqual(failures, [], 'the typed page must move the list');
+    assert.deepEqual(errors, [], 'console errors');
+});
+
+test('Pagination in Play: a page size picked in the size changer sets the page count and the total text; disabled takes no click; Hide on single page hides one page', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'pagination-sizes.midas', allIcons: true }), { viewport: { width: 1800, height: 900 } });
+    for (const dep of ['antd-pagination-item', 'antd-select-option', 'antd-select']) await templateAlone(page, dep, { name: dep });
+    const id = await templateAlone(page, 'antd-pagination', { name: 'Pagination' });
+    await frameComponent(page, id, { fill: '#ffffff' });
+    await page.evaluate(id => { window.midas.doc.get(`parity-frame-${id}`).w = 1400; window.midas.doc.get(`parity-frame-${id}`).h = 400; window.midas.render(); }, id);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'total', 100);
+    await setProp(page, 'page', 3);
+    await setProp(page, 'showTotal', true);
+    await setProp(page, 'totalFormat', '{start}-{end} of {total} items');
+    await setProp(page, 'showSizeChanger', true);
+    const failures = [];
+    // The canvas: the Select holds the four sizes, 10 / page chosen, and the total text says the range of page 3.
+    const canvas = await page.evaluate(id => {
+        const doc = window.midas.doc, all = doc.descendants(id);
+        const sel = all.find(n => n.isInstance && window.midas.doc.get(n.sourceId)?.behavior?.templateId === 'antd-select');
+        const options = doc.descendants(sel.id).filter(n => n.isInstance && doc.get(n.sourceId)?.behavior?.templateId === 'antd-select-option');
+        return { labels: options.map(o => o.behavior?.props?.label), active: options.map(o => o.behavior?.props?.active === true), trigger: doc.descendants(sel.id).find(n => n.name === 'triggerText')?.text, total: all.find(n => n.name === 'totalText')?.text };
+    }, id);
+    if (JSON.stringify(canvas.labels) !== JSON.stringify(['10 / page', '20 / page', '50 / page', '100 / page']) || JSON.stringify(canvas.active) !== JSON.stringify([true, false, false, false]) || canvas.trigger !== '10 / page') failures.push(`canvas sizes: ${JSON.stringify(canvas)}`);
+    if (canvas.total !== '21-30 of 100 items') failures.push(`canvas total text: ${canvas.total}`);
+    await setProp(page, 'pageSize', 20);
+    const twenty = await page.evaluate(id => window.midas.doc.descendants(id).find(n => n.name === 'triggerText')?.text, id);
+    if (twenty !== '20 / page') failures.push(`pageSize 20 chooses ${twenty}`);
+    await setProp(page, 'pageSize', 10);
+
+    const root = `.play-overlay [data-node-id="${id}"]`;
+    const open = async () => { await page.evaluate(id => window.midas.select([id]), id); await page.locator('#play').click(); await page.waitForSelector(`${root} .antd-pagination-item`, { state: 'attached' }); await settle(page, 2); };
+    const close = async () => { await page.mouse.move(400, 4); await settle(page, 2); await page.locator('[aria-label="Close (Esc)"]').click(); await page.waitForSelector('.play-overlay', { state: 'detached' }); };
+    const state = () => page.evaluate(sel => ({ page: document.querySelector(`${sel} [data-window-max]`).getAttribute('data-window-page'), labels: [...document.querySelectorAll(`${sel} .antd-pagination-item`)].map(el => el.textContent.trim()), total: document.querySelector(`${sel} .antd-pagination-totalText`)?.textContent, trigger: document.querySelector(`${sel} .antd-select-triggerText`)?.textContent }), root);
+    await open();
+    const s0 = await state();
+    if (s0.page !== '3' || s0.total !== '21-30 of 100 items' || s0.labels.join(' ') !== '1 2 3 4 5 … 10') failures.push(`Play at rest: ${JSON.stringify(s0)}`);
+    // Pick 50 / page: 2 pages, page 3 held at 2, the range follows.
+    await page.locator(`${root} .antd-select-trigger`).click();
+    await settle(page, 4);
+    await page.locator(`${root} .antd-select-option`, { hasText: '50 / page' }).click();
+    await settle(page, 4);
+    const s1 = await state();
+    if (s1.page !== '2' || s1.labels.join(' ') !== '1 2' || s1.total !== '51-100 of 100 items' || s1.trigger !== '50 / page') failures.push(`after 50 / page: ${JSON.stringify(s1)}`);
+    // Back to 10 / page: ten pages again, the list grows back.
+    await page.locator(`${root} .antd-select-trigger`).click();
+    await settle(page, 4);
+    await page.locator(`${root} .antd-select-option`, { hasText: '10 / page' }).click();
+    await settle(page, 4);
+    const s2 = await state();
+    if (s2.labels.join(' ') !== '1 2 3 4 5 … 10' || s2.total !== '11-20 of 100 items') failures.push(`after 10 / page: ${JSON.stringify(s2)}`);
+    await page.locator(`${root} .antd-pagination-item`, { hasText: /^3$/ }).click();
+    if ((await state()).page !== '3') failures.push('a number click after a new page size does not move the page');
+    await page.screenshot({ path: `${ARTIFACTS}/pagination-sizes-play.png` });
+    await close();
+
+    // Disabled: neither an arrow nor a number moves the page.
+    await setProp(page, 'disabled', true);
+    await open();
+    await page.locator(`${root} .antd-pagination-btnNext`).click({ force: true });
+    await page.locator(`${root} .antd-pagination-item`, { hasText: /^5$/ }).click({ force: true });
+    if ((await state()).page !== '3') failures.push(`a disabled Pagination moved to ${(await state()).page}`);
+    await close();
+    await setProp(page, 'disabled', false);
+
+    // Hide on single page: the canvas keeps the bar, Play draws none while there is one page.
+    await setProp(page, 'hideOnSinglePage', true);
+    await setProp(page, 'total', 8);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await page.locator('#play').click();
+    await page.waitForSelector(`${root}`, { state: 'attached' });
+    await settle(page, 2);
+    const shown = await page.evaluate(sel => getComputedStyle(document.querySelector(sel)).display, root);
+    if (shown !== 'none') failures.push(`one page with Hide on single page is drawn (${shown})`);
+    await close();
+    const kept = await page.evaluate(id => window.midas.doc.get(id).visible !== false, id);
+    if (!kept) failures.push('the canvas lost the bar');
+
+    assert.deepEqual(failures, [], 'Play follows the page size, the disabled state and a single page');
     assert.deepEqual(errors, [], 'console errors');
 });

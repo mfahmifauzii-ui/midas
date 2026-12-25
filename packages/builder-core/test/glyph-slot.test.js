@@ -41,7 +41,7 @@ test('Checkbox and Radio have glyph slots in the box, no icons and no icon props
         }
     }
     assert.deepEqual(ICON_SET.map(e => e.name), ['circle', 'alert-success', 'alert-info', 'alert-warning', 'alert-error', 'upload', 'file', 'close', 'sort-up', 'sort-down', 'copy', 'setting', 'edit', 'ellipsis', 'menu', 'image', 'node', 'search', 'calendar', 'clock', 'star', 'chevron-down', 'chevron-left', 'chevron-right', 'chevrons-left', 'chevrons-right', 'eye', 'eyeOff'], 'the icon set holds the circle, the Alert type glyphs, the close, the search, the star, the chevrons, the eye glyphs and the Skeleton picture and node glyphs; no other glyph');
-    assert.deepEqual(iconRolesOf([...TEMPLATES.values()]), ['default', 'eyeOn', 'eyeOff', 'alertInfo', 'close', 'copy', 'alertSuccess', 'alertWarning', 'alertError', 'setting', 'edit', 'ellipsis', 'search', 'chevronDown', 'chevronsLeft', 'chevronLeft', 'chevronRight', 'chevronsRight', 'skeletonImage', 'skeletonNode', 'sortUp', 'sortDown', 'menu', 'star', 'calendar', 'clock', 'file', 'upload']);
+    assert.deepEqual(iconRolesOf([...TEMPLATES.values()]), ['default', 'eyeOn', 'eyeOff', 'alertInfo', 'close', 'copy', 'alertSuccess', 'alertWarning', 'alertError', 'setting', 'edit', 'ellipsis', 'search', 'chevronsLeft', 'chevronLeft', 'chevronRight', 'chevronsRight', 'chevronDown', 'skeletonImage', 'skeletonNode', 'sortUp', 'sortDown', 'menu', 'star', 'calendar', 'clock', 'file', 'upload']);
 });
 
 test('the schema refuses a glyph slot that names no glyph, has no condition, or follows a prop that is not a state with an attribute', () => {

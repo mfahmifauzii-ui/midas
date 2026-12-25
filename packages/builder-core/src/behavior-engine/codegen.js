@@ -1041,6 +1041,12 @@ function subcomponentLines(template, name) {
 }
 
 /** The JSX of an overflow text: the limit and a plus above it, else the count (overflowLabel, as an expression of the props). */
+/** The text of the items a page shows (antd's showTotal), as rangeLabel writes it on the canvas. */
+function rangeJsx({ format, total, size, page }) {
+    const n = `Math.max(0, Number(${total}) || 0)`, per = `Math.max(1, Number(${size}) || 1)`, at = `Math.min(Math.max(1, Number(${page}) || 1), Math.max(1, Math.ceil(${n} / ${per})))`;
+    return `{String(${format} ?? "").replaceAll("{total}", String(${n})).replaceAll("{start}", String(${n} === 0 ? 0 : (${at} - 1) * ${per} + 1)).replaceAll("{end}", String(Math.min(${n}, ${at} * ${per})))}`;
+}
+
 function overflowJsx({ value, limit }) {
     return `{Number(${value}) > Number(${limit}) ? \`\${${limit}}+\` : (${value} ?? "")}`;
 }
@@ -1101,7 +1107,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
     const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal && p !== choice?.slot.emptyFlag).map(p => `  const ${p} = false;`), // A derived value read from the choice's own flag is for the stylesheet alone (hideWhen): the component computes that flag later.
-        ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined && !(choice && JSON.stringify(def.derived).includes(`"${choice.slot.emptyFlag}"`))).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
+        ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined && !(choice && JSON.stringify(def.derived).includes(`"${choice.slot.emptyFlag}"`))).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : derived.pages !== undefined ? `  const ${prop} = Math.max(1, Math.ceil(Number(${derived.pages.total}) / Math.max(1, Number(${derived.pages.size}) || 1)) || 1);` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
     // A control that is a textarea for one kind and an input for the others is one element chosen by the props.
     // A dismiss press keeps the element in local state: it is drawn until the click, then not at all (the export has no exit motion).
     const dismisses = (template.press ?? []).some(p => p.dismiss) || dismissKeyOf(template) !== null;
@@ -1221,11 +1227,11 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             const isControl = controlOf(template)?.slot === slot.id;
             const control = controlOf(template);
             // An overflow text derives its text from its count and limit, so it needs no prop of its own.
-            if (!textPropOfKey(template, slot.id) && !template.props[slot.id] && !isControl && !slot.text?.overflow && typeof slot.defaultText !== 'string') problems.push({ slot: slot.id, reason: 'no-prop' });
+            if (!textPropOfKey(template, slot.id) && !template.props[slot.id] && !isControl && !slot.text?.overflow && !slot.text?.range && typeof slot.defaultText !== 'string') problems.push({ slot: slot.id, reason: 'no-prop' });
             // A control slot is an input holding the value prop (and the placeholder beside it), not a span.
             const label = control && control.slot === slot.id
                 ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
-                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : choice && slot.id === choice.slot.mirror ? '{shown}' : slot.id === shownValueOf(template)?.text ? `{${shownValueOf(template).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
+                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : slot.text?.range ? rangeJsx(slot.text.range) : choice && slot.id === choice.slot.mirror ? '{shown}' : slot.id === shownValueOf(template)?.text ? `{${shownValueOf(template).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
             if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()}${choice.many === undefined ? '' : ` onKeyDown={(e) => { if (e.key === "Backspace" && query === "" && ${choice.many} && !(${template.props.disabled ? 'disabled' : 'false'})) { const last = chosen[chosen.length - 1]?.value; choose(((current ?? []) as string[]).filter(v => v !== last)); if (last !== undefined) onDeselect?.(last); } }}`} />}`);
@@ -1763,6 +1769,21 @@ function iconHoverRules(template) {
     const guard = template.focusTarget === 'wrapper' ? ':not(:has(:disabled))' : notDisabledOf(template);
     return iconDefsOf(template).filter(def => def.tokens?.hoverColour !== undefined && def.slot !== undefined)
         .map(def => `.${template.id}${guard} .${template.id}-${def.slot}:hover {\n  color: var(${cssVarOf(template.id, def.tokens.hoverColour)});\n}\n`);
+}
+
+/**
+ * The disabled colour of each icon slot whose colour token the disabled state does not swap (a Select's chevron): the canvas binds the icon's disabled colour
+ * while the component is disabled, so the stylesheet says the same.
+ * @param {import('../templates/schema.js').TemplateSchema} template
+ * @returns {string[]}
+ */
+function iconDisabledRules(template) {
+    const state = template.element?.disabledState;
+    if (state === undefined || !template.persistentStates?.[state]) return [];
+    const swapped = template.persistentStates[state].tokens ?? {};
+    const on = template.focusTarget === 'wrapper' ? ':has(:disabled)' : pseudoOf(template, state);
+    return iconDefsOf(template).filter(def => def.slot !== undefined && def.tokens?.disabledColour !== undefined && def.tokens.disabledColour !== def.tokens.colour && swapped[def.tokens.colour] !== def.tokens.disabledColour)
+        .map(def => `.${template.id}${on} .${template.id}-${def.slot} {\n  color: var(${cssVarOf(template.id, def.tokens.disabledColour)});\n}\n`);
 }
 
 /**
@@ -2709,8 +2730,9 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         }
     }
     // A hiding state takes the root out of Play and the export while it holds (the canvas keeps the node).
-    for (const [state, def] of Object.entries(template.persistentStates)) if (def.hide === true) blocks.push(`.${template.id}${template.statePseudo[state]} {\n  display: none;\n}\n`);
-    blocks.push(...iconHoverRules(template), ...blockedRules(template), ...swapRules(template));
+    // A hiding state wins over the root's own display (Play writes the root's layout inline).
+    for (const [state, def] of Object.entries(template.persistentStates)) if (def.hide === true) blocks.push(`.${template.id}${template.statePseudo[state]} {\n  display: none !important;\n}\n`);
+    blocks.push(...iconHoverRules(template), ...iconDisabledRules(template), ...blockedRules(template), ...swapRules(template));
     if (template.parts?.some(part => part.spin) || template.anatomy?.some(slot => slot.spin)) blocks.push(`@keyframes ${SPIN_KEYFRAMES} {\n  to { transform: rotate(360deg); }\n}\n`);
     if (template.parts?.some(part => part.scale)) blocks.push(`@keyframes ${SCALE_KEYFRAMES} {\n  0% { transform: scale(0); opacity: 0; }\n  50% { opacity: 1; }\n  100% { transform: scale(1); opacity: 0; }\n}\n`);
     if (template.parts?.some(part => part.pulse)) blocks.push(`@keyframes ${PULSE_KEYFRAMES} {\n  from { opacity: 0.3; transform: scale(0.75); }\n  to { opacity: 1; transform: scale(0.75); }\n}\n`);

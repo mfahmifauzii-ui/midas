@@ -25,16 +25,21 @@ export const PAGINATION_ITEM = {
         label: { source: 'literal', type: 'string', default: '1', node: { key: 'label', field: 'text' } },
         active: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
+        // Its Pagination is disabled (the Pagination passes it down): muted, no hover; the current page keeps a grey fill (antd).
+        muted: { source: 'literal', type: 'boolean', default: false },
+        mutedActive: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'muted', is: true }, { prop: 'active', is: true }] } } },
+        live: { source: 'literal', type: 'boolean', default: true, derived: { when: { prop: 'muted', is: false } } },
     },
     tokens: {
-        fromSize: ['cell', 'radius', 'pageTypography', 'bg', 'fg', 'fg-disabled', 'page-current', 'page-current-fg', 'page-hover'],
+        fromSize: ['cell', 'radius', 'pageTypography', 'bg', 'bg-disabled', 'fg', 'fg-disabled', 'page-current', 'page-current-fg', 'page-hover'],
     },
-    tokenKinds: { cell: 'length', radius: 'length', pageTypography: 'typography', bg: 'color', fg: 'color', 'fg-disabled': 'color', 'page-current': 'color', 'page-current-fg': 'color', 'page-hover': 'color' },
+    tokenKinds: { cell: 'length', radius: 'length', pageTypography: 'typography', bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-disabled': 'color', 'page-current': 'color', 'page-current-fg': 'color', 'page-hover': 'color' },
     tokenRoles: {
         cell: roleLadder(['height-xs', 'height-sm', 'height', 'height-lg', 'height-xl']),
         radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
         pageTypography: roleLadder(['text-xs-medium', 'text-sm-medium', 'text-base-medium', 'text-base-medium', 'text-lg-medium']),
         bg: 'transparent',
+        'bg-disabled': 'bg-disabled',
         fg: 'fg',
         'fg-disabled': 'fg-disabled',
         'page-current': 'preset-primary-solid',
@@ -46,11 +51,18 @@ export const PAGINATION_ITEM = {
         active: { prop: 'active', tokens: { bg: 'page-current', fg: 'page-current-fg' } },
         // An ellipsis: no hover and no click, the text drawn dimmed.
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
+        // Declared after Active, so a muted current page is grey.
+        muted: { prop: 'muted', tokens: { fg: 'fg-disabled' }, marker: true },
+        // Not a marker: it carries the same guard as Active, so being declared later is what makes it win.
+        mutedActive: { prop: 'mutedActive', tokens: { bg: 'bg-disabled', fg: 'fg-disabled' } },
+        live: { prop: 'live', tokens: {}, marker: true },
     },
+    // A muted page number takes no hover.
+    previewRequires: { hover: 'live' },
     previewStates: {
         hover: { bg: 'page-hover' },
     },
-    statePseudo: { active: '[data-active]', disabled: ':disabled', hover: ':hover' },
+    statePseudo: { active: '[data-active]', disabled: ':disabled', hover: ':hover', muted: '[data-muted]', mutedActive: '[data-muted-active]', live: '[data-live]' },
     parts: [],
     playOnly: [
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },

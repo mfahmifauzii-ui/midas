@@ -20,6 +20,9 @@ export function isPropVisible(template, name, values) {
     return !cond || conditionHolds(cond, values);
 }
 
+/** The pages `total` items fill at `size` each, one at least (antd's Pagination). */
+export const pagesOf = (total, size) => Math.max(1, Math.ceil(Number(total) / Math.max(1, Number(size) || 1)) || 1);
+
 /**
  * Every literal prop's value: the stored one when the prop is visible and set, else the schema default. Variable props are not
  * in the result.
@@ -44,6 +47,8 @@ export function resolveProps(template, stored = {}) {
         if (rule.when !== undefined) { out[name] = conditionHolds(rule.when, out); continue; }
         // A number read from an enum prop (a calendar's rows by its view), never stored.
         if (rule.map !== undefined) { out[name] = rule.map.values[out[rule.map.prop]]; continue; }
+        // The pages the items fill at a size each, one at least (a Pagination's page count).
+        if (rule.pages !== undefined) { out[name] = pagesOf(out[rule.pages.total], out[rule.pages.size]); continue; }
         const value = out[rule.value] === '' || out[rule.value] == null ? NaN : Number(out[rule.value]), limit = typeof rule.limit === 'number' ? rule.limit : out[rule.limit];
         out[name] = limit != null && Number.isFinite(value) && (rule.cmp === 'gte' ? value >= limit : value <= limit);
     }

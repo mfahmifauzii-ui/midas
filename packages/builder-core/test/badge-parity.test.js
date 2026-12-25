@@ -61,7 +61,7 @@ for (const size of SIZE_MODES) {
             const hiddenInPlay = 'data-zero-hidden' in badgeRoot.attrs;
             const hiddenHere = props.count === 0 && props.showZero !== true;
             assert.equal(hiddenInPlay, hiddenHere, label);
-            assert.match(exported.files['Badge.css'], /\.antd-badge\[data-zero-hidden\] \{\s*display: none;\s*\}/, 'the export hides it');
+            assert.match(exported.files['Badge.css'], /\.antd-badge\[data-zero-hidden\] \{\s*display: none !important;\s*\}/, 'the export hides it');
         });
     }
 }

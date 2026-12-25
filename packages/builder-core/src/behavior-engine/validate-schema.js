@@ -44,6 +44,11 @@ function propProblems(name, def, props) {
                 const m = d.map;
                 if (!isPlainObject(m) || props[m.prop]?.type !== 'enum' || !isPlainObject(m.values) || !props[m.prop].options.every(o => Number.isInteger(m.values[o]))) out.push(`prop "${name}" derived map must name an enum prop and give a whole number for each of its options`);
             }
+            // The pages a count of items fills at a size each (a Pagination's page count from total and pageSize).
+            else if (def.type === 'number' && isPlainObject(d) && d.pages !== undefined) {
+                const p = d.pages;
+                if (!isPlainObject(p) || props[p.total]?.type !== 'number' || props[p.size]?.type !== 'number') out.push(`prop "${name}" derived pages must name a number prop for its total and one for its size`);
+            }
             else if (def.type === 'boolean' && isPlainObject(d) && d.when !== undefined) out.push(...conditionProblems(d.when, props, `prop "${name}" derived when`));
             // The limit is a number prop, or a literal number (a count that holds at zero).
             else if (def.type !== 'boolean' || !isPlainObject(d) || !readable(d.value) || !(typeof d.limit === 'number' || props[d.limit]?.type === 'number') || !['gte', 'lte'].includes(d.cmp)) out.push(`prop "${name}" derived must be { when } or { value, limit, cmp: gte | lte } on a boolean prop (the second over a text or number prop and a number prop or a literal number)`);
@@ -285,7 +290,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema), ...pageJumpProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
@@ -499,7 +504,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy'];
+const SLOT_FIELDS = ['choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -760,6 +765,11 @@ function slotProblems(schema, templateIds, schemas) {
         // cascade: the box's items carry a level (`data-level`) and Play shows their children by the chosen path (cascade.js); it needs a mirror that joins the path.
         if (slot.cascade !== undefined && (slot.cascade !== true || slot.multiple === undefined || slot.box === undefined)) out.push(`${tag} cascade must be true, and needs a box and multiple`);
         if (slot.window !== undefined && (slot.count === undefined || slot.current === undefined || !isPlainObject(slot.window) || schema.props?.[slot.window.page]?.type !== 'number')) out.push(`${tag} window must name a number prop as its page, with count and current`);
+        // The options a slot's nested choice list holds (a Pagination's page sizes): read from a text prop, each label a format of the number, the chosen one a number prop.
+        if (slot.choices !== undefined) {
+            const c = slot.choices;
+            if (!isPlainObject(c) || props[c.from]?.type !== 'string' || typeof c.format !== 'string' || !c.format.includes('{n}') || props[c.selected]?.type !== 'number' || (c.items !== undefined && props[c.items]?.type !== 'number')) out.push(`${tag} choices must name a text prop, a format with {n}, a number prop chosen and, if any, a number prop of the items`);
+        }
         if (slot.overflow !== undefined) {
             const o = slot.overflow;
             if (!isPlainObject(o) || !isName(o.prop) || !isName(o.layer) || typeof o.text !== 'string') out.push(`${tag} overflow must name a prop, a layer and a text`);
@@ -792,7 +802,9 @@ function slotProblems(schema, templateIds, schemas) {
                 if (!isPlainObject(entry) || !isName(entry.template)) { out.push(`${tag} seed ${i + 1} must name a template`); return; }
                 for (const field of ['props', 'modes', 'follow']) if (entry[field] !== undefined && !isPlainObject(entry[field])) out.push(`${tag} seed ${i + 1} ${field} must be an object`);
                 if (entry.icon !== undefined && !isName(entry.icon)) out.push(`${tag} seed ${i + 1} icon must be an icon role`);
-                for (const field of Object.keys(entry)) if (!['template', 'props', 'modes', 'follow', 'icon'].includes(field)) out.push(`${tag} seed ${i + 1} has no field "${field}"`);
+                // Its width may be a length token of the owner (a Pagination's size changer).
+                if (entry.width !== undefined && !(allTokens.includes(entry.width) && schema.tokenKinds?.[entry.width] === 'length')) out.push(`${tag} seed ${i + 1} width must name a length token of the template`);
+                for (const field of Object.keys(entry)) if (!['template', 'props', 'modes', 'follow', 'icon', 'width'].includes(field)) out.push(`${tag} seed ${i + 1} has no field "${field}"`);
             });
         }
         for (const field of Object.keys(slot)) if (!SLOT_FIELDS.includes(field)) out.push(`${tag} has no field "${field}"`);
@@ -1101,6 +1113,23 @@ function pinProblems(schema) {
         if (!isPlainObject(s) || !Array.isArray(s.when) || !Array.isArray(s.boxes) || !s.when.every(flag) || !s.boxes.every(frame)) out.push('scrollX must name boolean props that a state with an attribute follows and frames of the anatomy');
     }
     return out;
+}
+
+/**
+ * Problems in the texts of the items a page shows (`text.range`, antd's showTotal): a text prop for the format and number props for the total, the page size and the page.
+ * @param {any} schema
+ * @returns {string[]}
+ */
+function rangeProblems(schema) {
+    const props = isPlainObject(schema.props) ? schema.props : {};
+    return (Array.isArray(schema.anatomy) ? schema.anatomy : []).filter(a => a?.text?.range !== undefined).flatMap(a => {
+        const r = a.text.range;
+        if (!isPlainObject(r)) return [`anatomy slot "${a.id}" text range must be an object`];
+        const out = [];
+        if (props[r.format]?.type !== 'string') out.push(`anatomy slot "${a.id}" text range format "${r.format}" is not a text prop`);
+        for (const key of ['total', 'size', 'page']) if (props[r[key]]?.type !== 'number') out.push(`anatomy slot "${a.id}" text range ${key} "${r[key]}" is not a number prop`);
+        return out;
+    });
 }
 
 /**

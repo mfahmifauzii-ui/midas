@@ -94,3 +94,16 @@ export function shareOfText(current, target) {
     const percent = Math.max(0, Math.round((now / goal) * 100));
     return { percent, text: `${percent}%` };
 }
+
+/**
+ * The options a slot's nested choice list holds (`choices`: a Pagination's page sizes): the whole numbers in the text prop, in order, each label the format with
+ * `{n}` filled in, and the place of the one equal to the chosen number (the first when none is).
+ * @param {{ from: string, format: string, selected: string }} spec
+ * @param {Record<string, unknown>} values the owner's resolved props
+ * @returns {{ labels: string[], chosen: number }}
+ */
+export function choicesOf(spec, values) {
+    const numbers = [...String(values[spec.from] ?? '').matchAll(/\d+/g)].map(m => Number(m[0])).filter(n => n > 0);
+    const at = numbers.indexOf(Number(values[spec.selected]));
+    return { labels: numbers.map(n => spec.format.replaceAll('{n}', String(n))), chosen: numbers.length ? Math.max(0, at) : -1 };
+}

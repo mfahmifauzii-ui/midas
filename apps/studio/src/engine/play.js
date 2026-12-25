@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, pageJumpKey, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyLink, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -768,6 +768,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         // A cascading list keeps one chosen item per parent and shows the next column (see cascade.js); the trigger's text follows.
         if (toggle && !e.target.closest?.('[data-press]')) cascadePick(toggle);
         if (toggle && !e.target.closest?.('[data-press]')) applyMirror(toggle);
+        // An option of a page size changer sets the page size of its Pagination (see window.js).
+        if (toggle && !e.target.closest?.('[data-press]')) applyPageSize(toggle);
         // A suggestion that was picked goes into its field and closes the list (see suggest.js).
         if (toggle && !e.target.closest?.('[data-press]')) suggestPick(toggle);
         if (toggle && !e.target.closest?.('[data-press]')) closeOnPick(toggle);

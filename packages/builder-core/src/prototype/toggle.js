@@ -11,12 +11,18 @@ export function nextToggle(state, { once, clears = false }) {
     return { checked: once ? true : !state.checked, indeterminate: clears ? false : state.indeterminate };
 }
 
-/** Sets each derived state the root lists in `data-derived` (`<attr>:<needed attrs>`, as dom-tree writes it) on when every needed attribute is there, else off. */
-function deriveStates(node) {
+/**
+ * Sets each derived state the root lists in `data-derived`, as dom-tree writes it: `<attr>:<attrs>` is on while every attribute is there, `<attr>|<attrs>` while any is.
+ * A state an `any` rule cannot see (a disabled bar) keeps the attribute it was drawn with.
+ */
+export function deriveStates(node) {
     for (const rule of (node.getAttribute('data-derived') ?? '').split(';')) {
         if (!rule) continue;
-        const [target, needs] = rule.split(':');
-        if (needs.split(',').every(n => node.hasAttribute(n))) node.setAttribute(target, ''); else node.removeAttribute(target);
+        const any = rule.includes('|');
+        const [target, needs] = rule.split(any ? '|' : ':');
+        const names = needs.split(',');
+        if (any && node.getAttribute('aria-disabled') === 'true') continue;
+        if (any ? names.some(n => node.hasAttribute(n)) : names.every(n => node.hasAttribute(n))) node.setAttribute(target, ''); else node.removeAttribute(target);
     }
 }
 

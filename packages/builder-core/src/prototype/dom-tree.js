@@ -153,7 +153,13 @@ function renderNode(n, parent, scope, icon = false) {
         // And a text a state hides (`hideWhen`: a Select's text while its chips stand) carries its class, which the stylesheet's rule names.
         const hidden = host?.anatomy.some(a => a.hideWhen !== undefined && a.id === n.name);
         const textClass = slotClass ?? (hidden || host?.dateField?.text === n.name ? `${host.id}-${n.name}` : null);
-        const attrs = { ...(mirrored ? { 'data-mirror-to': '' } : {}), ...(textClass ? { class: textClass } : {}) };
+        // A text of the items a page shows (a Pagination's total): it says its format and the items, so Play writes it again when the page moves (window.js).
+        const range = host?.anatomy.find(a => a.text?.range !== undefined && a.id === (n.behavior?.slot ?? n.name))?.text.range;
+        // A text the page count writes (a simple field's total): Play writes it again when a new page size changes the count.
+        const windowed = host?.slots?.find(s => s.window !== undefined);
+        const counts = windowed && host.props[windowed.count]?.node?.key === (n.behavior?.slot ?? n.name);
+        const hostProps = range ? resolveProps(host, owningInstanceOf(n, scope)?.behavior?.props ?? {}) : null;
+        const attrs = { ...(mirrored ? { 'data-mirror-to': '' } : {}), ...(textClass ? { class: textClass } : {}), ...(range ? { 'data-page-range': String(hostProps[range.format] ?? ''), 'data-range-total': String(hostProps[range.total]), 'data-range-size': String(hostProps[range.size]) } : {}), ...(counts ? { 'data-page-count': '' } : {}) };
         return Object.keys(attrs).length ? { ...element, attrs: { ...element.attrs, ...attrs } } : element;
     }
     if (VECTOR.includes(n.type) || arcActive(n)) {
@@ -301,7 +307,13 @@ function maskImageOf(mask, child, scope) {
  */
 /** The template of the instance a layer sits in: the nearest instance above it (the layer itself when it is one), or null. */
 function owningTemplateOf(n, scope) {
-    for (let cur = n; cur; cur = scope.byId.get(cur.parentId)) if (cur.isInstance) return templateOf(cur, scope);
+    const owner = owningInstanceOf(n, scope);
+    return owner ? templateOf(owner, scope) : null;
+}
+
+/** The nearest instance a layer is part of (itself when it is one). */
+function owningInstanceOf(n, scope) {
+    for (let cur = n; cur; cur = scope.byId.get(cur.parentId)) if (cur.isInstance) return cur;
     return null;
 }
 
@@ -396,9 +408,13 @@ function renderTemplate(n, template, parent, scope) {
     for (const { attr, prop } of stateAttributesOf(template)) if (props[prop] === true) attrs[attr] = true;
     // A derived state (Tab's card-active: card and active) is an attribute too; a click in Play keeps it in step (applyToggle reads data-derived).
     const attrOfProp = prop => stateAttributesOf(template).find(a => a.prop === prop)?.attr;
+    // An `any` rule (an arrow blocked at its limit or while disabled) follows the attributes it can see: `<attr>|<attrs>`.
     const derivedRules = stateAttributesOf(template).flatMap(({ attr, prop }) => {
-        const needs = (template.props[prop]?.derived?.when?.all ?? []).map(c => (c.is === true ? attrOfProp(c.prop) : undefined));
-        return needs.length && needs.every(Boolean) ? [`${attr}:${needs.join(',')}`] : [];
+        const when = template.props[prop]?.derived?.when;
+        const needs = (when?.all ?? []).map(c => (c.is === true ? attrOfProp(c.prop) : undefined));
+        if (needs.length && needs.every(Boolean)) return [`${attr}:${needs.join(',')}`];
+        const either = (when?.any ?? []).filter(c => c.is === true).map(c => attrOfProp(c.prop)).filter(Boolean);
+        return either.length ? [`${attr}|${either.join(',')}`] : [];
     });
     if (derivedRules.length) attrs['data-derived'] = derivedRules.join(';');
     // A toggle control: the root says what a click changes (Play needs no template for it) and its aria-checked.
@@ -679,9 +695,13 @@ function renderTemplate(n, template, parent, scope) {
             const attr = item && stateAttributesOf(item).find(a => a.prop === showSlot.showBy.prop)?.attr;
             if (attr) Object.assign(popupAttrs, { 'data-show-by': attr, 'data-show-from': `${template.id}-${from.box}` });
         }
+        // The box of a page size changer (its Select's options are page sizes): a pick sets the page size, so the box says the items it divides (window.js).
+        const sizer = (template.slots ?? []).find(s => s.choices !== undefined && s.parent === slot.id);
+        if (sizer) Object.assign(popupAttrs, { 'data-page-sizes': '', 'data-page-items': String(props[sizer.choices.items] ?? '') });
         // A field that takes a typed page (a Pagination's quick jumper and simple field): it takes the focus, and Play reads the keys into its text (window.js).
         const jump = (template.pageJump ?? []).find(j => j.box === slot.id);
-        if (jump) Object.assign(popupAttrs, { 'data-page-jump': `${template.id}-${jump.text}`, tabindex: '0', ...(jump.mirror ? { 'data-page-mirror': '' } : {}) });
+        const off = template.element.disabledState !== undefined && stateOn(template, template.element.disabledState, props);
+        if (jump) Object.assign(popupAttrs, { 'data-page-jump': `${template.id}-${jump.text}`, ...(off ? {} : { tabindex: '0' }), ...(jump.mirror ? { 'data-page-mirror': '' } : {}) });
         // An upload's card list: Play adds a copy of a card for each file (upload.js).
         if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';
         // A notice's progress bar: Play shrinks it over the duration (prototype/notice.js).

@@ -86,7 +86,7 @@ test('Play marks the root with the hiding attribute while a zero count is hidden
     assert.ok('data-zero-hidden' in root.attrs);
     const out = generateComponent(model.template, model.binding, model.variables, 'Badge', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.match(out.files['Badge.css'], /\.antd-badge\[data-zero-hidden\] \{\s*display: none;\s*\}/);
+    assert.match(out.files['Badge.css'], /\.antd-badge\[data-zero-hidden\] \{\s*display: none !important;\s*\}/);
     assert.match(out.files['Badge.tsx'], /Number\(count\) > Number\(overflowCount\) \? `\$\{overflowCount\}\+`/);
 });
 

@@ -351,7 +351,22 @@ export const counterLabel = (value, max) => `${String(value ?? '').length}${max 
 export const overflowLabel = (count, limit) => (count != null && Number(count) > Number(limit) ? `${limit}+` : String(count ?? ''));
 
 /** The text a derived text part or slot shows for these props, or undefined when it has none (a plain text). */
+/**
+ * A text of the items a page shows (antd's showTotal): `{total}` is the count of items, `{start}` and `{end}` the first and last item of the page.
+ * @param {string} format
+ * @param {unknown} total
+ * @param {unknown} size the items a page holds
+ * @param {unknown} page the current page, 1 first
+ */
+export function rangeLabel(format, total, size, page) {
+    const n = Math.max(0, Number(total) || 0), per = Math.max(1, Number(size) || 1);
+    const at = Math.min(Math.max(1, Number(page) || 1), Math.max(1, Math.ceil(n / per)));
+    const start = n === 0 ? 0 : (at - 1) * per + 1, end = Math.min(n, at * per);
+    return String(format ?? '').replaceAll('{total}', String(n)).replaceAll('{start}', String(start)).replaceAll('{end}', String(end));
+}
+
 function derivedTextOf(text, props) {
+    if (text?.range) return rangeLabel(props[text.range.format], props[text.range.total], props[text.range.size], props[text.range.page]);
     if (text?.counter) return counterLabel(props[text.counter.value], props[text.counter.max]);
     if (text?.overflow) return overflowLabel(props[text.overflow.value], props[text.overflow.limit]);
     return undefined;

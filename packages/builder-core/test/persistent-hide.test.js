@@ -29,7 +29,7 @@ test('the schema accepts a hiding attribute state, and refuses one that is a pse
 test('the stylesheet hides the root while the state holds, in Play and the export alike', () => {
     const out = generateComponent(model.template, model.binding, model.variables, 'Hiding', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
-    assert.match(out.files['Hiding.css'], /\.hiding\[data-zero-hidden\] \{\s*display: none;\s*\}/);
+    assert.match(out.files['Hiding.css'], /\.hiding\[data-zero-hidden\] \{\s*display: none !important;\s*\}/);
 });
 
 test('the canvas keeps the node: the instance root is shown whether the state holds or not', () => {

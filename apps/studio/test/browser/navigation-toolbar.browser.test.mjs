@@ -11,19 +11,21 @@ const CASES = [
         templateId: 'antd-pagination',
         name: 'Pagination',
         // The page numbers are Pagination Items, seeded from a master the file has: an empty page box is drawn by the canvas (a floor) and not by Play.
-        before: ['antd-pagination-item'],
-        // Every state names all of its props: a set prop stays on for the next state.
+        before: ['antd-pagination-item', 'antd-select-option', 'antd-select'],
+        // Every state names all of its props: a set prop stays on for the next state. Simple and Disabled come first: while Simple is on, the size changer
+        // and the quick jumper are not in the panel. Hide on single page is not here: Play hides the bar, the canvas keeps it (pagination.browser.test.mjs).
         states: [
-            // Simple first: while it is on, the quick jumper and the rows per page are not in the panel.
-            { name: 'start', props: { simple: false, showQuickJumper: false, page: 1, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 1-10 of 100 results' } },
-            { name: 'mid', props: { simple: false, showQuickJumper: false, page: 5, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 41-50 of 100 results' } },
-            { name: 'end', props: { simple: false, showQuickJumper: false, page: 10, pageCount: 10, showRowsPerPage: true, rowsText: 'Showing 91-100 of 100 results' } },
-            // The Selection item is no layer while Show rows per page is off (its rows text is not in the panel then).
-            { name: 'no-rows', props: { simple: false, showQuickJumper: false, page: 5, pageCount: 10, showRowsPerPage: false } },
+            { name: 'start', props: { simple: false, disabled: false, showQuickJumper: false, showSizeChanger: false, align: 'start', total: 100, pageSize: 10, page: 1, showTotal: true, totalFormat: 'Total {total} items' } },
+            { name: 'mid', props: { simple: false, disabled: false, showQuickJumper: false, showSizeChanger: false, align: 'start', total: 100, pageSize: 10, page: 5, showTotal: true, totalFormat: '{start}-{end} of {total} items' } },
+            { name: 'end', props: { simple: false, disabled: false, showQuickJumper: false, showSizeChanger: false, align: 'start', total: 100, pageSize: 10, page: 10, showTotal: false } },
+            // The page size changer: a Select of the page sizes, 20 chosen, so 5 pages.
+            { name: 'sizer', props: { simple: false, disabled: false, showQuickJumper: false, showSizeChanger: true, pageSizeOptions: '10, 20, 50, 100', align: 'start', total: 100, pageSize: 20, page: 2, showTotal: false } },
             // The quick jumper after the arrows: Go to, a page field, Page.
-            { name: 'jumper', props: { simple: false, showQuickJumper: true, page: 5, pageCount: 10, showRowsPerPage: false } },
+            { name: 'jumper', props: { simple: false, disabled: false, showQuickJumper: true, showSizeChanger: true, align: 'center', total: 100, pageSize: 10, page: 5, showTotal: false } },
+            // Disabled: every part muted.
+            { name: 'disabled', props: { simple: false, disabled: true, showQuickJumper: true, showSizeChanger: true, align: 'end', total: 100, pageSize: 10, page: 5, showTotal: true } },
             // Simple: previous, the page over the page count, next.
-            { name: 'simple', props: { showQuickJumper: false, showRowsPerPage: false, simple: true, page: 3, pageCount: 10 } },
+            { name: 'simple', props: { disabled: false, showQuickJumper: false, showSizeChanger: false, align: 'start', simple: true, total: 100, pageSize: 10, page: 3, showTotal: false } },
         ],
     },
     {
