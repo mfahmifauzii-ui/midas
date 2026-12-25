@@ -91,6 +91,7 @@ Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-genera
 ### Tahap 9: Docs dan API
 41. Situs docs: contoh setara demo antd, live preview per level, contoh codegen
 42. API design system untuk Modula (belum didesain)
+43. Export interaktif (dicatat 2026-12-25, keputusan user): komponen hasil export menyimpan state-nya sendiri (`defaultCurrent`/`defaultValue`), bisa juga controlled (`current`/`value` + `onChange`), dengan nama callback antd. Satu pola di engine untuk Pagination (halaman dan ukuran halaman; size changer melapor), Tabs, Rating, Slider, Calendar, Time Panel. Sekarang export menampilkan props dan melaporkan klik ke host (`onStep`, `onCalendar`).
 
 ## 4. Jalur paralel (tidak menghalangi bagian 3)
 
