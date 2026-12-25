@@ -499,7 +499,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin'];
+const SLOT_FIELDS = ['id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -689,6 +689,15 @@ function slotProblems(schema, templateIds, schemas) {
         if (slot.selectedWithin !== undefined) {
             const sw = slot.selectedWithin;
             if (!isPlainObject(sw) || !isName(sw.item) || schema.props?.[sw.prop]?.type !== 'boolean' || schema.props?.[sw.prop]?.source !== 'literal') out.push(`${tag} selectedWithin must name a boolean prop of the owner and the items' selection prop`);
+        }
+        // countBy: the box holds as many items as another box slot of the template (a Tabs' panes, one per tab); showBy: an item shows while the item at its
+        // place in that slot has its boolean prop on (the active tab's pane).
+        const boxSlot = id => (schema.slots ?? []).find(s => s.id === id && s.box !== undefined);
+        if (slot.countBy !== undefined && (slot.box === undefined || slot.count !== undefined || !boxSlot(slot.countBy) || slot.countBy === slot.id)) out.push(`${tag} countBy must name another box slot of the template, on a box slot with no count`);
+        if (slot.showBy !== undefined) {
+            const sb = slot.showBy, other = isPlainObject(sb) ? boxSlot(sb.slot) : undefined;
+            const item = other && schemas?.get(other.seed?.[0]?.template ?? other.accepts?.[0]);
+            if (!isPlainObject(sb) || slot.box === undefined || !other || sb.slot === slot.id || !isName(sb.prop) || (item && item.props?.[sb.prop]?.type !== 'boolean')) out.push(`${tag} showBy must name another box slot of the template and a boolean prop of its items, on a box slot`);
         }
         if (slot.highlightBy !== undefined) {
             const hb = slot.highlightBy;

@@ -1587,7 +1587,10 @@ function displayRules(template, master, childrenOf, geometry) {
         }
         if (template.parts?.some(p => p.parent === key && p.lift !== undefined)) decls.push('  position: relative;\n');
         // A root that paints its first child on top (the master's Canvas stacking, as the canvas does) stacks its children by their place: a line under the tabs stays under the active tab.
-        const stackKids = master.layoutReverseZ ? template.anatomy.filter(s => !s.parent) : [];
+        // A box of the anatomy may do the same for its own children (a Tabs' nav: the tabs over the baseline).
+        const holderOf = template.anatomy.find(s => s.id === key)?.parent;
+        const stacks = holderOf === undefined ? master.layoutReverseZ : template.anatomy.find(s => s.id === holderOf)?.reverseZ === true;
+        const stackKids = stacks ? template.anatomy.filter(s => s.parent === holderOf) : [];
         if (stackKids.some(s => s.id === key)) decls.push('  position: relative;\n', `  z-index: ${stackKids.length - stackKids.findIndex(s => s.id === key)};\n`);
         // A text the anatomy centres (a Result's title, a Time Option's label) is centred in the export and Play as on the canvas (its node's textAlign).
         if (template.anatomy.some(s => s.id === key && (s.kind === 'text' || s.kind === 'control') && s.align === 'center')) decls.push('  text-align: center;\n');

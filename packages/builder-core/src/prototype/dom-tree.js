@@ -107,7 +107,7 @@ function partElement(n, id, scope, cls) {
  * Whether a layer the canvas hides is drawn anyway: a column or a chip that Play shows again, and a text a state hides (`hideWhen`: a chosen
  * Select's text), which the stylesheet hides and Play needs once the state ends.
  */
-const drawnHidden = (n, scope) => !!(n.colHidden || n.chipOff || (n.type === 'text' && owningTemplateOf(n, scope)?.anatomy.some(a => a.hideWhen !== undefined && a.id === n.name)));
+const drawnHidden = (n, scope) => !!(n.colHidden || n.chipOff || n.placeOff || (n.type === 'text' && owningTemplateOf(n, scope)?.anatomy.some(a => a.hideWhen !== undefined && a.id === n.name)));
 
 function renderNode(n, parent, scope, icon = false) {
     // A column the canvas hides at its frame's width (`colHidden`) is drawn: in Play the window decides.
@@ -118,7 +118,7 @@ function renderNode(n, parent, scope, icon = false) {
     if (template === undefined) return null;
     if (template) {
         const element = renderTemplate(n, template, parent, scope);
-        if (n.chipOff && element) element.style.display = 'none';
+        if ((n.chipOff || n.placeOff) && element) element.style.display = 'none';
         // The chip that counts the hidden ones stands for no option (mirror.js).
         if (n.chipMore && element) element.attrs['data-chip-more'] = '';
         return element;
@@ -671,6 +671,13 @@ function renderTemplate(n, template, parent, scope) {
                 child.children[0].attrs = { ...child.children[0].attrs, tabindex: '0' };
                 child.children[0].style = { ...child.children[0].style, outline: 'none' };
             }
+        }
+        // A box shown by place (a Tabs' panes): it names its items' state attribute and the box whose items carry it; a click there shows the pane at the same place (toggle.js).
+        const showSlot = (template.slots ?? []).find(s => s.showBy !== undefined && s.box === slot.id);
+        if (showSlot) {
+            const from = (template.slots ?? []).find(s => s.id === showSlot.showBy.slot), item = from && TEMPLATES.get(from.seed?.[0]?.template ?? from.accepts?.[0]);
+            const attr = item && stateAttributesOf(item).find(a => a.prop === showSlot.showBy.prop)?.attr;
+            if (attr) Object.assign(popupAttrs, { 'data-show-by': attr, 'data-show-from': `${template.id}-${from.box}` });
         }
         // An upload's card list: Play adds a copy of a card for each file (upload.js).
         if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';

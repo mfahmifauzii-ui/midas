@@ -11105,7 +11105,13 @@ function onBehaviorClick(e) {
         const def = template?.slots?.find(s => s.id === slotRemove.dataset.bpSlot), layer = def && slotLayerOf(owner, def.id);
         const count = layer ? doc.children(layer.id).filter(c => componentById(c.sourceId)?.behavior?.templateId === def.seed?.[0]?.template).length : 0;
         if (item && template && count > (def?.min ?? 0)) {
-            transaction('Remove instance', () => { doc.remove([item.id]); syncSeparators(owner, template); });
+            transaction('Remove instance', () => {
+                // A box that follows this one by place (a Tabs' panes) gives up the item at the same place.
+                const place = doc.children(layer.id).filter(c => c.isInstance).indexOf(item);
+                const paired = (template.slots ?? []).filter(s => s.countBy === def.id).map(s => slotLayerOf(owner, s.id) && doc.children(slotLayerOf(owner, s.id).id).filter(c => c.isInstance)[place]).filter(Boolean);
+                doc.remove([item.id, ...paired.map(p => p.id)]);
+                syncSeparators(owner, template);
+            });
             renderInspector();
         }
         return;
@@ -11519,6 +11525,8 @@ function syncSeparators(inst, template) {
     }
     syncBetween(inst, template);
     syncSelected(inst, template);
+    // After the selection: the pane of the tab that is now selected shows.
+    syncShownBy(inst, template);
     syncPropagated(inst, template);
     syncCalendar(inst, template);
     syncChart(inst, template);
@@ -11613,11 +11621,13 @@ function syncMirrorOwner(inst) {
  */
 function syncCount(inst, template) {
     const values = resolveProps(template, inst.behavior?.props ?? {});
-    for (const def of (template.slots ?? []).filter(s => s.count !== undefined)) {
+    for (const def of (template.slots ?? []).filter(s => s.count !== undefined || s.countBy !== undefined)) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template);
         if (!layer || !itemMaster) continue;
         const items = () => doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
-        const total = values[def.count];
+        // A box that follows another (a Tabs' panes, one per tab) holds as many items as that box holds instances.
+        const followed = def.countBy !== undefined ? slotLayerOf(inst, def.countBy) : undefined;
+        const total = def.countBy !== undefined ? (followed ? doc.children(followed.id).filter(c => c.isInstance).length : items().length) : values[def.count];
         const wanted = def.window !== undefined ? windowCountOf(total) : total;
         const { add, remove } = countPlan(items().length, wanted);
         for (let k = 0; k < add; k++) seedSlot(inst, layer, def);
@@ -12536,13 +12546,34 @@ function setInstanceValueTo(inst, prop, value) {
         if (template) syncSeparators(inst, template);
         // A holder that says whether it holds a selected item (a SubMenu's title) follows the items this edit changed.
         const holders = [inst, ...plan.deselect.map(d => doc.get(d.id))].filter(Boolean).flatMap(n => ancestorInstancesOf(n));
-        for (const holder of new Set(holders)) syncSelectedWithin(holder);
+        for (const holder of new Set(holders)) { syncSelectedWithin(holder); const t = templateOfInstance(holder); if (t) syncShownBy(holder, t); }
         // Alone (not inside a larger edit), this commit changed only these instances: the sync after it need not visit the others.
         if (transactionDepth === 1)
             commitOnly = new Set([inst, ...plan.deselect.map(d => doc.get(d.id))].filter(Boolean).flatMap(n => [n.id, ...doc.descendants(n.id).map(d => d.id)]));
     });
     if (reason) toast(`Managed layers were not updated: ${reason}.`);
     return !reason;
+}
+/**
+ * A box slot's `showBy`: the item at each place shows while the item at the same place in the other slot has the prop on (a Tabs shows the active tab's pane), as an
+ * override the sync keeps. Runs inside the edit.
+ */
+function syncShownBy(inst, template) {
+    for (const def of (template.slots ?? []).filter(s => s.showBy !== undefined)) {
+        const layer = slotLayerOf(inst, def.id), other = slotLayerOf(inst, def.showBy.slot);
+        if (!layer || !other) continue;
+        const keys = doc.children(other.id).filter(c => c.isInstance), items = doc.children(layer.id).filter(c => c.isInstance);
+        items.forEach((item, i) => {
+            const key = keys[i], tpl = key && templateOfInstance(key);
+            const shown = !!(tpl && resolveProps(tpl, key.behavior?.props ?? {})[def.showBy.prop] === true);
+            if (item.visible === shown && item.overrides?.visible === shown && !!item.placeOff === !shown) return;
+            item.visible = shown;
+            item.overrides = { ...(item.overrides || {}), visible: shown };
+            // Play draws a pane that is off too (hidden), so a click on its tab can show it.
+            if (shown) delete item.placeOff; else item.placeOff = true;
+            doc.touch(item);
+        });
+    }
 }
 /**
  * A box slot whose items fill across it (`fillCounter`): they take its width while it is a column and their own width while it is a row (a Menu's horizontal mode), as

@@ -58,6 +58,7 @@ export function applyToggle(root) {
         }
     }
     deriveStates(root);
+    showByPlace(root);
     const align = `${attr}-align`;
     if (root.hasAttribute(align)) {
         const side = next.checked ? 'end' : 'start';
@@ -167,4 +168,21 @@ function glideSlide(root, slideClass, from, rectOf) {
     const first = dw !== 0 ? { transform: `translateX(${dx}px)`, width: `${from.width}px` } : { transform: `translateX(${dx}px)` };
     const last = dw !== 0 ? { transform: 'translateX(0px)', width: `${to.width}px` } : { transform: 'translateX(0px)' };
     el.animate([first, last], { duration: 200, easing: 'ease-in-out' });
+}
+
+/**
+ * A box shown by place (a Tabs' panes, `data-show-by`): after a click in the box it follows, its item at the place of the item with the state shows and the others
+ * hide. Runs on every element-like tree.
+ * @param {any} root the element the click changed
+ */
+function showByPlace(root) {
+    for (let host = root.parentElement; host; host = host.parentElement) {
+        for (const box of Array.from(host.children ?? []).filter(c => c.hasAttribute?.('data-show-by'))) {
+            const from = host.querySelector?.(`.${box.getAttribute('data-show-from')}`);
+            if (!from?.contains(root)) continue;
+            const keys = Array.from(from.children).filter(c => c.hasAttribute('data-node-id')), place = keys.findIndex(k => k.hasAttribute(box.getAttribute('data-show-by')));
+            Array.from(box.children).filter(c => c.hasAttribute('data-node-id')).forEach((item, i) => { item.style.display = i === place ? '' : 'none'; });
+            return;
+        }
+    }
 }

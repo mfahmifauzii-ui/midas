@@ -50,6 +50,7 @@ const MODELS = {
     'antd-breadcrumb-item': generated('antd-breadcrumb-item'),
     'antd-breadcrumb': generated('antd-breadcrumb'),
     'antd-tab': generated('antd-tab'),
+    'antd-tab-pane': generated('antd-tab-pane'),
     'antd-tabs': generated('antd-tabs'),
     'antd-menu-item': generated('antd-menu-item'),
     'antd-submenu': generated('antd-submenu'),

@@ -93,6 +93,9 @@ export async function templateAlone(page, templateId, { name = templateId, w = 4
             if (await dialog.count()) { await dialog.first().evaluate(el => el.click()); await settle(page, 4); }
         }
     }
+    // As Generate Design System makes it: a root the template gives no fill (bound to no variable) is transparent, not the new frame's white.
+    await page.evaluate(id => window.midas.transaction('Clear the rest fill', () => { const n = window.midas.doc.get(id); if (!n.vars?.['fills.0'] && n.fills?.length) { n.fills = []; window.midas.doc.touch(n); } }), master);
+    await settle(page, 2);
     await page.evaluate(id => window.midas.instantiate(id), master);
     await settle(page, 4);
     return page.evaluate(id => window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.isInstance && n.sourceId === id)?.id, master);

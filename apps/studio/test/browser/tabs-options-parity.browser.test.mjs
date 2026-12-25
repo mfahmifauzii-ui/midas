@@ -35,6 +35,7 @@ test('a created Tabs with Closable, and with Centred and a Custom indicator, mea
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-tabs-options-parity.midas' }));
 
     await templateAlone(page, 'antd-tab', { name: 'antd-tab' });
+    await templateAlone(page, 'antd-tab-pane', { name: 'antd-tab-pane' });
 
     const id = await templateAlone(page, 'antd-tabs', { name: 'antd-tabs' });
 

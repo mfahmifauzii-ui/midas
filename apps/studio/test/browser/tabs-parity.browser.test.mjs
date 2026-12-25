@@ -30,6 +30,7 @@ test('a created Tabs measures the same on the canvas and in Play at every Size, 
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-tabs-parity.midas' }));
 
     await templateAlone(page, 'antd-tab', { name: 'antd-tab' });
+    await templateAlone(page, 'antd-tab-pane', { name: 'antd-tab-pane' });
 
     const id = await templateAlone(page, 'antd-tabs', { name: 'antd-tabs' });
 

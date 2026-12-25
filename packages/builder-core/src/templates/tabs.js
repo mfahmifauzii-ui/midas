@@ -1,11 +1,11 @@
-import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
+import { DEFAULT_SIZE_MODE, SIZE_MODES, spaceLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Tabs (antd Tabs, the tab bar): a row of Tab instances. The items box holds the tabs only; a new Tabs starts with two, the first selected, and the Plus
-// row adds one more. Selecting is exclusive in the box (a click in Play, or the Behavior tab's Active on a tab, turns the others off), and the first
-// tab stays selected when none is. Type sets the gap between the tabs and the card look (the tab itself takes its own Size, set on each tab). Ant Design structure only:
-// no content panels, no tab positions, no add or close tabs.
+// Tabs (antd Tabs): the tab bar (`navBox`: a row of Tab instances over the baseline) and under it the panes (`panesBox`: one Tab Pane per tab, matched by place). A new
+// Tabs starts with two tabs, the first selected, and two panes; the Plus row adds a tab and its pane, the minus takes both. Selecting is exclusive in the box (a click
+// in Play, or the Behavior tab's Active on a tab, turns the others off), the first tab stays selected when none is, and only the active tab's pane shows (canvas and
+// Play; `showBy`). Type sets the gap between the tabs and the card look. Not built: tab positions (left, right, bottom).
 
 /** @type {TemplateSchema} */
 export const TABS = {
@@ -13,16 +13,18 @@ export const TABS = {
     name: 'Tabs',
     element: { tag: 'div', attrs: { role: 'tablist' }, blockClickProps: [] },
     anatomy: [
-        { id: 'itemsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'end' },
+        // antd's nav: the tabs over the baseline, which overlaps their bottom edge (a gap of -1); the tabs paint over it (first on top).
+        { id: 'navBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, reverseZ: true },
+        { id: 'itemsBox', kind: 'frame', parent: 'navBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'end' },
         // The baseline is a line of its own under the tabs (the second child, so it sits below the items in the vertical flow).
-        { id: 'baseline', kind: 'frame', layout: 'none', fill: true },
+        { id: 'baseline', kind: 'frame', parent: 'navBox', layout: 'none', fill: true },
+        // antd's content holder: the panes, of which the active tab's shows.
+        { id: 'panesBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
     ],
     icons: [],
     rootLayout: 'vertical',
     rootAlign: 'start',
     rootPrimaryAlign: 'start',
-    // The tabs stack first on top by default (the canvas's Canvas stacking), so each tab's border sits over the next one's.
-    rootReverseZ: true,
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         // The first prop: normal, or card (the gap between the tabs, 32 or 2 = antd's card gutter; card boxes the tabs and sets their card).
@@ -32,7 +34,7 @@ export const TABS = {
         // Every tab shows a close icon; a click removes the tab from the bar in Play.
         closable: { source: 'literal', type: 'boolean', default: false },
         // Centred: the bar fills its width and its tabs sit in the middle; off, the bar hugs the tabs at the start.
-        centered: { source: 'literal', type: 'boolean', default: false, node: { key: 'root', field: 'counterAlign', values: { true: 'center', false: 'start' } } },
+        centered: { source: 'literal', type: 'boolean', default: false, node: { key: 'navBox', field: 'counterAlign', values: { true: 'center', false: 'start' } } },
         // The indicator switch: the Tabs sets it and its tabs follow (see Tab's showIndicator). Its settings show only while it is on.
         showIndicator: { source: 'literal', type: 'boolean', default: true },
         // Indicator size: Fill is the bar across the tab; Custom sets its width and align (the tabs take Custom as their own indicatorFixed).
@@ -49,16 +51,24 @@ export const TABS = {
             // The first tab is selected at creation, and stays selected until another is picked: the box keeps one of its tabs selected.
             selected: 'active',
         },
+        {
+            // One pane per tab, in the same order: the box holds as many as the tabs box (`countBy`), and shows the one whose tab is active (`showBy`).
+            id: 'panes', name: 'Pane', description: 'What each tab shows, in the tabs\' order', holds: 'instance', accepts: ['antd-tab-pane'], onlyAccepts: true, min: 0, showEmpty: true,
+            layout: 'vertical', fillCounter: true, box: 'panesBox', seed: [{ template: 'antd-tab-pane', follow: { size: 'size' } }],
+            countBy: 'items', showBy: { slot: 'items', prop: 'active' },
+        },
     ],
     tokens: {
-        fromSize: ['gapRoot', 'baseline', 'baselineWidth'],
+        fromSize: ['gapRoot', 'paneGap', 'baseline', 'baselineWidth'],
         fromType: ['gap'],
     },
-    tokenKinds: { gap: 'length', gapRoot: 'length', baseline: 'color', baselineWidth: 'length' },
+    tokenKinds: { gap: 'length', gapRoot: 'length', paneGap: 'length', baseline: 'color', baselineWidth: 'length' },
     tokenRoles: {
         gap: { normal: 'space-32', card: 'space-2' },
         // The bar's own gap is -1: the baseline overlaps the tabs' borders, as antd's does.
         gapRoot: 'gap-overlap',
+        // antd: the nav's bottom margin, 16 at the middle Size.
+        paneGap: spaceLadder([8, 12, 16, 16, 24]),
         baseline: 'border-secondary',
         baselineWidth: 'border-width',
     },
@@ -68,7 +78,8 @@ export const TABS = {
     parts: [],
     playOnly: [],
     display: {
-        root: { gap: 'gapRoot' },
+        root: { gap: 'paneGap' },
+        navBox: { gap: 'gapRoot' },
         itemsBox: { gap: 'gap' },
         baseline: { fill: 'baseline', height: 'baselineWidth' },
     },
