@@ -28,14 +28,20 @@ test('the exported TreeSelect draws treeData as indented nodes and picks a node'
     const files = Object.assign({}, ...IDS.map(exportOf));
     const css = Object.entries(files).filter(([f]) => f.endsWith('.css')).map(([, text]) => text).join('\n');
     for (const [file, text] of Object.entries(files)) writeFileSync(resolve(DIR, file), file.endsWith('.css') ? '' : text);
-    writeFileSync(resolve(DIR, 'entry.jsx'), `import React from 'react';
+    writeFileSync(resolve(DIR, 'entry.jsx'), `import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TreeSelect } from './TreeSelect.tsx';
-const treeData = [
-  { value: 'fruit', title: 'Fruit', children: [{ value: 'apple', title: 'Apple' }, { value: 'pear', title: 'Pear', children: [{ value: 'nashi', title: 'Nashi' }] }] },
-  { value: 'car', title: 'Car' },
-];
-createRoot(document.getElementById('app')).render(<div style={{ padding: 40, width: 320 }}><TreeSelect id="ts" treeData={treeData} /></div>);
+function App() {
+  const [treeData, setTreeData] = useState([
+    { value: 'fruit', title: 'Fruit', children: [{ value: 'apple', title: 'Apple' }, { value: 'pear', title: 'Pear', children: [{ value: 'nashi', title: 'Nashi' }] }] },
+    { value: 'car', title: 'Car' },
+    { value: 'lazy', title: 'Lazy', isLeaf: false },
+  ]);
+  // antd's loadData: the host fetches a node's children and puts them in its data.
+  const loadData = node => new Promise(done => setTimeout(() => { setTreeData(data => data.map(n => (n.value === node.value ? { ...n, children: [{ value: 'loaded', title: 'Loaded' }] } : n))); done(); }, 50));
+  return <div style={{ padding: 40, width: 320 }}><TreeSelect id="ts" treeData={treeData} loadData={loadData} /></div>;
+}
+createRoot(document.getElementById('app')).render(<App />);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
     const browser = await launchBrowser();
@@ -50,12 +56,21 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, wid
 
     await page.locator('#ts .antd-tree-select-trigger').click();
     const nodes = page.locator('.antd-tree-select-optionsBox > .antd-tree-node');
-    assert.deepEqual(await nodes.allTextContents(), ['Fruit', 'Apple', 'Pear', 'Nashi', 'Car'], 'the nodes in order');
+    assert.deepEqual(await nodes.allTextContents(), ['Fruit', 'Apple', 'Pear', 'Nashi', 'Car', 'Lazy'], 'the nodes in order, every node with children open');
     const inset = await nodes.evaluateAll(list => list.map(n => parseFloat(getComputedStyle(n).paddingLeft)));
     assert.ok(inset[1] > inset[0] && inset[3] > inset[2] && inset[2] === inset[1] && inset[4] === inset[0], `each depth is indented further: ${inset}`);
     const chevrons = await nodes.evaluateAll(list => list.map(n => { const c = n.querySelector('.antd-tree-node-chevron'); return !!c && getComputedStyle(c).display !== 'none'; }));
-    assert.deepEqual(chevrons, [true, false, true, false, false], 'a node with children has its chevron');
+    assert.deepEqual(chevrons, [true, false, true, false, false, true], 'a node with children, or that is no leaf, has its chevron');
     await page.screenshot({ path: `${ARTIFACTS}/tree-select-export.png` });
+    // The chevron folds a node, and its click picks nothing.
+    await nodes.nth(0).locator('.antd-tree-node-chevron').click();
+    assert.deepEqual(await nodes.allTextContents(), ['Fruit', 'Car', 'Lazy'], 'Fruit folds its nodes away');
+    assert.equal((await page.locator('#ts .antd-tree-select-triggerText').textContent()).trim(), 'Select', 'the chevron picks nothing');
+    // A node that is no leaf asks the host for its children when it opens.
+    await nodes.nth(2).locator('.antd-tree-node-chevron').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.antd-tree-select-optionsBox > .antd-tree-node')].some(n => n.textContent === 'Loaded'));
+    assert.deepEqual(await nodes.allTextContents(), ['Fruit', 'Car', 'Lazy', 'Loaded'], 'its loaded children show under it');
+    await nodes.nth(0).locator('.antd-tree-node-chevron').click();
     await nodes.nth(3).click();
     assert.equal((await page.locator('#ts .antd-tree-select-triggerText').textContent()).trim(), 'Nashi', 'a pick writes its title');
     assert.deepEqual(errors, [], 'page errors');

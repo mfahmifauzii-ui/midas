@@ -53,7 +53,7 @@ test('a row with no children is not folded, and an element with no depth is not 
 test('the Tree Node declares its fold and a chevron press, and validates', () => {
     const node = TEMPLATES.get('antd-tree-node');
     assert.deepEqual(node.fold, { level: 'level' });
-    assert.deepEqual(node.press, [{ slot: 'chevron', toggleState: 'collapsed' }]);
+    assert.deepEqual(node.press, [{ slot: 'chevron', toggleState: 'collapsed', controlled: true }]);
     assert.deepEqual(validateTemplateSchema(node, { templateIds: new Set(TEMPLATES.keys()) }), []);
     assert.equal(typeof applyPress, 'function');
 });

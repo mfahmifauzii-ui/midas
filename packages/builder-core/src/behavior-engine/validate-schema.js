@@ -290,7 +290,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
@@ -1161,6 +1161,11 @@ function pageJumpProblems(schema) {
         if (jump.focus !== undefined && schema.display?.[jump.box]?.strokeWidth === undefined) out.push(`pageJump box "${jump.box}" needs a stroke width for its focus border`);
     }
     return out;
+}
+
+/** A controlled press (the export takes its state as a prop and reports it) is a toggleState press. */
+function controlledPressProblems(schema) {
+    return (Array.isArray(schema.press) ? schema.press : []).filter(p => isPlainObject(p) && p.controlled !== undefined && (p.controlled !== true || p.toggleState === undefined)).map(p => `press on "${p.slot}" controlled must be true, on a toggleState press`);
 }
 
 /** A column filter: a boolean prop with the filter's icon slot, the slots of its filters and of its OK and Reset, and a colour token for a filtered column. */

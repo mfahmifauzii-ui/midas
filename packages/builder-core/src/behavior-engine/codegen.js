@@ -495,7 +495,17 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
     const chosen = either(`${source}.filter(o => ${list}.includes(o.value)${notHeading})`, `${source}.filter(o => o.value === current${notHeading})`);
     return [
         // treeData, when given, is the flat list of nodes in order, each with its depth and whether it has children.
-        ...(levels ? [`  const options: ${componentNameOf(template)}Item[] | undefined = treeData ? (function walk(list: ${componentNameOf(template)}TreeItem[], depth: number): ${componentNameOf(template)}Item[] { return list.flatMap(n => [{ value: n.value, label: n.title, disabled: n.disabled, depth, hasKids: !!n.children?.length }, ...walk(n.children ?? [], depth + 1)]); })(treeData, 0) : optionsProp;`] : []),
+        // The open nodes: the host's (treeExpandedKeys), else the ones opened here, else every node with children (as the canvas draws the tree). A node that says it is no leaf
+        // and has no children yet asks the host for them when it opens (antd's loadData).
+        ...(levels ? (() => {
+            const item = `${componentNameOf(template)}TreeItem`;
+            return [
+                '  const [expandedLocal, setExpandedLocal] = useState<string[] | null>(null);',
+                `  const expanded = treeExpandedKeys ?? expandedLocal ?? (function parents(list: ${item}[]): string[] { return list.flatMap(n => n.children?.length ? [n.value, ...parents(n.children)] : []); })(treeData ?? []);`,
+                `  const expand = (n: ${item}, open: boolean) => { const next = open ? [...expanded, n.value] : expanded.filter(k => k !== n.value); setExpandedLocal(next); onTreeExpand?.(next); if (open && n.isLeaf === false && !n.children?.length) void loadData?.(n); };`,
+                `  const options: ${componentNameOf(template)}Item[] | undefined = treeData ? (function walk(list: ${item}[], depth: number): ${componentNameOf(template)}Item[] { return list.flatMap(n => [{ value: n.value, label: n.title, disabled: n.disabled, depth, hasKids: !!n.children?.length || n.isLeaf === false, node: n }, ...(expanded.includes(n.value) ? walk(n.children ?? [], depth + 1) : [])]); })(treeData, 0) : optionsProp;`,
+            ];
+        })() : []),
         `  const [innerValue, setInnerValue] = useState<${valueType}>(defaultValue ?? ${multiple && many === undefined ? '[]' : 'null'});`,
         `  const current = value !== undefined ? value : innerValue;`,
         `  const choose = (next: ${valueType}) => { setInnerValue(next); onChange?.(next${many !== undefined ? '' : ` as ${type}`}); };`,
@@ -532,7 +542,7 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
         ]),
         ...(popup?.maxCount === undefined || many === undefined ? [] : [`  const full = ${many} && ${popup.maxCount} > 0 && ${list}.length >= ${popup.maxCount};`]),
         popup?.search === undefined ? `  const items = ${given}?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
-        `    <${name} key={o.value}${levels ? ` ${slot.tree.level}={o.depth === undefined ? undefined : ITEM_LEVELS[Math.min(o.depth, ITEM_LEVELS.length - 1)]} ${slot.tree.parent}={!!o.hasKids}` : ''} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
+        `    <${name} key={o.value}${levels ? ` ${slot.tree.level}={o.depth === undefined ? undefined : ITEM_LEVELS[Math.min(o.depth, ITEM_LEVELS.length - 1)]} ${slot.tree.parent}={!!o.hasKids} collapsed={o.node ? !expanded.includes(o.value) : undefined} onCollapsedChange={o.node ? (c: boolean) => expand(o.node!, !c) : undefined}` : ''} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
         `  ));`,
     ];
 }
@@ -603,6 +613,8 @@ function triggerByAttrs(template) {
 
 /** The popups a host may drive (`popup.controlled`): the export takes their state as a prop and reports each change. */
 const controlledPopups = template => (template.popups ?? []).filter(p => p.controlled);
+/** The toggleState presses a host may hold in its own state (`controlled`: a Tree Node's fold, which its TreeSelect keeps): a prop and an on-change callback. */
+const controlledPresses = template => (template.press ?? []).filter(p => p.toggleState !== undefined && p.controlled === true);
 
 /** The Cancel and OK presses of a confirm panel: Cancel closes; OK closes once `onConfirm` is done, loading while its promise is pending (a rejection keeps it open). */
 function composedPressLines(template) {
@@ -792,7 +804,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (choice) {
         const value = choice.many !== undefined ? 'string | string[] | null' : choice.multiple ? 'string[]' : 'string | null';
         // antd's treeData: the nodes as a tree ({ title, value, children }), drawn as the flat list of nodes, each at its depth.
-        if (choice.levels) lines.push(`  treeData?: ${name}TreeItem[];`);
+        if (choice.levels) lines.push(`  treeData?: ${name}TreeItem[];`, '  treeExpandedKeys?: string[];', '  onTreeExpand?: (keys: string[]) => void;', `  loadData?: (node: ${name}TreeItem) => Promise<unknown> | void;`);
         lines.push(`  options?: ${name}Item[];`, `  value?: ${value};`, `  defaultValue?: ${value};`, `  onChange?: (value: ${value}) => void;`);
         for (const [prop, type] of choiceExtrasOf(template, choice, name)) lines.push(`  ${prop}?: ${type};`);
         if (searchedPopupOf(template, choice)) lines.push(`  filterOption?: boolean | ((input: string, option: ${name}Item) => boolean);`, '  onSearch?: (value: string) => void;');
@@ -803,6 +815,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
     if (code) lines.push('  onChange?: (value: string) => void;', '  formatter?: (value: string) => string;');
     if (validatesOf(template)) lines.push('  rules?: FormRule[];', "  validateTrigger?: ('change' | 'blur')[];");
+    for (const press of controlledPresses(template)) lines.push(`  ${press.toggleState}?: boolean;`, `  on${press.toggleState[0].toUpperCase()}${press.toggleState.slice(1)}Change?: (${press.toggleState}: boolean) => void;`);
     for (const popup of controlledPopups(template)) lines.push(`  ${popup.state}?: boolean;`, `  on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change?: (${popup.state}: boolean) => void;`, `  onPopupClick?: MouseEventHandler<HTMLElement>;`);
     // A column filter (antd's filterDropdown confirm and clearFilters): the host keeps the chosen values (its Checkbox Group's onChange), filters its rows and says Filtered.
     if (template.filter) lines.push('  filtered?: boolean;', '  onFilterConfirm?: () => void;', '  onFilterReset?: () => void;');
@@ -821,7 +834,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     if (shownValueOf(template)) lines.push(`  value?: ${shownValueOf(template).type};`);
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
@@ -843,8 +856,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ...(validatesOf(template) ? ["import { brokenRule, type FormCheck, type FormRule } from './formRules';"] : []),
         ...(formStatus !== null ? [`const FORM_STATUS: Record<string, string> = ${JSON.stringify(formStatus)};`, ''] : []),
         ...(code ? [`import { ${code.name} } from './${code.name}';`, `const CELL_MODES: Record<string, Record<string, string | undefined>> = ${JSON.stringify(code.modes)};`, ''] : []),
-        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`}${choice.levels ? '; depth?: number; hasKids?: boolean' : ''} };`,
-            ...(choice.levels ? [`export type ${name}TreeItem = { value: string; title: ReactNode; disabled?: boolean; children?: ${name}TreeItem[] };`, `const ITEM_LEVELS: string[] = ${JSON.stringify(choice.levels)};`] : []), ''] : []),
+        ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`}${choice.levels ? `; depth?: number; hasKids?: boolean; node?: ${name}TreeItem` : ''} };`,
+            ...(choice.levels ? [`export type ${name}TreeItem = { value: string; title: ReactNode; disabled?: boolean; isLeaf?: boolean; children?: ${name}TreeItem[] };`, `const ITEM_LEVELS: string[] = ${JSON.stringify(choice.levels)};`] : []), ''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
         ...lines,
         '};',
@@ -895,7 +908,10 @@ function pressHandlerJsx(template, slot) {
     // A popup that opens in place (flowWhen) takes the click whatever its trigger.
     const triggerBy = byPopup && (byPopup.flowWhen ? `(${byPopup.triggerBy} !== 'click' && !${byPopup.flowWhen})` : byPopup.triggerBy);
     if (entry.copy !== undefined) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { ` : '{ '}navigator.clipboard?.writeText(String(${entry.copy} ?? "")); onCopy?.(${entry.copy}); } }}`;
-    if (entry.toggleState !== undefined) return ` onClick={() => { ${disabled || entry.disabledBy || triggerBy ? `if (!(${[disabled, entry.disabledBy, triggerBy && (triggerBy.startsWith('(') ? triggerBy : `${triggerBy} !== 'click'`)].filter(Boolean).join(' || ')})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
+    // A press inside a toggle (a Tree Node's chevron in its row) acts on its own, as in Play: it takes the click as it comes down (capture) and stops it there, so neither the
+    // row nor a list's own listener (a TreeSelect's pick, which closes it) sees it.
+    const own = template.toggle ? 'e.stopPropagation(); ' : '';
+    if (entry.toggleState !== undefined) return ` ${own ? 'onClickCapture' : 'onClick'}={(${own ? 'e' : ''}) => { ${own}${disabled || entry.disabledBy || triggerBy ? `if (!(${[disabled, entry.disabledBy, triggerBy && (triggerBy.startsWith('(') ? triggerBy : `${triggerBy} !== 'click'`)].filter(Boolean).join(' || ')})) ` : ''}set${entry.toggleState[0].toUpperCase()}${entry.toggleState.slice(1)}(!${entry.toggleState}); }}`;
     if (entry.dismiss) return ` onClick={() => { ${disabled ? `if (!(${disabled})) { setDismissed(true); onClose?.(); }` : 'setDismissed(true); onClose?.();'} }}`;
     // A sort is Play only: the export has no sort state, so the glyph takes no handler (shortcut: export sort, when a sort state is wanted in code).
     if (entry.sort) return '';
@@ -1079,7 +1095,7 @@ export const glyphJsx = (template, slot) => `<span className="${template.id}-${s
 function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null, formStatus = null) {
     const params = Object.entries(template.props).filter(([prop, def]) => def.derived === undefined && !def.internal && !(validatesOf(template) && RULE_PROPS.includes(prop))).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     if (choice) params.push(choice.levels ? 'options: optionsProp' : 'options', 'value', 'defaultValue', 'onChange');
-    if (choice?.levels) params.push('treeData');
+    if (choice?.levels) params.push('treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData');
     if (code) params.push('onChange', 'formatter');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.
     if (themed) params.push('theme');
@@ -1117,6 +1133,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (uploadOf(template)) params.push('onFiles');
     if (choice && searchedPopupOf(template, choice)) params.push('filterOption', 'onSearch');
     if (choice) params.push(...choiceExtrasOf(template, choice, componentNameOf(template)).map(([prop, , param]) => param ?? prop));
+    for (const press of controlledPresses(template)) params.push(`${press.toggleState}: ${press.toggleState}Prop`, `on${press.toggleState[0].toUpperCase()}${press.toggleState.slice(1)}Change`);
     for (const popup of controlledPopups(template)) params.push(`${popup.state}: ${popup.state}Prop`, `on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change`, 'onPopupClick');
     if (composed.length) params.push('onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps');
     if (template.filter) params.push('filtered', 'onFilterConfirm', 'onFilterReset');
@@ -1135,7 +1152,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const keyLines = dismissKeyOf(template) ? [`  useEffect(() => {`, `    const onKey = (e: KeyboardEvent) => { if (e.key === '${dismissKeyOf(template).key}' && ${dismissKeyOf(template).prop} && !dismissed) { setDismissed(true); onClose?.(); } };`, `    document.addEventListener('keydown', onKey);`, `    return () => document.removeEventListener('keydown', onKey);`, `  }, [dismissed, ${dismissKeyOf(template).prop}, onClose]);`] : [];
     // A toggleState press keeps its interaction state local too: false until the click, flipped by it, with no prop and no callback.
     const toggleStates = toggleStatesOf(template);
-    const controlled = new Set(controlledPopups(template).map(p => p.state));
+    const controlled = new Set([...controlledPopups(template).map(p => p.state), ...controlledPresses(template).map(p => p.toggleState)]);
     const stateLines = toggleStates.flatMap(s => {
         const initial = (template.press ?? []).find(p => p.toggleState === s)?.initial ?? 'false';
         if (!controlled.has(s)) return [`  const [${s}, ${setterOf(s)}] = useState(${initial});`];

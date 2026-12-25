@@ -74,7 +74,8 @@ export const TREE_NODE = {
     statePseudo: { hasChildren: '[data-has-children]', checkSelects: '[data-check-selects]', selected: '[data-selected]', disabled: ':disabled' },
     // Folding: the chevron's press flips the local state `collapsed`; Play hides the rows under a folded row by their depth (the Level mode, prototype/fold.js).
     fold: { level: 'level' },
-    press: [{ slot: 'chevron', toggleState: 'collapsed' }],
+    // Controlled: a TreeSelect's export keeps which nodes are open (antd's treeExpandedKeys), so it can load a node's children when it opens.
+    press: [{ slot: 'chevron', toggleState: 'collapsed', controlled: true }],
     toggle: { prop: 'selected', once: true, exclusive: true },
     link: { prop: 'selected', within: 'checkSelects', when: 'checkSelects' },
     cursor: [{ value: 'pointer' }],
