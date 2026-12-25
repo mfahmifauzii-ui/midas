@@ -112,6 +112,29 @@ function placePopupBoxes(d) {
         }
     }
 }
+/**
+ * A frame on the root's corner while its boolean holds (`onCorner`, antd's Badge over its children): out of the flow, its middle on the root's top-right corner, as the
+ * stylesheet's translate(50%, -50%) puts it in Play and the export. Uses the sizes the layout pass just made.
+ */
+function placeCornerBoxes(d) {
+    for (const root of d.nodes) {
+        if (!root.isInstance || !root.behavior) continue;
+        const binding = componentById(root.sourceId)?.behavior;
+        const template = binding && 'templateId' in binding ? BEHAVIOR_TEMPLATES.get(binding.templateId) : null;
+        const pinned = template?.anatomy.filter(s => s.onCorner !== undefined) ?? [];
+        if (!pinned.length) continue;
+        const values = resolveProps(template, root.behavior.props ?? {});
+        for (const slot of pinned) {
+            const layer = d.children(root.id).find(n => (n.behavior?.slot ?? n.behavior?.group) === slot.id);
+            if (!layer) continue;
+            if (values[slot.onCorner] === true) {
+                const at = { x: Math.round((root.w - layer.w / 2) * 100) / 100, y: Math.round((-layer.h / 2) * 100) / 100 };
+                if (layer.layoutPositioning !== 'absolute' || layer.x !== at.x || layer.y !== at.y) { Object.assign(layer, { layoutPositioning: 'absolute', ...at }); d.touch(layer); }
+            }
+            else if (layer.layoutPositioning === 'absolute') { delete layer.layoutPositioning; d.touch(layer); }
+        }
+    }
+}
 /** The boxes of a joined box's items (Space.Compact): the meeting corners are square. A box that left a joined box gets its corners back. */
 function joinItems(d, kids) {
     const squared = new Map();
@@ -7642,6 +7665,7 @@ class DocumentModel {
                     applyConstraints(this);
                     runLayout(this);
                     placePopupBoxes(this);
+                    placeCornerBoxes(this);
                     if (this.revision === before)
                         break;
                 }
@@ -11530,6 +11554,7 @@ function syncSeparators(inst, template) {
     syncSelected(inst, template);
     // After the selection: the pane of the tab that is now selected shows.
     syncShownBy(inst, template);
+    syncMaxBy(inst, template);
     syncPropagated(inst, template);
     syncCalendar(inst, template);
     syncChart(inst, template);
@@ -12625,6 +12650,32 @@ function setInstanceValueTo(inst, prop, value) {
  * A box slot's `showBy`: the item at each place shows while the item at the same place in the other slot has the prop on (a Tabs shows the active tab's pane), as an
  * override the sync keeps. Runs inside the edit.
  */
+/**
+ * A box that shows its first items only (`maxBy`, antd's Avatar.Group max): the items past the max are hidden (Play draws them hidden), and the "+N" frame shows the
+ * count of them while there are any. A max of 0 shows every item.
+ */
+function syncMaxBy(inst, template) {
+    const values = resolveProps(template, inst.behavior?.props ?? {});
+    for (const def of (template.slots ?? []).filter(s => s.maxBy !== undefined)) {
+        const layer = slotLayerOf(inst, def.id);
+        if (!layer) continue;
+        const max = Math.max(0, Math.floor(Number(values[def.maxBy.prop]) || 0));
+        const items = doc.children(layer.id).filter(c => c.isInstance);
+        items.forEach((item, i) => {
+            const shown = max === 0 || i < max;
+            if (item.visible === shown && item.overrides?.visible === shown && !!item.placeOff === !shown) return;
+            item.visible = shown;
+            item.overrides = { ...(item.overrides || {}), visible: shown };
+            if (shown) delete item.placeOff; else item.placeOff = true;
+            doc.touch(item);
+        });
+        const hidden = max === 0 ? 0 : Math.max(0, items.length - max);
+        const box = doc.descendants(inst.id).find(n => n.behavior?.slot === def.maxBy.box || n.behavior?.group === def.maxBy.box);
+        const text = box && doc.descendants(box.id).find(n => n.type === 'text' && (n.behavior?.slot ?? n.name) === def.maxBy.text);
+        if (box && box.visible !== hidden > 0) { box.visible = hidden > 0; doc.touch(box); }
+        if (text && text.text !== `+${hidden}`) { text.text = `+${hidden}`; doc.touch(text); remeasureText(text); }
+    }
+}
 function syncShownBy(inst, template) {
     for (const def of (template.slots ?? []).filter(s => s.showBy !== undefined)) {
         const layer = slotLayerOf(inst, def.id), other = slotLayerOf(inst, def.showBy.slot);

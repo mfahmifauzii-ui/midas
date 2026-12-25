@@ -201,6 +201,7 @@
   "space-2": { "base": "Semantic/space2", "derive": { "from": "Primitives/size/2" } },
   "gap-overlap": { "base": "Semantic/gapOverlap", "derive": { "from": "Primitives/size/neg1" } },
   "gap-overlap-tab": { "base": "Semantic/gapOverlapTab", "derive": { "from": "Primitives/size/neg2" } },
+  "gap-overlap-avatar": { "base": "Semantic/gapOverlapAvatar", "derive": { "from": "Primitives/size/neg8" } },
   "tab-indicator-height": { "base": "Semantic/tabIndicatorHeight", "derive": { "from": "Primitives/stroke/2" } },
   "space-3": { "base": "Semantic/space3", "derive": { "from": "Primitives/size/3" } },
   "space-5": { "base": "Semantic/space5", "derive": { "from": "Primitives/size/5" } },

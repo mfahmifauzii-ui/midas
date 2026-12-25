@@ -44,7 +44,7 @@ test('Badge is registered: a non-control whose primary slot is the count text, w
     assert.ok(badge, 'Badge is in the registry');
     assert.equal(badge.isControl, undefined);
     assert.equal(badge.primarySlot, 'countText');
-    assert.deepEqual(Object.keys(badge.props).sort(), ['color', 'count', 'hasText', 'isZero', 'label', 'overflowCount', 'showZero', 'size', 'status', 'type', 'zeroHidden']);
+    assert.deepEqual(Object.keys(badge.props).sort(), ['color', 'count', 'hasChildren', 'hasText', 'isZero', 'label', 'overflowCount', 'showZero', 'size', 'status', 'type', 'zeroHidden']);
     assert.deepEqual(badge.props.type.options, ['count', 'dot', 'status']);
     assert.deepEqual(badge.props.color.modes, COLOR_PRESETS);
     assert.equal(badge.props.overflowCount.default, 99);

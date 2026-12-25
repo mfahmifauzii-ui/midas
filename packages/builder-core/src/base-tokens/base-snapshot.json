@@ -1021,6 +1021,16 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/neg8",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": -8
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/3",
       "type": "number",
       "values": {
@@ -5013,6 +5023,7 @@
       "Primitives/size/2",
       "Primitives/size/neg1",
       "Primitives/size/neg2",
+      "Primitives/size/neg8",
       "Primitives/size/3",
       "Primitives/size/4",
       "Primitives/size/5",

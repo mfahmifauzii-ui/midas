@@ -44,7 +44,7 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 | Dropdown Menu | danger, divider, submenu, placement |
 | Tabs | isi panel, posisi |
 | Progress | teks persen, lingkaran: **selesai** 2026-12-25 |
-| Avatar, Badge | Avatar Group, badge di pojok elemen |
+| Avatar, Badge | Avatar Group, badge di pojok elemen: **selesai** 2026-12-25 |
 | Drawer, Pagination | placement, quick jumper dan mode simple |
 | Slider, Rating, Button | marks dan vertical, setengah bintang, shape dan ghost |
 | Lainnya | dicek satu per satu saat diaudit |

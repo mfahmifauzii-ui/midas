@@ -29,6 +29,17 @@ import { boxLayerIdsOf } from './box-between.js';
 /** The containers of the anatomy a content slot is (`box`: one, or several of which one exists at a time, like a Card's cover above or below its head). */
 export const boxesOf = slot => [slot.box ?? []].flat();
 
+/**
+ * Where the primary text part ranks among the root's layers: its own place in the anatomy, or its outermost container's when it sits in one (an Avatar Group's "+N"
+ * text in its box after the Avatars). Root slots ranked before it go first.
+ * @param {TemplateSchema} template
+ */
+export function primaryRankOf(template) {
+    let at = template.anatomy.find(s => s.id === primarySlotOf(template));
+    while (at?.parent !== undefined) at = template.anatomy.find(s => s.id === at.parent);
+    return template.anatomy.indexOf(at);
+}
+
 export function indexAmongLaterSlots(template, slot, layers) {
     // A content slot ranks after every anatomy slot, in its own order (see planAnatomy).
     const rank = (/** @type {string | null | undefined} */ id) => {
@@ -328,7 +339,7 @@ export function planAnatomy(template, values, children, flip = false) {
     if (!wanted.length) return ops;
     // The slots before the primary text part go first. A template with no primary part orders against its first required text slot.
     const primary = primarySlotOf(template);
-    const textIndex = primary !== null ? template.anatomy.findIndex(s => s.id === primary) : template.anatomy.findIndex(s => (s.kind === 'text' || s.kind === 'control') && !s.optional);
+    const textIndex = primary !== null ? primaryRankOf(template) : template.anatomy.findIndex(s => (s.kind === 'text' || s.kind === 'control') && !s.optional);
     // A content slot ranks after every anatomy slot, in its own order (it is the last layer, as the codegen draws it).
     const slotIndex = slot => { const at = template.anatomy.findIndex(s => s.id === slot); return at >= 0 ? at : template.anatomy.length + (template.slots ?? []).findIndex(s => s.id === slot); };
     const queue = [...wanted].sort((a, b) => slotIndex(a.slot) - slotIndex(b.slot));

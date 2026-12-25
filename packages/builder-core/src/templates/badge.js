@@ -7,6 +7,8 @@ import { COLOR_PRESETS, presetRoleMap } from './color-presets.js';
 // reads `<overflowCount>+` above the limit), a dot (a managed circle), or a status row (a status dot and an optional label). The root is a plain wrapper that
 // hugs its form. It hides in Play and the export while a count of zero is not shown (showZero off): a hiding state, so the canvas keeps the node.
 // Colours are the Color presets (the count and the dot), the Status modes (the status dot); every size is a token. Ant Design structure only.
+// A count or a dot may wrap another element (antd's Badge with children: Children on): the element sits in `childBox` (a content slot, an Avatar to start) and the pill
+// or the dot is out of the flow, centred on the root's top-right corner (`onCorner`), as antd's translate(50%, -50%).
 
 /** The status modes, each reading a preset's solid colour (antd: success, processing, default, error, warning). */
 const STATUS_MODES = ['success', 'processing', 'default', 'error', 'warning'];
@@ -20,9 +22,10 @@ export const BADGE = {
     // A non-interactive element: no disabled state, so no disabled attribute, rule or guard.
     element: { tag: 'span', attrs: {}, blockClickProps: [] },
     anatomy: [
-        { id: 'pill', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'type', is: 'count' } },
+        { id: 'childBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, shownWhen: { prop: 'hasChildren', is: true } },
+        { id: 'pill', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'type', is: 'count' }, onCorner: 'hasChildren' },
         { id: 'countText', kind: 'text', parent: 'pill', optional: true, managed: true, typography: 'count', shownWhen: { prop: 'type', is: 'count' }, text: { overflow: { value: 'count', limit: 'overflowCount' } } },
-        { id: 'dot', kind: 'frame', layout: 'horizontal', managed: true, shownWhen: { prop: 'type', is: 'dot' } },
+        { id: 'dot', kind: 'frame', layout: 'horizontal', managed: true, shownWhen: { prop: 'type', is: 'dot' }, onCorner: 'hasChildren' },
         { id: 'statusDot', kind: 'frame', layout: 'horizontal', managed: true, shownWhen: { prop: 'type', is: 'status' } },
         { id: 'label', kind: 'text', optional: true, managed: true, typography: 'label', shownWhen: { all: [{ prop: 'type', is: 'status' }, { prop: 'hasText', is: true }, { prop: 'label', empty: false }] } },
     ],
@@ -38,6 +41,8 @@ export const BADGE = {
         count: { source: 'literal', type: 'number', default: 0, visibleIf: { prop: 'type', is: 'count' } },
         overflowCount: { source: 'literal', type: 'number', default: 99, visibleIf: { prop: 'type', is: 'count' } },
         showZero: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'type', is: 'count' } },
+        // antd's children: the Badge wraps an element (a count or a dot only; a status badge stands alone).
+        hasChildren: { source: 'literal', type: 'boolean', default: false, visibleIf: { any: [{ prop: 'type', is: 'count' }, { prop: 'type', is: 'dot' }] } },
         hasText: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'type', is: 'status' } },
         label: { source: 'literal', type: 'string', default: 'Status', node: { key: 'label', field: 'text' }, visibleIf: { all: [{ prop: 'type', is: 'status' }, { prop: 'hasText', is: true }] }, remembered: true },
         // A count of zero (a derived boolean, never stored): it holds at zero and below.
@@ -62,9 +67,12 @@ export const BADGE = {
         countTypography: 'text-xs', labelTypography: 'text-xs',
     },
     // The hiding state: an attribute the stylesheet hides the root by. It replaces no token.
-    persistentStates: { zeroHidden: { prop: 'zeroHidden', tokens: {}, hide: true } },
+    persistentStates: { zeroHidden: { prop: 'zeroHidden', tokens: {}, hide: true }, hasChildren: { prop: 'hasChildren', tokens: {}, marker: true } },
     previewStates: {},
-    statePseudo: { zeroHidden: '[data-zero-hidden]' },
+    statePseudo: { zeroHidden: '[data-zero-hidden]', hasChildren: '[data-has-children]' },
+    slots: [
+        { id: 'element', name: 'Children', description: 'The element the count or the dot sits on', holds: 'content', min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'childBox', seed: [{ template: 'antd-avatar', modes: { shape: 'square' } }] },
+    ],
     parts: [],
     playOnly: [],
     display: {

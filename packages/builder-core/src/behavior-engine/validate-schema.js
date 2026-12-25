@@ -223,6 +223,8 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
             if (slot.managed !== true || slot.optional !== true) out.push(`line slot "${slot.id}" must be managed and optional`);
             if (slot.parent !== undefined) out.push(`line slot "${slot.id}" is a layer of the root: it has no parent`);
         }
+        // A frame on the root's corner while a boolean holds (a Badge over its children).
+        if (slot.onCorner !== undefined && (slot.kind !== 'frame' || slot.parent !== undefined || !(schema.props?.[slot.onCorner]?.type === 'boolean' && schema.persistentStates?.[slot.onCorner]?.marker === true))) out.push(`slot "${slot.id}" onCorner must be a frame of the root, named by a boolean prop with a marker state`);
         // A glyph is a built-in outline drawn in a box: managed, shown by a state the root says as an attribute (so Play and the export need no layer).
         if (slot.kind === 'glyph') {
             if (!Object.hasOwn(GLYPHS, slot.glyph)) out.push(`glyph slot "${slot.id}" names the glyph "${slot.glyph}", which is not a built-in glyph`);
@@ -504,7 +506,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy', 'firstBy'];
+const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy', 'firstBy', 'maxBy'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -710,6 +712,11 @@ function slotProblems(schema, templateIds, schemas) {
             const sb = slot.showBy, other = isPlainObject(sb) ? boxSlot(sb.slot) : undefined;
             const item = other && schemas?.get(other.seed?.[0]?.template ?? other.accepts?.[0]);
             if (!isPlainObject(sb) || slot.box === undefined || !other || sb.slot === slot.id || !isName(sb.prop) || (item && item.props?.[sb.prop]?.type !== 'boolean')) out.push(`${tag} showBy must name another box slot of the template and a boolean prop of its items, on a box slot`);
+        }
+        // maxBy: the box shows its first `prop` items (0 shows all) and a managed frame of the template says how many more there are, in its text (antd's Avatar.Group max).
+        if (slot.maxBy !== undefined) {
+            const mb = slot.maxBy, frame = id => (schema.anatomy ?? []).find(a => a?.id === id);
+            if (!isPlainObject(mb) || slot.box === undefined || schema.props?.[mb.prop]?.type !== 'number' || frame(mb.box)?.kind !== 'frame' || frame(mb.box)?.managed !== true || frame(mb.text)?.kind !== 'text' || frame(mb.text)?.parent !== mb.box) out.push(`${tag} maxBy must name a number prop, a managed frame of the template and a text inside it, on a box slot`);
         }
         if (slot.highlightBy !== undefined) {
             const hb = slot.highlightBy;

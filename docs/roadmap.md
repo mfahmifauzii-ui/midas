@@ -72,7 +72,7 @@ Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-genera
 
 ### Tahap 7: Lengkapi komponen lain
 27. Progress: teks persen, lingkaran. **Selesai** (2026-12-25): `type` line | circle, `percent`, `showInfo`, `format` ({percent}), `status` normal | success | exception (ikon antd menggantikan teks); belum: steps, segmen success, dashboard, gradien, active, ujung bulat
-28. Avatar Group, badge di pojok elemen
+28. Avatar Group, badge di pojok elemen. **Selesai** (2026-12-25): Avatar Group (avatar bertumpuk -8, Size dan Shape diteruskan, border putih di grup, Max count dengan avatar "+N"); Badge dengan children (Children on: count atau dot di pojok kanan atas elemen, Avatar persegi di awal); belum: `max.popover`, `offset`
 29. Slider (marks, vertical), Button (shape, ghost). Rate setengah bintang sudah selesai di Tahap 6 (2026-12-25)
 30. Audit satu per satu semua komponen yang belum disebut
 

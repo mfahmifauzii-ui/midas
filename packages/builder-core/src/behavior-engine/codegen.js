@@ -864,7 +864,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -1105,6 +1105,17 @@ function rangeJsx({ format, total, size, page }) {
     const n = `Math.max(0, Number(${total}) || 0)`, per = `Math.max(1, Number(${size}) || 1)`, at = `Math.min(Math.max(1, Number(${page}) || 1), Math.max(1, Math.ceil(${n} / ${per})))`;
     return `{String(${format} ?? "").replaceAll("{total}", String(${n})).replaceAll("{start}", String(${n} === 0 ? 0 : (${at} - 1) * ${per} + 1)).replaceAll("{end}", String(Math.min(${n}, ${at} * ${per})))}`;
 }
+
+/** The box slot that shows only its first items and says how many more there are (`maxBy`, antd's Avatar.Group max), with its prop in the component. */
+const maxedOf = template => {
+    const found = slotPropsOf(template).find(p => p.slot.maxBy !== undefined);
+    return found ? { prop: found.prop, max: found.slot.maxBy.prop, box: found.slot.maxBy.box, text: found.slot.maxBy.text } : undefined;
+};
+
+/** The count past the shown items, as the studio writes it on the canvas: "+N". */
+const moreJsx = m => `{\`+\${Children.count(${m.prop}) - Number(${m.max})}\`}`;
+/** The items a maxed box shows: the first `max` of its children (all with none set); nothing given draws the starting layers. */
+const maxedChildrenJsx = m => `(${m.prop} !== undefined && Number(${m.max}) > 0 ? Children.toArray(${m.prop}).slice(0, Number(${m.max})) : ${m.prop})`;
 
 /** The info of a Progress (antd's format), as percentLabel writes it on the canvas. */
 function percentJsx({ value, format }) {
@@ -1382,11 +1393,11 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             const isControl = controlOf(template)?.slot === slot.id;
             const control = controlOf(template);
             // An overflow text derives its text from its count and limit, so it needs no prop of its own.
-            if (!textPropOfKey(template, slot.id) && !template.props[slot.id] && !isControl && !slot.text?.overflow && !slot.text?.range && !slot.text?.number && !slot.text?.percent && typeof slot.defaultText !== 'string') problems.push({ slot: slot.id, reason: 'no-prop' });
+            if (!textPropOfKey(template, slot.id) && !template.props[slot.id] && !isControl && !slot.text?.overflow && !slot.text?.range && !slot.text?.number && !slot.text?.percent && maxedOf(template)?.text !== slot.id && typeof slot.defaultText !== 'string') problems.push({ slot: slot.id, reason: 'no-prop' });
             // A control slot is an input holding the value prop (and the placeholder beside it), not a span.
             const label = control && control.slot === slot.id
                 ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
-                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : slot.text?.range ? rangeJsx(slot.text.range) : slot.text?.percent ? percentJsx(slot.text.percent) : slot.text?.number ? numberJsx(slot.text.number) : choice && slot.id === choice.slot.mirror ? '{shown}' : slot.id === shownValueOf(template)?.text ? `{${shownValueOf(template).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
+                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : slot.text?.range ? rangeJsx(slot.text.range) : slot.text?.percent ? percentJsx(slot.text.percent) : maxedOf(template)?.text === slot.id ? moreJsx(maxedOf(template)) : slot.text?.number ? numberJsx(slot.text.number) : choice && slot.id === choice.slot.mirror ? '{shown}' : slot.id === shownValueOf(template)?.text ? `{${shownValueOf(template).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
             if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()}${choice.many === undefined ? '' : ` onKeyDown={(e) => { if (e.key === "Backspace" && query === "" && ${choice.many} && !(${template.props.disabled ? 'disabled' : 'false'})) { const last = chosen[chosen.length - 1]?.value; choose(((current ?? []) as string[]).filter(v => v !== last)); if (last !== undefined) onDeselect?.(last); } }}`} />}`);
@@ -1489,13 +1500,16 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (template.chart && Object.values(template.chart.legends).includes(slot.id)) inner.push(chartEntriesJsx);
         for (const c of composed.filter(c => c.slot.parent === slot.id)) inner.push(composedJsx(template, c));
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
-        const body = choice && boxSlot?.slot === choice.slot ? [`{items ?? children ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
+        const body = choice && boxSlot?.slot === choice.slot ? [`{items ?? children ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.slot.maxBy ? maxedChildrenJsx(maxedOf(template)) : boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
         const tagName = boxSlot?.slot.between?.kind !== undefined ? 'ol' : 'div';
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
         const focusable = !boxSlot && (template.press ?? []).some(p => p.slot === slot.id && p.toggleState !== undefined) ? ' tabIndex={0} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}' : '';
         const popupClick = controlledPopups(template).some(p => popupBoxOf(template, p) === slot.id) ? ' onClick={onPopupClick}' : '';
         const div = `<${tagName} className="${template.id}-${slot.id}"${popupClick}${pressHandlerJsx(template, slot)}${focusable}${uploadAreasOf(uploadOf(template)).includes(slot.id) ? uploadAreaJsx(disabledAttr) : ''}${statusPickOf(template)?.box === slot.id ? statusPickJsx(statusPickOf(template)) : ''}${fillKeysOf(template)?.box === slot.id ? fillKeysJsx(fillKeysOf(template)) : ''}>\n${indented}\n</${tagName}>`;
+        // The "+N" of a maxed box stands only while it hides some of what it is given.
+        const maxed = maxedOf(template)?.box === slot.id ? maxedOf(template) : undefined;
+        if (maxed) { out.push(`{${maxed.prop} !== undefined && Number(${maxed.max}) > 0 && Children.count(${maxed.prop}) > Number(${maxed.max}) && ${div}}`); return; }
         out.push(slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${div}}` : div);
     }
     for (const slot of template.anatomy.filter(s => !s.parent)) {
@@ -1810,7 +1824,7 @@ function displayRules(template, master, childrenOf, geometry) {
         else if (rootSideOf(master) !== undefined) decls.push('  border-style: none;\n', `  border-${rootSideOf(master)}-width: ${w}px;\n`, `  border-${rootSideOf(master)}-style: ${w === 0 ? 'none' : lineStyleOf(master)};\n`);
         else decls.push(`  border-width: ${swapped ? `var(${cssVarOf(template.id, template.display.root.strokeWidth)})` : `${w}px`};\n`, `  border-style: ${w === 0 && !swapped ? 'none' : lineStyleOf(master)};\n`);
         decls.push(`  background-clip: border-box;\n`); }
-        if (key === 'root' && (template.interaction?.wave || template.anatomy.some(s => s.corner) || 'stroke' in (template.display.root ?? {}))) decls.push('  position: relative;\n');
+        if (key === 'root' && (template.interaction?.wave || template.anatomy.some(s => s.corner || s.onCorner) || 'stroke' in (template.display.root ?? {}))) decls.push('  position: relative;\n');
         // A box of the anatomy (a group frame) draws its own border the same way, from its own layer: its size includes the border.
         if (key !== 'root' && kind === 'frame' && 'stroke' in props) {
             const held = under.find(({ node: c }) => c.behavior?.group === key)?.node;
@@ -2528,6 +2542,20 @@ function ratioRules(template) {
         ...(r.double ? [`.${template.id}[data-${kebabCase(r.double)}] .${template.id}-${l.layer} { width: calc((100% - ${thumbVar} * 2) * var(--${template.id}-ratio-${l.layer})); }`] : []),
     ]);
 }
+/**
+ * A frame on the root's corner while a boolean holds (`onCorner`, antd's Badge over its children): out of the flow, its middle on the root's top-right corner.
+ * The canvas places it the same (placeCornerBoxes in the studio).
+ */
+function onCornerRules(template) {
+    return template.anatomy.filter(s => s.onCorner !== undefined).map(s => {
+        const attr = stateAttributesOf(template).find(a => a.prop === s.onCorner).attr;
+        return `.${template.id}[${attr}] > .${template.id}-${s.id} {\n  position: absolute;\n  top: 0;\n  right: 0;\n  transform: translate(50%, -50%);\n}\n`;
+    });
+}
+/** The "+N" of a maxed box (`maxBy`) is positioned, so it paints over the items it follows, as they are (a stroked root is positioned): last on top, as the canvas paints. */
+function maxByRules(template) {
+    return (template.slots ?? []).filter(s => s.maxBy !== undefined).map(s => `.${template.id}-${s.maxBy.box} {\n  position: relative;\n}\n`);
+}
 /** The columns of a time panel scroll: they are clipped to a few options, and the rest is a scroll away. */
 function timePanelRules(template) {
     return (template.timePanel?.columns ?? []).map(c => `.${template.id}-${c} { overflow-y: auto; }`);
@@ -2983,7 +3011,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

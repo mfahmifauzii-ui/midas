@@ -5,7 +5,8 @@ import { COLOR_PRESETS, presetRoleMap } from './color-presets.js';
 
 // Avatar (antd Avatar): a square box (the Size on both axes) holding a label, an icon or a picture, round or square by Shape. The content picks which managed layer
 // the instance holds (text or icon), so none is ever hidden. Color picks one of the eight presets and Variant (filled, solid) which of its colours the box takes. Size and radius are tokens: the Size is antd's 24 / 32 / 40, the square radius is the
-// Size radius and a circle is the full radius. Ant Design structure only. The picture is an image fill on the box (`src`), over the colour.
+// Size radius and a circle is the full radius. Ant Design structure only. The picture is an image fill on the box (`src`), over the colour. Its border is antd's line
+// width, clear alone and the group's border colour in an Avatar Group (`grouped`, set by the group's seed).
 
 /** The icon follows the text colour and the Size mode's icon size. Avatar has no disabled state, so its disabled colour is the same colour. */
 const AVATAR_ICON_TOKENS = { colour: 'fg', disabledColour: 'fg', size: 'iconSize' };
@@ -36,6 +37,8 @@ export const AVATAR = {
         icon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'content', is: 'icon' }, remembered: true },
         // The picture: an uploaded asset (the export takes a URL string). A fill on the root, over the colour; hidden props resolve to nothing, so only the image content shows it.
         src: { source: 'literal', type: 'image', default: null, visibleIf: { prop: 'content', is: 'image' }, node: { key: 'root', field: 'imageFill' }, remembered: true },
+        // In an Avatar Group: the border takes the group's colour.
+        grouped: { source: 'literal', type: 'boolean', default: false },
         // Read from content, never stored: whether the icon layer exists.
         showIcon: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'content', is: 'icon' } } },
     },
@@ -43,11 +46,11 @@ export const AVATAR = {
         fromShape: ['shapeRadius'],
         fromColor: ['color-bg', 'color-solid', 'color-text', 'color-solid-text'],
         fromVariant: ['bg', 'fg'],
-        fromSize: ['avatarSize', 'radius', 'iconSize', 'labelTypography'],
+        fromSize: ['avatarSize', 'radius', 'iconSize', 'labelTypography', 'border', 'border-group', 'borderWidth'],
     },
     tokenKinds: {
         shapeRadius: 'length',
-        avatarSize: 'length', radius: 'length', iconSize: 'length', labelTypography: 'typography',
+        avatarSize: 'length', radius: 'length', iconSize: 'length', labelTypography: 'typography', border: 'color', 'border-group': 'color', borderWidth: 'length',
         'color-bg': 'color', 'color-solid': 'color', 'color-text': 'color', 'color-solid-text': 'color', bg: 'color', fg: 'color',
     },
     tokenRoles: {
@@ -64,13 +67,15 @@ export const AVATAR = {
         bg: { filled: './color-bg', solid: './color-solid', default: './color-solid' },
         fg: { filled: './color-text', solid: './color-solid-text', default: './color-solid-text' },
         labelTypography: 'text-sm',
+        border: 'transparent', 'border-group': 'bg', borderWidth: 'border-width',
     },
-    persistentStates: {},
+    persistentStates: { grouped: { prop: 'grouped', tokens: { border: 'border-group' }, marker: true } },
+    statePseudo: { grouped: '[data-grouped]' },
     previewStates: {},
     parts: [],
     playOnly: [],
     display: {
-        root: { fill: 'bg', radius: 'shapeRadius', size: 'avatarSize' },
+        root: { fill: 'bg', radius: 'shapeRadius', size: 'avatarSize', stroke: 'border', strokeWidth: 'borderWidth' },
         label: { fill: 'fg', typography: 'labelTypography' },
         icon: { size: 'iconSize' },
     },

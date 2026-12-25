@@ -13,7 +13,7 @@ import { boxLayerIdsOf } from './box-between.js';
 import { canvasPartsOf, conditionHolds, literalFields, nodeFieldPatch, partWrites } from './display.js';
 import { planBindTokens, applyBindTokens } from './bind-tokens.js';
 import { resolveProps } from './instance-props.js';
-import { controlOf, holderAllows, iconDefOn, indexAmongLaterSlots, managedBehavior, placementsOfDef, primarySlotOf, replacedSlotsOf, slotDefsOf } from './anatomy.js';
+import { controlOf, holderAllows, iconDefOn, indexAmongLaterSlots, managedBehavior, primaryRankOf, placementsOfDef, primarySlotOf, replacedSlotsOf, slotDefsOf } from './anatomy.js';
 import { BEHAVIOR_DATA_VERSION } from './data.js';
 import { newSlotProp } from './slot-property.js';
 
@@ -500,7 +500,7 @@ export function instanceOf(template, master, subtree, props, { id, varModes = {}
     }
     // Each slot goes where the anatomy puts it: before the label (and so before the spinner) when it precedes the label; after it, before
     // the first layer the anatomy puts later (the clear icon before the suffix text), else last. Slots are placed in anatomy order.
-    const labelIndex = template.anatomy.findIndex(s => s.id === primarySlotOf(template));
+    const labelIndex = primaryRankOf(template);
     // A slot in a container has no place among the root's layers: it follows them, under its container.
     const inContainer = stubs.filter(s => template.anatomy[s.anatomy].parent !== undefined);
     const rooted = stubs.filter(s => !inContainer.includes(s));
