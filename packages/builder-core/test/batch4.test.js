@@ -76,7 +76,7 @@ test('Activity Feed: a column of Activity Items that follow its flags and avatar
     assert.deepEqual([items.accepts, items.start, items.propagate], [['antd-activity-item'], 3, { showConnector: 'showConnector', showDot: 'showDot', showAction: 'showAction' }]);
     assert.deepEqual(items.seed[0].follow, { size: 'size', avatarShape: 'avatarShape' });
     assert.deepEqual(item.props.type.options, ['default', 'text', 'file', 'labels', 'chat']);
-    assert.deepEqual(item.slots.map(s => [s.id, s.accepts[0]]), [['avatar', 'antd-avatar'], ['onlineDot', 'antd-badge'], ['action', 'icon-button'], ['file', 'antd-file-card'], ['labels', 'antd-tag']]);
+    assert.deepEqual(item.slots.map(s => [s.id, s.accepts[0]]), [['avatar', 'antd-avatar'], ['onlineDot', 'antd-badge'], ['action', 'icon-button'], ['file', 'antd-upload-item'], ['labels', 'antd-tag']]);
     assert.deepEqual(item.slots.find(s => s.id === 'file').shownWhen, { prop: 'isFile', is: true });
     assert.deepEqual(item.slots.find(s => s.id === 'labels').shownWhen, { prop: 'isLabels', is: true });
     assert.deepEqual(item.slots.find(s => s.id === 'onlineDot').shownWhen, { prop: 'dotShown', is: true });

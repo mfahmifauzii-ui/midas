@@ -769,15 +769,19 @@ function popupLinesOf(template) {
     return lines;
 }
 
-/** The upload a template's card box declares (FileUpload), or undefined. */
+/** The upload a template's file list declares (Upload), or undefined. */
 const uploadOf = template => (template.slots ?? []).find(s => s.upload !== undefined)?.upload;
+/** The boxes a click or a drop gives files to: one, or the one of each form (an Upload's Button box or its drop area). */
+const uploadAreasOf = upload => [upload?.area ?? []].flat();
 
 /** The handlers of an upload's drop area: the host gets the files (onFiles), by the rule of Play's upload.js. */
-function uploadLines({ multiple, accept }, disabled) {
+function uploadLines({ multiple, accept, maxCount }, disabled) {
     const off = disabled ?? 'false';
+    // antd's maxCount keeps the last files picked.
+    const cap = maxCount === undefined ? '' : `.slice(${maxCount} > 0 ? -${maxCount} : 0)`;
     return [
         '  const takeFiles = (list: Iterable<File>) => {',
-        `    const files = Array.from(list).filter(f => accepts(f, ${accept})).slice(0, ${multiple} ? undefined : 1);`,
+        `    const files = Array.from(list).filter(f => accepts(f, ${accept})).slice(0, ${multiple} ? undefined : 1)${cap};`,
         `    if (!(${off}) && files.length > 0) onFiles?.(files);`,
         '  };',
         '  const pickFiles = () => {',
@@ -1411,7 +1415,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
         const focusable = !boxSlot && (template.press ?? []).some(p => p.slot === slot.id && p.toggleState !== undefined) ? ' tabIndex={0} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } }}' : '';
         const popupClick = controlledPopups(template).some(p => popupBoxOf(template, p) === slot.id) ? ' onClick={onPopupClick}' : '';
-        const div = `<${tagName} className="${template.id}-${slot.id}"${popupClick}${pressHandlerJsx(template, slot)}${focusable}${uploadOf(template)?.area === slot.id ? uploadAreaJsx(disabledAttr) : ''}>\n${indented}\n</${tagName}>`;
+        const div = `<${tagName} className="${template.id}-${slot.id}"${popupClick}${pressHandlerJsx(template, slot)}${focusable}${uploadAreasOf(uploadOf(template)).includes(slot.id) ? uploadAreaJsx(disabledAttr) : ''}>\n${indented}\n</${tagName}>`;
         out.push(slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${div}}` : div);
     }
     for (const slot of template.anatomy.filter(s => !s.parent)) {
@@ -1744,7 +1748,9 @@ function displayRules(template, master, childrenOf, geometry) {
             else if (w > 0 && lineStyleOf(box) === 'solid' && !('shadow' in props)) decls.push('  box-sizing: border-box;\n', `  box-shadow: inset 0 0 0 var(${cssVarOf(template.id, props.strokeWidth)}) var(${cssVarOf(template.id, props.stroke)});\n`, `  background-clip: border-box;\n`);
             // A solid stroke on a box with a shadow: the shadow is its own declaration, so the stroke is an inside outline (no layout room, as the canvas has).
             else if (w > 0 && lineStyleOf(box) === 'solid') decls.push('  box-sizing: border-box;\n', '  border-width: 0px;\n', '  border-style: none;\n', `  outline: var(${cssVarOf(template.id, props.strokeWidth)}) solid var(${cssVarOf(template.id, props.stroke)});\n`, `  outline-offset: calc(-1 * var(${cssVarOf(template.id, props.strokeWidth)}));\n`, `  background-clip: border-box;\n`);
-            else decls.push('  box-sizing: border-box;\n', `  border-width: ${w}px;\n`, `  border-style: ${w === 0 ? 'none' : lineStyleOf(box)};\n`, `  background-clip: border-box;\n`);
+            // A dashed box (an Upload's drop area) is an inside outline of its style: a border would add its width to the box, which the canvas's stroke does not.
+            else if (w > 0) decls.push('  box-sizing: border-box;\n', '  border-width: 0px;\n', '  border-style: none;\n', `  outline: var(${cssVarOf(template.id, props.strokeWidth)}) ${lineStyleOf(box)} var(${cssVarOf(template.id, props.stroke)});\n`, `  outline-offset: calc(-1 * var(${cssVarOf(template.id, props.strokeWidth)}));\n`, `  background-clip: border-box;\n`);
+            else decls.push('  box-sizing: border-box;\n', '  border-width: 0px;\n', '  border-style: none;\n', `  background-clip: border-box;\n`);
         }
         // A control slot draws as a native input: it owns text only, so the reset comes first and the
         // token-driven declarations below win for colour and font metrics. Generic: any template with a

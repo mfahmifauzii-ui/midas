@@ -62,5 +62,8 @@ export function uploadFiles(target, files) {
         if (size) size.textContent = sizeText(file.size);
         box.appendChild(card);
     }
+    // antd's maxCount: the list keeps the last files.
+    const max = Number(root.getAttribute('data-upload-max'));
+    if (max > 0) for (const c of Array.from(box.children).slice(0, -max)) c.remove();
     return true;
 }

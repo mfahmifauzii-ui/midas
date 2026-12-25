@@ -63,7 +63,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 22. Image dan preview: **selesai** (2026-12-25): gambar (`src`) dengan width dan height antd, mask saat hover (ikon mata dan teks Preview), klik membuka preview satu layar di Play (zoom out, zoom in, putar kiri, putar kanan, tutup; Escape dan klik di mask menutup). Preview juga ada di export, toolbar antd lengkap dengan flip (2026-12-25); `fallback` dan `placeholder` di export; Image Group (PreviewGroup: panah, tombol panah keyboard, hitungan) di Play dan export
 
 ### Tahap 6: Ganti sisa komponen Modula
-23. Upload (menggantikan File Upload dan File Card)
+23. Upload (menggantikan File Upload dan File Card): **selesai** (2026-12-25): `antd-upload` (type select dengan Button, type drag seperti Dragger dengan area putus-putus; listType text | picture, multiple, accept, maxCount, showUploadList, disabled) dan `antd-upload-item` (status uploading | done | error, Progress saat upload, hapus); File Upload dan File Card dihapus. Belum: picture-card, picture-circle, aksi preview dan download
 24. Timeline (menggantikan Activity Feed)
 25. Statistic di dalam Card (menggantikan Stat Card)
 26. Collapse, Steps, Rate, Segmented (dari Accordion, Stepper, Rating, Segmented)

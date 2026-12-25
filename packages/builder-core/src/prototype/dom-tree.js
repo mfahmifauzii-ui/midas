@@ -435,6 +435,7 @@ function renderTemplate(n, template, parent, scope) {
         attrs['data-upload-root'] = '';
         if (props[upload.multiple] === true) attrs['data-upload-multiple'] = '';
         if (props[upload.accept]) attrs['data-upload-accept'] = String(props[upload.accept]);
+        if (upload.maxCount !== undefined && Number(props[upload.maxCount]) > 0) attrs['data-upload-max'] = String(props[upload.maxCount]);
     }
     // A filterable column says so on its root, for filter.js.
     if (template.filter && props[template.filter.when] === true) attrs['data-filter-root'] = '';
@@ -721,7 +722,7 @@ function renderTemplate(n, template, parent, scope) {
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
         const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(template, mirrored, props) : {}), ...(chips ? { 'data-chips-of': '' } : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
         // The drop area of an upload: a click picks files, a drop brings them (upload.js).
-        if ((template.slots ?? []).some(s => s.upload?.area === slot.id)) {
+        if ((template.slots ?? []).some(s => s.upload !== undefined && [s.upload.area].flat().includes(slot.id))) {
             el.attrs['data-upload-area'] = '';
             if (!(template.element.disabledState !== undefined && stateOn(template, template.element.disabledState, props))) el.style.cursor = 'pointer';
         }

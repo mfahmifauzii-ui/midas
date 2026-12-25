@@ -748,7 +748,7 @@ function slotProblems(schema, templateIds, schemas) {
         if (slot.upload !== undefined) {
             const u = slot.upload;
             if (slot.box === undefined) out.push(`${tag} upload needs a box`);
-            else if (!isPlainObject(u) || !(Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === u.area && s.kind === 'frame')) || schema.props?.[u.multiple]?.type !== 'boolean' || schema.props?.[u.accept]?.type !== 'string') out.push(`${tag} upload must name an anatomy frame as area, a boolean prop (multiple) and a text prop (accept)`);
+            else if (!isPlainObject(u) || ![u.area].flat().every(area => Array.isArray(schema.anatomy) && schema.anatomy.some(s => isPlainObject(s) && s.id === area && s.kind === 'frame')) || schema.props?.[u.multiple]?.type !== 'boolean' || schema.props?.[u.accept]?.type !== 'string' || (u.maxCount !== undefined && schema.props?.[u.maxCount]?.type !== 'number')) out.push(`${tag} upload must name anatomy frames as area, a boolean prop (multiple), a text prop (accept) and, optionally, a number prop (maxCount)`);
         }
         if (slot.fillBy !== undefined) {
             const fb = slot.fillBy;

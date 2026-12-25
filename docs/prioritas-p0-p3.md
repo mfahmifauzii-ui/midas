@@ -57,7 +57,7 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 | ChipInput | Select mode tags (sudah dihapus) |
 | OTP Input, PIN Input | Input.OTP |
 | Quantity Selector | InputNumber mode spinner |
-| File Upload, File Card | Upload |
+| File Upload, File Card | Upload (dihapus dan diganti 2026-12-25) |
 | Mini Table | Table size small (dihapus 2026-12-25) |
 | Stat Card | Statistic di dalam Card |
 | Activity Feed | Timeline |
@@ -353,7 +353,7 @@ Parity dijalankan per file (`MIDAS_STUDIO_PORT=5180 npm run test:browser -- test
 | SectionHeader | Lulus (2026-12-21) | Root berstroke satu sisi (`rootStrokeSides`); `layout.browser.test.mjs` lulus di semua Size |
 | Profile | Lulus (2026-12-21) | `profile.browser.test.mjs`: parity di semua Size dengan Avatar, dan perilaku menu di Play. Lebar root hug digerbang 0,4 px (teks sapaan strong terukur ~0,6% lebih lebar di canvas) |
 | SideNavbar | Lulus (2026-12-21) | `layout.browser.test.mjs` lulus di semua Size |
-| FileUpload dan File Card | Lulus (2026-12-21) | `file-upload.browser.test.mjs`: di semua Size, diam, dengan hint dan Error, kartu diam dan uploading |
+| Upload dan Upload Item (menggantikan FileUpload dan File Card) | Lulus (2026-12-25) | `upload.browser.test.mjs`: Upload select dan drag di semua Size; item done, uploading, error, picture di semua Size; drop, max count, hapus di Play |
 | CellValue | Lulus (2026-12-21): `cell-value.browser.test.mjs` di semua Kind dan Size; parity Table, `table-sort`, `table-size`, `table-divider`, `motion` ikut lulus | `antd-cell-value`: Kind text | badge | rating (Tag dan Rating masing-masing satu slot konten dalam kontainernya). Sel body Table (Row `cellValues`, Cell `hasContent`) berisi CellValue; sel header tetap judul. Format data (tanggal, currency, percent, yes/no) tidak dibuat: itu pemformat data Modula, nilainya diketik sebagai teks |
 
 Ditambahkan 2026-12-23:

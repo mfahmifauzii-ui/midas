@@ -1,4 +1,4 @@
-// The exported FileUpload: its drop area picks and takes files and hands them to the host (onFiles). The export is compiled and run.
+// The exported Upload: its drop area (and its Button box) picks and takes files and hands them to the host (onFiles). The export is compiled and run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { transformSync } from 'esbuild';
@@ -6,18 +6,18 @@ import { generateComponent } from '../src/behavior-engine/codegen.js';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { modelFor } from './helpers/box-template.js';
 
-const model = modelFor(TEMPLATES.get('antd-file-upload'));
-const out = generateComponent(TEMPLATES.get('antd-file-upload'), model.binding, model.variables, 'FileUpload', model.frame, id => model.created.filter(n => n.parentId === id));
+const model = modelFor(TEMPLATES.get('antd-upload'));
+const out = generateComponent(TEMPLATES.get('antd-upload'), model.binding, model.variables, 'Upload', model.frame, id => model.created.filter(n => n.parentId === id));
 
 /** The drop area element of one render of the exported component, and the files its callback got. */
 function render(props) {
-    const code = transformSync(out.files['FileUpload.tsx'], { loader: 'tsx', format: 'cjs', jsx: 'transform' }).code;
+    const code = transformSync(out.files['Upload.tsx'], { loader: 'tsx', format: 'cjs', jsx: 'transform' }).code;
     const module = { exports: {} };
     const React = { createElement: (tag, attrs, ...children) => ({ tag, attrs: attrs ?? {}, children: children.flat(Infinity) }), Fragment: 'fragment', forwardRef: f => p => f(p, null) };
     new Function('module', 'exports', 'require', 'React', code)(module, module.exports, id => (id === 'react' ? React : {}), React);
     const got = [];
-    const root = module.exports.FileUpload({ ...props, onFiles: files => got.push(files.map(f => f.name)) });
-    const find = el => (el?.attrs?.className === 'antd-file-upload-areaBox' ? el : (el?.children ?? []).map(find).find(Boolean));
+    const root = module.exports.Upload({ type: 'drag', ...props, onFiles: files => got.push(files.map(f => f.name)) });
+    const find = el => (el?.attrs?.className === 'antd-upload-dragBox' ? el : (el?.children ?? []).map(find).find(Boolean));
     return { area: find(root), got };
 }
 const file = (name, type = '') => ({ name, type });
@@ -57,5 +57,11 @@ test('a disabled upload takes no drop, opens no dialog and leaves the tab order'
     off.area.attrs.onClick();
     assert.deepEqual(off.got, []);
     assert.equal(off.area.attrs.tabIndex, -1);
-    assert.match(out.files['FileUpload.tsx'], /onFiles\?: \(files: File\[\]\) => void;/);
+    assert.match(out.files['Upload.tsx'], /onFiles\?: \(files: File\[\]\) => void;/);
+});
+
+test('Max count keeps the last files a drop brings', () => {
+    const capped = render({ multiple: true, maxCount: 2 });
+    drop(capped.area, [file('a.png'), file('b.png'), file('c.png')]);
+    assert.deepEqual(capped.got, [['b.png', 'c.png']]);
 });

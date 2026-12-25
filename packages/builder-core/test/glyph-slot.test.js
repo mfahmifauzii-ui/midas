@@ -23,7 +23,7 @@ import { computed, elementsOf } from './helpers/play-compute.js';
 const GLYPH_SLOTS = { checkbox: [['check', 'checkmark', 'checked'], ['indeterminate', 'dash', 'indeterminate']], radio: [['dot', 'dot', 'checked']] };
 
 test('the built-in glyphs are closed outlines in a 24 x 24 space, and a path comes from each', () => {
-    assert.deepEqual(Object.keys(GLYPHS).sort(), ['checkmark', 'chevronDown', 'chevronUp', 'dash', 'dot', 'eye', 'eyeOff', 'minus', 'plus', 'resizeHandle', 'feedbackSuccess', 'feedbackWarning', 'feedbackError', 'feedbackValidating'].sort());
+    assert.deepEqual(Object.keys(GLYPHS).sort(), ['checkmark', 'chevronDown', 'chevronUp', 'dash', 'dot', 'eye', 'eyeOff', 'minus', 'plus', 'resizeHandle', 'feedbackSuccess', 'feedbackWarning', 'feedbackError', 'feedbackValidating', 'inbox', 'paperClip', 'delete'].sort());
     for (const [name, glyph] of Object.entries(GLYPHS)) {
         assert.ok(glyph.points.length >= 3, name);
         assert.ok(glyph.points.every(p => p.x >= 0 && p.x <= 24 && p.y >= 0 && p.y <= 24), `${name} stays in its space`);
@@ -40,8 +40,8 @@ test('Checkbox and Radio have glyph slots in the box, no icons and no icon props
             assert.deepEqual(t.anatomy.find(s => s.id === slot), { id: slot, kind: 'glyph', glyph, parent: 'box', optional: true, managed: true, shownWhen: { prop, is: true } }, `${id}.${slot}`);
         }
     }
-    assert.deepEqual(ICON_SET.map(e => e.name), ['circle', 'alert-success', 'alert-info', 'alert-warning', 'alert-error', 'upload', 'file', 'close', 'sort-up', 'sort-down', 'filter', 'copy', 'setting', 'edit', 'ellipsis', 'menu', 'image', 'node', 'search', 'calendar', 'clock', 'star', 'chevron-down', 'chevron-left', 'chevron-right', 'chevrons-left', 'chevrons-right', 'eye', 'eyeOff'], 'the icon set holds the circle, the Alert type glyphs, the close, the search, the star, the chevrons, the eye glyphs and the Skeleton picture and node glyphs; no other glyph');
-    assert.deepEqual(iconRolesOf([...TEMPLATES.values()]), ['default', 'eyeOn', 'eyeOff', 'alertInfo', 'close', 'copy', 'alertSuccess', 'alertWarning', 'alertError', 'setting', 'edit', 'ellipsis', 'search', 'chevronsLeft', 'chevronLeft', 'chevronRight', 'chevronsRight', 'chevronDown', 'skeletonImage', 'skeletonNode', 'sortUp', 'sortDown', 'filter', 'menu', 'star', 'calendar', 'clock', 'file', 'upload']);
+    assert.deepEqual(ICON_SET.map(e => e.name), ['circle', 'alert-success', 'alert-info', 'alert-warning', 'alert-error', 'upload', 'close', 'sort-up', 'sort-down', 'filter', 'copy', 'setting', 'edit', 'ellipsis', 'menu', 'image', 'node', 'search', 'calendar', 'clock', 'star', 'chevron-down', 'chevron-left', 'chevron-right', 'chevrons-left', 'chevrons-right', 'eye', 'eyeOff'], 'the icon set holds the circle, the Alert type glyphs, the close, the search, the star, the chevrons, the eye glyphs and the Skeleton picture and node glyphs; no other glyph');
+    assert.deepEqual(iconRolesOf([...TEMPLATES.values()]), ['default', 'eyeOn', 'eyeOff', 'alertInfo', 'close', 'copy', 'alertSuccess', 'alertWarning', 'alertError', 'setting', 'edit', 'ellipsis', 'search', 'chevronsLeft', 'chevronLeft', 'chevronRight', 'chevronsRight', 'chevronDown', 'skeletonImage', 'skeletonNode', 'sortUp', 'sortDown', 'filter', 'menu', 'star', 'calendar', 'clock', 'upload']);
 });
 
 test('the schema refuses a glyph slot that names no glyph, has no condition, or follows a prop that is not a state with an attribute', () => {

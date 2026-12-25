@@ -1,4 +1,4 @@
-// A file upload in Play: a click on the drop area picks files, a drop brings them, and each file becomes a copy of a File Card the list holds.
+// A file upload in Play: a click on the trigger or the drop area picks files, a drop brings them, and each file becomes a copy of an Upload Item the list holds.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { uploadFiles, uploadPicker } from '../src/prototype/upload.js';
@@ -74,20 +74,33 @@ test('a click on the area asks for a file dialog with the upload\'s Multiple and
     assert.equal(uploadPicker(u.outside), null);
 });
 
-test('Play marks the upload, its area and its list; the FileUpload validates', () => {
-    const t = TEMPLATES.get('antd-file-upload');
-    assert.deepEqual(validateTemplateSchema(t, { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
-    const els = elementsOf(playRootOf(t, { multiple: true, accept: '.pdf' }).root).map(e => e.el);
-    assert.equal(els[0].attrs['data-upload-root'], '');
-    assert.equal(els[0].attrs['data-upload-multiple'], '');
-    assert.equal(els[0].attrs['data-upload-accept'], '.pdf');
-    const area = els.find(e => 'data-upload-area' in e.attrs);
-    assert.equal(area.attrs.class, 'antd-file-upload-areaBox');
-    assert.equal(area.style.cursor, 'pointer');
-    assert.equal(els.filter(e => 'data-upload' in e.attrs).map(e => e.attrs.class).join(), 'antd-file-upload-cardsBox');
+test('Play marks the upload, its two triggers and its list; the Upload and its item validate', () => {
+    for (const id of ['antd-upload', 'antd-upload-item']) assert.deepEqual(validateTemplateSchema(TEMPLATES.get(id), { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), [], id);
+    const t = TEMPLATES.get('antd-upload');
+    for (const [type, box] of [['select', 'antd-upload-selectBox'], ['drag', 'antd-upload-dragBox']]) {
+        const els = elementsOf(playRootOf(t, { type, multiple: true, accept: '.pdf', maxCount: 2 }).root).map(e => e.el);
+        assert.equal(els[0].attrs['data-upload-root'], '');
+        assert.equal(els[0].attrs['data-upload-multiple'], '');
+        assert.equal(els[0].attrs['data-upload-accept'], '.pdf');
+        assert.equal(els[0].attrs['data-upload-max'], '2');
+        const area = els.find(e => 'data-upload-area' in e.attrs);
+        assert.equal(area.attrs.class, box, type);
+        assert.equal(area.style.cursor, 'pointer');
+        assert.equal(els.filter(e => 'data-upload' in e.attrs).map(e => e.attrs.class).join(), 'antd-upload-listBox');
+    }
 });
 
-test('a File Card draws its name before its size, the two texts Play writes', () => {
-    const texts = elementsOf(playRootOf(TEMPLATES.get('antd-file-card'), {}).root).map(e => e.el.text).filter(Boolean);
-    assert.deepEqual(texts, ['document.pdf', '200 KB']);
+test('an Upload Item draws its name, the one text Play writes', () => {
+    const texts = elementsOf(playRootOf(TEMPLATES.get('antd-upload-item'), {}).root).map(e => e.el.text).filter(Boolean);
+    assert.deepEqual(texts, ['document.pdf']);
+});
+
+test('Max count keeps the last files', () => {
+    const u = upload({ multiple: true, names: ['a.pdf'] });
+    u.area.closest('[data-upload-area]');
+    const root = u.area.closest('[data-upload-root]');
+    const attrs = root.getAttribute;
+    root.getAttribute = n => (n === 'data-upload-max' ? '2' : attrs(n));
+    uploadFiles(u.area, [file('b.pdf'), file('c.pdf')]);
+    assert.deepEqual(u.names(), ['b.pdf', 'c.pdf']);
 });

@@ -75,14 +75,16 @@ test('SectionHeader is a bar whose root draws its bottom line only: the master s
     assert.doesNotMatch(css, /\n  border-width: \d+px;/);
 });
 
-test('FileUpload holds a drop area, a hint and the File Cards (File Cards only); a File Card shows a Progress while it uploads', () => {
-    const upload = get('antd-file-upload'), card = get('antd-file-card');
-    assert.deepEqual([validateTemplateSchema(upload), validateTemplateSchema(card)], [[], []]);
-    assert.deepEqual([upload.slots[0].accepts, upload.slots[0].box], [['antd-file-card'], 'cardsBox']);
-    assert.deepEqual([card.slots[0].accepts, card.slots[0].shownWhen], [['antd-progress'], { prop: 'uploading', is: true }]);
-    assert.deepEqual(templateDependencies(upload, [...TEMPLATES.values()]), ['antd-file-card']);
-    const css = exportOf(upload, 'FileUpload')['FileUpload.css'];
-    assert.match(css, /\[data-error\]/);
+test('Upload holds a Button trigger or a drop area, then its Upload Items; an item shows a Progress while it uploads', () => {
+    const upload = get('antd-upload'), item = get('antd-upload-item');
+    assert.deepEqual([validateTemplateSchema(upload), validateTemplateSchema(item)], [[], []]);
+    const list = upload.slots.find(s => s.id === 'fileList');
+    assert.deepEqual([list.accepts, list.box, list.propagate], [['antd-upload-item'], 'listBox', { listType: 'listType', disabled: 'disabled' }]);
+    assert.deepEqual(upload.slots.find(s => s.id === 'trigger').seed[0].props, { label: 'Click to Upload', hasIcon: true });
+    assert.deepEqual([item.slots[0].accepts, item.slots[0].shownWhen], [['antd-progress'], { prop: 'status', is: 'uploading' }]);
+    assert.deepEqual(templateDependencies(upload, [...TEMPLATES.values()]).sort(), ['antd-upload-item', 'button']);
+    const css = exportOf(upload, 'Upload')['Upload.css'];
+    assert.match(css, /outline: var\(--antd-upload-border-width\) dashed var\(--antd-upload-border\);/);
 });
 
 test('CellValue shows one form by Kind: text, Tags, a Rating or actions, each a content slot in its own container', () => {

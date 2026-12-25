@@ -43,6 +43,14 @@ const DOT_GAP = 3;
  * @param {'solid' | 'dashed' | 'dotted' | null} style
  * @returns {{ strokeStyle: string, strokeDash?: number, strokeGap?: number } | null}
  */
+/**
+ * The stroke a box of the anatomy starts with when it says its border style (`borderStyle: 'dashed'`, an Upload's drop area): the node's own after that, as any dash.
+ * @param {{ borderStyle?: string }} slot
+ */
+export function boxBorderStyleOf(slot) {
+    return slot?.borderStyle ? variantStrokePatch({}, slot.borderStyle) ?? {} : {};
+}
+
 export function variantStrokePatch(node, style) {
     if (style === null) return null;
     const own = node.strokeStyle ?? 'solid';
