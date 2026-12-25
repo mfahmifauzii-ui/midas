@@ -66,3 +66,9 @@ test('a motion that names a prop needs a literal enum and options it has', () =>
     const badOption = { ...drawer, motion: { ...drawer.motion, exit: { ...drawer.motion.exit, by: { prop: 'placement', to: { middle: { transform: 'none' } } } } } };
     assert.ok(validateTemplateSchema(badOption).some(p => /motion exit by/.test(p)));
 });
+
+test('each side casts antd\'s drawer shadow away from its edge', () => {
+    assert.deepEqual(['shadow', 'shadowLeft', 'shadowTop', 'shadowBottom'].map(t => drawer.tokenRoles[t]), ['shadow-drawer-right', 'shadow-drawer-left', 'shadow-drawer-up', 'shadow-drawer-down']);
+    const css = exported['Drawer.css'];
+    for (const [attr, first] of [['at-left', '6px 0px 16px 0px'], ['at-top', '0px 6px 16px 0px'], ['at-bottom', '0px -6px 16px 0px']]) assert.match(css, new RegExp(`\\[data-${attr}\\] \\{\\n  --antd-drawer-shadow: ${first} #00000014`), attr);
+});

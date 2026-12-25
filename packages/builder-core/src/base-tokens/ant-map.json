@@ -323,6 +323,134 @@
           "blur": 4,
           "spread": 0
         }
+      ],
+      "shadow/drawer-right": [
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.08,
+          "x": -6,
+          "y": 0,
+          "blur": 16,
+          "spread": 0
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.12,
+          "x": -3,
+          "y": 0,
+          "blur": 6,
+          "spread": -4
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.05,
+          "x": -9,
+          "y": 0,
+          "blur": 28,
+          "spread": 8
+        }
+      ],
+      "shadow/drawer-left": [
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.08,
+          "x": 6,
+          "y": 0,
+          "blur": 16,
+          "spread": 0
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.12,
+          "x": 3,
+          "y": 0,
+          "blur": 6,
+          "spread": -4
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.05,
+          "x": 9,
+          "y": 0,
+          "blur": 28,
+          "spread": 8
+        }
+      ],
+      "shadow/drawer-up": [
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.08,
+          "x": 0,
+          "y": 6,
+          "blur": 16,
+          "spread": 0
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.12,
+          "x": 0,
+          "y": 3,
+          "blur": 6,
+          "spread": -4
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.05,
+          "x": 0,
+          "y": 9,
+          "blur": 28,
+          "spread": 8
+        }
+      ],
+      "shadow/drawer-down": [
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.08,
+          "x": 0,
+          "y": -6,
+          "blur": 16,
+          "spread": 0
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.12,
+          "x": 0,
+          "y": -3,
+          "blur": 6,
+          "spread": -4
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.05,
+          "x": 0,
+          "y": -9,
+          "blur": 28,
+          "spread": 8
+        }
       ]
     },
     "items": {
@@ -349,6 +477,26 @@
       "boxShadowCardBorderless": {
         "primitive": "shadow/card-borderless",
         "role": "the Card borderless variant: a subtle resting shadow (three drop shadows)",
+        "derived": false
+      },
+      "boxShadowDrawerRight": {
+        "primitive": "shadow/drawer-right",
+        "role": "antd boxShadowDrawerRight: the shadow of a drawer at the right edge (three drop shadows)",
+        "derived": false
+      },
+      "boxShadowDrawerLeft": {
+        "primitive": "shadow/drawer-left",
+        "role": "antd boxShadowDrawerLeft: the shadow of a drawer at the left edge (three drop shadows)",
+        "derived": false
+      },
+      "boxShadowDrawerUp": {
+        "primitive": "shadow/drawer-up",
+        "role": "antd boxShadowDrawerUp: the shadow of a drawer at the top edge (three drop shadows)",
+        "derived": false
+      },
+      "boxShadowDrawerDown": {
+        "primitive": "shadow/drawer-down",
+        "role": "antd boxShadowDrawerDown: the shadow of a drawer at the bottom edge (three drop shadows)",
         "derived": false
       }
     }

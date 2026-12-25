@@ -4448,6 +4448,170 @@
       }
     },
     {
+      "collection": "Primitives",
+      "name": "shadow/drawer-right",
+      "type": "effect",
+      "values": {
+        "Base": {
+          "literal": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.08,
+              "x": -6,
+              "y": 0,
+              "blur": 16,
+              "spread": 0
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.12,
+              "x": -3,
+              "y": 0,
+              "blur": 6,
+              "spread": -4
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.05,
+              "x": -9,
+              "y": 0,
+              "blur": 28,
+              "spread": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "shadow/drawer-left",
+      "type": "effect",
+      "values": {
+        "Base": {
+          "literal": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.08,
+              "x": 6,
+              "y": 0,
+              "blur": 16,
+              "spread": 0
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.12,
+              "x": 3,
+              "y": 0,
+              "blur": 6,
+              "spread": -4
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.05,
+              "x": 9,
+              "y": 0,
+              "blur": 28,
+              "spread": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "shadow/drawer-up",
+      "type": "effect",
+      "values": {
+        "Base": {
+          "literal": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.08,
+              "x": 0,
+              "y": 6,
+              "blur": 16,
+              "spread": 0
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.12,
+              "x": 0,
+              "y": 3,
+              "blur": 6,
+              "spread": -4
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.05,
+              "x": 0,
+              "y": 9,
+              "blur": 28,
+              "spread": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "shadow/drawer-down",
+      "type": "effect",
+      "values": {
+        "Base": {
+          "literal": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.08,
+              "x": 0,
+              "y": -6,
+              "blur": 16,
+              "spread": 0
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.12,
+              "x": 0,
+              "y": -3,
+              "blur": 6,
+              "spread": -4
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.05,
+              "x": 0,
+              "y": -9,
+              "blur": 28,
+              "spread": 8
+            }
+          ]
+        }
+      }
+    },
+    {
       "collection": "Semantic",
       "name": "boxShadowNone",
       "type": "effect",
@@ -4538,6 +4702,82 @@
           "alias": {
             "collection": "Primitives",
             "name": "shadow/card-borderless"
+          }
+        }
+      }
+    },
+    {
+      "collection": "Semantic",
+      "name": "boxShadowDrawerRight",
+      "type": "effect",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/drawer-right"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/drawer-right"
+          }
+        }
+      }
+    },
+    {
+      "collection": "Semantic",
+      "name": "boxShadowDrawerLeft",
+      "type": "effect",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/drawer-left"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/drawer-left"
+          }
+        }
+      }
+    },
+    {
+      "collection": "Semantic",
+      "name": "boxShadowDrawerUp",
+      "type": "effect",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/drawer-up"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/drawer-up"
+          }
+        }
+      }
+    },
+    {
+      "collection": "Semantic",
+      "name": "boxShadowDrawerDown",
+      "type": "effect",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/drawer-down"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/drawer-down"
           }
         }
       }
@@ -5013,11 +5253,19 @@
       "Primitives/shadow/secondary",
       "Primitives/shadow/card-hover",
       "Primitives/shadow/card-borderless",
+      "Primitives/shadow/drawer-right",
+      "Primitives/shadow/drawer-left",
+      "Primitives/shadow/drawer-up",
+      "Primitives/shadow/drawer-down",
       "Semantic/boxShadowNone",
       "Semantic/boxShadowSecondary",
       "Semantic/boxShadowHandle",
       "Semantic/boxShadowCardHover",
       "Semantic/boxShadowCardBorderless",
+      "Semantic/boxShadowDrawerRight",
+      "Semantic/boxShadowDrawerLeft",
+      "Semantic/boxShadowDrawerUp",
+      "Semantic/boxShadowDrawerDown",
       "Motion Duration/duration-fast",
       "Motion Duration/duration-base",
       "Motion Duration/duration-slow",
