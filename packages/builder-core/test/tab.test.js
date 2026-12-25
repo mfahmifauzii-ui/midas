@@ -42,12 +42,20 @@ test('Play: a card tab lists its card-active rule, so a click keeps it in step',
     assert.equal(root.attrs['data-derived'], 'data-card-active:data-card,data-active');
 });
 
-test('the row draws its four sides from their width tokens, and the card active state swaps the bottom one to zero', () => {
+test('the row draws its four sides from their width tokens, and an active card opens the side that meets the panes', () => {
     const model = modelFor(tab);
     const css = generateComponent(tab, model.binding, model.variables, tab.name, model.frame, id => model.created.filter(n => n.parentId === id)).files[`${tab.name}.css`];
     // The bottom band reads its width token, so a state that swaps the token (a card tab's active edge) moves the band.
     assert.ok(css.includes('inset 0 calc(-1 * var(--antd-tab-border-bottom-width)) 0 0 var(--antd-tab-border)'), 'the bottom band reads its token');
-    assert.ok(css.split('}').some(block => block.includes('[data-active]') && block.includes('--antd-tab-border-bottom-width: 0px;')), 'active swaps the bottom width to zero');
+    const blocks = css.split('}');
+    for (const [attr, side] of [['join-bottom', 'bottom'], ['join-top', 'top'], ['join-right', 'right'], ['join-left', 'left']]) {
+        assert.ok(blocks.some(block => block.includes(`[data-${attr}]`) && block.includes(`--antd-tab-border-${side}-width: 0px;`)), `an active card opens its ${side} side`);
+    }
+    // A card on the bottom or a side rounds the two corners away from the panes.
+    assert.ok(blocks.some(block => block.includes('[data-card-bottom]') && block.includes('--antd-tab-radius-top-left: 0px;') && /--antd-tab-radius-bottom-left: [1-9]/.test(block)), 'bottom rounds the bottom corners');
+    assert.ok(blocks.some(block => block.includes('[data-card-left]') && block.includes('--antd-tab-radius-top-right: 0px;') && /--antd-tab-radius-bottom-left: [1-9]/.test(block)), 'left rounds the left corners');
+    assert.ok(blocks.some(block => block.includes('[data-card-right]') && block.includes('--antd-tab-radius-top-left: 0px;') && /--antd-tab-radius-bottom-right: [1-9]/.test(block)), 'right rounds the right corners');
+    assert.ok(!blocks.some(block => block.includes('[data-active]') && block.includes('border-bottom-width')), 'Active alone leaves the edges alone');
 });
 
 test('the export gives a tab aria-selected, from its active prop', () => {

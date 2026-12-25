@@ -2338,7 +2338,12 @@ function fieldRules(template, master, childrenOf) {
         // Flipped: the children run in reverse order (the canvas's layoutReverse), along the layout the same prop gives the layer, else the anatomy's.
         if (field === 'layoutReverse') {
             const layoutOf = option => { const w = fieldWritersOf(template).find(x => x.field === 'layout' && x.key === key && x.prop === prop); return w ? (w.values?.[option] ?? option) : key === 'root' ? template.rootLayout : template.anatomy.find(a => a.id === key)?.layout; };
-            return (template.props[prop].options ?? []).filter(option => values?.[option] === true).map(option => `.${template.id}[data-${prop}="${option}"]${target} {\n  flex-direction: ${layoutOf(option) === 'horizontal' ? 'row' : 'column'}-reverse;\n}\n`);
+            // Chrome paints a reversed row's children in their visual order, the canvas in layer order: positioned children paint in layer order, so an overlap
+            // (a tab's bar over its box) stays as the canvas draws it. :where keeps the rule at no weight, so a child's own position (absolute) wins.
+            return (template.props[prop].options ?? []).filter(option => values?.[option] === true).flatMap(option => [
+                `.${template.id}[data-${prop}="${option}"]${target} {\n  flex-direction: ${layoutOf(option) === 'horizontal' ? 'row' : 'column'}-reverse;\n}\n`,
+                `:where(.${template.id}[data-${prop}="${option}"]${target}) > * {\n  position: relative;\n}\n`,
+            ]);
         }
         if (field === 'layout') {
             // A slot that fills the width it is given takes the cross axis of a vertical root and what is left of the row in a horizontal one (flowSizing, per option).

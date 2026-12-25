@@ -88,11 +88,21 @@ test('tabPlacement: top, bottom, left and right put the bar above, under or besi
     await frameComponent(page, id, { fill: '#ffffff' });
     await settle(page, 6);
     const failures = [];
-    for (const placement of ['top', 'bottom', 'left', 'right']) {
+    // A card rounds the two corners away from the panes, and the active one opens the side that meets them (antd).
+    const CARD = {
+        top: { round: ['TopLeft', 'TopRight'], open: 'Bottom' },
+        bottom: { round: ['BottomLeft', 'BottomRight'], open: 'Top' },
+        left: { round: ['TopLeft', 'BottomLeft'], open: 'Right' },
+        right: { round: ['TopRight', 'BottomRight'], open: 'Left' },
+    };
+    for (const type of ['normal', 'card']) for (const placement of ['top', 'bottom', 'left', 'right']) {
         await page.evaluate(id => window.midas.select([id]), id);
+        await page.locator('#inspector-tab-behavior').click();
+        await page.locator(`[data-bp-action="mode-segment"][data-bp-prop="type"]:text-is("${type}")`).click();
+        await settle(page, 4);
         await setProp(page, 'tabPlacement', placement);
         await settle(page, 8);
-        const r = await measurePair(page, browser, id, `tabs ${placement}`, `pair-antd-tabs-${placement}`, { outline: false, matchBackdrop: true, maskEdges: true });
+        const r = await measurePair(page, browser, id, `tabs ${type} ${placement}`, `pair-antd-tabs-${type}-${placement}`, { outline: false, matchBackdrop: true, maskEdges: true });
         failures.push(...r.failures);
         await page.evaluate(id => window.midas.select([id]), id);
         await page.locator('#play').click();
@@ -101,11 +111,26 @@ test('tabPlacement: top, bottom, left and right put the bar above, under or besi
         await settle(page, 6);
         const g = await page.evaluate(sel => {
             const box = q => { const el = document.querySelector(`${sel} ${q}`); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-            return { nav: box('.antd-tabs-navBox'), panes: box('.antd-tabs-panesBox'), line: box('.antd-tabs-baseline') ?? box('.antd-tabs-sideBaseline'), bar: box('[role="tab"][aria-selected="true"] .antd-tab-indicator') ?? box('[role="tab"][aria-selected="true"] .antd-tab-sideIndicator'), tab: box('[role="tab"][aria-selected="true"]') };
+            const row = document.querySelector(`${sel} [role="tab"][aria-selected="true"] .antd-tab-row`);
+            const cs = getComputedStyle(row);
+            const corners = Object.fromEntries(['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map(c => [c, parseFloat(cs[`border${c}Radius`])]));
+            // The sides are inset bands (box-shadow), each at its own width variable.
+            const sides = Object.fromEntries(['Top', 'Right', 'Bottom', 'Left'].map(c => [c, parseFloat(cs.getPropertyValue(`--antd-tab-border-${c.toLowerCase()}-width`))]));
+            // The active bar is on top where it is drawn: nothing paints over its middle.
+            const barEl = document.querySelector(`${sel} [role="tab"][aria-selected="true"] .antd-tab-indicator`) ?? document.querySelector(`${sel} [role="tab"][aria-selected="true"] .antd-tab-sideIndicator`);
+            const br = barEl.getBoundingClientRect();
+            const top = document.elementFromPoint(br.x + br.width / 2, br.y + br.height / 2);
+            const barShows = top === barEl;
+            const over = top?.className;
+            return { barShows, over, corners, sides, nav: box('.antd-tabs-navBox'), panes: box('.antd-tabs-panesBox'), line: box('.antd-tabs-baseline') ?? box('.antd-tabs-sideBaseline'), bar: box('[role="tab"][aria-selected="true"] .antd-tab-indicator') ?? box('[role="tab"][aria-selected="true"] .antd-tab-sideIndicator'), tab: box('[role="tab"][aria-selected="true"]') };
         }, root);
-        await page.screenshot({ path: resolve(ARTIFACTS, `tabs-placement-${placement}.png`) });
-        const docTab = await page.evaluate(id => { const doc = window.midas.doc; const box = doc.descendants(id).find(n => n.propBind?.slot === 'items'); const t = doc.children(box.id).filter(c => c.isInstance)[0]; return { placement: t.behavior?.props?.placement, flip: t.layoutFlip, layout: t.layout, kids: doc.children(t.id).map(k => k.name) }; }, id);
-        g.docTab = docTab;
+        await page.screenshot({ path: resolve(ARTIFACTS, `tabs-placement-${type}-${placement}.png`) });
+        assert.ok(g.barShows, `${type} ${placement}: the active bar is covered by ${g.over}`);
+        if (type === 'card') {
+            const { round, open } = CARD[placement];
+            for (const [c, r] of Object.entries(g.corners)) assert.equal(r > 0, round.includes(c), `card ${placement}: corner ${c} ${JSON.stringify(g.corners)}`);
+            for (const [side, w] of Object.entries(g.sides)) assert.equal(w === 0, side === open, `card ${placement}: side ${side} ${JSON.stringify(g.sides)}`);
+        }
         const near = (a, b) => Math.abs(a - b) < 1.5;
         if (placement === 'top') assert.ok(g.nav.b <= g.panes.y + 0.5 && near(g.line.b, g.nav.b) && near(g.bar.b, g.tab.b) && g.line.h < 2, `top: ${JSON.stringify(g)}`);
         if (placement === 'bottom') assert.ok(g.panes.b <= g.nav.y + 0.5 && near(g.line.y, g.nav.y) && near(g.bar.y, g.tab.y) && g.line.h < 2, `bottom: ${JSON.stringify(g)}`);

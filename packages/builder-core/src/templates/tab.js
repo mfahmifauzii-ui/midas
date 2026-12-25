@@ -8,6 +8,10 @@ import { ICON_DEFS, ICON_DISPLAY, ICON_END, ICON_PROPS, ICON_START } from './ico
 // turns it off on the other tabs (the toggle's `exclusive`). Size is the one variable dimension besides Variant and Type. Ant Design structure only.
 
 /** The close is quiet and darkens on hover (Play and the export only). */
+/** A card on this edge (a derived marker). */
+const cardAt = edge => ({ source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'card', is: true }, { prop: 'placement', is: edge }] } } });
+/** An active card on this edge: the side that meets the panes opens. */
+const joinAt = edge => ({ source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'card', is: true }, { prop: 'active', is: true }, { prop: 'placement', is: edge }] } } });
 const CLOSE_TOKENS = { colour: 'fg', disabledColour: 'fg', size: 'iconSize', hoverColour: 'fg-hover' };
 
 /** @type {TemplateSchema} */
@@ -78,6 +82,9 @@ export const TAB = {
         // The label is centred in a card tab and in a side tab, at the start otherwise.
         rowCentred: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'card', is: true }, { prop: 'placement', is: 'left' }, { prop: 'placement', is: 'right' }] } }, node: { key: 'row', field: 'primaryAlign', values: { true: 'center', false: 'start' } } },
         cardActive: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'card', is: true }, { prop: 'active', is: true }] } } },
+        // A card on another edge than the top rounds the corners away from the panes and leaves open the side that meets them (antd).
+        cardBottom: cardAt('bottom'), cardLeft: cardAt('left'), cardRight: cardAt('right'),
+        joinBottom: joinAt('top'), joinTop: joinAt('bottom'), joinRight: joinAt('left'), joinLeft: joinAt('right'),
     },
     // The badge: a count Badge in the tab's Size, there while Has badge is on.
     slots: [{ id: 'badge', name: 'Badge', description: 'A Badge after the label', holds: 'instance', min: 0, max: 1, accepts: ['antd-badge'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', parent: 'badgeBox', seed: [{ template: 'antd-badge', props: { type: 'count', count: 3 }, follow: { size: 'size' } }] }],
@@ -85,11 +92,11 @@ export const TAB = {
         fromSize: ['textTypography', 'paddingX', 'paddingXCard', 'paddingXSide', 'paddingY', 'paddingYCard', 'paddingYSide', 'gap', 'gapRoot', 'iconSize', 'borderWidth'],
         fromVariant: ['bg-hover', 'fg', 'fg-hover', 'fg-active', 'fg-disabled', 'indicator', 'indicator-active'],
         // The fills and borders a persistent state swaps (active, card active) are Type tokens: a state's token must sit in the same collection as its base.
-        fromType: ['bg', 'bg-active', 'bgCardActive', 'border', 'borderBottom','borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'radiusTopLeft', 'radiusTopRight', 'radiusBottomLeft', 'radiusBottomRight', 'borderBottomWidthActive', 'indicatorHeight'],
+        fromType: ['bg', 'bg-active', 'bgCardActive', 'border', 'borderBottom','borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'radiusTopLeft', 'radiusTopRight', 'radiusBottomLeft', 'radiusBottomRight', 'radiusCard', 'radiusFlat', 'borderBottomWidthActive', 'indicatorHeight'],
     },
     tokenKinds: {
         textTypography: 'typography', paddingX: 'length', paddingXCard: 'length', paddingXSide: 'length', paddingY: 'length', paddingYCard: 'length', paddingYSide: 'length', gap: 'length', gapRoot: 'length', iconSize: 'length', indicatorHeight: 'length',
-        radiusTopLeft: 'length', radiusTopRight: 'length', radiusBottomLeft: 'length', radiusBottomRight: 'length',
+        radiusCard: 'length', radiusFlat: 'length', radiusTopLeft: 'length', radiusTopRight: 'length', radiusBottomLeft: 'length', radiusBottomRight: 'length',
         borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length', borderBottomWidthActive: 'length', borderWidth: 'length',
         bg: 'color', 'bg-hover': 'color', 'bg-active': 'color', bgCardActive: 'color', border: 'color', borderBottom: 'color', fg: 'color', 'fg-hover': 'color', 'fg-active': 'color', 'fg-disabled': 'color', indicator: 'color', 'indicator-active': 'color',
     },
@@ -114,18 +121,21 @@ export const TAB = {
         radiusTopRight: { normal: 'radius-none', card: 'radius-lg' },
         radiusBottomLeft: { normal: 'radius-none', card: 'radius-none' },
         radiusBottomRight: { normal: 'radius-none', card: 'radius-none' },
+        // What a card on the bottom or a side swaps in: a rounded and a square corner.
+        radiusCard: { normal: 'radius-none', card: 'radius-lg' },
+        radiusFlat: { normal: 'radius-none', card: 'radius-none' },
         // The bar shows in both types (a card's bar sits at its bottom edge, over the baseline): the same height in each, 2px.
         indicatorHeight: 'tab-indicator-height',
         // The root's gap: -2, so the bar overlaps the row's bottom edge.
         gapRoot: 'gap-overlap-tab',
         // The bottom edge has no width in either mode: a card's bottom is the baseline's line, and the active one joins the content.
-        // A card's bottom edge is its baseline's line (1px) while the tab is inactive; Active swaps it for the zero width (borderBottomWidthActive).
+        // A card's bottom edge is its baseline's line (1px) while the tab is inactive; an active card on the top swaps it for the zero width (borderBottomWidthActive, joinBottom).
         borderBottomWidth: { normal: 'border-width-none', card: 'border-width' },
         borderBottomWidthActive: 'border-width-none',
         // The root's own stroke width is 1 in every mode: the sides (above) decide which edges show, the width makes the stroke exist.
         borderWidth: 'border-width',
         bgCardActive: 'bg',
-        // The bottom edge is the border colour; only Active takes it away (antd's active card joins the content). Line has no border width, so it does not show.
+        // The bottom edge is the border colour; an active card on the top takes it away (joinBottom: antd's active card joins the content). Line has no border width, so it does not show.
         borderBottom: 'border-secondary',
         paddingY: spaceLadder([8, 8, 12, 12, 16]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
@@ -143,17 +153,26 @@ export const TAB = {
     // Card's padding is a persistent state (by Size); its border, fill, radius and ink bar are the Type mode. shortcut: a card's active bottom
     // border (antd hides it) is still drawn: one border colour per tab, no per-side colour token yet.
     persistentStates: {
-        card: { prop: 'card', tokens: { paddingX: 'paddingXCard', paddingY: 'paddingYCard' } },
+        // A side tab takes antd's vertical padding; a card keeps its card padding on every edge (declared later, so it wins).
         side: { prop: 'side', tokens: { paddingX: 'paddingXSide', paddingY: 'paddingYSide' }, marker: true },
-        active: { prop: 'active', tokens: { fg: 'fg-active', indicator: 'indicator-active', bg: 'bg-active', borderBottom: 'bg', borderBottomWidth: 'borderBottomWidthActive' } },
+        card: { prop: 'card', tokens: { paddingX: 'paddingXCard', paddingY: 'paddingYCard' }, marker: true },
+        active: { prop: 'active', tokens: { fg: 'fg-active', indicator: 'indicator-active', bg: 'bg-active' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
         // Active card: its own fill, over Card's and Active's (its selector has two attributes, so it wins by specificity, not by order).
         cardActive: { prop: 'cardActive', tokens: { bg: 'bgCardActive' } },
+        // A card on the bottom or a side rounds the corners away from the panes and keeps its bottom edge; an active card opens the side that meets the panes.
+        cardBottom: { prop: 'cardBottom', marker: true, tokens: { radiusTopLeft: 'radiusFlat', radiusTopRight: 'radiusFlat', radiusBottomLeft: 'radiusCard', radiusBottomRight: 'radiusCard' } },
+        cardLeft: { prop: 'cardLeft', marker: true, tokens: { radiusTopRight: 'radiusFlat', radiusBottomLeft: 'radiusCard' } },
+        cardRight: { prop: 'cardRight', marker: true, tokens: { radiusTopLeft: 'radiusFlat', radiusBottomRight: 'radiusCard' } },
+        joinBottom: { prop: 'joinBottom', marker: true, tokens: { borderBottom: 'bg', borderBottomWidth: 'borderBottomWidthActive' } },
+        joinTop: { prop: 'joinTop', marker: true, tokens: { borderTopWidth: 'borderBottomWidthActive' } },
+        joinRight: { prop: 'joinRight', marker: true, tokens: { borderRightWidth: 'borderBottomWidthActive' } },
+        joinLeft: { prop: 'joinLeft', marker: true, tokens: { borderLeftWidth: 'borderBottomWidthActive' } },
     },
     previewStates: {
         hover: { fg: 'fg-hover', bg: 'bg-hover' },
     },
-    statePseudo: { side: '[data-side]', card: '[data-card]', active: '[data-active]', cardActive: '[data-card-active]', disabled: ':disabled', hover: ':hover' },
+    statePseudo: { side: '[data-side]', card: '[data-card]', active: '[data-active]', cardActive: '[data-card-active]', cardBottom: '[data-card-bottom]', cardLeft: '[data-card-left]', cardRight: '[data-card-right]', joinBottom: '[data-join-bottom]', joinTop: '[data-join-top]', joinRight: '[data-join-right]', joinLeft: '[data-join-left]', disabled: ':disabled', hover: ':hover' },
     // One of the tabs is the selected one: a click selects this tab and deselects the others in its box (Play), the way the Behavior tab's toggle does.
     // Closing takes the tab out of the bar (Play); the canvas keeps it.
     press: [{ slot: 'closer', dismiss: true }],
