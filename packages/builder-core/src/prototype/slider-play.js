@@ -26,7 +26,12 @@ export function sliderValueAt({ x, left, width, thumb, range, second, min, max, 
 const read = root => ({
     min: Number(root.getAttribute('data-slider-min')), max: Number(root.getAttribute('data-slider-max')), step: Number(root.getAttribute('data-slider-step')) || 1,
     value: Number(root.getAttribute('data-slider-value')), start: Number(root.getAttribute('data-slider-start')), range: root.hasAttribute('data-slider-range'),
+    vertical: root.hasAttribute('data-slider-vertical'),
 });
+/** The rail the layers are a share of: the element the root names (`data-slider-rail`), else the root itself. */
+const railOf = root => (root.getAttribute('data-slider-rail') ? root.querySelector(`.${root.getAttribute('data-slider-rail')}`) : null) ?? root;
+/** A box's length along the slider: its width, or its height when the slider stands up (layout px, or client px from a rect). */
+const along = (s, el, rect = false) => (rect ? (s.vertical ? el.getBoundingClientRect().height : el.getBoundingClientRect().width) : (s.vertical ? el.offsetHeight ?? el.getBoundingClientRect().height : el.offsetWidth ?? el.getBoundingClientRect().width));
 const part = (root, name) => root.querySelector(`.${String(root.getAttribute('data-slider-parts') ?? '').split(',')[name]}`);
 
 /** Draws the values: the lead's and the fill's width as the share of the rail less the thumbs. */
@@ -35,9 +40,10 @@ function render(root) {
     if (!thumb) return;
     // The widths are written in the layers' own px (layout px): the stage may be scaled (a fit mode is a CSS scale), and client px would be the scaled size, so the fill came out too
     // short or too long and the thumb fell behind the pointer. The pointer maths (sliderValueAt) stays in client px, where both sides are scaled alike.
-    const total = root.offsetWidth ?? root.getBoundingClientRect().width, reserve = (thumb.offsetWidth ?? thumb.getBoundingClientRect().width) * (s.range ? 2 : 1);
-    if (fill) fill.style.width = `${ratioPx({ from: s.range ? s.start : s.min, to: s.value, min: s.min, max: s.max, total, reserve })}px`;
-    if (lead && s.range) lead.style.width = `${ratioPx({ from: s.min, to: s.start, min: s.min, max: s.max, total, reserve })}px`;
+    const size = s.vertical ? 'height' : 'width';
+    const total = along(s, railOf(root)), reserve = along(s, thumb) * (s.range ? 2 : 1);
+    if (fill) fill.style[size] = `${ratioPx({ from: s.range ? s.start : s.min, to: s.value, min: s.min, max: s.max, total, reserve })}px`;
+    if (lead && s.range) lead.style[size] = `${ratioPx({ from: s.min, to: s.start, min: s.min, max: s.max, total, reserve })}px`;
     root.setAttribute('aria-valuenow', String(s.value));
 }
 
@@ -54,20 +60,25 @@ function set(root, name, value) {
  * a slider or the slider is disabled.
  * @param {any} target the pressed element
  * @param {number} clientX
- * @returns {{ move(x: number): void } | null}
+ * @param {number} [clientY] the pointer's y, for a slider that stands up
+ * @returns {{ move(x: number, y?: number): void } | null}
  */
-export function startSliderDrag(target, clientX) {
+export function startSliderDrag(target, clientX, clientY = 0) {
     const root = target.closest?.('[data-slider]');
     if (!root || root.hasAttribute('aria-disabled')) return null;
-    const s = read(root), rect = () => root.getBoundingClientRect(), thumbW = () => part(root, 3)?.getBoundingClientRect().width ?? 0;
+    const s = read(root), rail = railOf(root), thumbW = () => (part(root, 3) ? along(s, part(root, 3), true) : 0);
+    // Along the rail: x from its left, or (standing up, the minimum at the bottom) the distance up from its bottom edge.
+    const at = (x, y) => { const r = rail.getBoundingClientRect(); return s.vertical ? { x: r.bottom - y, left: 0, width: r.height } : { x, left: r.left, width: r.width }; };
+    const centre = el => { const r = el.getBoundingClientRect(); return s.vertical ? rail.getBoundingClientRect().bottom - (r.top + r.height / 2) : r.left + r.width / 2; };
     // The thumb the press moves: the nearer one of a range, by the centres of the two thumbs; a single slider has the one.
     let second = false;
     if (s.range) {
-        const a = part(root, 1)?.getBoundingClientRect(), b = part(root, 3)?.getBoundingClientRect();
-        if (a && b) second = Math.abs(clientX - (b.left + b.width / 2)) <= Math.abs(clientX - (a.left + a.width / 2));
+        const a = part(root, 1), b = part(root, 3), point = at(clientX, clientY);
+        const p = s.vertical ? point.x : clientX;
+        if (a && b) second = Math.abs(p - centre(b)) <= Math.abs(p - centre(a));
     }
-    const move = x => set(root, !s.range || second ? 'value' : 'start', sliderValueAt({ x, left: rect().left, width: rect().width, thumb: thumbW(), range: s.range, second, min: s.min, max: s.max, step: s.step }));
-    move(clientX);
+    const move = (x, y = 0) => { const p = at(x, y); set(root, !s.range || second ? 'value' : 'start', sliderValueAt({ x: p.x, left: p.left, width: p.width, thumb: thumbW(), range: s.range, second, min: s.min, max: s.max, step: s.step })); };
+    move(clientX, clientY);
     return { move };
 }
 

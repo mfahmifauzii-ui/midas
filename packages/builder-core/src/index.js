@@ -25,6 +25,7 @@ export * from './charts/chart-data.js';
 export * from './charts/chart-plan.js';
 export * from './charts/chart-bind.js';
 export * from './behavior-engine/ratio.js';
+export * from './behavior-engine/slider-marks.js';
 export * from './behavior-engine/calendar-grid.js';
 export * from './behavior-engine/box-window.js';
 export * from './behavior-engine/selection.js';

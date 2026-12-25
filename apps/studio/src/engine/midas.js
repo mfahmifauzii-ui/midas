@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11558,6 +11558,7 @@ function syncSeparators(inst, template) {
     syncPropagated(inst, template);
     syncCalendar(inst, template);
     syncChart(inst, template);
+    syncSliderMarks(inst, template);
 }
 /** A box whose items select one of them (a Tabs' tabs): the first item is selected when none is; the others stay as the designer set them. */
 function syncSelected(inst, template) {
@@ -11757,6 +11758,37 @@ function syncCalendar(inst, template) {
  * drawn data, so the layers in it are the sync's and are replaced as a whole). Each layer is painted by the variable of the token the plan names and the texts take the label style; the
  * lengths the plan needs are the resolved sizes of the chart's length tokens. Runs inside the edit.
  */
+/**
+ * A slider's marks (antd's marks): a label for each mark the text gives, at its point along the rail (under it), or up a standing rail (beside it), as the export
+ * places them (slider-marks.js). The labels are the marks frame's layers, made again at every sync and bound to the marks' colour and text style.
+ */
+function syncSliderMarks(inst, template) {
+    const m = template.slider?.marks;
+    if (!m) return;
+    const binding = componentById(inst.sourceId)?.behavior;
+    if (!binding) return;
+    const values = resolveProps(template, inst.behavior?.props ?? {}), standing = values[template.slider.vertical] === true;
+    const find = id => doc.descendants(inst.id).find(y => y.behavior?.group === id || y.behavior?.slot === id);
+    const box = find(standing ? m.boxV : m.box), rail = find(standing ? template.slider.railV : template.slider.rail), thumb = find(standing ? 'thumbV' : 'thumb');
+    if (!box || !rail) return;
+    const old = doc.children(box.id);
+    if (old.length) doc.remove(old.map(c => c.id));
+    const items = varStore().items, itemOf = token => tokenItemOf(template, binding, items, token);
+    const fg = itemOf(m.fg), typography = itemOf(m.typography);
+    const length = standing ? rail.h : rail.w, size = thumb ? (standing ? thumb.h : thumb.w) : 0;
+    const marks = parseMarks(values[m.prop]);
+    const labels = marks.map(mark => doc.add(node('text', { parentId: box.id, name: 'mark', text: mark.label, fontSize: 12, w: 0, h: 0, autoW: true, layoutPositioning: 'absolute', layoutSizingH: 'hug', layoutSizingV: 'hug', ...(fg || typography ? { vars: { ...(fg ? { 'fills.0': fg.id } : {}), ...(typography ? { typography: typography.id } : {}) } } : {}) })));
+    // The text style reaches the labels before they are measured.
+    if (labels.length) applyVariables(doc);
+    for (const [i, mark] of marks.entries()) {
+        const label = labels[i];
+        remeasureText(label);
+        const centre = markCentre({ value: mark.value, min: values[template.slider.min], max: values[template.slider.max], rail: length, thumb: size });
+        // Under the rail the label's middle is at its point; beside a standing rail (the minimum at the bottom) its middle is that far up.
+        Object.assign(label, standing ? { x: 0, y: Math.round((length - centre - label.h / 2) * 100) / 100 } : { x: Math.round((centre - label.w / 2) * 100) / 100, y: 0 });
+        doc.touch(label);
+    }
+}
 function syncChart(inst, template) {
     const chart = template.chart;
     if (!chart) return;
@@ -12281,9 +12313,10 @@ function ownedFieldsOf(n, getNode, components, labels) {
     // A mirror text (a Select's trigger) is written by the sync from the selection: the master's copy never overwrites it.
     const mirrored = !n.isInstance && template.slots?.some(sl => sl.mirror === key) ? ['text'] : [];
     // A text the template derives from props (a Statistic's formatted value, a page range, an overflow count) is written by the sync: the master's copy never overwrites it.
-    const derivedText = !n.isInstance && template.anatomy.some(s => s.id === key && (s.text?.number || s.text?.range || s.text?.overflow)) ? ['text'] : [];
+    const derivedText = !n.isInstance && template.anatomy.some(s => s.id === key && (s.text?.number || s.text?.range || s.text?.overflow || s.text?.percent)) ? ['text'] : [];
     // A layer a ratio sizes (a Slider's fill) is as wide as its share of the rail: the studio writes that width, so the master's copy never overwrites it.
-    const ratioSized = !n.isInstance && template.ratio?.layers.some(l => l.layer === key) ? ['w', 'layoutSizingH'] : [];
+    const ratioSpec = n.isInstance ? undefined : ratioSpecsOf(template.ratio).find(spec => spec.layers.some(l => l.layer === key));
+    const ratioSized = !ratioSpec ? [] : ratioSpec.axis === 'height' ? ['h', 'layoutSizingV'] : ['w', 'layoutSizingH'];
     return [...literalFieldNames(template).filter(f => f.key === key).map(f => f.field), ...shownByValue, ...shownByCondition, ...mirrored, ...derivedText, ...ratioSized];
 }
 /** The template of the bound instance a node belongs to (the instance root, or its label layer); null otherwise. */
@@ -12435,20 +12468,22 @@ function writeBackCanvasText(n) {
  * next. The node model has no percentage width, so the share is written as px each time the props are written; a rail the designer resizes follows at the next write.
  */
 function applyRatioWidths(inst, template, target, props) {
-    const r = template.ratio, thumb = r.thumb === undefined ? null : target[r.thumb];
-    if (r.thumb !== undefined && !thumb) return;
+    // The way the ratio is drawn at these props: along the rail's width, or up a standing rail's height (ratio.js).
+    const r = template.ratio, spec = activeRatioSpec(r, props), thumb = spec.thumb === undefined ? null : target[spec.thumb];
+    if (spec.thumb !== undefined && !thumb) return;
     // The rail is the root, or the frame the ratio names (a Progress's railBox, beside its info).
-    const rail = r.rail === undefined ? inst : target[r.rail];
+    const rail = spec.rail === undefined ? inst : target[spec.rail];
     if (!rail) return;
-    const total = rail.w, reserve = thumb ? thumb.w * (props[r.double] === true ? 2 : 1) : 0;
+    const tall = spec.axis === 'height';
+    const total = tall ? rail.h : rail.w, reserve = thumb ? (tall ? thumb.h : thumb.w) * (props[r.double] === true ? 2 : 1) : 0;
     const min = ratioBound(r.min, props), max = ratioBound(r.max, props);
-    for (const l of r.layers) {
+    for (const l of spec.layers) {
         const layer = target[l.layer];
         if (!layer) continue;
         const from = l.fromIf !== undefined && props[l.fromIf] === true ? props[l.from] : min;
         // A share of nothing is a hair, not zero: a zero-wide layer is dropped from the layout.
         const w = Math.max(0.1, ratioPx({ from, to: props[l.to], min, max, total, reserve }));
-        for (const [name, v] of Object.entries(nodeFieldPatch('width', w, layer.type, layer, doc.data.assets))) {
+        for (const [name, v] of Object.entries(nodeFieldPatch(tall ? 'height' : 'width', w, layer.type, layer, doc.data.assets))) {
             if (layer[name] === v) continue;
             layer[name] = v;
             doc.touch(layer);

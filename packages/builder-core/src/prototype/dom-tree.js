@@ -17,7 +17,7 @@ import { resolveMode } from '../behavior-engine/modes.js';
 import { holdsMany, isBoxSlot } from '../behavior-engine/selection.js';
 import { resolveProps } from '../behavior-engine/instance-props.js';
 import { countOf } from '../behavior-engine/box-count.js';
-import { ratioBound, ratioShare } from '../behavior-engine/ratio.js';
+import { ratioBound, ratioShare, ratioSpecsOf } from '../behavior-engine/ratio.js';
 import { WINDOW_MAX, clampPage } from '../behavior-engine/box-window.js';
 import { previewOf } from '../behavior-engine/preview.js';
 import { overrideStyleOf } from './node-overrides.js';
@@ -410,7 +410,7 @@ function renderTemplate(n, template, parent, scope) {
     if (template.ratio) {
         const r = template.ratio;
         const min = ratioBound(r.min, props), max = ratioBound(r.max, props);
-        for (const l of r.layers) fields.style[`--${template.id}-ratio-${l.layer}`] = String(ratioShare({ from: l.fromIf !== undefined && props[l.fromIf] === true ? props[l.from] : min, to: props[l.to], min, max }));
+        for (const l of ratioSpecsOf(r).flatMap(spec => spec.layers)) fields.style[`--${template.id}-ratio-${l.layer}`] = String(ratioShare({ from: l.fromIf !== undefined && props[l.fromIf] === true ? props[l.from] : min, to: props[l.to], min, max }));
         if (r.double && props[r.double] === true) attrs[`data-${r.double.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`] = true;
     }
     // A persistent state the stylesheet selects as an attribute is drawn from its prop, as the export writes it.
@@ -471,7 +471,12 @@ function renderTemplate(n, template, parent, scope) {
     }
     // A slider: the root says the scale, the values and the classes of its four layers, and is focusable (slider-play.js).
     if (template.slider) {
-        const sl = template.slider, st = template.slider.parts.map(p => `${template.id}-${p}`);
+        // A vertical slider names its other rail and layers (the rail is the root when the template names none).
+        const sl = template.slider, vertical = sl.vertical !== undefined && props[sl.vertical] === true;
+        const st = (vertical ? sl.partsV : sl.parts).map(p => `${template.id}-${p}`);
+        const railOf = vertical ? sl.railV : sl.rail;
+        if (railOf !== undefined) attrs['data-slider-rail'] = `${template.id}-${railOf}`;
+        if (vertical) { attrs['data-slider-vertical'] = ''; attrs['aria-orientation'] = 'vertical'; }
         Object.assign(attrs, { 'data-slider': '', 'data-slider-min': String(props[sl.min]), 'data-slider-max': String(props[sl.max]), 'data-slider-step': String(props[sl.step]), 'data-slider-value': String(props[sl.value]), 'data-slider-start': String(props[sl.start]), 'data-slider-parts': st.join(','), 'aria-valuemin': String(props[sl.min]), 'aria-valuemax': String(props[sl.max]), 'aria-valuenow': String(props[sl.value]) });
         if (props[sl.range] === true) attrs['data-slider-range'] = '';
         if (!attrs.disabled) attrs.tabindex = '0';
@@ -652,7 +657,8 @@ function renderTemplate(n, template, parent, scope) {
         }
         // A container that is a content slot draws the layers the instance holds in it, whatever they are (its starting layers are among them).
         // So are a chart's plot and legends: the layers in them are drawn from its data by the studio's chart sync.
-        const chartBoxes = template.chart ? [template.chart.plot, ...Object.values(template.chart.legends)] : [];
+        // And a slider's marks: the labels the studio's sync places along the rail.
+        const chartBoxes = [...(template.chart ? [template.chart.plot, ...Object.values(template.chart.legends)] : []), ...(template.slider?.marks ? [template.slider.marks.box, template.slider.marks.boxV] : [])];
         if (group && (chartBoxes.includes(slot.id) || (template.slots ?? []).some(s => [s.box ?? []].flat().includes(slot.id)))) inner.splice(0, inner.length, ...renderChildren(group, scope));
         // A box of separators is a list (as the export writes it): each item, separator and ellipsis is an li.
         const listBox = (template.slots ?? []).some(s => s.between?.kind !== undefined && [s.box ?? []].flat().includes(slot.id));

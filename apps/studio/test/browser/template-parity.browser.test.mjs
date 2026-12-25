@@ -31,6 +31,13 @@ const CASES = [
     { name: 'Rate text character', id: 'antd-rate', deps: ['antd-rate-star'], pixelShare: 0.08, props: { characterKind: 'text', character: 'A', allowHalf: true, value: 1.5 } },
     // A ratio width is written by the studio's prop sync, so a Slider or a Progress is measured once a prop has been written (a new instance holds a hair until then).
     { name: 'Slider', id: 'antd-slider', deps: [], props: { value: 50 } },
+    // The boxes agree; two ringed thumbs at fractional places carry the vector anti-aliasing residual (docs/component-recipe.md 9).
+    { name: 'Slider range', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { range: true, value: 70 } },
+    { name: 'Slider vertical', id: 'antd-slider', deps: [], pixelShare: 0.04, props: { vertical: true, value: 30 } },
+    { name: 'Slider vertical range', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { vertical: true, range: true, value: 80 } },
+    // The marks' labels are text: the text rasterizer's residual.
+    { name: 'Slider marks', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { marks: '0:0°C, 26:26°C, 37:37°C, 100:100°C', value: 37 } },
+    { name: 'Slider vertical marks', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { vertical: true, marks: '0:0°C, 26:26°C, 100:100°C', value: 26 } },
     { name: 'Calendar', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row'] },
     { name: 'Time Panel', id: 'antd-time-panel', deps: ['button', 'antd-time-option'] },
     { name: 'Date Picker', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04 },

@@ -20,6 +20,7 @@ import { ICON_SET } from './icon-set.js';
 import { EXPORT_SOURCES } from './export-sources.js';
 import { glyphTests } from './validate-schema.js';
 import { stateSwaps } from './state-bindings.js';
+import { ratioSpecsOf } from './ratio.js';
 
 /** The CSS justify-content of an alignment: start and end are the flex ends, centre is centre. */
 const justifyOf = side => (side === 'center' ? 'center' : `flex-${side}`);
@@ -1298,6 +1299,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         }
         const none = template.props[w.prop].default === null ? `${w.prop} == null ? undefined : ` : '';
         // An enum prop writes the value its map gives the chosen option (a FormItem's layout is its width), never the option itself.
+        // A map may name no value for an option (null: the field is the node's there, a horizontal Slider's height): no custom property then. A boolean is read by its name.
+        if (w.values && Object.values(w.values).some(v => v === null)) return `'${fieldVarOf(template, w)}': ((n: number | null | undefined) => n == null ? undefined : \`\${n}px\`)((${JSON.stringify(w.values)} as Record<string, number | null>)[String(${w.prop})])`;
         const value = w.values ? `(${JSON.stringify(w.values)} as Record<string, number>)[${w.prop}]` : w.prop;
         return `'${fieldVarOf(template, w)}': ${none}\`\${${value}}px\``;
     });
@@ -1326,7 +1329,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "-cropsize': " + prop + "Crop ? (((" + prop + "Crop.zoom || 1) === 1) ? 'cover' : `${Math.round((" + prop + "Crop.zoom || 1) * 10000) / 100}%`) : undefined");
     for (const key of fillSurfaceKeys(template)) varPairs.push(`'--${template.id}-${key}Fill': ${key}Fill ?? undefined`);
     // The share each ratio layer covers of the rail (ratio.js): the stylesheet takes it of the rail's width less the thumbs.
-    for (const l of template.ratio?.layers ?? []) varPairs.push(`'--${template.id}-ratio-${l.layer}': String(ratioShare(${l.fromIf !== undefined ? `${l.fromIf} ? ${l.from} : ${template.ratio.min}` : template.ratio.min}, ${l.to}, ${template.ratio.min}, ${template.ratio.max}))`);
+    for (const l of ratioSpecsOf(template.ratio).flatMap(spec => spec.layers)) varPairs.push(`'--${template.id}-ratio-${l.layer}': String(ratioShare(${l.fromIf !== undefined ? `${l.fromIf} ? ${l.from} : ${template.ratio.min}` : template.ratio.min}, ${l.to}, ${template.ratio.min}, ${template.ratio.max}))`);
     for (const key of fillSurfaceKeys(template)) varPairs.push(`'--${template.id}-${key}-gradient': ${key}Gradient ? gradientLayerOf(${key}Gradient) : undefined`);
     for (const key of fillSurfaceKeys(template)) varPairs.push(`'--${template.id}-${key}-pattern': ${key}Pattern ? patternLayerOf(${key}Pattern) : undefined`);
     // A multiline control's rows reach the stylesheet as custom properties (the height is rows x line height + padding, see multilineRules).
@@ -1497,6 +1500,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill' && w.key === slot.id)) inner.unshift(`{${w.prop}Video && ${videoJsx(w.prop)}}`);
         // A chart's plot and legend frames hold what the chart draws from its props (charts/chart-export.js).
         if (template.chart && slot.id === template.chart.plot) inner.push(chartMarksJsx);
+        // A slider's marks: each label at its point, as the studio's sync places it (half a thumb in, then its share of the room the thumb leaves).
+        if (template.slider?.marks && [template.slider.marks.box, template.slider.marks.boxV].includes(slot.id)) inner.push(sliderMarksJsx(template, slot.id === template.slider.marks.boxV));
         if (template.chart && Object.values(template.chart.legends).includes(slot.id)) inner.push(chartEntriesJsx);
         for (const c of composed.filter(c => c.slot.parent === slot.id)) inner.push(composedJsx(template, c));
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
@@ -1641,6 +1646,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.interaction?.wave ? ['', 'function waveDown(el: (HTMLElement & { disabled?: boolean }) | null) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
         ...(nodeSeparatorOf(template) === undefined ? [] : ['', 'function separated(node: ReactNode, separator: ReactNode): ReactNode {', '  return separator && node != null ? Children.toArray(node).map((item, i) => <Fragment key={i}>{i > 0 && separator}{item}</Fragment>) : node;', '}']),
         ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
+        ...(template.slider?.marks ? ['', 'function sliderMarks(text: unknown): { value: number; label: string }[] {', '  return String(text ?? "").split(",").map(p => p.trim()).filter(Boolean).flatMap(p => { const at = p.indexOf(":"); const value = Number((at < 0 ? p : p.slice(0, at)).trim()); return Number.isFinite(value) ? [{ value, label: at < 0 ? String(value) : p.slice(at + 1).trim() }] : []; });', '}'] : []),
         ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
         ...((template.popups ?? []).some(popupKeys) ? ['', typedSource('nextOption', 'current: number, key: string, enabled: boolean[]')] : []),
         '',
@@ -2534,13 +2540,15 @@ function multilineRules(template) {
 function ratioRules(template) {
     const r = template.ratio;
     if (!r) return [];
-    // No thumb: the whole rail is the room.
-    const thumbVar = r.thumb === undefined ? '0px' : `var(--${template.id}-${kebabCase(template.display[r.thumb].size)})`;
-    const sel = layer => `.${template.id} .${template.id}-${layer}`;
-    return r.layers.flatMap(l => [
-        `${sel(l.layer)} { width: calc((100% - ${thumbVar}) * var(--${template.id}-ratio-${l.layer})); }`,
-        ...(r.double ? [`.${template.id}[data-${kebabCase(r.double)}] .${template.id}-${l.layer} { width: calc((100% - ${thumbVar} * 2) * var(--${template.id}-ratio-${l.layer})); }`] : []),
-    ]);
+    // Each way the ratio is drawn: along the rail's width, or (a vertical slider) its height. No thumb: the whole rail is the room.
+    return ratioSpecsOf(r).flatMap(spec => {
+        const thumbVar = spec.thumb === undefined ? '0px' : `var(--${template.id}-${kebabCase(template.display[spec.thumb].size)})`;
+        const sel = layer => `.${template.id} .${template.id}-${layer}`;
+        return spec.layers.flatMap(l => [
+            `${sel(l.layer)} { ${spec.axis}: calc((100% - ${thumbVar}) * var(--${template.id}-ratio-${l.layer})); }`,
+            ...(spec.double ? [`.${template.id}[data-${kebabCase(spec.double)}] .${template.id}-${l.layer} { ${spec.axis}: calc((100% - ${thumbVar} * 2) * var(--${template.id}-ratio-${l.layer})); }`] : []),
+        ]);
+    });
 }
 /**
  * A frame on the root's corner while a boolean holds (`onCorner`, antd's Badge over its children): out of the flow, its middle on the root's top-right corner.
@@ -2551,6 +2559,22 @@ function onCornerRules(template) {
         const attr = stateAttributesOf(template).find(a => a.prop === s.onCorner).attr;
         return `.${template.id}[${attr}] > .${template.id}-${s.id} {\n  position: absolute;\n  top: 0;\n  right: 0;\n  transform: translate(50%, -50%);\n}\n`;
     });
+}
+/** The marks of a slider in the export: the list the marks text gives (parseMarks), each label at its point along the rail or up it. */
+function sliderMarksJsx(template, standing) {
+    const { min, max } = template.slider, marks = template.slider.marks.prop;
+    const thumb = `var(${cssVarOf(template.id, template.display[standing ? 'thumbV' : 'thumb'].size)})`;
+    const share = `Math.min(1, Math.max(0, (m.value - Number(${min})) / ((Number(${max}) - Number(${min})) || 1)))`;
+    const point = '`calc(' + thumb + ' / 2 + (100% - ' + thumb + ') * ${' + share + '})`';
+    const at = standing ? `bottom: ${point}, left: 0, transform: "translateY(50%)"` : `left: ${point}, top: 0, transform: "translateX(-50%)"`;
+    return `{sliderMarks(${marks}).map(m => <span key={m.value} className="${template.id}-mark" style={{ position: "absolute", whiteSpace: "nowrap", ${at} }}>{m.label}</span>)}`;
+}
+/** The marks' labels: the description colour and the marks' text style, in a frame they are placed in. */
+function sliderMarkRules(template) {
+    const m = template.slider?.marks;
+    if (!m) return [];
+    const t = cssVarOf(template.id, m.typography);
+    return [`.${template.id}-${m.box},\n.${template.id}-${m.boxV} {\n  position: relative;\n}\n`, `.${template.id}-mark {\n  color: var(${cssVarOf(template.id, m.fg)});\n  font-family: var(${t}-font-family);\n  font-size: var(${t}-font-size);\n  font-weight: var(${t}-font-weight);\n  line-height: var(${t}-line-height);\n  letter-spacing: var(${t}-letter-spacing);\n}\n`];
 }
 /** The "+N" of a maxed box (`maxBy`) is positioned, so it paints over the items it follows, as they are (a stroked root is positioned): last on top, as the canvas paints. */
 function maxByRules(template) {
@@ -2648,8 +2672,11 @@ function fieldRules(template, master, childrenOf) {
             const fills = key === 'root' ? [...(template.slots ?? []).filter(slot => slot.fill && slot.parent === undefined).map(slot => slot.id), ...turnedFrames] : turnedFrames;
             const direction = option => `.${template.id}[data-${prop}="${option}"]${target} {\n  flex-direction: ${(values?.[option] ?? option) === 'horizontal' ? 'row' : 'column'};\n}\n`;
             const fill = (option, id) => `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${(values?.[option] ?? option) === 'horizontal' ? '  flex: 1 1 0;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`;
+            // A frame that fills the height it is given (`fillV`, a vertical Slider's rail) takes the cross axis of a row and what is left of a column.
+            const tallFrames = values === undefined || template.props[prop].type === 'boolean' ? (template.anatomy ?? []).filter(a => a.kind === 'frame' && a.fillV === true && a.parent === (key === 'root' ? undefined : key)).map(a => a.id) : [];
+            const fillTall = (option, id) => `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${(values?.[option] ?? option) === 'horizontal' ? '  flex: none;\n  align-self: stretch;' : '  flex: 1 1 0;\n  min-height: 0px;\n  align-self: auto;'}\n}\n`;
             // A boolean prop (a Segmented's vertical) says true or false on the root.
-            return (template.props[prop].options ?? ['true', 'false']).flatMap(option => [direction(option), ...fills.map(id => fill(option, id))]);
+            return (template.props[prop].options ?? ['true', 'false']).flatMap(option => [direction(option), ...fills.map(id => fill(option, id)), ...tallFrames.map(id => fillTall(option, id))]);
         }
         // A prop that aligns the content to the end: one rule per side, selected on the data attribute the root carries.
         if (field === 'counterAlign') {
@@ -3011,7 +3038,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

@@ -24,3 +24,23 @@ export function ratioPx({ from, to, min, max, total, reserve }) {
 
 /** A bound of a ratio's scale (`ratio.min`, `ratio.max`): a fixed number, or the value of the number prop it names. */
 export const ratioBound = (bound, props) => (typeof bound === 'number' ? bound : props[bound]);
+
+/**
+ * The ways a template's ratio is drawn: along its rail's width, and, when it has one, the vertical way (`ratio.vertical`: another rail and thumb, the same scale, whose
+ * layers take a share of the rail's height) while its boolean prop holds (a vertical Slider).
+ * @param {any} ratio the template's `ratio`
+ * @returns {{ rail?: string, thumb?: string, double?: string, layers: any[], axis: 'width' | 'height', when?: string }[]}
+ */
+export function ratioSpecsOf(ratio) {
+    if (!ratio) return [];
+    const across = { rail: ratio.rail, thumb: ratio.thumb, double: ratio.double, layers: ratio.layers, axis: /** @type {const} */ ('width') };
+    if (!ratio.vertical) return [across];
+    const v = ratio.vertical;
+    return [across, { rail: v.rail, thumb: v.thumb, double: ratio.double, layers: v.layers, axis: /** @type {const} */ ('height'), when: v.when }];
+}
+
+/** The way a ratio is drawn at these props: the vertical one while its prop holds, else along the width. */
+export function activeRatioSpec(ratio, props) {
+    const specs = ratioSpecsOf(ratio);
+    return specs.find(s => s.when !== undefined && props[s.when] === true) ?? specs[0];
+}

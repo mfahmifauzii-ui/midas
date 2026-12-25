@@ -1005,6 +1005,12 @@ function ratioProblems(schema) {
     if (r.rail !== undefined && !frame(r.rail)) out.push('ratio rail must name a frame of the anatomy');
     if (r.thumb !== undefined && !frame(r.thumb)) out.push('ratio thumb must name a frame of the anatomy');
     if (r.double !== undefined && !(props[r.double]?.source === 'literal' && props[r.double]?.type === 'boolean')) out.push('ratio double must name a boolean prop');
+    // The vertical way (a vertical Slider): its own rail and thumb, and layers that take a share of that rail's height, while a boolean prop holds.
+    if (r.vertical !== undefined) {
+        const v = r.vertical;
+        if (!isPlainObject(v) || !(props[v.when]?.type === 'boolean') || !frame(v.rail) || (v.thumb !== undefined && !frame(v.thumb)) || !Array.isArray(v.layers) || !v.layers.length) out.push('ratio vertical must name a boolean prop, a rail frame, a thumb frame and its layers');
+        else for (const l of v.layers) if (!isPlainObject(l) || !frame(l.layer) || !num(l.to) || (l.from !== undefined && (!num(l.from) || !(props[l.fromIf]?.type === 'boolean')))) out.push(`ratio vertical layer "${l?.layer}" must be a frame of the anatomy that runs to a number prop`);
+    }
     if (!Array.isArray(r.layers) || !r.layers.length) out.push('ratio layers must be a list');
     else for (const l of r.layers) {
         if (!isPlainObject(l) || !frame(l.layer) || !num(l.to)) out.push(`ratio layer "${l?.layer}" must be a frame of the anatomy that runs to a number prop`);

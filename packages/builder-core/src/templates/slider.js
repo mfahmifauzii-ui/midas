@@ -2,10 +2,17 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Slider (Modula WDS slider): a rail with a filled part and a ringed thumb; Range adds a second thumb and a lead space before the first. The layers are frames in one row
+// Slider (antd Slider): a rail with a filled part and a ringed thumb; Range adds a second thumb and a lead space before the first. The layers are frames in the rail's row
 // (lead, first thumb, fill, thumb); the node model has no percentage width, so the studio writes the lead's and the fill's width as px from the value and the rail's width
-// (`ratio`, ratio.js), and the export writes the same share as a custom property. Size sets the rail's height and the thumb. Disabled mutes everything; Active is the pressed
-// look (a preview state). In Play a drag on the rail sets the value in whole Steps (a range moves the nearer thumb), the arrow keys, Page Up and Down, Home and End step it, and Shift moves a range's first thumb (slider-play.js); the export draws the value.
+// (`ratio`, ratio.js), and the export writes the same share as a custom property. Vertical (antd's vertical) stands the slider up: its own rail (`railV`, the minimum at the
+// bottom: its layers top down, at the column's end) whose layers take a share of its height (`ratio.vertical`), 240 tall. Marks (antd's marks, `value:label` by commas) are labels at their
+// points, under the rail or beside it, placed by the studio's sync and drawn from the same list by the export (slider-marks.js). Size sets the rail's height and the thumb.
+// Disabled mutes everything; Active is the pressed look (a preview state). In Play a drag on the rail sets the value in whole Steps (a range moves the nearer thumb), the
+// arrow keys, Page Up and Down, Home and End step it, and Shift moves a range's first thumb (slider-play.js); the export draws the value.
+// Not built: dots on the rail, included, step null (marks only), tooltip, reverse.
+
+const across = { prop: 'vertical', is: false }, down = { prop: 'vertical', is: true };
+const marked = { prop: 'marks', empty: false };
 
 /** @type {TemplateSchema} */
 export const SLIDER = {
@@ -14,14 +21,24 @@ export const SLIDER = {
     reportsValue: true,
     element: { tag: 'div', attrs: { role: 'slider' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
-        { id: 'lead', kind: 'frame', layout: 'none', managed: true, shownWhen: { prop: 'range', is: true } },
-        { id: 'thumbStart', kind: 'frame', layout: 'none', managed: true, shownWhen: { prop: 'range', is: true } },
-        { id: 'fill', kind: 'frame', layout: 'none' },
-        { id: 'thumb', kind: 'frame', layout: 'none' },
+        { id: 'rail', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: across },
+        { id: 'lead', kind: 'frame', parent: 'rail', layout: 'none', managed: true, shownWhen: { all: [across, { prop: 'range', is: true }] } },
+        { id: 'thumbStart', kind: 'frame', parent: 'rail', layout: 'none', managed: true, shownWhen: { all: [across, { prop: 'range', is: true }] } },
+        { id: 'fill', kind: 'frame', parent: 'rail', layout: 'none', managed: true, shownWhen: across },
+        { id: 'thumb', kind: 'frame', parent: 'rail', layout: 'none', managed: true, shownWhen: across },
+        // Standing up the minimum is at the bottom: the column holds the layers top down (thumb, fill, first thumb, lead) at its end.
+        { id: 'railV', kind: 'frame', layout: 'vertical', primaryAlign: 'end', counterAlign: 'center', fillV: true, managed: true, shownWhen: down },
+        { id: 'thumbV', kind: 'frame', parent: 'railV', layout: 'none', managed: true, shownWhen: down },
+        { id: 'fillV', kind: 'frame', parent: 'railV', layout: 'none', managed: true, shownWhen: down },
+        { id: 'thumbStartV', kind: 'frame', parent: 'railV', layout: 'none', managed: true, shownWhen: { all: [down, { prop: 'range', is: true }] } },
+        { id: 'leadV', kind: 'frame', parent: 'railV', layout: 'none', managed: true, shownWhen: { all: [down, { prop: 'range', is: true }] } },
+        // The marks' labels: placed at their points by the studio's sync (absolutely, in a frame as long as the rail).
+        { id: 'marksBox', kind: 'frame', layout: 'none', fill: true, managed: true, shownWhen: { all: [across, marked] } },
+        { id: 'marksBoxV', kind: 'frame', layout: 'none', fillV: true, managed: true, shownWhen: { all: [down, marked] } },
     ],
     icons: [],
-    rootLayout: 'horizontal',
-    rootAlign: 'center',
+    rootLayout: 'vertical',
+    rootAlign: 'start',
     rootPrimaryAlign: 'start',
     // 240 on the canvas: the rail's width is the designer's.
     rootWidth: 240,
@@ -34,23 +51,46 @@ export const SLIDER = {
         value: { source: 'literal', type: 'number', default: 40 },
         range: { source: 'literal', type: 'boolean', default: false },
         start: { source: 'literal', type: 'number', default: 20, visibleIf: { prop: 'range', is: true } },
+        // Standing up: the root lays the rail and the marks side by side, hugs across and is 240 tall.
+        vertical: {
+            source: 'literal', type: 'boolean', default: false, nodes: [
+                { key: 'root', field: 'layout', values: { true: 'horizontal', false: 'vertical' } },
+                { key: 'root', field: 'height', values: { true: 240, false: null } },
+            ],
+        },
+        // Read from vertical, never stored: a standing slider hugs across (its own root attribute: the layout's writer says `data-vertical` with a value).
+        upright: { source: 'literal', type: 'boolean', default: false, derived: { when: down }, node: { key: 'root', field: 'widthSizing', values: { true: 'hug', false: 'fixed' } } },
+        // antd's marks: `value:label` by commas (0:0°C, 26:26°C, 100:100°C).
+        marks: { source: 'literal', type: 'string', default: '' },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     // The share a layer covers is written as its width: the lead from the minimum to the first thumb, the fill from the first thumb (the minimum when single) to the value.
     // Play: the scale and the layers a drag and the keys move (slider-play.js; the parts are lead, first thumb, fill, thumb, in that order).
-    slider: { min: 'min', max: 'max', step: 'step', value: 'value', start: 'start', range: 'range', parts: ['lead', 'thumbStart', 'fill', 'thumb'] },
-    ratio: { min: 'min', max: 'max', thumb: 'thumb', double: 'range', layers: [{ layer: 'lead', to: 'start' }, { layer: 'fill', to: 'value', from: 'start', fromIf: 'range' }] },
+    slider: {
+        min: 'min', max: 'max', step: 'step', value: 'value', start: 'start', range: 'range', vertical: 'vertical', rail: 'rail', railV: 'railV',
+        parts: ['lead', 'thumbStart', 'fill', 'thumb'], partsV: ['leadV', 'thumbStartV', 'fillV', 'thumbV'],
+        marks: { prop: 'marks', box: 'marksBox', boxV: 'marksBoxV', typography: 'markTypography', fg: 'markFg' },
+    },
+    ratio: {
+        min: 'min', max: 'max', rail: 'rail', thumb: 'thumb', double: 'range', layers: [{ layer: 'lead', to: 'start' }, { layer: 'fill', to: 'value', from: 'start', fromIf: 'range' }],
+        vertical: { when: 'vertical', rail: 'railV', thumb: 'thumbV', layers: [{ layer: 'leadV', to: 'start' }, { layer: 'fillV', to: 'value', from: 'start', fromIf: 'range' }] },
+    },
     tokens: {
-        fromSize: ['trackHeight', 'thumbSize', 'track', 'fill', 'fill-active', 'fill-disabled', 'thumb-bg', 'thumb-border', 'thumb-border-active', 'thumb-border-disabled', 'track-disabled'],
+        fromSize: ['trackHeight', 'thumbSize', 'gap', 'markHeight', 'markWidth', 'markTypography', 'track', 'fill', 'fill-active', 'fill-disabled', 'thumb-bg', 'thumb-border', 'thumb-border-active', 'thumb-border-disabled', 'track-disabled', 'markFg'],
     },
     tokenKinds: {
-        trackHeight: 'length', thumbSize: 'length',
-        track: 'color', fill: 'color', 'fill-active': 'color', 'fill-disabled': 'color', 'thumb-bg': 'color', 'thumb-border': 'color', 'thumb-border-active': 'color', 'thumb-border-disabled': 'color', 'track-disabled': 'color',
+        trackHeight: 'length', thumbSize: 'length', gap: 'length', markHeight: 'length', markWidth: 'length', markTypography: 'typography',
+        track: 'color', fill: 'color', 'fill-active': 'color', 'fill-disabled': 'color', 'thumb-bg': 'color', 'thumb-border': 'color', 'thumb-border-active': 'color', 'thumb-border-disabled': 'color', 'track-disabled': 'color', markFg: 'color',
     },
-    // Modula: track 6, thumb 20 at md; the track is the stroke grey, the fill and the thumb border the brand.
+    // Modula: track 6, thumb 20 at md; the track is the stroke grey, the fill and the thumb border the brand. The marks are antd's description text, a step from the rail.
     tokenRoles: {
         trackHeight: spaceLadder([4, 4, 6, 8, 10]),
         thumbSize: spaceLadder([14, 16, 20, 24, 28]),
+        gap: spaceLadder([4, 6, 8, 8, 10]),
+        // The marks' frames: a line of their text along the rail; beside a standing rail, room for a label.
+        markHeight: spaceLadder([12, 16, 20, 20, 24]),
+        markWidth: spaceLadder([32, 40, 48, 48, 56]),
+        markTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         track: 'border',
         fill: 'brand',
         'fill-active': 'brand-active',
@@ -60,6 +100,7 @@ export const SLIDER = {
         'thumb-border-active': 'brand-active',
         'thumb-border-disabled': 'fg-disabled',
         'track-disabled': 'bg-disabled',
+        markFg: 'fg-secondary',
     },
     persistentStates: {
         disabled: { prop: 'disabled', tokens: { track: 'track-disabled', fill: 'fill-disabled', 'thumb-border': 'thumb-border-disabled' } },
@@ -73,11 +114,19 @@ export const SLIDER = {
         { id: 'active', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows the pressed look' },
     ],
     display: {
-        root: { fill: 'track', radius: 'trackHeight', height: 'trackHeight' },
+        root: { gap: 'gap' },
+        rail: { fill: 'track', radius: 'trackHeight', height: 'trackHeight' },
         fill: { fill: 'fill', radius: 'trackHeight', height: 'trackHeight' },
         thumb: { fill: 'thumb-bg', stroke: 'thumb-border', strokeWidth: 'trackHeight', radius: 'thumbSize', size: 'thumbSize' },
         thumbStart: { fill: 'thumb-bg', stroke: 'thumb-border', strokeWidth: 'trackHeight', radius: 'thumbSize', size: 'thumbSize' },
         lead: { height: 'trackHeight' },
+        railV: { fill: 'track', radius: 'trackHeight', width: 'trackHeight' },
+        fillV: { fill: 'fill', radius: 'trackHeight', width: 'trackHeight' },
+        thumbV: { fill: 'thumb-bg', stroke: 'thumb-border', strokeWidth: 'trackHeight', radius: 'thumbSize', size: 'thumbSize' },
+        thumbStartV: { fill: 'thumb-bg', stroke: 'thumb-border', strokeWidth: 'trackHeight', radius: 'thumbSize', size: 'thumbSize' },
+        leadV: { width: 'trackHeight' },
+        marksBox: { height: 'markHeight' },
+        marksBoxV: { width: 'markWidth' },
     },
     events: [],
 };

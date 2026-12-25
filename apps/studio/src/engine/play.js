@@ -853,11 +853,11 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     overlay.addEventListener('pointerdown', e => {
         const root = e.target.closest?.('[data-slider]');
         if (!root) return;
-        const drag = startSliderDrag(e.target, e.clientX);
+        const drag = startSliderDrag(e.target, e.clientX, e.clientY);
         if (!drag) return;
         e.preventDefault();
         root.focus?.();
-        const move = m => drag.move(m.clientX);
+        const move = m => drag.move(m.clientX, m.clientY);
         const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
