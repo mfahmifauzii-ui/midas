@@ -1212,6 +1212,7 @@ function linkProblems(schema) {
     const out = [];
     if (!(props[schema.link.prop]?.source === 'literal' && props[schema.link.prop]?.type === 'boolean' && stateAttributesOf(schema).some(a => a.prop === schema.link.prop))) out.push(`link prop "${schema.link.prop}" is not a boolean prop that a state with an attribute follows`);
     if (!isName(schema.link.within)) out.push('link within must name the prop of the cell that holds the toggle');
+    if (schema.link.when !== undefined && props[schema.link.when]?.type !== 'boolean') out.push(`link when "${schema.link.when}" is not a boolean prop`);
     return out;
 }
 

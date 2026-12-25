@@ -124,6 +124,9 @@ test('Tree Checkable: the Tree propagates it to its nodes, which hold a label-le
     assert.deepEqual(items.propagate, { checkable: 'checkable' });
     const check = get('antd-tree-node').slots.find(sl => sl.id === 'check');
     assert.deepEqual(check.accepts, ['checkbox']);
-    assert.deepEqual(check.shownWhen, { prop: 'checkable', is: true });
+    // It sits in its own box before the label (antd's order), which holds while Checkable does.
+    assert.equal(check.parent, 'checkBox');
+    assert.deepEqual(get('antd-tree-node').anatomy.find(a => a.id === 'checkBox').shownWhen, { prop: 'checkable', is: true });
+    assert.deepEqual(get('antd-tree-node').anatomy.map(a => a.id), ['chevron', 'checkBox', 'label']);
     assert.deepEqual(check.seed[0].props, { hasLabel: false });
 });

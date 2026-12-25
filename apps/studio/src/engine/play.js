@@ -770,7 +770,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         // A selectable item of a mirrored box (a Select option) writes its label into the owner's text (see mirror.js).
         // A cascading list keeps one chosen item per parent and shows the next column (see cascade.js); the trigger's text follows.
         if (toggle && !e.target.closest?.('[data-press]')) cascadePick(toggle);
-        if (toggle && !e.target.closest?.('[data-press]')) applyMirror(toggle);
+        // A toggle that stands for its host (a TreeSelect node's checkbox, link.js) writes the host's label.
+        if (toggle && !e.target.closest?.('[data-press]')) applyMirror(toggle.closest('[data-link]') ?? toggle);
         // An option of a page size changer sets the page size of its Pagination (see window.js).
         if (toggle && !e.target.closest?.('[data-press]')) applyPageSize(toggle);
         // A suggestion that was picked goes into its field and closes the list (see suggest.js).

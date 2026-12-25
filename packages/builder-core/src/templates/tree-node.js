@@ -16,12 +16,15 @@ export const TREE_NODE = {
     element: { tag: 'li', attrs: { role: 'treeitem' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'chevron', kind: 'glyph', glyph: 'chevronDown', optional: true, managed: true, shownWhen: { prop: 'hasChildren', is: true } },
+        // The checkbox's box, between the chevron and the label (antd's switcher, checkbox, title), there while Checkable is on.
+        { id: 'checkBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'checkable', is: true } },
         { id: 'label', kind: 'text', optional: true, managed: true, typography: 'text', shownWhen: { prop: 'label', empty: false } },
     ],
     icons: [],
     slots: [
-        // The node's checkbox (Tree Checkable): a label-less Checkbox between the chevron and the label, put in by the sync while the prop holds. It is its own state: checking it does not select the row.
-        { id: 'check', name: 'Checkbox', description: 'The checkbox of a checkable tree', holds: 'instance', accepts: ['checkbox'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', shownWhen: { prop: 'checkable', is: true }, seed: [{ template: 'checkbox', props: { hasLabel: false }, follow: { size: 'size' } }] },
+        // The node's checkbox (Tree Checkable): a label-less Checkbox in its box between the chevron and the label, put in by the sync while the prop holds. In a Tree it is its own
+        // state (checking it does not select the row); in a TreeSelect with treeCheckable it is the node's pick (`link`).
+        { id: 'check', name: 'Checkbox', description: 'The checkbox of a checkable tree', holds: 'instance', accepts: ['checkbox'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'checkBox', seed: [{ template: 'checkbox', props: { hasLabel: false }, follow: { size: 'size' } }] },
     ],
     rootLayout: 'horizontal',
     rootAlign: 'center',
@@ -34,6 +37,8 @@ export const TREE_NODE = {
         // Set by the Tree (propagate): a Checkbox before the label.
         checkable: { source: 'literal', type: 'boolean', default: false },
         selected: { source: 'literal', type: 'boolean', default: false },
+        // Set by a TreeSelect with treeCheckable (propagate): the checkbox is the node's pick, so checking it selects the node and a click on the node checks it (Play, link.js).
+        checkSelects: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
@@ -61,15 +66,17 @@ export const TREE_NODE = {
     // Disabled is declared last, so it wins over selected.
     persistentStates: {
         hasChildren: { prop: 'hasChildren', tokens: {}, marker: true },
+        checkSelects: { prop: 'checkSelects', tokens: {}, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
     previewStates: {},
-    statePseudo: { hasChildren: '[data-has-children]', selected: '[data-selected]', disabled: ':disabled' },
+    statePseudo: { hasChildren: '[data-has-children]', checkSelects: '[data-check-selects]', selected: '[data-selected]', disabled: ':disabled' },
     // Folding: the chevron's press flips the local state `collapsed`; Play hides the rows under a folded row by their depth (the Level mode, prototype/fold.js).
     fold: { level: 'level' },
     press: [{ slot: 'chevron', toggleState: 'collapsed' }],
     toggle: { prop: 'selected', once: true, exclusive: true },
+    link: { prop: 'selected', within: 'checkSelects', when: 'checkSelects' },
     cursor: [{ value: 'pointer' }],
     parts: [],
     playOnly: [],

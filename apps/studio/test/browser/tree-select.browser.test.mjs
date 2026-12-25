@@ -58,3 +58,46 @@ test('TreeSelect: open, fold, pick', async t => {
     assert.equal(await open(), false, 'the pick closes the tree');
     assert.deepEqual(errors, [], 'console errors');
 });
+
+test('TreeSelect treeCheckable: a node\'s checkbox picks it, several at a time, and a click on the node unpicks it', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'tree-select-checkable.midas' }));
+    for (const dep of ['checkbox', 'antd-tree-node', 'antd-tag']) await templateAlone(page, dep, { name: dep });
+    const id = await templateAlone(page, 'antd-tree-select', { name: 'TreeSelect' });
+    await settle(page, 4);
+    const nodes = await page.evaluate(id => { const d = window.midas.doc; return d.children(d.descendants(id).find(n => n.propBind?.slot === 'options').id).map(n => n.id); }, id);
+    for (const [i, n] of nodes.entries()) {
+        await page.evaluate(n => window.midas.select([n]), n);
+        await page.locator('#inspector-tab-behavior').click({ force: true });
+        await setProp(page, 'label', ['Fruit', 'Apple', 'Car', 'Bike'][i]);
+        await settle(page, 2);
+    }
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'treeCheckable', true);
+    await settle(page, 8);
+    const checks = await page.evaluate(nodes => nodes.map(n => window.midas.doc.descendants(n).some(c => window.midas.componentById(c.sourceId)?.behavior?.templateId === 'checkbox')), nodes);
+    assert.deepEqual(checks, [true, true, true, true], 'every node holds a checkbox');
+
+    await page.evaluate(id => window.midas.select([id]), id);
+    await page.locator('#play').click();
+    await page.waitForSelector('.play-overlay [data-popup]', { state: 'attached' });
+    await settle(page, 6);
+    const text = () => page.evaluate(() => document.querySelector('.play-overlay [data-mirror-to]')?.textContent);
+    const item = n => page.locator('.play-overlay [data-popup] > [data-toggle]').nth(n);
+    await page.locator('.play-overlay [data-press="toggle"]').first().click();
+    await settle(page, 4);
+    await item(0).locator('[role="checkbox"]').click();
+    await item(2).locator('[role="checkbox"]').click();
+    await settle(page, 4);
+    assert.equal(await text(), 'Fruit, Car', 'the checked nodes are picked');
+    assert.equal(await item(0).evaluate(e => e.hasAttribute('data-selected')), true);
+    await page.screenshot({ path: `${ARTIFACTS}/tree-select-checkable.png` });
+    await item(2).click({ position: { x: 120, y: 8 } });
+    await settle(page, 4);
+    assert.equal(await text(), 'Fruit', 'a click on a picked node unpicks it');
+    assert.equal(await item(2).locator('[role="checkbox"]').getAttribute('aria-checked'), 'false', 'and unchecks its box');
+    assert.deepEqual(errors, [], 'console errors');
+});
