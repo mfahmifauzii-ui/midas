@@ -59,7 +59,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 18. Pagination: **selesai** (2026-12-25), mengikuti antd: `total` dan `pageSize` (jumlah halaman dihitung), showTotal dengan format {total}/{start}/{end}, showSizeChanger berupa Select sungguhan (opsi dari `pageSizeOptions`), quick jumper, mode simple, align, hideOnSinglePage, disabled. Di Play kotaknya bisa diketik, ukuran halaman bisa dipilih, dan teks total ikut berubah.
 19. Drawer: placement **selesai** (2026-12-25): `placement` kanan | kiri | atas | bawah (default kanan), panel meluncur masuk dan keluar dari sisinya; Width adalah lebar panel samping dan tinggi panel atas/bawah, sisi lainnya milik node
 20. Table: **selesai** (2026-12-25): filter kolom (switch Filterable seperti Sortable: ikon corong di tiap header, panel berisi Checkbox Group, Reset dan OK; OK menyisakan baris yang teksnya dicentang, Play saja), baris expand (switch Expandable: kolom chevron, area di bawah baris berisi slot apa saja, Expanded menampilkannya di canvas dan membukanya di awal Play), Mini Table dihapus (Table di Size sm memakai padding small antd)
-21. TreeSelect
+21. TreeSelect: **selesai** (2026-12-25): trigger dan popup Select di atas daftar Tree Node (Level, lipat lewat chevron), klik node menulis labelnya ke trigger; mode single dan multiple, search, clear, placeholder seperti Select. Belum: treeCheckable, treeData
 22. Image dan preview
 
 ### Tahap 6: Ganti sisa komponen Modula
