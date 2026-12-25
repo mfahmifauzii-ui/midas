@@ -58,7 +58,7 @@ Daftar kurang yang sudah diketahui; bukan audit lengkap. Sebelum mengerjakan sat
 | OTP Input, PIN Input | Input.OTP |
 | Quantity Selector | InputNumber mode spinner |
 | File Upload, File Card | Upload |
-| Mini Table | Table size small |
+| Mini Table | Table size small (dihapus 2026-12-25) |
 | Stat Card | Statistic di dalam Card |
 | Activity Feed | Timeline |
 | Accordion, Stepper, Rating, Segmented | Collapse, Steps, Rate, Segmented |
@@ -362,7 +362,7 @@ Ditambahkan 2026-12-23:
 |---|---|---|
 | Satu halaman penuh P1 | Lulus | `p1-page.browser.test.mjs`: Layout, navigasi, form, pilihan, Card, Table dengan Pagination, Dialog konfirmasi. Parity 0,5 px dan interaksi Play |
 | Tooltip sampai Input Number, Text, Title, Link, Icon Button, Radio Group, Breadcrumb | Lulus | `template-parity.browser.test.mjs` |
-| Input OTP, InputNumber spinner, Stat Card, Activity Feed, Activity Item, Mini Table, Filter Bar | Lulus | `template-parity.browser.test.mjs` |
+| Input OTP, InputNumber spinner, Stat Card, Activity Feed, Activity Item, Filter Bar | Lulus | `template-parity.browser.test.mjs` |
 | Select mode multiple, Autocomplete, Cascader, Anchor, Leaderboard, Goal Card, Chart (column, pie, line) | Lulus | `template-parity` dan tes perilaku Play; Chart tipe lain hanya digambar (`play-input-behaviour`) |
 | Tab badge, Table plain header/Row numbers/Highlight, Table Pagination | Lulus | `template-parity.browser.test.mjs` |
 | Table Pinned dan Fixed layout, Table Toolbar filter | Perilaku Play lulus | `play-layout-behaviour`; canvas tidak menggambar pin |

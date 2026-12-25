@@ -67,7 +67,6 @@ const MODELS = {
     'antd-stat-card': generated('antd-stat-card'),
     'antd-activity-item': generated('antd-activity-item'),
     'antd-activity-feed': generated('antd-activity-feed'),
-    'antd-mini-table': generated('antd-mini-table'),
     'antd-filter-bar': generated('antd-filter-bar'),
     'antd-chart': generated('antd-chart'),
     'antd-leaderboard-entry': generated('antd-leaderboard-entry'),

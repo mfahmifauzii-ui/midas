@@ -99,7 +99,6 @@ const CASES = [
     { name: 'Input OTP separator', id: 'antd-input-otp', deps: ['antd-code-cell'], props: { value: '123', separator: '-' }, pixelShare: 0.06 },
     { name: 'Stat Card', id: 'antd-stat-card', deps: [] },
     { name: 'Activity Feed', id: 'antd-activity-feed', deps: ['antd-avatar', 'icon-button', 'antd-badge', 'antd-activity-item'] },
-    { name: 'Mini Table', id: 'antd-mini-table', deps: ['antd-tag', 'antd-rating-star', 'antd-rating', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
     { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
     { name: 'Select prefix', id: 'antd-select', deps: ['antd-select-option'], props: { hasPrefix: true, prefixText: 'User' } },
     { name: 'Select prefix icon', id: 'antd-select', deps: ['antd-select-option'], props: { hasPrefix: true, prefixKind: 'icon' } },

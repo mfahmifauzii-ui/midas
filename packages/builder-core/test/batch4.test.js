@@ -84,18 +84,6 @@ test('Activity Feed: a column of Activity Items that follow its flags and avatar
     assert.deepEqual(item.anatomy.find(a => a.id === 'bubble').shownWhen, { prop: 'isChat', is: true });
 });
 
-test('Mini Table: a header row over plain text rows in Table Rows, the compact Size by default and none of the Table switches', async () => {
-    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
-    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
-    const mini = TEMPLATES.get('antd-mini-table');
-    assert.deepEqual(validateTemplateSchema(mini, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(mini.props), ['size']);
-    assert.equal(mini.props.size.defaultMode, 'sm');
-    assert.deepEqual(mini.slots.map(s => [s.id, s.accepts, s.start, s.columns]), [['head', ['antd-table-row'], 1, 'cells'], ['rows', ['antd-table-row'], 2, 'cells']]);
-    assert.deepEqual(mini.slots[0].seed[0].props, { header: true, cellValues: false });
-    assert.deepEqual(mini.slots[1].seed[0].props, { cellValues: false });
-});
-
 test('Filter Bar: a title over a description, then the controls row of presets, an optional date range, compare, refresh and the actions', async () => {
     const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
     const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
