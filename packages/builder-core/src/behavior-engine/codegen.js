@@ -1957,6 +1957,12 @@ function jointRules(template) {
  * the box stays at the top edge. Play and the export only; the canvas has no scrolling. The root is its own stacking context (isolation), and the box takes the dropdown layer inside it, so the rows that are positioned or composited do not paint over it.
  * @param {any} template
  */
+/** A filtered column's funnel takes the active colour (Play's filter.js marks the header cell). */
+function filterRules(template) {
+    const f = template.filter;
+    return f ? [`.${template.id}[data-filtered] .${template.id}-${f.icon} {\n  color: var(${cssVarOf(template.id, f.active)});\n}\n`] : [];
+}
+
 function stickyRules(template) {
     if (!template.sticky) return [];
     const attr = stateAttributesOf(template).find(a => a.prop === template.sticky.when)?.attr;
@@ -2131,10 +2137,12 @@ function popupRules(template) {
         if (popup.turn?.length) {
             // A popup that floats (flowWhen off) opens beside its title: its icons turn only while it folds in place.
             const inPlace = popup.flowWhen === undefined ? '' : template.statePseudo[Object.entries(template.persistentStates).find(([, st]) => st.prop === popup.flowWhen)[0]];
-            const turned = popup.turn.map(id => `.${template.id}[${attr}]${inPlace} .${template.id}-${id}`).join(', ');
-            const all = popup.turn.map(id => `.${template.id}-${id}`).join(', ');
+            // An icon of a nested template is that template's slot class (a Table Row turns its expand cell's chevron).
+            const icon = t => typeof t === 'string' ? `.${template.id}-${t}` : `.${t.template}-${t.slot}`;
+            const turned = popup.turn.map(t => `.${template.id}[${attr}]${inPlace} ${icon(t)}`).join(', ');
+            const all = popup.turn.map(icon).join(', ');
             // A closed one inside an open one of the same template (a SubMenu in a SubMenu) keeps its icons upright: written after, at the same weight.
-            const upright = popup.turn.map(id => `.${template.id}:not([${attr}]) .${template.id}-${id}`).join(', ');
+            const upright = popup.turn.map(t => `.${template.id}:not([${attr}]) ${icon(t)}`).join(', ');
             rules.push(`${all} { transition: transform var(--motion-duration-slow) var(--motion-easing-in-out); }`, `${turned} { transform: rotate(180deg); }`, `${upright} { transform: none; }`, `@media (prefers-reduced-motion: reduce) { ${all} { transition: none; } }`);
         }
         // A flow popup (an Accordion's content) stays in the layout: shown or hidden by the root's attribute, never placed.
@@ -2755,7 +2763,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

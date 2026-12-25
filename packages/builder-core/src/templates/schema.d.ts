@@ -258,6 +258,8 @@ export interface TemplateSchema {
      * appearances, the sliding handle and the press grow. Data only: the engine emits Play/export CSS
      * from it (the canvas stays static), never literals of its own. */
     motion?: MotionDef;
+    /** A column filter (Play only): the root takes it while `when` holds; OK (`apply`) keeps the body rows whose text in the column is a checked value of `options`, Reset clears it. */
+    filter?: { when: string, icon: string, options: string, apply: string, reset: string, active: string };
     props: Record<string, PropDef>;
     tokens: TokenGroups;
     tokenKinds: Record<string, TokenKind>;

@@ -290,9 +290,9 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
-    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema));
     out.push(...pressProblems(schema));
-    out.push(...popupProblems(schema), ...composeProblems(schema));
+    out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
     out.push(...ratioProblems(schema));
     out.push(...revealProblems(schema));
     out.push(...nodeProblems(schema));
@@ -994,7 +994,7 @@ function composeProblems(schema) {
     return out;
 }
 
-function popupProblems(schema) {
+function popupProblems(schema, templateIds) {
     if (schema.popups === undefined) return [];
     if (!Array.isArray(schema.popups)) return ['popups must be a list'];
     const out = [];
@@ -1011,7 +1011,9 @@ function popupProblems(schema) {
         if (popup.flowWhen !== undefined && !(popup.flow === undefined && popup.placement !== undefined && schema.props?.[popup.flowWhen]?.type === 'boolean' && Object.values(schema.persistentStates ?? {}).some(st => st.prop === popup.flowWhen) && Object.entries(schema.persistentStates ?? {}).some(([name, st]) => st.prop === popup.flowWhen && schema.statePseudo?.[name]?.startsWith('[data-')))) out.push(`popup on "${popup.slot}" flowWhen must name a boolean prop with an attribute state, on a placed popup`);
         if (popup.arrow !== undefined && (popup.placement === undefined || schema.tokenKinds?.[popup.arrow] !== 'length')) out.push(`popup on "${popup.slot}" arrow must name a length token and the popup must be placed`);
         if (popup.gap !== undefined && (popup.placement !== undefined || schema.tokenKinds?.[popup.gap] !== 'length')) out.push(`popup on "${popup.slot}" gap must name a length token and the popup must not be placed`);
-        if (popup.turn !== undefined && !(Array.isArray(popup.turn) && popup.turn.every(id => (Array.isArray(schema.anatomy) ? schema.anatomy : []).some(s => isPlainObject(s) && s.id === id && s.kind === 'icon')))) out.push(`popup on "${popup.slot}" turn must list icon slots of the anatomy`);
+        // A turned icon is an icon slot of the anatomy, or `{ template, slot }`: the icon of a nested template (a Table Row's expand cell).
+        const turnable = t => typeof t === 'string' ? (Array.isArray(schema.anatomy) ? schema.anatomy : []).some(s => isPlainObject(s) && s.id === t && s.kind === 'icon') : isPlainObject(t) && typeof t.template === 'string' && typeof t.slot === 'string' && (!templateIds || templateIds.has(t.template));
+        if (popup.turn !== undefined && !(Array.isArray(popup.turn) && popup.turn.every(turnable))) out.push(`popup on "${popup.slot}" turn must list icon slots of the anatomy, or { template, slot } of a nested template`);
         if (popup.layer !== undefined && !['dropdown', 'popover', 'tooltip'].includes(popup.layer)) out.push(`popup on "${popup.slot}" layer must be dropdown, popover or tooltip`);
         // A searchable list: `search` names the switch, `notFound` the line shown when nothing matches.
         if (popup.search !== undefined && !(schema.props?.[popup.search]?.type === 'boolean' && schema.props?.[popup.notFound]?.type === 'string')) out.push(`popup on "${popup.slot}" search must name a boolean prop, with a text prop as notFound`);
@@ -1152,6 +1154,19 @@ function pageJumpProblems(schema) {
         if (jump.focus !== undefined && schema.tokenKinds?.[jump.focus] !== 'color') out.push(`pageJump focus "${jump.focus}" is not a colour token of the template`);
         if (jump.focus !== undefined && schema.display?.[jump.box]?.strokeWidth === undefined) out.push(`pageJump box "${jump.box}" needs a stroke width for its focus border`);
     }
+    return out;
+}
+
+/** A column filter: a boolean prop with the filter's icon slot, the slots of its filters and of its OK and Reset, and a colour token for a filtered column. */
+function filterProblems(schema) {
+    const f = schema.filter;
+    if (f === undefined) return [];
+    if (!isPlainObject(f)) return ['filter must be an object'];
+    const out = [], slotIds = (schema.slots ?? []).map(s => s.id);
+    if (!(schema.props?.[f.when]?.source === 'literal' && schema.props[f.when].type === 'boolean')) out.push(`filter when "${f.when}" is not a boolean prop`);
+    if (!(schema.anatomy ?? []).some(a => a.id === f.icon && a.kind === 'icon')) out.push(`filter icon "${f.icon}" is not an icon slot of the anatomy`);
+    for (const key of ['options', 'apply', 'reset']) if (!slotIds.includes(f[key])) out.push(`filter ${key} "${f[key]}" is not a slot`);
+    if (schema.tokenKinds?.[f.active] !== 'color') out.push(`filter active "${f.active}" is not a colour token`);
     return out;
 }
 

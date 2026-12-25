@@ -204,7 +204,11 @@ function renderNode(n, parent, scope, icon = false) {
     const owner = n.behavior?.group !== undefined ? owningTemplateOf(n, scope) : null;
     // The layer of a composed slot (a Popconfirm's Cancel) answers its panel: a click on what it holds closes the popup (popup.js closeOnPress).
     const composed = n.propBind?.slot !== undefined && owningTemplateOf(n, scope)?.slots?.some(s => s.compose && s.id === n.propBind.slot);
-    return { tag: 'div', nodeId: n.id, attrs: { ...(owner ? groupPressAttrsOf(owner, n.behavior.group) : {}), ...(composed ? { 'data-popup-close': '' } : {}) }, style, ...(html !== undefined ? { html } : {}), children };
+    // The slots of a column filter: its filters, and its OK and Reset, which close the panel (filter.js reads which is which).
+    const filter = n.propBind?.slot !== undefined ? owningTemplateOf(n, scope)?.filter : undefined;
+    const filterRole = filter ? { [filter.options]: 'options', [filter.apply]: 'apply', [filter.reset]: 'reset' }[n.propBind.slot] : undefined;
+    const filterAttrs = filterRole ? { 'data-filter': filterRole, ...(filterRole === 'options' ? {} : { 'data-popup-close': '' }) } : {};
+    return { tag: 'div', nodeId: n.id, attrs: { ...(owner ? groupPressAttrsOf(owner, n.behavior.group) : {}), ...(composed ? { 'data-popup-close': '' } : {}), ...filterAttrs }, style, ...(html !== undefined ? { html } : {}), children };
 }
 
 /**
@@ -431,6 +435,8 @@ function renderTemplate(n, template, parent, scope) {
         if (props[upload.multiple] === true) attrs['data-upload-multiple'] = '';
         if (props[upload.accept]) attrs['data-upload-accept'] = String(props[upload.accept]);
     }
+    // A filterable column says so on its root, for filter.js.
+    if (template.filter && props[template.filter.when] === true) attrs['data-filter-root'] = '';
     if (template.press?.length || template.popups?.length || (template.slots ?? []).some(s => s.overflow)) attrs['data-press-root'] = '';
     // A prop flagged `dataAttr` is the root's own data attribute in Play (the date a calendar cell stands for, the number of a time option), while it holds something.
     for (const [name, def] of Object.entries(template.props)) if (def.dataAttr === true && props[name] !== '' && props[name] != null) attrs[`data-${name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`] = String(props[name]);

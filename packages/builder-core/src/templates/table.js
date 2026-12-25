@@ -45,6 +45,10 @@ export const TABLE = {
         alwaysShowScrollbar: { source: 'literal', type: 'boolean', default: false },
         // The header row stays at the top while the body scrolls under it (Play and the export: the Table needs a height of its own).
         stickyHeader: { source: 'literal', type: 'boolean', default: false },
+        // One switch for every column, as Sortable: on, the header cells have a filter (antd's column filter), whose panel's checked values keep the matching rows in Play.
+        filterable: { source: 'literal', type: 'boolean', default: false },
+        // Expandable rows (antd's expandable): every row starts with the expand column, and each body row has an expanded area under its line.
+        expandable: { source: 'literal', type: 'boolean', default: false },
         // What the table shows under its rows while it loads, has no data or failed: one view at a time. The rows stay as they are (a designer clears them for an empty table).
         view: { source: 'literal', type: 'enum', options: ['default', 'loading', 'empty', 'error'], default: 'default' },
     },
@@ -53,13 +57,13 @@ export const TABLE = {
         {
             id: 'head', name: 'Header', description: 'The header row', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 1, max: 1, start: 1, showEmpty: true,
             layout: 'vertical', box: 'headBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: { header: true, cellValues: false }, follow: { size: 'size' } }],
-            propagate: { sortable: 'sortable', selectable: 'selectable', plainHeader: 'plainHeader', rowNumbers: 'rowNumbers', pinFirst: 'pinFirst', pinLast: 'pinLast', fixedLayout: 'fixedLayout' },
+            propagate: { filterable: 'filterable', sortable: 'sortable', selectable: 'selectable', plainHeader: 'plainHeader', rowNumbers: 'rowNumbers', pinFirst: 'pinFirst', pinLast: 'pinLast', fixedLayout: 'fixedLayout', expandable: 'expandable' },
         },
         // The body rows: Table Rows, two to start, and the Plus row adds one.
         {
             id: 'rows', name: 'Row', description: 'The body rows of the table', holds: 'instance', accepts: ['antd-table-row'], onlyAccepts: true, min: 0, start: 2, showEmpty: true,
             layout: 'vertical', box: 'rowsBox', fill: true, columns: 'cells', seed: [{ template: 'antd-table-row', props: {}, follow: { size: 'size' } }],
-            propagate: { selectable: 'selectable', rowNumbers: 'rowNumbers', pinFirst: 'pinFirst', pinLast: 'pinLast', fixedLayout: 'fixedLayout' },
+            propagate: { selectable: 'selectable', rowNumbers: 'rowNumbers', pinFirst: 'pinFirst', pinLast: 'pinLast', fixedLayout: 'fixedLayout', expandable: 'expandable' },
             stripeBy: { prop: 'striped', when: 'striped' },
             highlightBy: { prop: 'highlighted', count: 'highlightRows' },
             numberBy: { prop: 'numberLabel', when: 'rowNumbers' },

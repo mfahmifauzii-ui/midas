@@ -1,11 +1,12 @@
-import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
+import { DEFAULT_SIZE_MODE, SIZE_MODES, spaceLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Table Row (one row of an antd Table): a row of Table Cell instances. The cells box holds the cells only; a new row starts with three, and the Plus row
 // adds one more to this row. The cells fill the row, so equal cells share its width (the Auto width). Header is the row's own prop: it is copied to every
 // cell (propagate), so a header row's cells take the header fill and strong text. Size is the one variable dimension and reaches the cells as theirs.
-// A click on a body row selects it (Play). Striped rows and per-column widths are not here yet (see AGENTS.md, Antrean: Table).
+// A click on a body row selects it (Play). The row is its line (the cells and the columns before them) over the expanded area (antd's expandable): while Expandable is on,
+// the line starts with the expand cell, whose chevron opens and closes the area under the line in Play; Expanded shows it on the canvas and opens it at the start of Play.
 
 /** @type {TemplateSchema} */
 export const TABLE_ROW = {
@@ -13,15 +14,21 @@ export const TABLE_ROW = {
     name: 'Table Row',
     element: { tag: 'div', attrs: { role: 'row' }, blockClickProps: [] },
     anatomy: [
+        // The line: the columns of the row, side by side.
+        { id: 'lineBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true },
+        // The expand column (antd's, before the selection column): a container holding the expand cell, there while Expandable is on. A click on it opens the expanded area.
+        { id: 'expandBox', kind: 'frame', parent: 'lineBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'expandable', is: true } },
         // The selection column: a container before the cells, there while Selectable is on.
-        { id: 'selectBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'selectable', is: true } },
+        { id: 'selectBox', kind: 'frame', parent: 'lineBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'selectable', is: true } },
         // The number column: a container after the selection column, there while Row numbers is on.
-        { id: 'numberBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'rowNumbers', is: true } },
+        { id: 'numberBox', kind: 'frame', parent: 'lineBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'rowNumbers', is: true } },
         // The cells share the row as antd's columns do: each takes its content, and the free width is split equally (contentShare).
-        { id: 'cellsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true, contentShare: true },
+        { id: 'cellsBox', kind: 'frame', parent: 'lineBox', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true, contentShare: true },
+        // The expanded area under the line (antd's expanded row): a body row's, there while Expandable is on. It starts hidden; Expanded shows it on the canvas, the expand cell in Play.
+        { id: 'expandedBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, managed: true, startHidden: true, shownWhen: { all: [{ prop: 'expandable', is: true }, { prop: 'header', is: false }] } },
     ],
     icons: [],
-    rootLayout: 'horizontal',
+    rootLayout: 'vertical',
     rootAlign: 'start',
     rootPrimaryAlign: 'start',
     props: {
@@ -52,8 +59,24 @@ export const TABLE_ROW = {
         selectDisabled: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'selectable', is: true } },
         // Set by the Table by place (stripeBy): a striped row takes the subtle fill on its cells.
         striped: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table's header row (propagate): its cells have the column filter.
+        filterable: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Table (propagate): the row starts with the expand cell, and a body row has its expanded area.
+        expandable: { source: 'literal', type: 'boolean', default: false },
+        // The expanded area shows (the canvas) and is open when Play starts; the expand cell opens and closes it in Play.
+        // A body row that expands: its expand cell holds the chevron.
+        expandsBody: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'expandable', is: true }, { prop: 'header', is: false }] } } },
+        expanded: { source: 'literal', type: 'boolean', default: false, visibleIf: { all: [{ prop: 'expandable', is: true }, { prop: 'header', is: false }] }, node: { key: 'expandedBox', field: 'visible', values: { true: true, false: false } } },
     },
     slots: [
+        // The expand cell, first: one Table Cell in its expander form (the chevron, none on the header row), present while Expandable is on. It takes the row's fills like the cells do.
+        {
+            id: 'expander', name: 'Expand', description: 'The cell with the expand chevron', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'vertical', fillCounter: true, fillCross: true, parent: 'expandBox',
+            // No label: the header row's expand cell is empty, a body row's holds the chevron. The cell fills the column, which has the width of its Size.
+            fill: true, seed: [{ template: 'antd-table-cell', props: { label: '' }, follow: { size: 'size' } }],
+            // Expander is the cell's own form, set by the row once the cell exists (as the selection cell's); a header row's cell never takes it.
+            propagate: { header: 'header', selected: 'selected', striped: 'striped', highlighted: 'highlighted', plainHeader: 'plainHeader', expandsBody: 'expander' },
+        },
         // The selection cell, before the cells: one Table Cell in its selection form, present while Selectable is on. It takes the row's Header and Selected like the cells do.
         {
             id: 'select', name: 'Selection', description: 'The cell with the checkbox', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', fillCross: true, parent: 'selectBox',
@@ -72,12 +95,23 @@ export const TABLE_ROW = {
             id: 'cells', name: 'Cell', description: 'The Table Cell cells of the row', holds: 'instance', accepts: ['antd-table-cell'], onlyAccepts: true, min: 1, start: 3, showEmpty: true,
             layout: 'horizontal', box: 'cellsBox', fill: true, seed: [{ template: 'antd-table-cell', props: { label: 'Cell' }, follow: { size: 'size' } }],
             // The header prop is the row's own: a change here is copied to every cell in the row (and to a new one).
-            propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped', highlighted: 'highlighted', plainHeader: 'plainHeader' },
+            propagate: { header: 'header', sortable: 'sortable', cellValues: 'hasContent', selected: 'selected', striped: 'striped', highlighted: 'highlighted', plainHeader: 'plainHeader', filterable: 'filterable' },
         },
+        // What the expanded area holds: anything (antd's expandedRowRender).
+        { id: 'expandedContent', name: 'Expanded', description: 'What the row shows under its line while expanded: anything', holds: 'content', min: 0, showEmpty: true, fill: true, layout: 'vertical', box: 'expandedBox' },
     ],
-    tokens: {},
-    tokenKinds: {},
-    tokenRoles: {},
+    // The expanded area is antd's expanded row: the subtle fill (rowExpandedBg), the cell padding of the Size and the row's split line under it.
+    tokens: { fromSize: ['expandColumnWidth', 'expandedBg', 'expandedPaddingX', 'expandedPaddingY', 'borderRow', 'borderWidthRow'] },
+    tokenKinds: { expandColumnWidth: 'length', expandedBg: 'color', expandedPaddingX: 'length', expandedPaddingY: 'length', borderRow: 'color', borderWidthRow: 'length' },
+    tokenRoles: {
+        // antd's expand column: as wide as its chevron and the cell padding on both sides (the header's empty cell takes the same).
+        expandColumnWidth: spaceLadder([32, 32, 40, 48, 48]),
+        expandedBg: 'bg-subtle',
+        expandedPaddingX: spaceLadder([8, 8, 8, 16, 16]),
+        expandedPaddingY: spaceLadder([8, 8, 12, 16, 16]),
+        borderRow: 'border-secondary',
+        borderWidthRow: 'border-width',
+    },
     // Selected and Header only say an attribute on the row: its cells draw the selected fill and the header look themselves (the cell's own selection pseudo reads this root).
     persistentStates: {
         header: { prop: 'header', tokens: {}, marker: true },
@@ -96,8 +130,14 @@ export const TABLE_ROW = {
     toggle: { prop: 'selected', unless: 'header', aria: 'selected' },
     // The Checkbox of the selection cell follows the row's Selected, and the header row's Checkbox selects every row (prototype/link.js).
     link: { prop: 'selected', within: 'selection' },
+    // A click on the expand column opens the expanded area or closes it (Play and the export); Expanded opens it at the start. The expand cell's chevron turns while it is open.
+    press: [{ slot: 'expandBox', toggleState: 'open', initial: 'expanded' }],
+    popups: [{ slot: 'expandedContent', state: 'open', flow: true, turn: [{ template: 'antd-table-cell', slot: 'expandIcon' }] }],
     parts: [],
     playOnly: [{ id: 'pin', reason: 'scrolling: the canvas draws every column in place' }, { id: 'fixedLayout', reason: 'equal columns are drawn by Play and the export; the canvas keeps the content share' }],
-    display: {},
+    display: {
+        expandBox: { width: 'expandColumnWidth' },
+        expandedBox: { fill: 'expandedBg', paddingX: 'expandedPaddingX', paddingY: 'expandedPaddingY', strokeBottom: 'borderRow', bottomBorder: 'borderWidthRow' },
+    },
     events: [],
 };

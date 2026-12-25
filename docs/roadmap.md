@@ -58,7 +58,7 @@ Kerjakan berurutan. Tahap berikutnya mulai setelah tahap sebelumnya memenuhi bag
 17. Tabs: isi panel, posisi. Isi panel **selesai** (2026-12-25): komponen Tab Pane, satu per tab, hanya panel tab aktif yang tampil (canvas dan Play), Plus/minus menambah dan membuang tab beserta panelnya. Posisi **selesai** (2026-12-25): `tabPlacement` atas | bawah | kiri | kanan, garis dan indikator di sisi yang menghadap panel, tab samping memakai padding dan jarak antd. Tampilan card di posisi samping dan bawah juga selesai (sudut membulat menjauhi panel, sisi yang menyentuh panel terbuka saat aktif).
 18. Pagination: **selesai** (2026-12-25), mengikuti antd: `total` dan `pageSize` (jumlah halaman dihitung), showTotal dengan format {total}/{start}/{end}, showSizeChanger berupa Select sungguhan (opsi dari `pageSizeOptions`), quick jumper, mode simple, align, hideOnSinglePage, disabled. Di Play kotaknya bisa diketik, ukuran halaman bisa dipilih, dan teks total ikut berubah.
 19. Drawer: placement **selesai** (2026-12-25): `placement` kanan | kiri | atas | bawah (default kanan), panel meluncur masuk dan keluar dari sisinya; Width adalah lebar panel samping dan tinggi panel atas/bawah, sisi lainnya milik node
-20. Table: filter kolom, baris expand, size small (menggantikan Mini Table)
+20. Table: **selesai** (2026-12-25): filter kolom (switch Filterable seperti Sortable: ikon corong di tiap header, panel berisi Checkbox Group, Reset dan OK; OK menyisakan baris yang teksnya dicentang, Play saja), baris expand (switch Expandable: kolom chevron, area di bawah baris berisi slot apa saja, Expanded menampilkannya di canvas dan membukanya di awal Play), Mini Table dihapus (Table di Size sm memakai padding small antd)
 21. TreeSelect
 22. Image dan preview
 

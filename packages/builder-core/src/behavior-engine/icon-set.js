@@ -47,6 +47,8 @@ export const ICON_SET = [
     // token box, see Table Cell) draws the whole triangle; Play and the export stretch it to that frame. Play lights the one of the direction and dims the other.
     { name: 'sort-up', role: 'sortUp', closed: true, points: [{ x: 12, y: 0 }, { x: 24, y: 24 }, { x: 0, y: 24 }] },
     { name: 'sort-down', role: 'sortDown', closed: true, points: [{ x: 0, y: 0 }, { x: 24, y: 0 }, { x: 12, y: 24 }] },
+    // A funnel: the filter of a filterable column (antd's FilterFilled).
+    { name: 'filter', role: 'filter', closed: true, points: [[3, 4], [21, 4], [14, 12.5], [14, 19], [10, 21], [10, 12.5]].map(([x, y]) => ({ x, y })) },
     // A copy glyph: a solid square in front of the corner of another (an outline in an L), the copy of a text (Paragraph's copyable).
     { name: 'copy', role: 'copy', closed: true, points: [{ x: 4, y: 4 }, { x: 15, y: 4 }, { x: 15, y: 6.5 }, { x: 6.5, y: 6.5 }, { x: 6.5, y: 15 }, { x: 4, y: 15 }], contours: [{ points: [{ x: 9, y: 9 }, { x: 20, y: 9 }, { x: 20, y: 20 }, { x: 9, y: 20 }], closed: true }] },
     // The settings, edit and ellipsis glyphs: simple solid shapes in the 24 x 24 space, the icons of Card's action buttons.
