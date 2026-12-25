@@ -162,7 +162,7 @@ export const TABLE_CELL = {
     press: [{ slot: 'sortBox', sort: { asc: 'sortUp', desc: 'sortDown' } }, { slot: 'filterBox', toggleState: 'filterOpen' }],
     popups: [{ slot: 'filterPanel', state: 'filterOpen' }],
     // The column filter (Play only, as the sort): OK keeps the body rows whose text in this column one of the checked filters says, Reset clears them; both close the panel.
-    filter: { when: 'filterable', icon: 'filterIcon', options: 'filters', apply: 'filterOk', reset: 'filterReset', active: 'filterActive' },
+    filter: { when: 'filterable', panel: 'filterPanel', icon: 'filterIcon', options: 'filters', apply: 'filterOk', reset: 'filterReset', active: 'filterActive' },
     parts: [],
     playOnly: [{ id: 'hover', reason: 'pointer state of the row; the canvas shows the rest state and the Preview panel shows hover' }],
     display: {

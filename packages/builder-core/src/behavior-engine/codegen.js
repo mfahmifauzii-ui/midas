@@ -3,6 +3,7 @@
 // give the same text. If any token is unresolved for any mode, nothing is written: the result has no files and lists the reasons.
 import { previewOf } from './preview.js';
 import { modeNamed } from './compose.js';
+import { PREVIEW_ACTIONS, PREVIEW_ZOOM } from '../prototype/image-preview.js';
 import { getFills, gradientCss, imageAdjustFilter, imageFillLayout, imageRotationOf, isGradientFill, patternLayout, topFillOf, videoObjectFit, videoObjectPosition } from '../geometry/fills.js';
 import { TEMPLATES, variableProps } from './registry.js';
 export { gradientLayerOf, patternLayerOf } from './export-fill.js';
@@ -147,7 +148,10 @@ function contentSlotJsx(template, prop, slot) {
     const provided = provides?.slot === slot ? `<FormStatusContext.Provider value={${Object.entries(provides.map).filter(([, to]) => to !== 'default').map(([from]) => `${provides.from} === "${from}"`).join(' || ')} ? ${provides.from} : undefined}>${feedback}</FormStatusContext.Provider>` : `{${prop}}`;
     const validates = validatesOf(template) && provides?.slot === slot;
     const content = validates ? `<FormValueContext.Provider value={report}>${provided}</FormValueContext.Provider>` : provided;
-    const events = validates ? ' ref={controlRef} onChange={typedValue} onBlur={leave}' : '';
+    // The OK and Reset of a column filter tell the host and close the panel.
+    const filterAction = template.filter && { [template.filter.apply]: 'onFilterConfirm', [template.filter.reset]: 'onFilterReset' }[slot.id];
+    const close = filterAction ? `${setterOf(template.popups.find(p => p.slot === template.filter.panel).state)}(false)` : '';
+    const events = validates ? ' ref={controlRef} onChange={typedValue} onBlur={leave}' : filterAction ? ` onClick={() => { ${filterAction}?.(); ${close}; }}` : '';
     const element = `<div className="${template.id}-${slot.id}"${events}>${content}</div>`;
     const guard = `filled(${prop})`;
     if (slot.shownWhen !== undefined) return `{(${shownJsx(slot.shownWhen)}) && ${element}}`;
@@ -625,6 +629,8 @@ function reactHooksOf(template) {
     if ((template.press ?? []).some(p => p.dismiss || p.toggleState) || toggleStatesOf(template).length || dismissKeyOf(template)) hooks.push('useState');
     if (dismissKeyOf(template) || (template.popups ?? []).some(p => !p.flow && p.openOn !== 'input')) hooks.push('useEffect');
     if ((template.popups ?? []).some(popupRef)) hooks.push('useRef');
+    // An image preview keeps whether it is open, its zoom and turn, and listens for Escape.
+    if (template.preview) hooks.push('useState', 'useEffect');
     // A notice's hook keeps the notices on screen and their timers.
     if (template.notice) hooks.push('useState', 'useRef');
     return hooks;
@@ -792,6 +798,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (code) lines.push('  onChange?: (value: string) => void;', '  formatter?: (value: string) => string;');
     if (validatesOf(template)) lines.push('  rules?: FormRule[];', "  validateTrigger?: ('change' | 'blur')[];");
     for (const popup of controlledPopups(template)) lines.push(`  ${popup.state}?: boolean;`, `  on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change?: (${popup.state}: boolean) => void;`, `  onPopupClick?: MouseEventHandler<HTMLElement>;`);
+    // A column filter (antd's filterDropdown confirm and clearFilters): the host keeps the chosen values (its Checkbox Group's onChange), filters its rows and says Filtered.
+    if (template.filter) lines.push('  filtered?: boolean;', '  onFilterConfirm?: () => void;', '  onFilterReset?: () => void;');
     if (composed.length) lines.push('  onConfirm?: () => void | Promise<unknown>;', '  onCancel?: () => void;', '  okButtonProps?: ButtonProps;', '  cancelButtonProps?: ButtonProps;');
     for (const callback of callbacks) lines.push(`  ${callback}?: ${callbackType(callback)};`);
     for (const prop of imageFitPropsOf(template)) lines.push(`  ${prop}Fit?: 'fill' | 'fit' | 'crop' | 'tile';`);
@@ -807,7 +815,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
     if (shownValueOf(template)) lines.push(`  value?: ${shownValueOf(template).type};`);
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
@@ -1103,6 +1111,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (choice) params.push(...choiceExtrasOf(template, choice, componentNameOf(template)).map(([prop, , param]) => param ?? prop));
     for (const popup of controlledPopups(template)) params.push(`${popup.state}: ${popup.state}Prop`, `on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change`, 'onPopupClick');
     if (composed.length) params.push('onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps');
+    if (template.filter) params.push('filtered', 'onFilterConfirm', 'onFilterReset');
     if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
@@ -1129,7 +1138,17 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ];
     });
     const confirmLines = composed.length ? composedPressLines(template) : [];
-    const localLines = [...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
+    const previewLines = template.preview ? [
+        '  const [previewOpen, setPreviewOpen] = useState(false);',
+        '  const [previewAt, setPreviewAt] = useState({ scale: 1, rotate: 0 });',
+        '  useEffect(() => {',
+        '    if (!previewOpen) { setPreviewAt({ scale: 1, rotate: 0 }); return; }',
+        '    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPreviewOpen(false); };',
+        '    document.addEventListener("keydown", onKey);',
+        '    return () => document.removeEventListener("keydown", onKey);',
+        '  }, [previewOpen]);',
+    ] : [];
+    const localLines = [...previewLines, ...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -1357,6 +1376,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     // A content slot is an element of the component, after the other layers in schema order: drawn when its prop holds something, always with showEmpty.
     for (const { prop, slot } of slotPropsOf(template).filter(p => p.slot.parent === undefined && !boxesOf(p.slot).length)) children.push(contentSlotJsx(template, prop, slot));
     for (const w of fieldWritersOf(template).filter(w => w.field === 'imageFill' && w.key === 'root')) children.unshift(`{${w.prop}Video && ${videoJsx(w.prop)}}`);
+    if (template.preview) children.push(previewJsx(template));
     const { attrs: tagAttrs, blockClickProps } = template.element;
     // An element whose tag follows a mode (a Title's level) is a local `Tag` read from the mode's id; any other has its fixed tag.
     const tag = tagMap || template.element.codeProps ? 'Tag' : template.element.tag;
@@ -1383,6 +1403,10 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A hover popup opens on the pointer or the focus inside its root and closes when both leave.
         ...(template.popups ?? []).filter(p => p.openOn === 'hover').flatMap(p => { const set = `set${p.state[0].toUpperCase()}${p.state.slice(1)}`; return [`onMouseEnter={() => ${set}(true)}`, `onMouseLeave={() => ${set}(false)}`, `onFocus={() => ${set}(true)}`, `onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); }}`]; }),
         ...(popupPlacementOf(template) ? [`data-popup-placement={${popupPlacementOf(template).prop}}`] : []),
+        // A filtered column says so (its funnel takes the active colour); the host keeps which values are chosen.
+        ...(template.filter ? ['data-filtered={filtered || undefined}'] : []),
+        // A picture a click previews over the window while its prop holds.
+        ...(template.preview ? [`onClick={() => { if (${template.preview.when}) setPreviewOpen(true); }}`] : []),
         // An enum the stylesheet reads from the root (a glyph that follows it: a form control's feedback).
         ...Object.entries(template.props).filter(([, def]) => def.dataAttr === true && def.type === 'enum').map(([name]) => `data-${name}={${name}}`),
         ...triggerByAttrs(template),
@@ -1957,6 +1981,34 @@ function jointRules(template) {
  * the box stays at the top edge. Play and the export only; the canvas has no scrolling. The root is its own stacking context (isolation), and the box takes the dropdown layer inside it, so the rows that are positioned or composited do not paint over it.
  * @param {any} template
  */
+/** The step of each preview action on `{ scale, rotate }` (prototype/image-preview.js previewStep). */
+const PREVIEW_STEPS = {
+    zoomOut: `({ ...at, scale: Math.max(${PREVIEW_ZOOM.min}, at.scale - ${PREVIEW_ZOOM.step}) })`,
+    zoomIn: `({ ...at, scale: Math.min(${PREVIEW_ZOOM.max}, at.scale + ${PREVIEW_ZOOM.step}) })`,
+    rotateLeft: '({ ...at, rotate: at.rotate - 90 })',
+    rotateRight: '({ ...at, rotate: at.rotate + 90 })',
+};
+
+/** The preview of a picture over the window (antd's Image preview): the picture on the mask and the toolbar; a click on the mask or close, or Escape, closes it. */
+function previewJsx(template) {
+    const id = template.id;
+    const buttons = PREVIEW_ACTIONS.map(([action, d]) => `<button type="button" aria-label="${action}" onClick={() => ${action === 'close' ? 'setPreviewOpen(false)' : `setPreviewAt(at => ${PREVIEW_STEPS[action]})`}}><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="${d}" /></svg></button>`);
+    return `{previewOpen && <div className="${id}-preview" role="dialog" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) setPreviewOpen(false); }}><img className="${id}-preview-image" src={src ?? undefined} alt={alt} style={{ transform: \`scale(\${previewAt.scale}) rotate(\${previewAt.rotate}deg)\` }} /><div className="${id}-preview-bar">${buttons.join('')}</div></div>}`;
+}
+
+/** The preview's look, from the template's own tokens (the mask, its text colour, the icon size and the gap). */
+function previewRules(template) {
+    const p = template.preview, id = template.id;
+    if (!p) return [];
+    const v = key => `var(${cssVarOf(id, p[key])})`;
+    return [
+        `.${id}-preview {\n  position: fixed;\n  inset: 0;\n  z-index: var(--z-modal);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  overflow: hidden;\n  background: ${v('mask')};\n  cursor: default;\n}\n`,
+        `.${id}-preview-image {\n  max-width: 100%;\n  max-height: 100%;\n  transition: transform var(--motion-duration-base) var(--motion-easing-out);\n}\n`,
+        `.${id}-preview-bar {\n  position: absolute;\n  left: 50%;\n  bottom: calc(${v('gap')} * 4);\n  transform: translateX(-50%);\n  display: flex;\n  gap: calc(${v('gap')} * 3);\n  padding: ${v('gap')};\n  color: ${v('fg')};\n  background: ${v('mask')};\n  border-radius: 9999px;\n}\n`,
+        `.${id}-preview-bar button {\n  all: unset;\n  cursor: pointer;\n  display: flex;\n  width: ${v('iconSize')};\n  height: ${v('iconSize')};\n}\n`,
+    ];
+}
+
 /** A filtered column's funnel takes the active colour (Play's filter.js marks the header cell). */
 function filterRules(template) {
     const f = template.filter;
@@ -2765,7 +2817,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

@@ -93,3 +93,12 @@ test('OK with nothing checked filters nothing, and a click elsewhere is not a fi
     assert.equal(name.cell.hasAttribute('data-filtered'), false);
     assert.equal(applyFilter(name.options), false);
 });
+
+test('the export says a filtered column, and OK and Reset tell the host and close the panel', () => {
+    const model = modelFor(cell);
+    const tsx = generateComponent(cell, model.binding, model.variables, 'TableCell', model.frame, id => model.created.filter(n => n.parentId === id)).files['TableCell.tsx'];
+    assert.match(tsx, /filtered\?: boolean;\n  onFilterConfirm\?: \(\) => void;\n  onFilterReset\?: \(\) => void;/);
+    assert.match(tsx, /data-filtered=\{filtered \|\| undefined\}/);
+    assert.match(tsx, /className="antd-table-cell-filterOk" onClick=\{\(\) => \{ onFilterConfirm\?\.\(\); setFilterOpen\(false\); \}\}/);
+    assert.match(tsx, /className="antd-table-cell-filterReset" onClick=\{\(\) => \{ onFilterReset\?\.\(\); setFilterOpen\(false\); \}\}/);
+});

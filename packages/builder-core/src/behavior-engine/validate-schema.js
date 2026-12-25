@@ -1167,6 +1167,7 @@ function filterProblems(schema) {
     if (!(schema.props?.[f.when]?.source === 'literal' && schema.props[f.when].type === 'boolean')) out.push(`filter when "${f.when}" is not a boolean prop`);
     if (!(schema.anatomy ?? []).some(a => a.id === f.icon && a.kind === 'icon')) out.push(`filter icon "${f.icon}" is not an icon slot of the anatomy`);
     for (const key of ['options', 'apply', 'reset']) if (!slotIds.includes(f[key])) out.push(`filter ${key} "${f[key]}" is not a slot`);
+    if (!(schema.popups ?? []).some(p => p.slot === f.panel)) out.push(`filter panel "${f.panel}" is not a popup`);
     if (schema.tokenKinds?.[f.active] !== 'color') out.push(`filter active "${f.active}" is not a colour token`);
     return out;
 }

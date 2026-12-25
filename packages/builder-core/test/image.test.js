@@ -42,3 +42,13 @@ test('the source of a computed background image', () => {
     assert.equal(urlOfBackground('url(a.png)'), 'a.png');
     assert.equal(urlOfBackground('none'), null);
 });
+
+test('the export opens the preview on a click while Preview is on, zooms and turns it, and closes on the mask, close or Escape', () => {
+    const model = modelFor(image);
+    const { 'Image.tsx': tsx, 'Image.css': css } = generateComponent(image, model.binding, model.variables, 'Image', model.frame, id => model.created.filter(n => n.parentId === id)).files;
+    assert.match(tsx, /onClick=\{\(\) => \{ if \(preview\) setPreviewOpen\(true\); \}\}/);
+    assert.match(tsx, /aria-label="zoomIn" onClick=\{\(\) => setPreviewAt\(at => \(\{ \.\.\.at, scale: Math\.min\(50, at\.scale \+ 0\.5\) \}\)\)\}/);
+    assert.match(tsx, /aria-label="close" onClick=\{\(\) => setPreviewOpen\(false\)\}/);
+    assert.match(tsx, /if \(e\.key === "Escape"\) setPreviewOpen\(false\);/);
+    assert.match(css, /\.antd-image-preview \{\n  position: fixed;[\s\S]*background: var\(--antd-image-mask-bg\);/);
+});

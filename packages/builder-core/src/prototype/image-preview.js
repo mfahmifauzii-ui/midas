@@ -2,11 +2,12 @@
 // left, rotate right and close (antd's preview toolbar). A click on the mask or the close button closes it, and Escape (Play's keys call closeImagePreview). The colours and sizes are the Image's own tokens,
 // read off its root (the attribute names their custom properties: mask, text colour, icon size, gap). Play only; the canvas draws the picture.
 
-/** One zoom step (antd's scaleStep 0.5) and its bounds. */
-const STEP = 0.5, MIN = 1, MAX = 50;
+/** One zoom step (antd's scaleStep 0.5) and its bounds; the export's preview uses the same. */
+export const PREVIEW_ZOOM = { step: 0.5, min: 1, max: 50 };
+const { step: STEP, min: MIN, max: MAX } = PREVIEW_ZOOM;
 
-/** The toolbar's actions, each a 24-unit path (a stroke in the text colour). */
-const ACTIONS = [
+/** The toolbar's actions, each a 24-unit path (a stroke in the text colour); the export draws the same. */
+export const PREVIEW_ACTIONS = [
     ['zoomOut', 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4M8 11h6'],
     ['zoomIn', 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4M8 11h6M11 8v6'],
     ['rotateLeft', 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4'],
@@ -58,7 +59,7 @@ export function openImagePreview(target) {
     const draw = () => { img.style.transform = `scale(${at.scale}) rotate(${at.rotate}deg)`; };
     const bar = doc.createElement('div');
     Object.assign(bar.style, { position: 'absolute', left: '50%', bottom: `calc(${gap} * 4)`, transform: 'translateX(-50%)', display: 'flex', gap: `calc(${gap} * 3)`, padding: gap, color: fg, background: mask, borderRadius: '999px' });
-    for (const [action, d] of ACTIONS) {
+    for (const [action, d] of PREVIEW_ACTIONS) {
         const button = doc.createElement('button');
         button.setAttribute('data-preview-action', action);
         button.setAttribute('aria-label', action);
