@@ -34,7 +34,7 @@ const CASES = [
         // Glyph edges of the title and selection text are masked (docs/parity.md 5.1); their cores and boxes are still compared.
         maskEdges: true,
         // The Search Field and the Button are made first: the content slots start with them, seeded from the file's masters.
-        before: ['antd-search', 'button'],
+        before: ['input', 'icon-button', 'antd-search', 'button'],
         states: [
             { name: 'title', props: { title: 'Users', selectedText: '', hasSearch: false, hasActions: false } },
             { name: 'selected', props: { title: 'Users', selectedText: '2 selected', hasSearch: false, hasActions: false } },

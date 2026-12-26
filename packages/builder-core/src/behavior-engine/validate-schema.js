@@ -564,7 +564,9 @@ function propagateProblems(slot, props, schemas, tag) {
             const valueOk = v => typeof v === 'string' || (owner.type === 'boolean' && typeof v === 'boolean');
             if (!(choices && isPlainObject(target.map) && choices.every(o => valueOk(target.map[o])))) out.push(`${tag} propagate "${ownerProp}" map must give a value for every option or mode of it`);
             else {
-                const known = (slot.accepts ?? []).map(id => [id, schemas?.get(id)]).filter(([, s]) => s);
+                // `only` names the accepted templates the entry writes; the others are left alone.
+                if (target.only !== undefined && !(Array.isArray(target.only) && target.only.every(id => (slot.accepts ?? []).includes(id)))) out.push(`${tag} propagate "${ownerProp}" only must list templates the slot accepts`);
+                const known = (slot.accepts ?? []).filter(id => target.only === undefined || target.only.includes(id)).map(id => [id, schemas?.get(id)]).filter(([, s]) => s);
                 for (const [id, schema] of known) {
                     const item = schema.props?.[target.prop];
                     if (item && !(item.source === 'variable' ? Object.values(target.map).every(m => item.modes.includes(m)) : item.type === 'boolean' ? Object.values(target.map).every(m => typeof m === 'boolean') : item.type === 'enum' && Object.values(target.map).every(m => item.options.includes(m)))) out.push(`${tag} propagate "${ownerProp}" sets "${target.prop}" of "${id}" to a value it does not have`);
@@ -852,7 +854,9 @@ function slotProblems(schema, templateIds, schemas) {
                 if (entry.icon !== undefined && !isName(entry.icon)) out.push(`${tag} seed ${i + 1} icon must be an icon role`);
                 // Its width may be a length token of the owner (a Pagination's size changer).
                 if (entry.width !== undefined && !(allTokens.includes(entry.width) && schema.tokenKinds?.[entry.width] === 'length')) out.push(`${tag} seed ${i + 1} width must name a length token of the template`);
-                for (const field of Object.keys(entry)) if (!['template', 'props', 'modes', 'follow', 'icon', 'width'].includes(field)) out.push(`${tag} seed ${i + 1} has no field "${field}"`);
+                // Or it fills its holder along the row (a Search's Input).
+                if (entry.fill !== undefined && entry.fill !== true) out.push(`${tag} seed ${i + 1} fill must be true`);
+                for (const field of Object.keys(entry)) if (!['template', 'props', 'modes', 'follow', 'icon', 'width', 'fill'].includes(field)) out.push(`${tag} seed ${i + 1} has no field "${field}"`);
             });
         }
         for (const field of Object.keys(slot)) if (!SLOT_FIELDS.includes(field)) out.push(`${tag} has no field "${field}"`);

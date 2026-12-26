@@ -10,8 +10,8 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 
 | Komponen (template) | Sudah ada | Selisih dari antd |
 |---|---|---|
-| Input (`input`) | variant, status, size, value, placeholder, min/maxLength, allowClear, showCount, prefix, suffix, disabled, readOnly; kind text, password, textarea (rows, autoSize, resize) | `addonBefore`/`addonAfter` (sekarang lewat Space.Compact + Space Addon, belum prop Input); `count` (strategy, max, exceedFormatter); Password `visibilityToggle` (selalu ada mata); `onPressEnter`, `onClear` di export |
-| Search Field (`antd-search`) | prop Input dan ikon search | antd Input.Search: `enterButton` (tombol di ujung, teks atau ikon), `loading`, `onSearch`; demo search dengan tombol primary |
+| Input (`input`) | variant, status, size, value, placeholder, min/maxLength, allowClear, showCount, prefix, suffix, disabled, readOnly; kind text, password, textarea (rows, autoSize, resize) | `addonBefore`/`addonAfter` lewat Space.Compact + Space Addon (antd v5 sendiri mengarahkan ke Space.Compact); `count` (strategy, max, exceedFormatter); Password `visibilityToggle` (selalu ada mata); `onPressEnter`, `onClear` di export |
+| Search Field (`antd-search`) | Input disambung tombol search seperti antd, `enterButton`, `loading`, placeholder, allowClear, disabled (selesai 2026-12-26) | `onSearch` di export; tombol berteks (ganti Icon Button dengan Button di slot) |
 | Autocomplete (`antd-autocomplete`) | Input family, daftar Select Option yang disaring di Play | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`/`onSearch`/`onSelect` di export, isi TextArea, opsi berkelompok; export belum menyimpan state saran |
 | Checkbox (`checkbox`) | checked, indeterminate, label, disabled, Color, Size | lengkap untuk prop antd; demo "check all" (Group + indeterminate) belum ada sebagai contoh |
 | Radio (`radio`) dan Radio Group (`antd-radio-group`) | checked, label, disabled; Group: direction, disabled, options/value di export; Radio.Button `optionType`, `buttonStyle`, `block` (selesai 2026-12-26) | - |

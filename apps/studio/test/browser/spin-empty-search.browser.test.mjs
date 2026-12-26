@@ -64,13 +64,15 @@ const CASES = [
     {
         templateId: 'antd-search',
         name: 'Search Field',
-        // Input's outline is transparent at rest and is skipped, as in strict-parity.
+        // The bar starts with an Input and an Icon Button: their masters come first.
+        before: ['input', 'icon-button'],
+        // The Input's outline is transparent at rest and is skipped, as in strict-parity.
         outline: false,
         // The Design System frame grows by this much below the component, which is the last template made: see frameWithRoom.
         room: 200,
         states: [
-            { name: 'suffix', props: { hasSuffix: true } },
-            { name: 'no-suffix', props: { hasSuffix: false } },
+            { name: 'default', props: { enterButton: false } },
+            { name: 'enter-button', props: { enterButton: true } },
         ],
     },
 ];

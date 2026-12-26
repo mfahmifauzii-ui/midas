@@ -12046,6 +12046,8 @@ function propagateModes(layer, def, values, modeNames = {}) {
         for (const item of doc.children(layer.id).filter(c => c.isInstance)) {
             const master = componentById(item.sourceId), collectionId = master?.behavior?.variables?.[spec.prop];
             const itemTemplate = templateOfInstance(item);
+            // An entry may write only some of the templates the slot takes (`only`: a Search's button, not its Input, takes the enter look).
+            if (spec.only && !spec.only.includes(itemTemplate?.id)) continue;
             // A literal enum of the item takes the mapped value through the same plan as a prop edit.
             if (!collectionId && itemTemplate?.props[spec.prop]?.source === 'literal' && spec.map[own] !== undefined) {
                 if (resolveProps(itemTemplate, item.behavior?.props ?? {})[spec.prop] !== spec.map[own]) {
@@ -12261,6 +12263,8 @@ function seedSlot(owner, layer, def) {
                 doc.touch(copies[0]);
             }
         }
+        // A seed that fills takes what its row leaves (a Search's Input beside its button), as an override the sync keeps.
+        if (seed.fill === true) { copies[0].layoutSizingH = 'fill'; copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }; doc.touch(copies[0]); }
         // The instance now decides what this slot holds: a sync from the main component keeps what was put there.
         const slot = doc.get(layer.id);
         if (claimSlot(slot)) doc.touch(slot);
