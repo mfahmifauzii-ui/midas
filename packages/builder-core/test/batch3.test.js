@@ -637,17 +637,17 @@ test('a disabled or read only picker keeps its value, and a click elsewhere clea
     assert.equal(applyClear(fakeEl('div')), false);
 });
 
-test('a picker has a clear button while Clearable is on, an Appearance of box or underline, and reports the clear to the host', () => {
+test('a picker has a clear button while Clearable is on, antd\'s variant (outlined, filled, borderless, underlined), and reports the clear to the host', () => {
     for (const id of ['antd-date-picker', 'antd-time-picker']) {
         const picker = get(id);
         assert.deepEqual(validateTemplateSchema(picker), [], id);
         assert.ok(layers(picker, { clearable: true }).includes('clearBox'));
         assert.ok(!layers(picker, { clearable: false }).includes('clearBox'));
-        assert.deepEqual(picker.props.appearance.modes, ['box', 'underline']);
-        assert.deepEqual(picker.tokenRoles.borderLeftWidth, { box: 'border-width', underline: 'border-width-none' });
-        assert.equal(picker.tokenRoles.borderBottomWidth, 'border-width', 'the underline keeps its bottom side');
-        assert.deepEqual(picker.tokenRoles.radius, { box: 'radius', underline: 'radius-none' });
-        assert.deepEqual(picker.tokenRoles.bg, { box: 'bg', underline: 'transparent' });
+        assert.deepEqual(picker.props.variant.modes, ['outlined', 'filled', 'borderless', 'underlined']);
+        assert.deepEqual(picker.tokenRoles.borderLeftWidth, { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width-none' });
+        assert.equal(picker.tokenRoles.borderBottomWidth.underlined, 'border-width', 'the underline keeps its bottom side');
+        assert.deepEqual(picker.tokenRoles.radius, { outlined: 'radius', filled: 'radius', borderless: 'radius', underlined: 'radius-none' });
+        assert.equal(picker.tokenRoles.bg.filled, 'bg-subtle');
     }
     const { jsx } = exportOf(get('antd-date-picker'), 'DatePicker');
     assert.match(jsx, /onClear\?: \(\) => void;/);

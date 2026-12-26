@@ -6,7 +6,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 // The Date Picker and the Time Picker share one shape (the Select's): a trigger that shows the chosen value (or its placeholder) with an icon and, while Clearable is on, a clear
 // button; under it the popup, an instance content slot the designer fills. Like the Select, the trigger opens the popup (a local `open` state, popup.js); the popup is drawn on the
-// canvas always. Status (default | error | warning, antd's) colours the trigger's border; Appearance is box (a full border, a radius, a fill) or underline (the bottom border alone); Size is the five
+// canvas always. Status (default | error | warning, antd's) colours the trigger's border; Variant is antd's (outlined, filled, borderless, underlined: the bottom border alone); Size is the five
 // Midas steps. Disabled and Read only do not open it. Ant Design structure only; the label and the hint are the FormItem's.
 
 const ICON = { colour: 'fg-icon', disabledColour: 'fg-disabled', size: 'iconSize' };
@@ -47,7 +47,8 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
         rootWidth: 280,
         props: {
             size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
-            appearance: { source: 'variable', collection: 'Appearance', modes: ['box', 'underline'], defaultMode: 'box', control: 'segmented' },
+            // antd's variant: outlined, filled (the subtle fill, no border), borderless, underlined (the bottom side only), as the Select's.
+            variant: { source: 'variable', collection: 'Variant', modes: ['outlined', 'filled', 'borderless', 'underlined'], defaultMode: 'outlined' },
             status: { source: 'variable', collection: 'Status', modes: ['default', 'error', 'warning'], defaultMode: 'default' },
             icon: { source: 'literal', type: 'iconComponent', default: null },
             feedback: FEEDBACK_PROP,
@@ -65,8 +66,8 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
         ],
         tokens: {
             fromSize: ['popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-disabled'],
-            // The look of the trigger: the box has a fill, a radius and all four sides; the underline only its bottom side.
-            fromAppearance: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
+            // The look of the trigger by its variant: a fill, a radius and the sides it draws.
+            fromVariant: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
             fromStatus: ['trigger-border', 'border-open', ...FEEDBACK_TOKENS],
         },
         tokenKinds: {
@@ -86,13 +87,13 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             fg: 'fg',
             'fg-icon': 'fg-secondary',
             'fg-disabled': 'fg-disabled',
-            bg: { box: 'bg', underline: 'transparent' },
-            'bg-disabled': { box: 'bg-disabled', underline: 'transparent' },
-            radius: { box: 'radius', underline: 'radius-none' },
-            borderLeftWidth: { box: 'border-width', underline: 'border-width-none' },
-            borderTopWidth: { box: 'border-width', underline: 'border-width-none' },
-            borderRightWidth: { box: 'border-width', underline: 'border-width-none' },
-            borderBottomWidth: 'border-width',
+            bg: { outlined: 'bg', filled: 'bg-subtle', borderless: 'transparent', underlined: 'transparent' },
+            'bg-disabled': { outlined: 'bg-disabled', filled: 'bg-disabled', borderless: 'transparent', underlined: 'transparent' },
+            radius: { outlined: 'radius', filled: 'radius', borderless: 'radius', underlined: 'radius-none' },
+            borderLeftWidth: { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width-none' },
+            borderTopWidth: { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width-none' },
+            borderRightWidth: { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width-none' },
+            borderBottomWidth: { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width' },
             'trigger-border': { default: 'border', error: 'error', warning: 'warning' },
             'border-open': { default: presetRole('primary', 'solid'), error: 'error', warning: 'warning' },
         },
