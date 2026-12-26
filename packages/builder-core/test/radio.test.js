@@ -18,7 +18,7 @@ test('Radio is a registered form control whose primary slot is the label; it has
     assert.ok(radio);
     assert.equal(radio.isControl, true);
     assert.equal(radio.primarySlot, 'label');
-    assert.deepEqual(Object.keys(radio.props), ['color', 'size', 'checked', 'hasLabel', 'label', 'disabled']);
+    assert.deepEqual(Object.keys(radio.props), ['color', 'size', 'checked', 'hasLabel', 'label', 'button', 'solid', 'block', 'buttonChecked', 'solidChecked', 'disabled']);
 });
 
 test('a fresh instance shows ONE text node: the label; the label is never lost on a toggle', () => {
@@ -30,11 +30,12 @@ test('a fresh instance shows ONE text node: the label; the label is never lost o
     assert.equal(instanceFor(model, { label: 'Option A', hasLabel: true }).find(n => n.name === 'label').text, 'Option A');
 });
 
-test('the box is round, bound to its tokens, and the one border-drawing element', () => {
+test('the box is round, bound to its tokens, and the one border-drawing element while the radio is no button', () => {
     assert.deepEqual(model.created.map(n => n.name), ['box']);
     const box = model.created[0];
     assert.deepEqual(Object.keys(box.vars).sort(), ['fills.0', 'h', 'radius', 'stroke', 'strokeWidth', 'w']);
-    assert.equal(model.frame.vars?.stroke, undefined);
+    // The root's border is Radio.Button's: clear and no width at rest.
+    assert.deepEqual([radio.tokenRoles['root-border'], radio.tokenRoles.rootBorderWidth], ['transparent', 'space-0']);
     assert.equal(radio.tokenRoles.boxRadius, 'radius-full');
     assert.deepEqual([box.primaryAlign, box.counterAlign], ['center', 'center']);
     const doc = { variables: model.variables, pages: [{ name: 'p', nodes: [model.frame, ...model.created] }] };
@@ -43,7 +44,16 @@ test('the box is round, bound to its tokens, and the one border-drawing element'
 
 test('checked recolours the border only; disabled wins over checked', () => {
     assert.deepEqual(radio.persistentStates.checked.tokens, { 'box-border': 'box-border-checked' });
-    assert.deepEqual(Object.keys(radio.persistentStates), ['checked', 'disabled']);
+    assert.deepEqual(Object.keys(radio.persistentStates), ['checked', 'button', 'buttonChecked', 'solidChecked', 'block', 'disabled']);
+});
+
+test('Radio.Button: the root is a bordered box of the control height, no round box; checked recolours (outline) or fills (solid)', () => {
+    assert.equal(radio.anatomy.find(a => a.id === 'box').hideWhen, 'button');
+    assert.deepEqual(radio.persistentStates.button.tokens, { 'root-bg': 'button-bg', 'root-border': 'button-border', rootBorderWidth: 'borderWidth', rootPaddingX: 'buttonPaddingX', rootMinHeight: 'buttonHeight', rootRadius: 'buttonRadius' });
+    assert.deepEqual(radio.persistentStates.buttonChecked.tokens, { 'root-border': 'accent', fg: 'accent' });
+    assert.deepEqual(radio.persistentStates.solidChecked.tokens, { 'root-bg': 'accent', 'root-border': 'accent', fg: 'accent-text' });
+    const css = generateComponent(radio, model.binding, model.variables, 'Radio', model.frame, id => model.created.filter(n => n.parentId === id)).files['Radio.css'];
+    assert.match(css, /\.radio\[data-button\] \.radio-box[^{]*\{\n  display: none/);
 });
 
 test('the label is bound to colour and typography, hug x hug, with no width or height variable', () => {

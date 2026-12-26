@@ -13,7 +13,7 @@ test('Radio Group is registered, valid, and takes Size from the variable collect
     assert.ok(group, 'Radio Group is in the registry');
     assert.equal(group.name, 'Radio Group');
     assert.deepEqual(validateTemplateSchema(group, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(group.props).sort(), ['direction', 'disabled', 'size']);
+    assert.deepEqual(Object.keys(group.props).sort(), ['block', 'buttonStyle', 'buttons', 'direction', 'disabled', 'optionType', 'size']);
     assert.equal(group.props.size.source, 'variable');
     assert.equal(group.props.direction.source, 'literal');
 });
@@ -65,4 +65,13 @@ test('a Radio in the options frame is exclusive in Play; a Radio standing alone 
     const box = { id: 'options-box', type: 'frame', name: 'Options', parentId: row.id, propBind: { slot: 'items' }, fills: [], layout: 'horizontal' };
     const boxed = toDomTree({ pages: [{ id: 'p', name: 'S', nodes: [...master, row, box, { ...inst, parentId: box.id }] }], variables: radioModel.variables }, row.id);
     assert.equal(toggleRootOf(boxed.root).attrs['data-toggle-exclusive'], true);
+});
+
+test('optionType button joins the radios as buttons (antd Radio.Button): the options overlap and square their meeting corners; buttonStyle and block reach every radio', () => {
+    const items = group.slots.find(s => s.id === 'items');
+    assert.deepEqual(items.propagate, { disabled: 'disabled', optionType: { prop: 'button', is: 'button' }, buttonStyle: { prop: 'solid', is: 'solid' }, block: 'block' });
+    assert.deepEqual(group.joint, { box: 'options', prop: 'direction', inner: [], when: 'buttons' });
+    assert.deepEqual(group.persistentStates.buttons.tokens, { gap: 'gapJoined' });
+    assert.equal(group.tokenRoles.gapJoined, 'gap-overlap');
+    assert.deepEqual(group.props.optionType.node, { key: 'options', field: 'joinChildren', values: { default: false, button: true } });
 });

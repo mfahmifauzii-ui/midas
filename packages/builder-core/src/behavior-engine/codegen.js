@@ -2141,21 +2141,23 @@ function rowRules(template, binding, variables, defaults) {
  */
 function jointRules(template) {
     if (!template.joint) return [];
-    const { box, prop, inner } = template.joint, items = `.${template.id}-${box}`;
+    // A joint may hold only while a state does (a Radio Group of buttons): its rules then name that state's attribute.
+    const { box, prop, inner, when } = template.joint, items = `.${template.id}-${box}`;
+    const only = when ? template.statePseudo[when] ?? '' : '';
     const sides = { horizontal: { first: ['top-left', 'bottom-left'], last: ['top-right', 'bottom-right'] }, vertical: { first: ['top-left', 'top-right'], last: ['bottom-left', 'bottom-right'] } };
     const rules = [];
     for (const [direction, { first, last }] of Object.entries(sides)) {
         for (const [pseudo, corners] of [['not(:first-child)', first], ['not(:last-child)', last]]) {
-            const item = `.${template.id}[data-${prop}="${direction}"] > ${items} > *:${pseudo}`;
+            const item = `.${template.id}${only}[data-${prop}="${direction}"] > ${items} > *:${pseudo}`;
             // A box of the same kind inside this one squares everything it holds on that side.
             const nested = (template.slots ?? []).some(s => s.accepts?.includes(template.id)) ? [`${item}.${template.id} *`] : [];
             rules.push(`${[item, ...inner.map(name => `${item} .${name}`), ...nested].join(',\n')} {\n${corners.map(corner => `  border-${corner}-radius: 0 !important;\n`).join('')}}\n`);
         }
     }
-    rules.push(`${items} > *:hover,\n${items} > *:focus-within {\n  position: relative;\n}\n`);
+    rules.push(`.${template.id}${only} > ${items} > *:hover,\n.${template.id}${only} > ${items} > *:focus-within {\n  position: relative;\n}\n`);
     // The overlap runs down a stacked box, not across as the anatomy's direction writes it.
     const gap = template.display[box]?.gap;
-    if (gap !== undefined) rules.push(`.${template.id}[data-${prop}="vertical"] > ${items} > * + * {\n  margin-left: 0;\n  margin-top: min(0px, var(${cssVarOf(template.id, gap)}));\n}\n`);
+    if (gap !== undefined) rules.push(`.${template.id}${only}[data-${prop}="vertical"] > ${items} > * + * {\n  margin-left: 0;\n  margin-top: min(0px, var(${cssVarOf(template.id, gap)}));\n}\n`);
     return rules;
 }
 
