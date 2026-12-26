@@ -5,15 +5,19 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 // List (antd List): a column of List Item instances and nothing else. The Items box holds only List Items, and a new List starts with one; the
 // Plus row of the Behavior tab adds one more. Separator puts a Divider between the items: one between each pair, none while it is off (the Divider
 // follows the items). The items sit with no gap between them: the Divider, when on, is the only space between two items.
+// antd's header and footer are texts over and under the items (made while not empty), and bordered draws the list's border, radius and side padding.
 
 /** @type {TemplateSchema} */
 export const LIST = {
     id: 'list',
     name: 'List',
+    primarySlot: 'header',
     element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
+        { id: 'header', name: 'Header', kind: 'text', optional: true, managed: true, fill: true, typography: 'text', shownWhen: { prop: 'header', empty: false } },
         // The items frame: the List Item instances sit in it; the Separator's Dividers sit between them.
         { id: 'listBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
+        { id: 'footer', name: 'Footer', kind: 'text', optional: true, managed: true, fill: true, typography: 'text', shownWhen: { prop: 'footer', empty: false } },
     ],
     icons: [],
     rootLayout: 'vertical',
@@ -23,6 +27,9 @@ export const LIST = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         separator: { source: 'literal', type: 'boolean', default: true },
+        header: { source: 'literal', type: 'string', default: '', node: { key: 'header', field: 'text' } },
+        footer: { source: 'literal', type: 'string', default: '', node: { key: 'footer', field: 'text' } },
+        bordered: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
@@ -35,14 +42,30 @@ export const LIST = {
             separator: { template: 'antd-divider', prop: 'separator', follow: { size: 'size' } },
         },
     ],
-    tokens: {},
-    tokenKinds: {},
-    tokenRoles: {},
-    persistentStates: { disabled: { prop: 'disabled', tokens: {} } },
+    tokens: { fromSize: ['fg', 'textTypography', 'gap', 'border', 'borderWidth', 'borderWidthOn', 'radius', 'radiusOn', 'paddingX', 'paddingXOn', 'paddingY', 'paddingYOn'] },
+    tokenKinds: { fg: 'color', border: 'color', textTypography: 'typography', gap: 'length', borderWidth: 'length', borderWidthOn: 'length', radius: 'length', radiusOn: 'length', paddingX: 'length', paddingXOn: 'length', paddingY: 'length', paddingYOn: 'length' },
+    tokenRoles: {
+        fg: 'fg', border: 'border', textTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
+        // antd: the header and footer 12 from the items.
+        gap: roleLadder(['space-8', 'space-8', 'space-12', 'space-12', 'space-16']),
+        borderWidth: 'border-width-none', borderWidthOn: 'border-width', radius: 'radius-none', radiusOn: 'radius-lg',
+        // antd's bordered list: 24 at the sides (16 small, 24 large).
+        paddingX: 'padding-none', paddingXOn: roleLadder(['space-12', 'space-16', 'space-24', 'space-24', 'space-24']),
+        // and the header and footer 12 inside the border.
+        paddingY: 'padding-none', paddingYOn: roleLadder(['space-8', 'space-8', 'space-12', 'space-12', 'space-16']),
+    },
+    persistentStates: {
+        bordered: { prop: 'bordered', marker: true, tokens: { borderWidth: 'borderWidthOn', radius: 'radiusOn', paddingX: 'paddingXOn', paddingY: 'paddingYOn' } },
+        disabled: { prop: 'disabled', tokens: {} },
+    },
     previewStates: {},
-    statePseudo: { disabled: ':disabled' },
+    statePseudo: { bordered: '[data-bordered]', disabled: ':disabled' },
     parts: [],
     playOnly: [],
-    display: {},
+    display: {
+        root: { stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
+        header: { fill: 'fg', typography: 'textTypography' },
+        footer: { fill: 'fg', typography: 'textTypography' },
+    },
     events: [],
 };

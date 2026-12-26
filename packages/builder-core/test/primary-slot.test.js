@@ -7,7 +7,6 @@ import { ICON_START } from '../src/templates/icon-slots.js';
 import { INPUT } from '../src/templates/input.js';
 import { FORM_ITEM } from '../src/templates/form-item.js';
 import { ICON_BUTTON } from '../src/templates/icon-button.js';
-import { LIST } from '../src/templates/list.js';
 
 const clone = o => structuredClone(o);
 
@@ -20,9 +19,7 @@ test('Button, Input and FormItem declare their primary text part, and it names a
 
 test('a template with no text part declares no primary slot and is valid', () => {
     assert.equal(ICON_BUTTON.primarySlot, undefined);
-    assert.equal(LIST.primarySlot, undefined);
     assert.deepEqual(validateTemplateSchema(ICON_BUTTON), []);
-    assert.deepEqual(validateTemplateSchema(LIST), []);
 });
 
 test('primarySlotOf reads the declaration', () => {

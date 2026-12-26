@@ -22,7 +22,7 @@ export const EMPTY = {
         { id: 'icon', kind: 'icon', optional: true, managed: true },
         { id: 'description', kind: 'text', optional: true, managed: true, typography: 'label', shownWhen: { prop: 'description', empty: false } },
     ],
-    icons: [{ show: 'hasImage', slot: 'icon', component: 'icon', label: 'Image', tokens: { colour: 'fg-secondary', disabledColour: 'fg-secondary', size: 'imageSize' } }],
+    icons: [{ show: 'hasImage', slot: 'icon', component: 'icon', label: 'Image', tokens: { colour: 'image-fg', disabledColour: 'image-fg', size: 'imageSize' } }],
     slots: [
         // The action is an instance (a Button or a Link) that sits under the description, shown while hasAction is on.
         { id: 'action', name: 'Action', description: 'A Button or Link under the description', holds: 'instance', min: 0, max: 1, accepts: ['button', 'antd-link'], onlyAccepts: true, required: true, layout: 'horizontal', shownWhen: { prop: 'hasAction', is: true }, seed: [{ template: 'button', props: { label: 'Action' }, follow: { size: 'size' } }] },
@@ -35,21 +35,27 @@ export const EMPTY = {
         hasImage: { source: 'literal', type: 'boolean', default: true, requires: ['size'] },
         description: { source: 'literal', type: 'string', default: 'No Data', node: { key: 'description', field: 'text' } },
         icon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasImage', is: true }, remembered: true },
+        // antd's image Empty.PRESENTED_IMAGE_SIMPLE: a smaller, lighter image (the one for a list or a table).
+        image: { source: 'literal', type: 'enum', options: ['default', 'simple'], labels: { default: 'Default', simple: 'Simple' }, default: 'default', visibleIf: { prop: 'hasImage', is: true } },
+        simple: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'image', is: 'simple' } } },
         hasAction: { source: 'literal', type: 'boolean', default: false, requires: ['size'] },
     },
     tokens: {
-        fromSize: ['imageSize', 'gap', 'labelTypography', 'fg-secondary'],
+        fromSize: ['imageSize', 'imageSizeSimple', 'gap', 'labelTypography', 'fg-secondary', 'image-fg', 'image-fg-simple'],
     },
-    tokenKinds: { 'fg-secondary': 'color', imageSize: 'length', gap: 'length', labelTypography: 'typography' },
+    tokenKinds: { 'fg-secondary': 'color', 'image-fg': 'color', 'image-fg-simple': 'color', imageSize: 'length', imageSizeSimple: 'length', gap: 'length', labelTypography: 'typography' },
     tokenRoles: {
         'fg-secondary': 'fg-secondary',
+        'image-fg': 'fg-secondary',
+        'image-fg-simple': 'border',
         imageSize: IMAGE_SIZE,
+        imageSizeSimple: roleLadder(['space-24', 'space-28', 'space-40', 'space-48', 'space-56']),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         labelTypography: TEXT_STYLES,
     },
-    persistentStates: {},
+    persistentStates: { simple: { prop: 'simple', marker: true, tokens: { imageSize: 'imageSizeSimple', 'image-fg': 'image-fg-simple' } } },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { simple: '[data-simple]' },
     parts: [],
     playOnly: [],
     display: {

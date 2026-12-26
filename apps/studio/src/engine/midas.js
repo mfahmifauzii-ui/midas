@@ -11538,7 +11538,9 @@ function syncSeparators(inst, template) {
             instantiate(master.id, null, layer, { keepSelection: true });
             const made = doc.children(layer.id).find(c => !before.has(c.id));
             if (!made) continue;
+            // It fills the box across, as an override: the master's own width would run past a box narrower than it (a bordered List's padding).
             made.layoutSizingH = 'fill';
+            made.overrides = { ...(made.overrides || {}), layoutSizingH: 'fill' };
             if (orient !== undefined) {
                 // The Divider lies across the direction the items run in; a vertical one hugs its line.
                 made.slotSeparator = def.id;

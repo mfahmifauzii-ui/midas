@@ -81,15 +81,20 @@ export const SPIN = {
         { id: 'hopBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: BARS },
         { id: 'bounceBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { any: [BOUNCE, BOUNCE_ALT] } },
         { id: 'dotRingBox', kind: 'frame', layout: 'none', managed: true, shownWhen: DOT_RING, spin: DOT_RING_SPIN },
+        // antd's tip: a line under the indicator, in the indicator's colour, while it is not empty.
+        { id: 'tip', kind: 'text', optional: true, managed: true, typography: 'tip', shownWhen: { all: [SPINNING, { prop: 'tip', empty: false }] } },
     ],
+    primarySlot: 'tip',
     icons: [],
-    rootLayout: 'horizontal',
+    // A column: the indicator, then its tip.
+    rootLayout: 'vertical',
     rootAlign: 'center',
     rootPrimaryAlign: 'center',
     props: {
         color: { source: 'variable', collection: 'Color', modes: COLOR_PRESETS, defaultMode: 'primary' },
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         spinning: { source: 'literal', type: 'boolean', default: true },
+        tip: { source: 'literal', type: 'string', default: '', node: { key: 'tip', field: 'text' } },
         type: {
             source: 'literal', type: 'enum', default: 'dots',
             options: ['dots', 'arc', 'ring', 'ringTwo', 'ringDot', 'ringGap', 'ringScale', 'ringScaleTwo', 'squares', 'dotSlide', 'orbit', 'bars', 'bounce', 'bounceAlt'],
@@ -98,9 +103,9 @@ export const SPIN = {
     },
     tokens: {
         fromColor: ['fg', 'ring-track'],
-        fromSize: ['iconSize', 'boxSize', 'dotSize', 'ringDot', 'dotGap', 'radiusFull', 'barGap', 'barHeight'],
+        fromSize: ['iconSize', 'boxSize', 'dotSize', 'ringDot', 'dotGap', 'radiusFull', 'barGap', 'barHeight', 'tipGap', 'tipTypography'],
     },
-    tokenKinds: { fg: 'color', 'ring-track': 'color', iconSize: 'length', boxSize: 'length', dotSize: 'length', dotGap: 'length', ringDot: 'length', radiusFull: 'length', barGap: 'length', barHeight: 'length' },
+    tokenKinds: { tipGap: 'length', tipTypography: 'typography', fg: 'color', 'ring-track': 'color', iconSize: 'length', boxSize: 'length', dotSize: 'length', dotGap: 'length', ringDot: 'length', radiusFull: 'length', barGap: 'length', barHeight: 'length' },
     tokenRoles: {
         fg: presetRoleMap('text'),
         'ring-track': presetRoleMap('border'),
@@ -116,6 +121,8 @@ export const SPIN = {
         // The bar's height is 20 px of 56 (4.3, 5, 7.1, 10, 11.4 across the Sizes).
         barHeight: roleLadder(['space-4', 'space-5', 'space-8', 'space-10', 'space-12']),
         radiusFull: 'radius-full',
+        tipGap: roleLadder(['gap-xs', 'gap-xs', 'gap-sm', 'gap', 'gap']),
+        tipTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-base', 'text-lg']),
     },
     persistentStates: {},
     previewStates: {},
@@ -170,6 +177,8 @@ export const SPIN = {
         { id: 'spin', reason: 'the arcs and the holders turn, the dots pulse, the scale rings grow and the squares and slide dots light in turn: animations, so the canvas and the export draw the indicator at rest' },
     ],
     display: {
+        root: { gap: 'tipGap' },
+        tip: { fill: 'fg', typography: 'tipTypography' },
         dotBox: { size: 'boxSize', gap: 'dotGap' },
         dotCol1: { gap: 'dotGap' },
         dotCol2: { gap: 'dotGap' },

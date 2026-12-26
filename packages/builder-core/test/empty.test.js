@@ -17,7 +17,7 @@ test('Empty is registered, valid, and holds an image, a description and an actio
     assert.ok(empty, 'Empty is in the registry');
     assert.equal(empty.name, 'Empty');
     assert.deepEqual(validateTemplateSchema(empty, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(empty.props).sort(), ['description', 'hasAction', 'hasImage', 'icon', 'size']);
+    assert.deepEqual(Object.keys(empty.props).sort(), ['description', 'hasAction', 'hasImage', 'icon', 'image', 'simple', 'size']);
     assert.deepEqual(empty.props.size.modes, SIZE_MODES);
     assert.equal(empty.props.description.default, 'No Data');
     assert.deepEqual(empty.slots.map(s => s.id), ['action']);
@@ -40,4 +40,9 @@ test('the action starts with a Button, is required, and is not drawn empty', () 
     assert.deepEqual(action.seed, [{ template: 'button', props: { label: 'Action' }, follow: { size: 'size' } }]);
     assert.equal(action.required, true, 'Play says when it is empty');
     assert.equal(action.showEmpty, undefined, 'an empty action takes no space in Play');
+});
+
+test('image simple (antd Empty.PRESENTED_IMAGE_SIMPLE): a smaller, lighter image', () => {
+    assert.deepEqual(empty.persistentStates.simple.tokens, { imageSize: 'imageSizeSimple', 'image-fg': 'image-fg-simple' });
+    assert.equal(empty.icons[0].tokens.colour, 'image-fg');
 });

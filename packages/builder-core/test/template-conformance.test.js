@@ -24,6 +24,7 @@ const MODELS = {
     'antd-badge': generated('antd-badge'),
     'antd-tag': generated('antd-tag'),
     'antd-checkable-tag': generated('antd-checkable-tag'),
+    'antd-card-meta': generated('antd-card-meta'),
     'antd-alert': generated('antd-alert'),
     'antd-notification': generated('antd-notification'),
     'antd-message': generated('antd-message'),

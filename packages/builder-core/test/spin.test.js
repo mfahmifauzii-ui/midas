@@ -19,7 +19,7 @@ test('Spin is registered, valid, with Color, Size, spinning and Type (dots or ar
     assert.ok(spin, 'Spin is in the registry');
     assert.equal(spin.name, 'Spin');
     assert.deepEqual(validateTemplateSchema(spin, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(spin.props).sort(), ['color', 'size', 'spinning', 'type']);
+    assert.deepEqual(Object.keys(spin.props).sort(), ['color', 'size', 'spinning', 'tip', 'type']);
     assert.deepEqual(spin.props.color.modes, COLOR_PRESETS);
     assert.deepEqual(spin.props.size.modes, SIZE_MODES);
     assert.deepEqual(spin.props.type.options, ['dots', 'arc', 'ring', 'ringTwo', 'ringDot', 'ringGap', 'ringScale', 'ringScaleTwo', 'squares', 'dotSlide', 'orbit', 'bars', 'bounce', 'bounceAlt']);
@@ -75,4 +75,10 @@ test('the geometry is antd\'s proportions, and every Size has its own value: the
 test('the holder turns as a whole (1.2 seconds, antd), and each dot pulses 0.4 seconds after the one before', () => {
     assert.deepEqual(spin.anatomy.find(s => s.id === 'dotBox').spin, { seconds: 1.2 });
     assert.deepEqual(spin.parts.filter(p => /^dot\d$/.test(p.id)).map(p => p.pulse.delayMs), [0, 400, 800, 1200]);
+});
+
+test('tip (antd Spin tip): a line under the indicator in its colour, made while spinning and not empty', () => {
+    assert.equal(spin.rootLayout, 'vertical');
+    assert.deepEqual(spin.anatomy.find(a => a.id === 'tip').shownWhen, { all: [{ prop: 'spinning', is: true }, { prop: 'tip', empty: false }] });
+    assert.deepEqual(spin.display.tip, { fill: 'fg', typography: 'tipTypography' });
 });

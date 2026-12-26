@@ -57,3 +57,11 @@ test('a box that holds instances must restrict them (accepts and onlyAccepts)', 
     delete open.slots[0].onlyAccepts;
     assert.ok(validateTemplateSchema(open, { templateIds: new Set(TEMPLATES.keys()) }).some(p => /needs accepts and onlyAccepts/.test(p)));
 });
+
+test('header, footer and bordered (antd List): texts over and under the items, and the list border, radius and side padding', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const list = TEMPLATES.get('list');
+    assert.deepEqual(list.anatomy.map(a => a.id), ['header', 'listBox', 'footer']);
+    assert.deepEqual(list.persistentStates.bordered.tokens, { borderWidth: 'borderWidthOn', radius: 'radiusOn', paddingX: 'paddingXOn', paddingY: 'paddingYOn' });
+    assert.deepEqual([list.tokenRoles.borderWidth, list.tokenRoles.borderWidthOn], ['border-width-none', 'border-width']);
+});

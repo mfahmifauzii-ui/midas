@@ -25,11 +25,11 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 | Komponen | Sudah ada | Selisih dari antd |
 |---|---|---|
 | Tag (`antd-tag`), Checkable Tag (`antd-checkable-tag`) | Color preset (warna status antd = preset success, info, danger, warning, neutral), Variant filled/solid/outlined, Size, icon, closable; CheckableTag checked dan disabled (selesai 2026-12-26) | ikon status antd dipilih designer lewat icon; grup CheckableTag tidak ada di antd v5; warna kustom (di luar preset, harus lewat variabel) |
-| List (`list`, `antd-list-item`) | kotak List Item, separator, Size, disabled; item: title, description, leading/trailing | `header`, `footer`, `bordered`, `itemLayout: 'vertical'`, `loading`, `loadMore`, `pagination`, `grid`; List.Item `actions` dan `extra`; List.Item.Meta `avatar` |
+| List (`list`, `antd-list-item`) | kotak List Item, separator, Size, disabled; item: title, description, leading/trailing | `header`, `footer` (teks), `bordered` selesai (2026-12-26); `itemLayout: 'vertical'`, `loading`, `loadMore`, `pagination`, `grid`; List.Item `actions` dan `extra`; List.Item.Meta `avatar` |
 | Tree (`antd-tree`, `antd-tree-node`) | daftar datar dengan Level, chevron, lipat di Play, checkable, selected | `showLine`, `showIcon`, `blockNode`, `multiple`, `draggable`, `checkStrictly` dan centang induk mengikuti anak, `defaultExpandAll`/mulai terlipat, `loadData` (sudah di TreeSelect), `DirectoryTree` |
 | Calendar (`antd-calendar`) | bulan dan tahun, nilai, range, min/max, hari ini | `fullscreen` (kartu kecil vs layar penuh), `cellRender` (isi sel, Tahap 8 "Calendar jadwal"), `headerRender` dengan Select bulan/tahun, `showWeek`, `validRange` |
 | Descriptions | sudah di Tahap 2 | - |
-| Empty (`antd-empty`) | ikon default, deskripsi, aksi | `image` simple (`PRESENTED_IMAGE_SIMPLE`), `imageStyle` |
+| Empty (`antd-empty`) | ikon default, deskripsi, aksi | `image` simple selesai (2026-12-26: gambar lebih kecil dan lebih terang); `imageStyle` |
 | Typography: Text, Title, Paragraph, Link | type, strong, italic, underline, delete, code, mark, disabled; Title level 1 sampai 5; Paragraph ellipsis, rows, expandable, copyable; Link href | `keyboard` dan Link `target` selesai (2026-12-26; keyboard memakai kotak code, tepi bawah kbd yang lebih tebal belum); `editable`; `copyable` dan `ellipsis` di Text dan Title (baru di Paragraph); ellipsis `suffix`, `tooltip`, `symbol`, expandable `collapsible` |
 
 ## Feedback dan overlay
@@ -38,7 +38,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 |---|---|---|
 | Alert (`antd-alert`) | type, Variant, showIcon, title, description, action, closable, banner, Size | antd tidak punya Variant (tambahan Midas, tetap); `afterClose`/`onClose` di export; demo banner loop (marquee) |
 | Dialog / Modal (`antd-dialog`) | title, closable, close icon, description, footer (slot Button), closeOnEsc, Size; buka dan tutup lewat overlay Prototype | `centered`, `mask` dan `maskClosable` sebagai prop, `okText`/`cancelText`/`okType`/`confirmLoading` (sekarang lewat Button di footer), `loading` (skeleton), metode `Modal.confirm/info/success/error/warning` dan `useModal` di export |
-| Spin (`antd-spin`) | spinning, type (dots, arc, ring), Color, Size | `tip`, `delay`, `percent` (lingkaran kemajuan, v5.18), `fullscreen`, Spin yang membungkus isi (children diredupkan) |
+| Spin (`antd-spin`) | spinning, type (dots, arc, ring), Color, Size | `tip` selesai (2026-12-26: baris di bawah indikator, root jadi kolom); `delay`, `percent` (lingkaran kemajuan, v5.18), `fullscreen`, Spin yang membungkus isi (children diredupkan) |
 | Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow`, `pointAtCenter`, `trigger` selesai (2026-12-26); `color` (preset), `mouseEnterDelay`/`mouseLeaveDelay`, `open` terkendali di export |
 | Popover (`antd-popover`) | Button trigger, panel judul, deskripsi, isi, aksi, placement | `arrow`, `pointAtCenter`, `trigger` selesai (2026-12-26, hover bawaan seperti antd); `open`/`onOpenChange` di export |
 | Skeleton (`antd-skeleton`) | type text, paragraph, avatar, button, input, image, node; active; shape; block | `paragraph.rows` dan lebar baris, `title.width`, `round`, `loading` yang membungkus isi |
@@ -50,7 +50,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 | Breadcrumb (`antd-breadcrumb`, item) | item dengan href, separator teks atau ikon, truncated dengan dropdown di Play | menu dropdown pada satu item (`items[].menu`), `params`, export dropdown truncated |
 | Anchor (`antd-anchor`, link) | kolom link, ink di kiri, Size | `direction: 'horizontal'`, link bersarang, `affix`, `offsetTop`/`targetOffset`; gulir ke target ada di Tahap 8 item 40 |
 | Layout (`antd-layout`, Header/PageHeader, Content, Footer, Sider via Menu) | slot header, sider, footer; Sider Theme, logo | Sider `collapsible`, `collapsed`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; header tetap (fixed) |
-| Card (`antd-card`) | head (title, extra), cover, body, actions, Size, Variant, Type inner, hoverable | `loading` (skeleton), `tabList`/`activeTabKey`/`tabBarExtraContent`, `Card.Grid`, `Card.Meta` (avatar, title, description) |
+| Card (`antd-card`) | head (title, extra), cover, body, actions, Size, Variant, Type inner, hoverable | `Card.Meta` selesai (2026-12-26, `antd-card-meta`: Avatar, title, description, diisi ke body); `loading` (skeleton), `tabList`/`activeTabKey`/`tabBarExtraContent`, `Card.Grid` |
 | Divider (`antd-divider`) | orientation, teks, placement start/center/end, plain, Style dashed/dotted | `orientationMargin`; Size antd small/middle/large untuk jarak (Divider tidak punya Size di Midas, keputusan 2026-11-19) |
 
 ## Bukan komponen antd (Modula atau Midas)
