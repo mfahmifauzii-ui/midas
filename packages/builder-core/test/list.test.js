@@ -65,3 +65,18 @@ test('header, footer and bordered (antd List): texts over and under the items, a
     assert.deepEqual(list.persistentStates.bordered.tokens, { borderWidth: 'borderWidthOn', radius: 'radiusOn', paddingX: 'paddingXOn', paddingY: 'paddingYOn' });
     assert.deepEqual([list.tokenRoles.borderWidth, list.tokenRoles.borderWidthOn], ['border-width-none', 'border-width']);
 });
+
+test("antd List's pagination: a Pagination under the items while Has pagination is on, in the List's Size", () => {
+    const list = TEMPLATES.get('list');
+    const slot = list.slots.find(s => s.id === 'pagination');
+    assert.deepEqual([slot.shownWhen, slot.accepts, slot.seed[0].template], [{ prop: 'hasPagination', is: true }, ['antd-pagination'], 'antd-pagination']);
+});
+
+test('a frame bound to a template takes its clip with the auto layout: off unless the template clips its content', async () => {
+    const { applyTemplateToFrame } = await import('../src/behavior-engine/template-master.js');
+    const divider = TEMPLATES.get('antd-divider');
+    const frame = { id: 'f', type: 'frame', clip: true, layout: 'none' };
+    let k = 0;
+    applyTemplateToFrame(divider, { frame, children: [], binding: { variables: {} }, variables: { collections: [], items: [] }, idOf: key => `${key}-${k++}` });
+    assert.equal(frame.clip, false);
+});

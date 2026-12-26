@@ -158,7 +158,8 @@ export function applyTemplateToFrame(template, { frame, children, binding, varia
     // A master lays its parts out as an auto layout frame, the way the canvas lays out a component; a frame that is already auto layout keeps its own.
     // The alignment is a default, written once with the layout: after that the node owns it, so a second run, Auto Fix or a sync leaves it be.
     if (!frame.layout || frame.layout === 'none') {
-        Object.assign(frame, { layout: template.rootLayout ?? 'horizontal', gap: 0, padding: 0, counterAlign: template.rootAlign ?? 'start', layoutSizingH: 'hug' });
+        // The clip is the template's too (a frame clips by default; a Divider's root, as tall as its line, would clip the line away on the canvas).
+        Object.assign(frame, { layout: template.rootLayout ?? 'horizontal', gap: 0, padding: 0, counterAlign: template.rootAlign ?? 'start', layoutSizingH: 'hug', clip: template.clipsContent === true });
         if (template.rootPrimaryAlign !== undefined) frame.primaryAlign = template.rootPrimaryAlign;
         if (template.rootStrokeSides !== undefined) frame.strokeSides = template.rootStrokeSides;
         // Canvas stacking: true is first on top (the Tabs' default), the layer order is unchanged.

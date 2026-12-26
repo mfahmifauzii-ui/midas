@@ -30,6 +30,8 @@ export const LIST = {
         header: { source: 'literal', type: 'string', default: '', node: { key: 'header', field: 'text' } },
         footer: { source: 'literal', type: 'string', default: '', node: { key: 'footer', field: 'text' } },
         bordered: { source: 'literal', type: 'boolean', default: false },
+        // antd's pagination: a Pagination under the items, at the end as antd puts it (its total and page size are its own props).
+        hasPagination: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
@@ -41,6 +43,7 @@ export const LIST = {
             // The Divider the Separator prop puts between two items: one per pair, kept in step with the items.
             separator: { template: 'antd-divider', prop: 'separator', follow: { size: 'size' } },
         },
+        { id: 'pagination', name: 'Pagination', description: 'The page bar under the list', holds: 'instance', accepts: ['antd-pagination'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'vertical', fill: true, fillCounter: true, shownWhen: { prop: 'hasPagination', is: true }, seed: [{ template: 'antd-pagination', props: { align: 'end' }, follow: { size: 'size' } }] },
     ],
     tokens: { fromSize: ['fg', 'textTypography', 'gap', 'border', 'borderWidth', 'borderWidthOn', 'radius', 'radiusOn', 'paddingX', 'paddingXOn', 'paddingY', 'paddingYOn'] },
     tokenKinds: { fg: 'color', border: 'color', textTypography: 'typography', gap: 'length', borderWidth: 'length', borderWidthOn: 'length', radius: 'length', radiusOn: 'length', paddingX: 'length', paddingXOn: 'length', paddingY: 'length', paddingYOn: 'length' },

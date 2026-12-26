@@ -106,6 +106,7 @@ const CASES = [
     { name: 'Card Meta', id: 'antd-card-meta', deps: ['antd-avatar'], pixelShare: 0.08 },
     { name: 'Card loading', id: 'antd-card', deps: ['antd-link', 'icon-button', 'antd-skeleton'], pixelShare: 0.08, props: { loading: true } },
     { name: 'List bordered', id: 'list', deps: ['antd-list-item', 'antd-divider'], pixelShare: 0.08, props: { header: 'Header', footer: 'Footer', bordered: true } },
+    { name: 'List pagination', id: 'list', deps: ['antd-list-item', 'antd-divider', 'antd-select-option', 'antd-select', 'antd-pagination-item', 'antd-pagination'], pixelShare: 0.08, frameFill: true, props: { hasPagination: true } },
     { name: 'Skeleton rows', id: 'antd-skeleton', deps: [], pixelShare: 0.08, props: { type: 'paragraph', rows: 5, round: true } },
     { name: 'Empty simple', id: 'antd-empty', deps: [], pixelShare: 0.08, props: { image: 'simple' } },
     { name: 'Spin tip', id: 'antd-spin', deps: [], pixelShare: 0.12, props: { tip: 'Loading' } },
