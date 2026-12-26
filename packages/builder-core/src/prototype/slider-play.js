@@ -2,11 +2,14 @@
 // drag moves the thumb that is nearer, and Shift moves the first thumb from the keyboard. The root says the scale and the values (dom-tree.js `data-slider-*`) and the classes of the
 // four layers; the widths are the same share of the rail less the thumbs that the canvas and the export write (ratio.js). Element-like objects only.
 import { ratioPx } from '../behavior-engine/ratio.js';
+import { tipLabel } from '../behavior-engine/slider-marks.js';
 
 /** The value the scale gives for a share from 0 to 1: snapped to whole steps from `min`, within `min` and `max`. */
-export function sliderSnap(share, { min, max, step }) {
-    const s = Number(step) > 0 ? Number(step) : 1;
+export function sliderSnap(share, { min, max, step, marks = [] }) {
     const raw = min + Math.min(1, Math.max(0, share)) * (max - min);
+    // No step (antd's step null): the value goes to the nearest mark.
+    if (!(Number(step) > 0) && marks.length) return marks.reduce((best, m) => (Math.abs(m - raw) < Math.abs(best - raw) ? m : best), marks[0]);
+    const s = Number(step) > 0 ? Number(step) : 1;
     const snapped = min + Math.round((raw - min) / s) * s;
     // A step that does not divide the span leaves the last whole step short of max: the end of the scale is still reachable.
     return Math.round(Math.min(max, Math.max(min, snapped)) * 1e6) / 1e6;
@@ -17,16 +20,17 @@ export function sliderSnap(share, { min, max, step }) {
  * to its left, so its centre is a thumb further).
  * @param {{ x: number, left: number, width: number, thumb: number, range: boolean, second: boolean, min: number, max: number, step: number }} spec
  */
-export function sliderValueAt({ x, left, width, thumb, range, second, min, max, step }) {
+export function sliderValueAt({ x, left, width, thumb, range, second, min, max, step, marks }) {
     const room = Math.max(1, width - thumb * (range ? 2 : 1));
     const centre = x - left - thumb * (second ? 1.5 : 0.5);
-    return sliderSnap(centre / room, { min, max, step });
+    return sliderSnap(centre / room, { min, max, step, marks });
 }
 
 const read = root => ({
-    min: Number(root.getAttribute('data-slider-min')), max: Number(root.getAttribute('data-slider-max')), step: Number(root.getAttribute('data-slider-step')) || 1,
+    min: Number(root.getAttribute('data-slider-min')), max: Number(root.getAttribute('data-slider-max')), step: Number(root.getAttribute('data-slider-step')) || null,
+    marks: String(root.getAttribute('data-slider-marks') ?? '').split(',').filter(Boolean).map(Number).sort((a, b) => a - b),
     value: Number(root.getAttribute('data-slider-value')), start: Number(root.getAttribute('data-slider-start')), range: root.hasAttribute('data-slider-range'),
-    vertical: root.hasAttribute('data-slider-vertical'),
+    vertical: root.hasAttribute('data-slider-vertical'), reverse: root.hasAttribute('data-slider-reverse'),
 });
 /** The rail the layers are a share of: the element the root names (`data-slider-rail`), else the root itself. */
 const railOf = root => (root.getAttribute('data-slider-rail') ? root.querySelector(`.${root.getAttribute('data-slider-rail')}`) : null) ?? root;
@@ -45,11 +49,17 @@ function render(root) {
     if (fill) fill.style[size] = `${ratioPx({ from: s.range ? s.start : s.min, to: s.value, min: s.min, max: s.max, total, reserve })}px`;
     if (lead && s.range) lead.style[size] = `${ratioPx({ from: s.min, to: s.start, min: s.min, max: s.max, total, reserve })}px`;
     root.setAttribute('aria-valuenow', String(s.value));
+    // The marks' dots the filled part reaches take their ring (`data-reached`), unless the slider is not included.
+    for (const dot of root.querySelectorAll?.('[data-mark-value]') ?? []) {
+        const v = Number(dot.getAttribute('data-mark-value'));
+        if (!root.hasAttribute('data-excluded') && v >= (s.range ? s.start : s.min) && v <= s.value) dot.setAttribute('data-reached', ''); else dot.removeAttribute('data-reached');
+    }
     // The value bubbles (antd's tooltip) follow: the first thumb's says the start, the other the value.
     const tipOf = el => el?.querySelector?.(':scope > [class$="-tip"]');
     const startTip = tipOf(part(root, 1)), endTip = tipOf(thumb);
-    if (startTip) startTip.textContent = String(s.start);
-    if (endTip) endTip.textContent = String(s.value);
+    const format = root.getAttribute('data-slider-tip') ?? '{value}';
+    if (startTip) startTip.textContent = tipLabel(format, s.start);
+    if (endTip) endTip.textContent = tipLabel(format, s.value);
 }
 
 /** Sets the end value (or the start of a range), keeping the start at or under the end. */
@@ -72,17 +82,17 @@ export function startSliderDrag(target, clientX, clientY = 0) {
     const root = target.closest?.('[data-slider]');
     if (!root || root.hasAttribute('aria-disabled')) return null;
     const s = read(root), rail = railOf(root), thumbW = () => (part(root, 3) ? along(s, part(root, 3), true) : 0);
-    // Along the rail: x from its left, or (standing up, the minimum at the bottom) the distance up from its bottom edge.
-    const at = (x, y) => { const r = rail.getBoundingClientRect(); return s.vertical ? { x: r.bottom - y, left: 0, width: r.height } : { x, left: r.left, width: r.width }; };
-    const centre = el => { const r = el.getBoundingClientRect(); return s.vertical ? rail.getBoundingClientRect().bottom - (r.top + r.height / 2) : r.left + r.width / 2; };
+    // Along the rail from its minimum: x from its left, or (standing up) the distance up from its bottom edge; reversed (antd's reverse), from the other end.
+    const fromMin = (x, y) => { const r = rail.getBoundingClientRect(); return s.vertical ? (s.reverse ? y - r.top : r.bottom - y) : (s.reverse ? r.right - x : x - r.left); };
+    const at = (x, y) => ({ x: fromMin(x, y), left: 0, width: s.vertical ? rail.getBoundingClientRect().height : rail.getBoundingClientRect().width });
+    const centre = el => { const r = el.getBoundingClientRect(); return fromMin(r.left + r.width / 2, r.top + r.height / 2); };
     // The thumb the press moves: the nearer one of a range, by the centres of the two thumbs; a single slider has the one.
     let second = false;
     if (s.range) {
-        const a = part(root, 1), b = part(root, 3), point = at(clientX, clientY);
-        const p = s.vertical ? point.x : clientX;
+        const a = part(root, 1), b = part(root, 3), p = fromMin(clientX, clientY);
         if (a && b) second = Math.abs(p - centre(b)) <= Math.abs(p - centre(a));
     }
-    const move = (x, y = 0) => { const p = at(x, y); set(root, !s.range || second ? 'value' : 'start', sliderValueAt({ x: p.x, left: p.left, width: p.width, thumb: thumbW(), range: s.range, second, min: s.min, max: s.max, step: s.step })); };
+    const move = (x, y = 0) => { const p = at(x, y); set(root, !s.range || second ? 'value' : 'start', sliderValueAt({ x: p.x, left: p.left, width: p.width, thumb: thumbW(), range: s.range, second, min: s.min, max: s.max, step: s.step, marks: s.marks })); };
     move(clientX, clientY);
     return { move };
 }
@@ -96,7 +106,16 @@ export function startSliderDrag(target, clientX, clientY = 0) {
 export function sliderKey(root, key, shift = false) {
     if (!root?.hasAttribute?.('data-slider') || root.hasAttribute('aria-disabled')) return false;
     const s = read(root), first = s.range && shift, now = first ? s.start : s.value;
-    const to = { ArrowRight: now + s.step, ArrowUp: now + s.step, ArrowLeft: now - s.step, ArrowDown: now - s.step, PageUp: now + 10 * s.step, PageDown: now - 10 * s.step, Home: s.min, End: s.max }[key];
+    // With no step the keys move from mark to mark.
+    if (!(s.step > 0) && s.marks.length) {
+        const up = ['ArrowRight', 'ArrowUp', 'PageUp'].includes(key), down = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(key);
+        const next = key === 'Home' ? s.marks[0] : key === 'End' ? s.marks.at(-1) : up ? s.marks.find(m => m > now) ?? now : down ? [...s.marks].reverse().find(m => m < now) ?? now : undefined;
+        if (next === undefined) return false;
+        set(root, first ? 'start' : 'value', next);
+        return true;
+    }
+    const step = s.step > 0 ? s.step : 1;
+    const to = { ArrowRight: now + step, ArrowUp: now + step, ArrowLeft: now - step, ArrowDown: now - step, PageUp: now + 10 * step, PageDown: now - 10 * step, Home: s.min, End: s.max }[key];
     if (to === undefined) return false;
     set(root, first ? 'start' : 'value', sliderSnap((to - s.min) / (s.max - s.min), s));
     return true;

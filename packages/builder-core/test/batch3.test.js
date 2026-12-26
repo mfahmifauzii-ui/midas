@@ -724,3 +724,24 @@ test('a Rate with Keyboard (antd keyboard) takes the focus and the arrows move i
     assert.match(jsx, /tabIndex=\{keyboard && !disabled \? 0 : undefined\}/);
     assert.match(jsx, /\(allowHalf \? 0\.5 : 1\)/);
 });
+
+test('a slider with no step (antd step null) goes only to its marks, by drag and by key', () => {
+    assert.equal(sliderSnap(0.3, { min: 0, max: 100, step: null, marks: [0, 26, 37, 100] }), 26);
+    assert.equal(sliderSnap(0.34, { min: 0, max: 100, step: null, marks: [0, 26, 37, 100] }), 37);
+    const s = playSlider({ 'data-slider-step': '', 'data-slider-marks': '0,26,37,100', 'data-slider-value': '26' });
+    startSliderDrag(s.thumb, 240 * 0.8);
+    assert.equal(s.root.getAttribute('data-slider-value'), '100');
+    assert.equal(sliderKey(s.root, 'ArrowLeft'), true);
+    assert.equal(s.root.getAttribute('data-slider-value'), '37');
+    sliderKey(s.root, 'Home');
+    assert.equal(s.root.getAttribute('data-slider-value'), '0');
+});
+
+test('a reversed slider (antd reverse) reads the pointer from its right end', () => {
+    const s = playSlider({ 'data-slider-reverse': '' });
+    s.root.getBoundingClientRect = () => ({ left: 0, right: 240, width: 240 });
+    startSliderDrag(s.thumb, 240 - 120);
+    assert.equal(s.root.getAttribute('data-slider-value'), '50');
+    startSliderDrag(s.thumb, 230 - 220);
+    assert.equal(s.root.getAttribute('data-slider-value'), '100', 'near the left end is the maximum');
+});

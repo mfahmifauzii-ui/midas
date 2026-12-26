@@ -11772,6 +11772,15 @@ function syncSliderMarks(inst, template) {
     if (!binding) return;
     const values = resolveProps(template, inst.behavior?.props ?? {}), standing = values[template.slider.vertical] === true;
     const find = id => doc.descendants(inst.id).find(y => y.behavior?.group === id || y.behavior?.slot === id);
+    // A reversed slider (antd's reverse) turns each rail round and packs it at its other end, as the stylesheet's reversed direction does.
+    const reversed = template.slider.reverse !== undefined && values[template.slider.reverse] === true;
+    for (const id of [template.slider.rail, template.slider.railV]) {
+        const railNode = id && find(id), slot = template.anatomy.find(a => a.id === id);
+        if (!railNode || !slot) continue;
+        // The canvas packs a turned row at the alignment it names, so the other end is named too.
+        const flip = { start: 'end', end: 'start', center: 'center' }, align = reversed ? flip[slot.primaryAlign ?? 'start'] : slot.primaryAlign ?? 'start';
+        if (!!railNode.layoutReverse !== reversed || railNode.primaryAlign !== align) { railNode.layoutReverse = reversed; railNode.primaryAlign = align; doc.touch(railNode); }
+    }
     const box = find(standing ? m.boxV : m.box), rail = find(standing ? template.slider.railV : template.slider.rail), thumb = find(activeRatioSpec(template.ratio, values).thumb);
     if (!rail) return;
     // The dots of the marks are the rail's own layers (made again at every sync); the labels are the marks frame's.
@@ -11792,7 +11801,9 @@ function syncSliderMarks(inst, template) {
         remeasureText(label);
         const centre = markCentre({ value: mark.value, min: values[template.slider.min], max: values[template.slider.max], rail: length, thumb: thumbSize });
         // Under the rail the label's middle is at its point; beside a standing rail (the minimum at the bottom) its middle is that far up.
-        Object.assign(label, standing ? { x: 0, y: Math.round((length - centre - label.h / 2) * 100) / 100 } : { x: Math.round((centre - label.w / 2) * 100) / 100, y: 0 });
+        // Reversed, it is that far from the other end.
+        const along = standing !== reversed ? length - centre : centre;
+        Object.assign(label, standing ? { x: 0, y: Math.round((along - label.h / 2) * 100) / 100 } : { x: Math.round((along - label.w / 2) * 100) / 100, y: 0 });
         doc.touch(label);
     }
     // A dot on the rail at each mark, under the thumb: ringed in the primary colour while the filled part reaches it (antd's dot).
@@ -11802,9 +11813,10 @@ function syncSliderMarks(inst, template) {
     for (const mark of marks) {
         const reached = values[m.included] !== false && mark.value >= from && mark.value <= Number(values[template.slider.value]);
         const centre = markCentre({ value: mark.value, min: values[template.slider.min], max: values[template.slider.max], rail: length, thumb: thumbSize });
-        const at = standing ? { x: Math.round((rail.w - size) / 2 * 100) / 100, y: Math.round((length - centre - size / 2) * 100) / 100 } : { x: Math.round((centre - size / 2) * 100) / 100, y: Math.round((rail.h - size) / 2 * 100) / 100 };
+        const along = standing !== reversed ? length - centre : centre;
+        const at = standing ? { x: Math.round((rail.w - size) / 2 * 100) / 100, y: Math.round((along - size / 2) * 100) / 100 } : { x: Math.round((along - size / 2) * 100) / 100, y: Math.round((rail.h - size) / 2 * 100) / 100 };
         const vars = Object.fromEntries([['fills.0', itemOf(dot.bg)], ['stroke', itemOf(reached ? dot.borderActive : dot.border)], ['strokeWidth', itemOf(dot.width)], ['w', itemOf(dot.size)], ['h', itemOf(dot.size)]].filter(([, item]) => item).map(([k, item]) => [k, item.id]));
-        const made = doc.add(node('ellipse', { parentId: rail.id, name: 'dot', ...at, w: size, h: size, fills: paintOf('#ffffff'), stroke: '#000000', strokeWidth: 2, strokeAlign: 'inside', layoutPositioning: 'absolute', layoutSizingH: 'fixed', layoutSizingV: 'fixed', vars, sliderDot: true }));
+        const made = doc.add(node('ellipse', { parentId: rail.id, name: 'dot', ...at, w: size, h: size, fills: paintOf('#ffffff'), stroke: '#000000', strokeWidth: 2, strokeAlign: 'inside', layoutPositioning: 'absolute', layoutSizingH: 'fixed', layoutSizingV: 'fixed', vars, sliderDot: true, markValue: mark.value }));
         // Under the thumb: just before it among the rail's layers.
         if (thumbAt >= 0) placeAmongChildren(rail, made, thumbAt);
     }
@@ -12361,7 +12373,9 @@ function ownedFieldsOf(n, getNode, components, labels) {
     // A layer a ratio sizes (a Slider's fill) is as wide as its share of the rail: the studio writes that width, so the master's copy never overwrites it.
     const ratioSpec = n.isInstance ? undefined : ratioSpecsOf(template.ratio).find(spec => spec.layers.some(l => l.layer === key));
     const ratioSized = !ratioSpec ? [] : ratioSpec.axis === 'height' ? ['h', 'layoutSizingV'] : ['w', 'layoutSizingH'];
-    return [...literalFieldNames(template).filter(f => f.key === key).map(f => f.field), ...shownByValue, ...shownByCondition, ...mirrored, ...derivedText, ...ratioSized];
+    // A slider's rail is turned round by the sync while it is reversed: the master's copy never turns it back.
+    const turned = !n.isInstance && template.slider?.reverse !== undefined && [template.slider.rail, template.slider.railV].includes(key) ? ['layoutReverse', 'primaryAlign'] : [];
+    return [...literalFieldNames(template).filter(f => f.key === key).map(f => f.field), ...shownByValue, ...shownByCondition, ...mirrored, ...derivedText, ...ratioSized, ...turned];
 }
 /** The template of the bound instance a node belongs to (the instance root, or its label layer); null otherwise. */
 function ownedTemplateOf(n, getNode, components, labels) {

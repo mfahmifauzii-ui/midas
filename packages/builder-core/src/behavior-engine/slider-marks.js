@@ -25,3 +25,8 @@ export function markCentre({ value, min, max, rail, thumb }) {
     const share = span > 0 ? Math.min(1, Math.max(0, (value - Number(min)) / span)) : 0;
     return Math.round((thumb / 2 + share * Math.max(0, rail - thumb)) * 100) / 100;
 }
+
+/** The text of a thumb's value bubble (antd's tooltip formatter as a text): the format with {value} the value. */
+export function tipLabel(format, value) {
+    return String(format ?? '').replaceAll('{value}', String(value ?? ''));
+}

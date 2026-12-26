@@ -10,8 +10,9 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // Disabled mutes everything; Active is the pressed look (a preview state). In Play a drag on the rail sets the value in whole Steps (a range moves the nearer thumb), the
 // arrow keys, Page Up and Down, Home and End step it, and Shift moves a range's first thumb (slider-play.js); the export draws the value.
 // Each mark puts a dot on the rail, ringed in the primary colour while the filled part reaches it; Included off leaves the rail one colour.
-// Tooltip (on, antd's) shows the value over the thumb while it is hovered, focused or dragged, in Play and the export.
-// Not built: step null (marks only), reverse, the tooltip's formatter and placement, dots that follow a drag in Play.
+// Tooltip (on, antd's) shows the value by the thumb while it is hovered, focused or dragged, in Play and the export, in its Format and on its Placement.
+// Reverse (antd's) runs each rail from its other end: the canvas turns the rail round and packs it at its other end (the studio's sync), the stylesheet
+// reverses its direction, Play reads the pointer from that end, and the marks sit mirrored.
 
 const across = { prop: 'vertical', is: false }, down = { prop: 'vertical', is: true };
 const marked = { prop: 'marks', empty: false };
@@ -48,7 +49,7 @@ export const SLIDER = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         min: { source: 'literal', type: 'number', default: 0 },
         max: { source: 'literal', type: 'number', default: 100 },
-        // A step is a whole number of the scale: the value moves in whole steps from the minimum (a drag or a key).
+        // A step is a whole number of the scale: the value moves in whole steps from the minimum (a drag or a key). Empty (antd's step null): only to the marks.
         step: { source: 'literal', type: 'number', default: 1 },
         value: { source: 'literal', type: 'number', default: 40 },
         range: { source: 'literal', type: 'boolean', default: false },
@@ -66,17 +67,22 @@ export const SLIDER = {
         marks: { source: 'literal', type: 'string', default: '' },
         // antd's tooltip: the value in a bubble over the thumb while it is hovered, focused or dragged (Play and the export).
         tooltip: { source: 'literal', type: 'boolean', default: true },
+        // antd's tooltip.formatter as a text ({value} is the value) and tooltip.placement (auto: above a slider across, to the right of one standing up).
+        tooltipFormat: { source: 'literal', type: 'string', default: '{value}', visibleIf: { prop: 'tooltip', is: true } },
+        tooltipPlacement: { source: 'literal', type: 'enum', options: ['auto', 'top', 'bottom', 'left', 'right'], default: 'auto', dataAttr: true, visibleIf: { prop: 'tooltip', is: true } },
         // antd's included: the part from the start to the value is filled (off: the rail stays one colour and no dot is reached).
         included: { source: 'literal', type: 'boolean', default: true },
         excluded: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'included', is: false } } },
+        // antd's reverse: the minimum at the right (at the top standing up).
+        reverse: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     // The share a layer covers is written as its width: the lead from the minimum to the first thumb, the fill from the first thumb (the minimum when single) to the value.
     // Play: the scale and the layers a drag and the keys move (slider-play.js; the parts are lead, first thumb, fill, thumb, in that order).
     slider: {
-        min: 'min', max: 'max', step: 'step', value: 'value', start: 'start', range: 'range', vertical: 'vertical', rail: 'rail', railV: 'railV',
+        min: 'min', max: 'max', step: 'step', value: 'value', start: 'start', range: 'range', vertical: 'vertical', reverse: 'reverse', rail: 'rail', railV: 'railV',
         parts: ['lead', 'thumbStart', 'fill', 'thumb'], partsV: ['leadV', 'thumbStartV', 'fillV', 'thumbV'],
-        tip: { when: 'tooltip', bg: 'tip-bg', fg: 'tip-fg', paddingX: 'tipPaddingX', paddingY: 'tipPaddingY', radius: 'tipRadius', gap: 'tipGap', typography: 'tipTypography' },
+        tip: { when: 'tooltip', format: 'tooltipFormat', placement: 'tooltipPlacement', bg: 'tip-bg', fg: 'tip-fg', paddingX: 'tipPaddingX', paddingY: 'tipPaddingY', radius: 'tipRadius', gap: 'tipGap', typography: 'tipTypography' },
         marks: { prop: 'marks', box: 'marksBox', boxV: 'marksBoxV', typography: 'markTypography', fg: 'markFg', included: 'included', dot: { size: 'dotSize', width: 'dotBorderWidth', bg: 'dot-bg', border: 'dot-border', borderActive: 'dot-border-active' } },
     },
     ratio: {
@@ -122,12 +128,13 @@ export const SLIDER = {
     persistentStates: {
         // Not included: the fill takes the rail's colour.
         excluded: { prop: 'excluded', tokens: { fill: 'track' }, marker: true },
+        reverse: { prop: 'reverse', tokens: {}, marker: true },
         disabled: { prop: 'disabled', tokens: { track: 'track-disabled', fill: 'fill-disabled', 'thumb-border': 'thumb-border-disabled' } },
     },
     previewStates: {
         active: { fill: 'fill-active', 'thumb-border': 'thumb-border-active' },
     },
-    statePseudo: { excluded: '[data-excluded]', disabled: ':disabled', active: ':active' },
+    statePseudo: { excluded: '[data-excluded]', reverse: '[data-reverse]', disabled: ':disabled', active: ':active' },
     parts: [],
     playOnly: [
         { id: 'active', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows the pressed look' },

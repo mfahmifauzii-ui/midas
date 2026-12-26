@@ -1509,7 +1509,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (template.slider?.marks && [template.slider.marks.box, template.slider.marks.boxV].includes(slot.id)) inner.push(sliderMarksJsx(template, slot.id === template.slider.marks.boxV));
         // A thumb's value bubble (antd's Slider tooltip): the first thumb says the start, the other the value.
         const tip = template.slider?.tip, thumbs = template.slider ? [template.slider.parts, template.slider.partsV ?? []].flatMap(p => [p[1], p[3]]).filter(Boolean) : [];
-        if (tip && thumbs.includes(slot.id)) inner.push(`{${tip.when} && <span className="${template.id}-tip">{${[template.slider.parts[1], template.slider.partsV?.[1]].includes(slot.id) ? template.slider.start : template.slider.value}}</span>}`);
+        if (tip && thumbs.includes(slot.id)) inner.push(`{${tip.when} && <span className="${template.id}-tip">{tipLabel(${tip.format}, ${[template.slider.parts[1], template.slider.partsV?.[1]].includes(slot.id) ? template.slider.start : template.slider.value})}</span>}`);
         // A line of blocks (antd's Progress steps): as many as the count, the first ones the value fills on.
         if (template.segments && slot.id === template.segments.box) inner.push(`{Array.from({ length: Math.max(0, Math.floor(Number(${template.segments.count}) || 0)) }, (_, i) => <span key={i} className="${template.id}-segment" data-on={i < segmentsOn(${template.segments.count}, ${template.segments.value}) || undefined} />)}`);
         // And a dot on the rail at each mark, before the thumb (under it).
@@ -1581,7 +1581,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             `onClick={(e) => { if (!${template.preview.when}) return; const group = e.currentTarget.closest("[data-image-group]"); const all = group ? Array.from(group.querySelectorAll<HTMLElement>("[data-preview-src]")) : [e.currentTarget]; setPreviewSources(all.map(el => el.dataset.previewSrc ?? "")); setPreviewIndex(Math.max(0, all.indexOf(e.currentTarget))); setPreviewOpen(true); }}`,
         ] : []),
         // An enum the stylesheet reads from the root (a glyph that follows it: a form control's feedback).
-        ...Object.entries(template.props).filter(([, def]) => def.dataAttr === true && def.type === 'enum').map(([name]) => `data-${name}={${name}}`),
+        ...Object.entries(template.props).filter(([, def]) => def.dataAttr === true && def.type === 'enum').map(([name]) => `data-${kebabCase(name)}={${name}}`),
         ...triggerByAttrs(template),
         ...(template.popups ?? []).filter(p => p.align !== undefined).map(p => `data-popup-align={${p.align}}`),
         ...(template.popups ?? []).filter(p => p.matchProp !== undefined).map(p => `data-popup-fit={!${p.matchProp} || undefined}`),
@@ -1666,6 +1666,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(nodeSeparatorOf(template) === undefined ? [] : ['', 'function separated(node: ReactNode, separator: ReactNode): ReactNode {', '  return separator && node != null ? Children.toArray(node).map((item, i) => <Fragment key={i}>{i > 0 && separator}{item}</Fragment>) : node;', '}']),
         ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
         ...(template.slider?.marks ? ['', typedSource('parseMarks', 'text: unknown')] : []),
+        ...(template.slider?.tip ? ['', typedSource('tipLabel', 'format: unknown, value: unknown')] : []),
         ...(percentTextOf(template) ? ['', typedSource('percentLabel', 'format: unknown, percent: unknown')] : []),
         ...(template.segments ? ['', typedSource('segmentsOn', 'count: unknown, percent: unknown')] : []),
         ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
@@ -2589,7 +2590,8 @@ function sliderMarksJsx(template, standing) {
     const thumb = `var(${cssVarOf(template.id, template.display[spec.thumb].size)})`;
     const share = `Math.min(1, Math.max(0, (m.value - Number(${min})) / ((Number(${max}) - Number(${min})) || 1)))`;
     const point = '`calc(' + thumb + ' / 2 + (100% - ' + thumb + ') * ${' + share + '})`';
-    const at = standing ? `bottom: ${point}, left: 0, transform: "translateY(50%)"` : `left: ${point}, top: 0, transform: "translateX(-50%)"`;
+    const rev = template.slider.reverse;
+    const at = standing ? `${rev ? `...(${rev} ? { top: ${point} } : { bottom: ${point} })` : `bottom: ${point}`}, left: 0, transform: ${rev ? `${rev} ? "translateY(-50%)" : ` : ''}"translateY(50%)"` : `${rev ? `...(${rev} ? { right: ${point} } : { left: ${point} })` : `left: ${point}`}, top: 0, transform: ${rev ? `${rev} ? "translateX(50%)" : ` : ''}"translateX(-50%)"`;
     return `{parseMarks(${marks}).map(m => <span key={m.value} className="${template.id}-mark" style={{ position: "absolute", whiteSpace: "nowrap", ${at} }}>{m.label}</span>)}`;
 }
 /** The dots of a slider's marks on its rail: each at its point, ringed in the primary colour while the filled part reaches it (antd's dot). */
@@ -2599,7 +2601,8 @@ function sliderDotsJsx(template, standing) {
     const thumb = `var(${cssVarOf(template.id, template.display[spec.thumb].size)})`;
     const share = `Math.min(1, Math.max(0, (m.value - Number(${min})) / ((Number(${max}) - Number(${min})) || 1)))`;
     const point = '`calc(' + thumb + ' / 2 + (100% - ' + thumb + ') * ${' + share + '})`';
-    const at = standing ? `bottom: ${point}, left: "50%", transform: "translate(-50%, 50%)"` : `left: ${point}, top: "50%", transform: "translate(-50%, -50%)"`;
+    const rev = template.slider.reverse;
+    const at = standing ? `${rev ? `...(${rev} ? { top: ${point} } : { bottom: ${point} })` : `bottom: ${point}`}, left: "50%", transform: ${rev ? `${rev} ? "translate(-50%, -50%)" : ` : ''}"translate(-50%, 50%)"` : `${rev ? `...(${rev} ? { right: ${point} } : { left: ${point} })` : `left: ${point}`}, top: "50%", transform: ${rev ? `${rev} ? "translate(50%, -50%)" : ` : ''}"translate(-50%, -50%)"`;
     const reached = `${m.included} !== false && m.value >= (${range} ? Number(${start}) : Number(${min})) && m.value <= Number(${value})`;
     return `{parseMarks(${m.prop}).map(m => <span key={m.value} className="${template.id}-dot" data-reached={(${reached}) || undefined} style={{ position: "absolute", ${at} }} />)}`;
 }
@@ -2611,6 +2614,13 @@ function segmentRules(template) {
     const v = token => `var(${cssVarOf(template.id, token)})`;
     return [`.${template.id}-segment {\n  flex-shrink: 0;\n  width: ${v(g.width)};\n  height: ${v(g.height)};\n  background-color: ${v(g.off)};\n}\n.${template.id}-segment[data-on] {\n  background-color: ${v(g.on)};\n}\n`];
 }
+/** A reversed slider (antd's reverse): each rail runs from its other end, the layers in the same order (the canvas turns the rail round and packs it at that end). */
+function sliderReverseRules(template) {
+    const sl = template.slider;
+    if (!sl?.reverse) return [];
+    const attr = `[data-${kebabCase(sl.reverse)}]`;
+    return [`.${template.id}${attr} .${template.id}-${sl.rail} {\n  flex-direction: row-reverse;\n}\n`, ...(sl.railV ? [`.${template.id}${attr} .${template.id}-${sl.railV} {\n  flex-direction: column-reverse;\n}\n`] : [])];
+}
 function sliderTipRules(template) {
     const t = template.slider?.tip;
     if (!t) return [];
@@ -2619,8 +2629,15 @@ function sliderTipRules(template) {
     const shown = thumbs.flatMap(sel => [`${sel}:hover > .${template.id}-tip`, `.${template.id}:focus-visible ${sel} > .${template.id}-tip`, `.${template.id}[data-slider-dragging] ${sel} > .${template.id}-tip`]);
     return [
         `${thumbs.join(',\n')} {\n  position: relative;\n}\n`,
-        `.${template.id}-tip {\n  display: none;\n  position: absolute;\n  left: 50%;\n  bottom: calc(100% + ${v(t.gap)});\n  transform: translateX(-50%);\n  padding: ${v(t.paddingY)} ${v(t.paddingX)};\n  border-radius: ${v(t.radius)};\n  background-color: ${v(t.bg)};\n  color: ${v(t.fg)};\n  white-space: nowrap;\n  pointer-events: none;\n  z-index: var(--z-tooltip);\n  font-family: var(${ty}-font-family);\n  font-size: var(${ty}-font-size);\n  font-weight: var(${ty}-font-weight);\n  line-height: var(${ty}-line-height);\n  letter-spacing: var(${ty}-letter-spacing);\n}\n`,
+        `.${template.id}-tip {\n  display: none;\n  position: absolute;\n  padding: ${v(t.paddingY)} ${v(t.paddingX)};\n  border-radius: ${v(t.radius)};\n  background-color: ${v(t.bg)};\n  color: ${v(t.fg)};\n  white-space: nowrap;\n  pointer-events: none;\n  z-index: var(--z-tooltip);\n  font-family: var(${ty}-font-family);\n  font-size: var(${ty}-font-size);\n  font-weight: var(${ty}-font-weight);\n  line-height: var(${ty}-line-height);\n  letter-spacing: var(${ty}-letter-spacing);\n}\n`,
         `${shown.join(',\n')} {\n  display: block;\n}\n`,
+        // Its side (antd's placement): auto is above a slider across and to the right of one standing up.
+        ...[['top', `  left: 50%;\n  bottom: calc(100% + ${v(t.gap)});\n  transform: translateX(-50%);\n`], ['bottom', `  left: 50%;\n  top: calc(100% + ${v(t.gap)});\n  transform: translateX(-50%);\n`], ['left', `  top: 50%;\n  right: calc(100% + ${v(t.gap)});\n  transform: translateY(-50%);\n`], ['right', `  top: 50%;\n  left: calc(100% + ${v(t.gap)});\n  transform: translateY(-50%);\n`]].map(([side, decls]) => {
+            const sels = [`.${template.id}[data-${kebabCase(t.placement)}="${side}"] .${template.id}-tip`];
+            if (side === 'top') sels.push(`.${template.id}[data-${kebabCase(t.placement)}="auto"]:not([data-${kebabCase(template.slider.vertical)}="true"]) .${template.id}-tip`);
+            if (side === 'right') sels.push(`.${template.id}[data-${kebabCase(t.placement)}="auto"][data-${kebabCase(template.slider.vertical)}="true"] .${template.id}-tip`);
+            return `${sels.join(',\n')} {\n${decls}}\n`;
+        }),
     ];
 }
 function sliderMarkRules(template) {
@@ -3110,7 +3127,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

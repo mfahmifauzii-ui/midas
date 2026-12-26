@@ -1023,9 +1023,10 @@ function sliderProblems(schema) {
     if (!parts(sl.parts)) out.push('slider parts must be four frames of the anatomy: lead, first thumb, fill, thumb');
     if (sl.rail !== undefined && !frame(sl.rail)) out.push('slider rail must name a frame of the anatomy');
     if (sl.vertical !== undefined && (props[sl.vertical]?.type !== 'boolean' || !frame(sl.railV) || !parts(sl.partsV))) out.push('slider vertical must name a boolean prop, with a standing rail (railV) and its four parts (partsV)');
+    if (sl.reverse !== undefined && !(props[sl.reverse]?.type === 'boolean' && STATE_ATTRIBUTE.test(String(schema.statePseudo?.[Object.keys(schema.persistentStates ?? {}).find(k => schema.persistentStates[k]?.prop === sl.reverse)] ?? '')))) out.push('slider reverse must name a boolean prop with an attribute state');
     if (sl.tip !== undefined) {
         const t = sl.tip;
-        if (!isPlainObject(t) || props[t.when]?.type !== 'boolean' || !['bg', 'fg'].every(k => kinds[t[k]] === 'color') || !['paddingX', 'paddingY', 'radius', 'gap'].every(k => kinds[t[k]] === 'length') || kinds[t.typography] !== 'typography') out.push('slider tip must name a boolean prop and its colour, length and typography tokens');
+        if (!isPlainObject(t) || props[t.when]?.type !== 'boolean' || props[t.format]?.type !== 'string' || props[t.placement]?.type !== 'enum' || !['bg', 'fg'].every(k => kinds[t[k]] === 'color') || !['paddingX', 'paddingY', 'radius', 'gap'].every(k => kinds[t[k]] === 'length') || kinds[t.typography] !== 'typography') out.push('slider tip must name a boolean prop and its colour, length and typography tokens');
     }
     if (sl.marks !== undefined) {
         const m = sl.marks;

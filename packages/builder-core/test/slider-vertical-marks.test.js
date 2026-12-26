@@ -36,8 +36,11 @@ test('a vertical Slider stands its own rail up: the ratio takes a share of that 
 
 test('the export draws each mark at its point along the rail, or up a standing one', () => {
     const tsx = out.files['Slider.tsx'];
-    assert.match(tsx, /\{parseMarks\(marks\)\.map\(m => <span key=\{m\.value\} className="antd-slider-mark" style=\{\{ position: "absolute", whiteSpace: "nowrap", left: `calc\(var\(--antd-slider-thumb-size\) \/ 2 \+ \(100% - var\(--antd-slider-thumb-size\)\) \* \$\{/);
-    assert.match(tsx, /bottom: `calc\(var\(--antd-slider-thumb-size\) \/ 2/);
+    assert.match(tsx, /\{parseMarks\(marks\)\.map\(m => <span key=\{m\.value\} className="antd-slider-mark" style=\{\{ position: "absolute", whiteSpace: "nowrap", \.\.\.\(reverse \? \{ right: `calc\(var\(--antd-slider-thumb-size\) \/ 2 \+ \(100% - var\(--antd-slider-thumb-size\)\) \* \$\{/);
+    assert.match(tsx, /\{ bottom: `calc\(var\(--antd-slider-thumb-size\) \/ 2/);
+    // Reversed (antd's reverse), each rail runs from its other end.
+    assert.match(out.files['Slider.css'], /\.antd-slider\[data-reverse\] \.antd-slider-rail \{\n  flex-direction: row-reverse;\n\}/);
+    assert.match(out.files['Slider.css'], /\.antd-slider\[data-reverse\] \.antd-slider-railV \{\n  flex-direction: column-reverse;\n\}/);
     assert.match(tsx, /function parseMarks\(text: unknown\)/);
     assert.match(out.files['Slider.css'], /\.antd-slider-mark \{\n  color: var\(--antd-slider-mark-fg\);/);
 });
@@ -61,11 +64,16 @@ test('each mark puts a dot on the rail, under the thumb, ringed in the primary c
     assert.match(css, /\.antd-slider-rail,\n\.antd-slider-railV \{\n  position: relative;\n\}/);
 });
 
-test('a thumb carries its value bubble while hovered, focused or dragged (antd tooltip, on by default)', () => {
+test('a thumb carries its value bubble while hovered, focused or dragged (antd tooltip, on by default)', async () => {
     const tsx = out.files['Slider.tsx'], css = out.files['Slider.css'];
     assert.equal(slider.props.tooltip.default, true);
-    assert.match(tsx, /<div className="antd-slider-thumb">\n\s+\{tooltip && <span className="antd-slider-tip">\{value\}<\/span>\}/);
-    assert.match(tsx, /<div className="antd-slider-thumbStart">\n\s+\{tooltip && <span className="antd-slider-tip">\{start\}<\/span>\}/);
+    assert.match(tsx, /<div className="antd-slider-thumb">\n\s+\{tooltip && <span className="antd-slider-tip">\{tipLabel\(tooltipFormat, value\)\}<\/span>\}/);
+    assert.match(tsx, /<div className="antd-slider-thumbStart">\n\s+\{tooltip && <span className="antd-slider-tip">\{tipLabel\(tooltipFormat, start\)\}<\/span>\}/);
+    // Its text is the format with {value}, on its placement (auto: above across, right of a standing slider).
+    const { tipLabel } = await import('../src/behavior-engine/slider-marks.js');
+    assert.equal(tipLabel('{value}%', 30), '30%');
+    assert.match(tsx, /data-tooltip-placement=\{tooltipPlacement\}/);
+    assert.match(css, /\.antd-slider\[data-tooltip-placement="auto"\]\[data-vertical="true"\] \.antd-slider-tip \{\n  top: 50%;\n  left: calc\(100% \+ var\(--antd-slider-tip-gap\)\);/);
     assert.match(css, /\.antd-slider-thumb:hover > \.antd-slider-tip,\n/);
     assert.match(css, /\.antd-slider\[data-slider-dragging\] \.antd-slider-thumb > \.antd-slider-tip/);
 });

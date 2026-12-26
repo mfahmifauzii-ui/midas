@@ -18,6 +18,7 @@ import { holdsMany, isBoxSlot } from '../behavior-engine/selection.js';
 import { resolveProps } from '../behavior-engine/instance-props.js';
 import { countOf } from '../behavior-engine/box-count.js';
 import { ratioBound, ratioShare, ratioSpecsOf } from '../behavior-engine/ratio.js';
+import { parseMarks, tipLabel } from '../behavior-engine/slider-marks.js';
 import { WINDOW_MAX, clampPage } from '../behavior-engine/box-window.js';
 import { previewOf } from '../behavior-engine/preview.js';
 import { overrideStyleOf } from './node-overrides.js';
@@ -479,6 +480,11 @@ function renderTemplate(n, template, parent, scope) {
         const railOf = vertical ? sl.railV : sl.rail;
         if (railOf !== undefined) attrs['data-slider-rail'] = `${template.id}-${railOf}`;
         if (vertical) { attrs['data-slider-vertical'] = ''; attrs['aria-orientation'] = 'vertical'; }
+        if (sl.reverse && props[sl.reverse] === true) attrs['data-slider-reverse'] = '';
+        // No step (antd's step null): the values the marks allow, for slider-play.js to snap to.
+        if (!(Number(props[sl.step]) > 0)) { attrs['data-slider-step'] = ''; if (sl.marks) attrs['data-slider-marks'] = parseMarks(props[sl.marks.prop]).map(m => m.value).join(','); }
+        // The bubble's format, for slider-play.js to write the value again.
+        if (sl.tip) attrs['data-slider-tip'] = String(props[sl.tip.format] ?? '');
         Object.assign(attrs, { 'data-slider': '', 'data-slider-min': String(props[sl.min]), 'data-slider-max': String(props[sl.max]), 'data-slider-step': String(props[sl.step]), 'data-slider-value': String(props[sl.value]), 'data-slider-start': String(props[sl.start]), 'data-slider-parts': st.join(','), 'aria-valuemin': String(props[sl.min]), 'aria-valuemax': String(props[sl.max]), 'aria-valuenow': String(props[sl.value]) });
         if (props[sl.range] === true) attrs['data-slider-range'] = '';
         if (!attrs.disabled) attrs.tabindex = '0';
@@ -665,10 +671,15 @@ function renderTemplate(n, template, parent, scope) {
         // A slider thumb's value bubble (antd's tooltip): the first thumb says the start, the other the value; slider-play.js writes them again as they move.
         const tip = template.slider?.tip;
         const startThumbs = [template.slider?.parts?.[1], template.slider?.partsV?.[1]], endThumbs = [template.slider?.parts?.[3], template.slider?.partsV?.[3]];
-        if (tip && props[tip.when] === true && [...startThumbs, ...endThumbs].includes(slot.id)) inner.push({ tag: 'span', attrs: { class: `${template.id}-tip` }, style: {}, text: String(props[startThumbs.includes(slot.id) ? template.slider.start : template.slider.value] ?? ''), children: [] });
+        if (tip && props[tip.when] === true && [...startThumbs, ...endThumbs].includes(slot.id)) inner.push({ tag: 'span', attrs: { class: `${template.id}-tip` }, style: {}, text: tipLabel(props[tip.format], props[startThumbs.includes(slot.id) ? template.slider.start : template.slider.value]), children: [] });
         // A slider's rail holds the marks' dots the studio's sync makes (`sliderDot`): drawn where they sit, under the thumb.
         if (group && template.slider?.marks && [template.slider.rail, template.slider.railV].includes(slot.id)) {
-            const dots = scope.childrenOf(group.id).filter(c => c.sliderDot).map(c => renderNode(c, group, scope)).filter(Boolean);
+            // A dot is the stylesheet's (its size, colours and its reached ring, `data-reached`) at the place the sync gave it; slider-play.js marks it again as the value moves.
+            const sl = template.slider, from = props[sl.range] === true ? Number(props[sl.start]) : Number(props[sl.min]);
+            const dots = scope.childrenOf(group.id).filter(c => c.sliderDot && c.visible !== false).map(c => {
+                const reached = props[sl.marks.included] !== false && c.markValue >= from && c.markValue <= Number(props[sl.value]);
+                return { tag: 'span', nodeId: c.id, attrs: { class: `${template.id}-dot`, 'data-mark-value': String(c.markValue), ...(reached ? { 'data-reached': '' } : {}) }, style: { position: 'absolute', left: `${c.x}px`, top: `${c.y}px` }, children: [] };
+            });
             const thumbAt = inner.findIndex(el => String(el.attrs?.class ?? '').split(' ').some(c => c === `${template.id}-${slot.id === template.slider.rail ? template.slider.parts[3] : template.slider.partsV[3]}`));
             inner.splice(thumbAt < 0 ? inner.length : thumbAt, 0, ...dots);
         }
