@@ -254,6 +254,35 @@ inStudio('Cascader showSearch: typing lists the matching paths in one column, pi
     assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Asia / Japan');
 });
 
+inStudio('Cascader multiple: a parent checkbox checks its children and follows them, the trigger lists what is checked, the list stays open', 'antd-cascader', [['checkbox', 'Checkbox'], ['antd-cascader-option', 'Cascader Option']], async (page, id) => {
+    await setOn(page, id, 'multiple', true);
+    const options = await partsOf(page, id, 'antd-cascader-option');
+    for (const [i, [label, level]] of [['Asia', 1], ['Japan', 2], ['Europe', 1]].entries()) {
+        await setOn(page, options[i], 'label', label);
+        await setOn(page, options[i], 'level', level);
+    }
+    const root = await play(page, id, 'cascader-multiple');
+    const box = root.locator('[data-cascade]');
+    const item = label => box.locator(':scope > [data-level]').filter({ hasText: label });
+    const check = label => item(label).locator('[data-toggle]').first();
+    const on = async label => check(label).evaluate(b => (b.hasAttribute('data-indeterminate') ? 'mixed' : b.hasAttribute('data-checked') ? 'on' : 'off'));
+    await root.locator('[data-press="toggle"]').first().click();
+    await settle(page, 4);
+    await check('Asia').click();
+    await settle(page, 4);
+    await item('Asia').locator('span').last().click();
+    await settle(page, 4);
+    assert.equal(await on('Japan'), 'on', 'the parent checked its child');
+    assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Asia');
+    await check('Japan').click();
+    await settle(page, 4);
+    assert.equal(await on('Asia'), 'off', 'its one child cleared, the parent is clear');
+    await check('Europe').click();
+    await settle(page, 4);
+    assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Europe');
+    assert.equal(await box.isVisible(), true, 'the list stays open');
+});
+
 inStudio('Tree: a chevron folds the rows under its node and unfolds them', 'antd-tree', [['checkbox', 'Checkbox'], ['antd-tree-node', 'Tree Node']], async (page, id) => {
     const nodes = await partsOf(page, id, 'antd-tree-node');
     assert.equal(nodes.length, 4);

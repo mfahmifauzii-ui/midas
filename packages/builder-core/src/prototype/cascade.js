@@ -110,6 +110,8 @@ export function cascadePick(item) {
     // What is under the chosen item starts unchosen.
     for (let i = at + 1; i < items.length && levelOf(items[i]) > level; i++) items[i].removeAttribute(attr);
     cascadeLayout(box);
+    // A multiple list's checkboxes carry the value (conduct.js writes the trigger): a click on a label only opens its children, and the list stays open.
+    if (box.hasAttribute('data-check-conduct')) { box.setAttribute('data-mirror-hold', ''); return true; }
     // A choice with children writes the path only with changeOnSelect (antd's): else the trigger keeps its text until a leaf is chosen (mirror.js reads the hold).
     if (hasChildren(items, at) && !box.hasAttribute('data-cascade-change')) box.setAttribute('data-mirror-hold', ''); else box.removeAttribute('data-mirror-hold');
     if (!hasChildren(items, at)) box.closest('[data-press-root]')?.removeAttribute(box.getAttribute('data-popup'));

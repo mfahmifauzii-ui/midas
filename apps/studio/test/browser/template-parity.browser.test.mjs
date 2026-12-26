@@ -174,6 +174,7 @@ const CASES = [
     { name: 'Select group heading', id: 'antd-select-option', deps: [], props: { label: 'Asia', heading: true } },
     { name: 'Autocomplete', id: 'antd-autocomplete', deps: ['antd-select-option'] },
     { name: 'Cascader', id: 'antd-cascader', deps: ['antd-cascader-option'] },
+    { name: 'Cascader Option checkable', id: 'antd-cascader-option', deps: ['checkbox'], props: { checkable: true } },
     { name: 'Anchor', id: 'antd-anchor', deps: ['antd-anchor-link'], frameFill: true },
     { name: 'Leaderboard', id: 'antd-leaderboard', deps: ['antd-avatar', 'antd-leaderboard-entry'] },
     { name: 'Goal Card', id: 'antd-goal-card', deps: ['antd-tag', 'antd-progress'] },
