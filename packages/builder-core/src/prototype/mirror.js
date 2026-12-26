@@ -13,6 +13,8 @@ export function applyMirror(root) {
     if (!labelClass) return false;
     const target = box.parentElement?.querySelector('[data-mirror-to]');
     if (!target) return false;
+    // A cascade mid-path (antd's Cascader without changeOnSelect) writes nothing yet.
+    if (box.hasAttribute('data-mirror-hold')) return false;
     showChips(box);
     capChoices(box);
     // Several selected: the labels of every selected item, in order, or the empty text.

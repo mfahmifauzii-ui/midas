@@ -734,6 +734,7 @@ function renderTemplate(n, template, parent, scope) {
         if (suggestSlot) { const item = TEMPLATES.get(suggestSlot.seed?.[0]?.template); popupAttrs['data-suggest-label'] = `${item.id}-${item.primarySlot}`; }
         // A cascading box (a Cascader's options): Play keeps the children of the chosen options only and one chosen option per parent (cascade.js).
         if ((template.slots ?? []).some(s => s.cascade === true && s.box === slot.id)) popupAttrs['data-cascade'] = '';
+        if ((template.slots ?? []).some(s => s.cascade === true && s.box === slot.id && s.changeOnSelect !== undefined && props[s.changeOnSelect] === true)) popupAttrs['data-cascade-change'] = '';
         // The box of a code's cells (Input OTP): Play types into them (otp.js). Each cell's box takes the focus.
         const codeSlot = (template.slots ?? []).find(s => s.charBy !== undefined && s.box === slot.id);
         if (codeSlot) {

@@ -4,8 +4,8 @@ import { SELECT } from './select.js';
 
 // Cascader (antd Cascader): the Select's trigger and popup, with the options of every level in one flat list of Cascader Option instances (each with its Level, 1 to 3). In Play the popup is a
 // row of columns, one per level: the first level shows always, a choice shows its children in the next column, and a choice with no children closes the popup. The trigger's text is the chosen path
-// joined by " / ", or a placeholder. On the canvas the list is one column in order and the active options are the path (the designer sets them). Not built: search, a data source, lazy
-// loading, choosing a parent as a value, the export's columns.
+// joined by " / ", or a placeholder. On the canvas the list is one column in order and the active options are the path (the designer sets them). changeOnSelect (antd's) lets a parent be the value. Not built: search,
+// a data source, lazy loading, the export's columns.
 
 /** @type {TemplateSchema} */
 export const CASCADER = {
@@ -13,7 +13,11 @@ export const CASCADER = {
     id: 'antd-cascader',
     name: 'Cascader',
     // Its own many: the chosen path, not antd's mode.
-    props: Object.fromEntries(Object.entries(SELECT.props).filter(([name]) => !['mode', 'multi', 'chipped', 'showSearch', 'searchable', 'tagging', 'notFoundContent', 'maxCount', 'maxTagCount', 'maxTagTextLength', 'tokenSeparators'].includes(name))),
+    props: {
+        ...Object.fromEntries(Object.entries(SELECT.props).filter(([name]) => !['mode', 'multi', 'chipped', 'showSearch', 'searchable', 'tagging', 'notFoundContent', 'maxCount', 'maxTagCount', 'maxTagTextLength', 'tokenSeparators'].includes(name))),
+        // antd's changeOnSelect: each choice, a parent too, is the value; off, only a choice with no children is.
+        changeOnSelect: { source: 'literal', type: 'boolean', default: false },
+    },
     anatomy: SELECT.anatomy.filter(a => a.id !== 'chipsBox').map(a => (a.id === 'triggerText' ? { ...a, defaultText: 'Select', hideWhen: undefined } : a)).map(a => JSON.parse(JSON.stringify(a))),
     persistentStates: Object.fromEntries(Object.entries(SELECT.persistentStates).filter(([name]) => name !== 'multi')),
     statePseudo: Object.fromEntries(Object.entries(SELECT.statePseudo).filter(([name]) => name !== 'multi' && name !== 'chipped')),
@@ -27,6 +31,7 @@ export const CASCADER = {
         seed: [{ template: 'antd-cascader-option', props: { label: 'Option' }, follow: { size: 'size' } }],
         multiple: { separator: ' / ', empty: 'Select' },
         cascade: true,
+        changeOnSelect: 'changeOnSelect',
     })),
     popups: SELECT.popups.map(({ search, tags, separators, notFound, maxCount, ...popup }) => ({ ...popup, closeOnPick: false, columns: 3 })),
 };

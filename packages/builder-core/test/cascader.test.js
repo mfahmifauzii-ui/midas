@@ -35,13 +35,13 @@ function option(text, level, on = false) {
         style: { set display(v) { style.set('display', v); }, get display() { return style.get('display') ?? ''; }, removeProperty: n => style.delete(n) },
     };
 }
-function list(spec) {
+function list(spec, change = false) {
     const items = spec.map(([text, level, on]) => option(text, level, on));
     const rootAttrs = new Map([['data-open', '']]);
     const target = { textContent: '' };
-    const boxAttrs = new Map([['data-cascade', ''], ['data-popup', 'data-open'], ['data-mirror-label', 'label'], ['data-mirror-join', ' / '], ['data-mirror-empty', 'Select']]);
+    const boxAttrs = new Map([['data-cascade', ''], ['data-popup', 'data-open'], ['data-mirror-label', 'label'], ['data-mirror-join', ' / '], ['data-mirror-empty', 'Select'], ...(change ? [['data-cascade-change', '']] : [])]);
     const root = { removeAttribute: n => rootAttrs.delete(n), hasAttribute: n => rootAttrs.has(n) };
-    const box = { children: items, hasAttribute: n => boxAttrs.has(n), getAttribute: n => boxAttrs.get(n) ?? null, closest: () => root, parentElement: { querySelector: () => target } };
+    const box = { children: items, hasAttribute: n => boxAttrs.has(n), getAttribute: n => boxAttrs.get(n) ?? null, setAttribute: (n, v) => boxAttrs.set(n, v), removeAttribute: n => boxAttrs.delete(n), closest: () => root, parentElement: { querySelector: () => target } };
     for (const i of items) i.parentElement = box;
     return { items, box, root, target, shown: () => items.filter(i => i.style.display !== 'none').map(i => i.text) };
 }
@@ -82,4 +82,17 @@ test('a second click on the chosen option keeps it chosen', () => {
     cascadePick(f.items[0]);
     assert.equal(f.items[0].hasAttribute('data-active'), true);
     assert.equal(cascadePick({ parentElement: { hasAttribute: () => false } }), false);
+});
+
+test('without changeOnSelect (antd) a parent chosen writes nothing; with it the path so far is written', () => {
+    const off = list(SPEC);
+    off.items[0].setAttribute('data-active', '');
+    cascadePick(off.items[0]);
+    assert.equal(applyMirror(off.items[0]), false);
+    assert.equal(off.target.textContent, '');
+    const on = list(SPEC, true);
+    on.items[0].setAttribute('data-active', '');
+    cascadePick(on.items[0]);
+    applyMirror(on.items[0]);
+    assert.equal(on.target.textContent, 'Asia');
 });
