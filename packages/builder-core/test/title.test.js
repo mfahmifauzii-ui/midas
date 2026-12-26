@@ -34,7 +34,7 @@ test('Title is registered with Level (h1 to h5) and Type, no strong, and the sha
     assert.ok(title);
     assert.deepEqual(validateTemplateSchema(title), []);
     assert.deepEqual(title.props.level.modes, TITLE_LEVELS);
-    assert.deepEqual(Object.keys(title.props).filter(p => title.props[p].source === 'literal'), ['label', 'italic', 'underline', 'strikethrough', 'code', 'keyboard', 'mark', 'disabled']);
+    assert.deepEqual(Object.keys(title.props).filter(p => title.props[p].source === 'literal'), ['label', 'italic', 'underline', 'strikethrough', 'code', 'keyboard', 'mark', 'disabled', 'ellipsis', 'rows', 'expandable', 'expandText', 'copyable', 'copyIcon']);
 });
 
 test('the schema refuses a tag that follows a prop that is not a variable, and a level with no tag', () => {
@@ -102,4 +102,11 @@ test('Play carries the italic and decoration of the label from the same node fie
 // A browser gives a heading its own margins, which pushed every layer after a Title down in a page (Play and the export).
 test('the root resets the browser margin of a heading', () => {
     assert.match(exported.files['Title.css'], /\.antd-title \{\n(?:  .*\n)*?  margin: 0;\n/);
+});
+
+test('Title takes the family\'s ellipsis (one row to start), expand control and copyable; the copy icon follows the Level', () => {
+    assert.equal(title.props.rows.default, 1);
+    assert.deepEqual(title.press.map(p => p.slot), ['expander', 'copier']);
+    assert.equal(title.tokenRoles.iconSize.h1, 'icon-xl');
+    assert.ok(title.tokens.fromLevel.includes('iconSize'));
 });

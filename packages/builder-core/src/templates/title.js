@@ -1,14 +1,15 @@
-import { TITLE_LEVELS, typographyBase } from './typography-base.js';
+import { TITLE_LEVELS, ellipsisCopy, typographyBase, withEllipsisCopy } from './typography-base.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Title (antd Typography.Title): a heading. Level (h1 to h5) picks its heading style, and its element: an h1 to an h5 (the element follows the Level mode, matched by the mode's
-// name). Type picks the colour. Headings are heavy already, so there is no strong. The rest is the Typography base's: italic, underline, strikethrough, code, mark, disabled.
+// name). Type picks the colour. Headings are heavy already, so there is no strong. The rest is the Typography base's: italic, underline, strikethrough, code, mark, disabled,
+// and the family's ellipsis (with rows), expand control and copyable (ellipsisCopy); the copy icon follows the Level.
 
 const base = typographyBase({ dimension: 'level' });
 
 /** @type {TemplateSchema} */
-export const TITLE = {
+export const TITLE = withEllipsisCopy({
     id: 'antd-title',
     name: 'Title',
     primarySlot: 'label',
@@ -31,4 +32,4 @@ export const TITLE = {
     playOnly: [],
     display: base.display,
     events: [],
-};
+}, ellipsisCopy({ group: 'fromLevel', iconSizes: { h1: 'icon-xl', h2: 'icon-xl', h3: 'icon-lg', h4: 'icon-md', h5: 'icon-sm', default: 'icon-md' }, rowsDefault: 1 }));

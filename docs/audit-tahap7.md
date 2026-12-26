@@ -30,7 +30,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 | Calendar (`antd-calendar`) | bulan dan tahun, nilai, range, min/max, hari ini | `fullscreen` (kartu kecil vs layar penuh), `cellRender` (isi sel, Tahap 8 "Calendar jadwal"), `headerRender` dengan Select bulan/tahun, `showWeek`, `validRange` |
 | Descriptions | sudah di Tahap 2 | - |
 | Empty (`antd-empty`) | ikon default, deskripsi, aksi | `image` simple selesai (2026-12-26: gambar lebih kecil dan lebih terang); `imageStyle` |
-| Typography: Text, Title, Paragraph, Link | type, strong, italic, underline, delete, code, mark, disabled; Title level 1 sampai 5; Paragraph ellipsis, rows, expandable, copyable; Link href | `keyboard` dan Link `target` selesai (2026-12-26; keyboard memakai kotak code, tepi bawah kbd yang lebih tebal belum); `editable`; `copyable` dan `ellipsis` di Text dan Title (baru di Paragraph); ellipsis `suffix`, `tooltip`, `symbol`, expandable `collapsible` |
+| Typography: Text, Title, Paragraph, Link | type, strong, italic, underline, delete, code, mark, disabled; Title level 1 sampai 5; Paragraph ellipsis, rows, expandable, copyable; Link href | `keyboard` dan Link `target` selesai (2026-12-26; keyboard memakai kotak code, tepi bawah kbd yang lebih tebal belum); `editable`; `copyable` dan `ellipsis` di Text dan Title selesai (2026-12-26); ellipsis `suffix`, `tooltip`, `symbol`, expandable `collapsible` |
 
 ## Feedback dan overlay
 

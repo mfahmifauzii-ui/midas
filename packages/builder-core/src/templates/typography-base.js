@@ -93,3 +93,56 @@ export function typographyBase({ dimension }) {
         },
     };
 }
+
+/**
+ * Ellipsis, its expand control and copyable (antd Typography's ellipsis and copyable), shared by Text, Title and Paragraph: the label clamps to its rows (`rows`: a number
+ * prop, one line to start on a Text or a Title), the expand control is a text in a box a click turns into the whole text, the copy control an icon slot that puts the label on the clipboard.
+ * Both are layers made while their prop is on. `group` is the token group of the dimension the icon sizes follow, `iconSizes` its role map.
+ * @param {{ group: string, iconSizes: Record<string, string>, rowsDefault: number }} options
+ */
+export function ellipsisCopy({ group, iconSizes, rowsDefault }) {
+    const hasEllipsis = { prop: 'ellipsis', is: true };
+    const expanderShown = { all: [hasEllipsis, { prop: 'expandable', is: true }] };
+    return {
+        anatomy: [
+            { id: 'expander', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, shownWhen: expanderShown },
+            { id: 'expandText', kind: 'text', parent: 'expander', optional: true, managed: true, typography: 'label', shownWhen: { all: [hasEllipsis, { prop: 'expandable', is: true }, { prop: 'expandText', empty: false }] } },
+            { id: 'copier', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'copyable', is: true } },
+            { id: 'copy', kind: 'icon', parent: 'copier', optional: true, managed: true },
+        ],
+        icons: [{ show: 'copyable', slot: 'copy', component: 'copyIcon', role: 'copy', tokens: { colour: 'copyFg', disabledColour: 'copyFg', size: 'iconSize', hoverColour: 'copyHover' } }],
+        props: {
+            ellipsis: { source: 'literal', type: 'boolean', default: false, node: { key: 'label', field: 'textTruncate' } },
+            rows: { source: 'literal', type: 'number', default: rowsDefault, node: { key: 'label', field: 'maxLines' }, visibleIf: hasEllipsis },
+            expandable: { source: 'literal', type: 'boolean', default: false, visibleIf: hasEllipsis },
+            expandText: { source: 'literal', type: 'string', default: 'Expand', node: { key: 'expandText', field: 'text' }, visibleIf: expanderShown, remembered: true },
+            copyable: { source: 'literal', type: 'boolean', default: false },
+            copyIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'copyable', is: true }, remembered: true },
+        },
+        tokens: { fromType: ['linkFg', 'linkHover', 'copyFg', 'copyHover'], [group]: ['iconSize', 'gap'] },
+        tokenKinds: { linkFg: 'color', linkHover: 'color', copyFg: 'color', copyHover: 'color', iconSize: 'length', gap: 'length' },
+        tokenRoles: { linkFg: 'link', linkHover: 'link-hover', copyFg: 'fg-secondary', copyHover: 'link-hover', iconSize: iconSizes, gap: 'gap-sm' },
+        press: [
+            { slot: 'expander', toggleState: 'expanded', expand: true, glyph: 'expandText', hoverFill: 'linkHover' },
+            { slot: 'copier', copy: 'label' },
+        ],
+        display: { expandText: { fill: 'linkFg', typography: 'labelTypography' }, copy: { size: 'iconSize' } },
+    };
+}
+
+/** A template of the family with the ellipsis and copy pieces merged in (each map by key, each list at the end). */
+export function withEllipsisCopy(template, extra) {
+    const tokens = { ...template.tokens };
+    for (const [group, list] of Object.entries(extra.tokens)) tokens[group] = [...(tokens[group] ?? []), ...list];
+    return {
+        ...template,
+        anatomy: [...template.anatomy, ...extra.anatomy],
+        icons: [...(template.icons ?? []), ...extra.icons],
+        props: { ...template.props, ...extra.props },
+        tokens,
+        tokenKinds: { ...template.tokenKinds, ...extra.tokenKinds },
+        tokenRoles: { ...template.tokenRoles, ...extra.tokenRoles },
+        press: [...(template.press ?? []), ...extra.press],
+        display: { ...template.display, ...extra.display, root: { ...template.display.root, gap: 'gap' } },
+    };
+}

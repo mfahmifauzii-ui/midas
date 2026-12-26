@@ -103,6 +103,8 @@ const CASES = [
     { name: 'Skeleton rows', id: 'antd-skeleton', deps: [], pixelShare: 0.08, props: { type: 'paragraph', rows: 5, round: true } },
     { name: 'Empty simple', id: 'antd-empty', deps: [], pixelShare: 0.08, props: { image: 'simple' } },
     { name: 'Spin tip', id: 'antd-spin', deps: [], pixelShare: 0.12, props: { tip: 'Loading' } },
+    { name: 'Text copyable', id: 'antd-text', deps: [], pixelShare: 0.08, props: { copyable: true } },
+    { name: 'Title copyable', id: 'antd-title', deps: [], pixelShare: 0.08, props: { copyable: true, ellipsis: true } },
     { name: 'Text keyboard', id: 'antd-text', deps: [], pixelShare: 0.08, props: { keyboard: true } },
     { name: 'Title', id: 'antd-title', deps: [] },
     { name: 'Link', id: 'antd-link', deps: [] },

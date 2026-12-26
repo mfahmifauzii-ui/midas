@@ -77,7 +77,7 @@ test('Text is registered with Type and Size modes and the props the panel shows'
     assert.deepEqual(validateTemplateSchema(text), []);
     assert.equal(text.primarySlot, 'label');
     assert.deepEqual(text.props.type.modes, TEXT_TYPES);
-    assert.deepEqual(Object.keys(text.props).filter(p => text.props[p].source === 'literal'), ['label', 'strong', 'italic', 'underline', 'strikethrough', 'code', 'keyboard', 'mark', 'disabled']);
+    assert.deepEqual(Object.keys(text.props).filter(p => text.props[p].source === 'literal'), ['label', 'strong', 'italic', 'underline', 'strikethrough', 'code', 'keyboard', 'mark', 'disabled', 'ellipsis', 'rows', 'expandable', 'expandText', 'copyable', 'copyIcon']);
 });
 
 test('the label is a managed layer: made while the text is not empty, removed when it is empty', () => {
