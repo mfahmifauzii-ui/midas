@@ -231,6 +231,29 @@ inStudio('Cascader: a choice opens the next column and a leaf closes the list wi
     assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Asia / Japan');
 });
 
+inStudio('Cascader showSearch: typing lists the matching paths in one column, picking one chooses the whole path', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {
+    await setOn(page, id, 'showSearch', true);
+    const options = await partsOf(page, id, 'antd-cascader-option');
+    for (const [i, [label, level]] of [['Asia', 1], ['Japan', 2], ['Europe', 1]].entries()) {
+        await setOn(page, options[i], 'label', label);
+        await setOn(page, options[i], 'level', level);
+    }
+    const root = await play(page, id, 'cascader-search');
+    const box = root.locator('[data-cascade]');
+    const items = () => shownTexts(box.locator(':scope > *'));
+    await root.locator('[data-press="toggle"]').first().click();
+    const field = root.locator('[data-popup-query]');
+    await field.waitFor();
+    await field.pressSequentially('jap');
+    assert.deepEqual(await items(), ['Asia / Japan']);
+    await field.fill('zz');
+    assert.deepEqual(await items(), ['Not Found']);
+    await field.fill('jap');
+    await field.press('Enter');
+    assert.ok(await closes(box), 'a picked path closes the list');
+    assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Asia / Japan');
+});
+
 inStudio('Tree: a chevron folds the rows under its node and unfolds them', 'antd-tree', [['checkbox', 'Checkbox'], ['antd-tree-node', 'Tree Node']], async (page, id) => {
     const nodes = await partsOf(page, id, 'antd-tree-node');
     assert.equal(nodes.length, 4);

@@ -4,6 +4,60 @@
 
 const levelOf = item => Number(item.getAttribute('data-level')) || 1;
 
+/** The element that holds an item's label text. */
+const labelOf = el => el.querySelector?.('span') ?? el;
+
+/** The items of a cascading box, in order. */
+const itemsOf = box => Array.from(box.children).filter(c => c.hasAttribute('data-level'));
+
+/** The places of an item's ancestors, nearest last. */
+function ancestorsOf(items, at) {
+    const out = [];
+    let level = levelOf(items[at]);
+    for (let i = at - 1; i >= 0 && level > 1; i--) if (levelOf(items[i]) < level) { out.unshift(i); level = levelOf(items[i]); }
+    return out;
+}
+
+/** The text an item shows: its own label, or the one it had before a search wrote its path. */
+const ownLabel = item => item.getAttribute('data-cascade-label') ?? String(labelOf(item).textContent ?? '');
+
+/** Ends a search: every label is its own again and the columns come back. */
+function endSearch(box) {
+    box.removeAttribute('data-cascade-search');
+    box.style.removeProperty?.('grid-template-columns');
+    for (const item of itemsOf(box)) {
+        if (item.hasAttribute('data-cascade-label')) { labelOf(item).textContent = item.getAttribute('data-cascade-label'); item.removeAttribute('data-cascade-label'); }
+        item.style.removeProperty?.('grid-column');
+    }
+}
+
+/**
+ * Search in a cascading box (antd's showSearch): while `query` is not empty the box is one column of the items with no children whose path (the labels from the first level down, joined by
+ * " / ") holds it, case ignored, each showing that path; an empty query brings the columns back.
+ * @param {any} box the cascading box
+ * @param {string} query what was typed
+ * @returns {number} how many items match (all of them for an empty query)
+ */
+export function cascadeSearch(box, query) {
+    endSearch(box);
+    const typed = query.trim().toLowerCase(), items = itemsOf(box);
+    if (!typed) { cascadeLayout(box); return items.length; }
+    box.setAttribute('data-cascade-search', '');
+    box.style.gridTemplateColumns = '1fr';
+    let found = 0;
+    items.forEach((item, i) => {
+        const path = [...ancestorsOf(items, i).map(a => ownLabel(items[a])), ownLabel(item)].join(' / ');
+        const match = !hasChildren(items, i) && path.toLowerCase().includes(typed);
+        item.style.display = match ? '' : 'none';
+        if (!match) return;
+        found++;
+        item.setAttribute('data-cascade-label', ownLabel(item));
+        labelOf(item).textContent = path;
+        item.style.gridColumn = '1';
+    });
+    return found;
+}
+
 /** Whether `items[i]` has children: the next item is deeper. */
 const hasChildren = (items, i) => i + 1 < items.length && levelOf(items[i + 1]) > levelOf(items[i]);
 
@@ -32,7 +86,20 @@ export function cascadeLayout(box) {
 export function cascadePick(item) {
     const box = item.parentElement;
     if (!box?.hasAttribute?.('data-cascade')) return false;
-    const items = Array.from(box.children).filter(c => c.hasAttribute('data-level'));
+    // A match picked in a search chooses its whole path, then the search ends (the field empties, the labels are their own again).
+    if (box.hasAttribute('data-cascade-search')) {
+        const items = itemsOf(box), at = items.indexOf(item), attr = item.getAttribute('data-toggle');
+        const path = new Set([...ancestorsOf(items, at), at]);
+        items.forEach((it, i) => (path.has(i) ? it.setAttribute(attr, '') : it.removeAttribute(attr)));
+        endSearch(box);
+        const field = box.closest('[data-press-root]')?.querySelector?.('[data-popup-query]');
+        if (field) field.value = '';
+        cascadeLayout(box);
+        box.removeAttribute('data-mirror-hold');
+        box.closest('[data-press-root]')?.removeAttribute(box.getAttribute('data-popup'));
+        return true;
+    }
+    const items = itemsOf(box);
     const at = items.indexOf(item), level = levelOf(item), attr = item.getAttribute('data-toggle');
     // The parent's run: back to the item's parent, forward to the next item of a level above this one.
     let from = at, to = at;

@@ -2,6 +2,7 @@
 // holding the typed text, case ignored; none left shows the box's "not found" line. Element-like objects only; nothing here names a template.
 
 import { optionChips } from './mirror.js';
+import { cascadeSearch } from './cascade.js';
 
 /** The text an option is found by: the label it shows. */
 const textOf = option => String(option.textContent ?? '');
@@ -41,6 +42,19 @@ function dropUnchosenTags(box) {
 export function filterOptions(box, query) {
     for (const old of [...box.children].filter(c => c.hasAttribute('data-popup-empty'))) old.remove();
     dropUnchosenTags(box);
+    // A cascading box (a Cascader) finds whole paths, one column of them.
+    if (box.hasAttribute?.('data-cascade')) {
+        if (cascadeSearch(box, query) > 0) return;
+        const items = [...box.children].filter(c => c.hasAttribute('data-level'));
+        if (!items.length) return;
+        const empty = copyOption(items[0], box.getAttribute('data-popup-not-found') ?? '');
+        for (const name of ['data-toggle', 'data-level', 'data-cascade-label']) empty.removeAttribute(name);
+        empty.style.gridColumn = '1';
+        empty.setAttribute('data-popup-empty', '');
+        empty.setAttribute('aria-disabled', 'true');
+        box.append(empty);
+        return;
+    }
     const typed = query.trim().toLowerCase();
     const all = [...box.children];
     const options = all.filter(c => !c.hasAttribute('data-heading'));

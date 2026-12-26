@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
-import { cascadeLayout, cascadePick } from '../src/prototype/cascade.js';
+import { cascadeLayout, cascadePick, cascadeSearch } from '../src/prototype/cascade.js';
 import { applyMirror } from '../src/prototype/mirror.js';
 
 test('the Cascader and its option validate; the popup is columns, the path is joined by a slash', async () => {
@@ -41,7 +41,7 @@ function list(spec, change = false) {
     const target = { textContent: '' };
     const boxAttrs = new Map([['data-cascade', ''], ['data-popup', 'data-open'], ['data-mirror-label', 'label'], ['data-mirror-join', ' / '], ['data-mirror-empty', 'Select'], ...(change ? [['data-cascade-change', '']] : [])]);
     const root = { removeAttribute: n => rootAttrs.delete(n), hasAttribute: n => rootAttrs.has(n) };
-    const box = { children: items, hasAttribute: n => boxAttrs.has(n), getAttribute: n => boxAttrs.get(n) ?? null, setAttribute: (n, v) => boxAttrs.set(n, v), removeAttribute: n => boxAttrs.delete(n), closest: () => root, parentElement: { querySelector: () => target } };
+    const box = { children: items, style: { removeProperty() {} }, hasAttribute: n => boxAttrs.has(n), getAttribute: n => boxAttrs.get(n) ?? null, setAttribute: (n, v) => boxAttrs.set(n, v), removeAttribute: n => boxAttrs.delete(n), closest: () => root, parentElement: { querySelector: () => target } };
     for (const i of items) i.parentElement = box;
     return { items, box, root, target, shown: () => items.filter(i => i.style.display !== 'none').map(i => i.text) };
 }
@@ -95,4 +95,26 @@ test('without changeOnSelect (antd) a parent chosen writes nothing; with it the 
     cascadePick(on.items[0]);
     applyMirror(on.items[0]);
     assert.equal(on.target.textContent, 'Asia');
+});
+
+test("antd's showSearch: a query keeps the leaf paths that hold it, each showing its path; picking one chooses the whole path and brings the columns back", () => {
+    const f = list(SPEC);
+    assert.equal(cascadeSearch(f.box, 'tok'), 1);
+    assert.deepEqual(f.shown(), ['Tokyo']);
+    assert.equal(f.items[3].querySelector().textContent, 'Asia / Japan / Tokyo');
+    assert.equal(cascadeSearch(f.box, 'a'), 3, 'China, Tokyo and France sit under a path with an a; Japan has children and is no match');
+    cascadeSearch(f.box, 'tok');
+    cascadePick(f.items[3]);
+    assert.deepEqual(f.items.map(i => i.hasAttribute('data-active')), [true, false, true, true, false, false]);
+    assert.equal(f.items[3].querySelector().textContent, 'Tokyo');
+    assert.equal(f.box.hasAttribute('data-cascade-search'), false);
+    assert.equal(f.root.hasAttribute('data-open'), false);
+});
+
+test('an empty query brings every label and the columns back', () => {
+    const f = list(SPEC);
+    cascadeSearch(f.box, 'fra');
+    cascadeSearch(f.box, '');
+    assert.equal(f.items[5].querySelector().textContent, 'France');
+    assert.deepEqual(f.shown(), ['Asia', 'Europe']);
 });
