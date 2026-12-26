@@ -3,7 +3,8 @@
 // Layout (antd Layout): the page shell, only four slots: the header across the top, a row with the sider (a Menu) and the content, and the footer across the bottom.
 // Each slot takes its own template (PageHeader, Menu, Content, Footer) and starts with one; the header, the sider and the footer are shown by a switch (a hidden one has
 // no layer). The sider is antd's Layout.Sider: its Sider Theme (light | dark, antd's default dark) is its fill and the Menu's Theme, and its logo slot (Show logo) holds the
-// app's logo or name above the Menu (the side navigation; it replaces the SideNavbar). Every other look is its parts'. Not built: the collapsing sider.
+// app's logo or name above the Menu (the side navigation; it replaces the SideNavbar). Every other look is its parts'. `collapsed` is antd Sider's: its Menu folds to its
+// icons (the Menu's inlineCollapsed). Not built: the trigger bar under the sider and collapsing it in Play.
 
 /** A part of the shell: a container that exists while its switch is on. */
 const container = (id, prop, extra = {}) => ({ id, kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', managed: true, shownWhen: { prop, is: true }, ...extra });
@@ -36,13 +37,14 @@ export const LAYOUT = {
         hasSider: { source: 'literal', type: 'boolean', default: true },
         siderTheme: { source: 'variable', collection: 'Sider Theme', modes: ['light', 'dark'], defaultMode: 'dark' },
         hasLogo: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'hasSider', is: true } },
+        collapsed: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'hasSider', is: true } },
         hasFooter: { source: 'literal', type: 'boolean', default: true },
     },
     slots: [
         part('header', 'PageHeader', 'antd-page-header', 'headerBox', { shownWhen: { prop: 'hasHeader', is: true } }),
         // It starts with a placeholder rectangle (antd's demo logo: a 32 high bar across the sider, a lighter shade of its fill) for the designer to replace.
         { id: 'logo', name: 'Logo', description: "The app's logo or name above the menu", holds: 'content', min: 0, showEmpty: true, layout: 'horizontal', fill: true, parent: 'logoBox', seedOnCreate: true, seed: [{ shape: 'rect', name: 'Logo placeholder', h: 'logoHeight', fill: 'logoPlaceholder', radius: 'logoRadius' }] },
-        part('sider', 'Sider', 'antd-menu', 'siderBox', { shownWhen: { prop: 'hasSider', is: true }, fillCounter: false, seed: [{ template: 'antd-menu', follow: { menuTheme: 'siderTheme' } }] }),
+        part('sider', 'Sider', 'antd-menu', 'siderBox', { shownWhen: { prop: 'hasSider', is: true }, fill: false, fillCounter: false, seed: [{ template: 'antd-menu', follow: { menuTheme: 'siderTheme' } }], propagate: { collapsed: 'inlineCollapsed' } }),
         part('content', 'Content', 'antd-content', 'mainBox'),
         part('footer', 'Footer', 'antd-footer', 'footerBox', { shownWhen: { prop: 'hasFooter', is: true } }),
     ],

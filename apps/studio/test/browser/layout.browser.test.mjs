@@ -87,7 +87,7 @@ test('a created Layout measures the same on the canvas and in Play, with each sw
     assert.deepEqual(logo, { h: 32, sizing: 'fill', bound: ['fills.0', 'h', 'radius'] });
     await settle(page, 4);
     const failures = [];
-    const cases = [['all', {}], ['no-header', { hasHeader: false }], ['no-sider', { hasHeader: true, hasSider: false }], ['no-footer', { hasSider: true, hasFooter: false }], ['only-content', { hasHeader: false, hasSider: false }], ['no-logo', { hasHeader: true, hasSider: true, hasFooter: true, hasLogo: false }], ['light-sider', { hasLogo: true, siderTheme: 'light' }]];
+    const cases = [['all', {}], ['no-header', { hasHeader: false }], ['no-sider', { hasHeader: true, hasSider: false }], ['no-footer', { hasSider: true, hasFooter: false }], ['only-content', { hasHeader: false, hasSider: false }], ['no-logo', { hasHeader: true, hasSider: true, hasFooter: true, hasLogo: false }], ['light-sider', { hasLogo: true, siderTheme: 'light' }], ['collapsed', { hasLogo: false, collapsed: true }]];
     for (const [name, props] of cases) {
         for (const [prop, value] of Object.entries(props)) {
             // A mode is chosen by its name (the select's values are mode ids).
@@ -95,6 +95,8 @@ test('a created Layout measures the same on the canvas and in Play, with each sw
             else await setProp(page, prop, value);
         }
         await settle(page, 6);
+        // antd Sider collapsed: the sider's Menu folds (its inlineCollapsed).
+        if (name === 'collapsed') assert.equal(await page.evaluate(id => { const d = window.midas.doc; return d.descendants(id).find(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-menu')?.behavior?.props?.inlineCollapsed; }, id), true, 'the Menu is collapsed');
         const m = await measurePair(page, browser, id, `layout ${name}`, `pair-layout-${name}`, { outline: false, maskEdges: true });
         failures.push(...m.failures);
     }
