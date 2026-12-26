@@ -1,8 +1,12 @@
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
+import { OK_TYPES } from './popconfirm.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Dialog (antd Modal structure): a box of a header (the title and a close icon), a body (the description) and a footer (the buttons, in a slot).
+/** A footer button's seed: its label and its Variant and Color, at the dialog's Size. */
+const buttonSeed = (label, variant, color) => [{ template: 'button', props: { label }, modes: { variant, color }, follow: { size: 'size' } }];
+
+// Dialog (antd Modal structure): a box of a header (the title and a close icon), a body (the description) and a footer (Cancel and OK, antd's okText, cancelText, okType and confirmLoading).
 // Size is the five Midas steps (padding, gap, icon, typography). The close and the footer are layers made while their props are on, never hidden.
 // Opening and closing it is the Prototype's (Fase 2), not this template's. Ant Design structure only.
 
@@ -48,9 +52,18 @@ export const DIALOG = {
         description: { source: 'literal', type: 'boolean', default: true },
         descriptionText: { source: 'literal', type: 'string', default: 'Dialog content goes here.', node: { key: 'description', field: 'text' }, visibleIf: { prop: 'description', is: true }, remembered: true },
         footer: { source: 'literal', type: 'boolean', default: true },
+        // antd Modal's footer buttons: their texts, the OK button's type and its spinner (confirmLoading).
+        okText: { source: 'literal', type: 'string', default: 'OK', visibleIf: { prop: 'footer', is: true } },
+        cancelText: { source: 'literal', type: 'string', default: 'Cancel', visibleIf: { prop: 'footer', is: true } },
+        okType: { source: 'literal', type: 'enum', options: Object.keys(OK_TYPES), default: 'primary', visibleIf: { prop: 'footer', is: true } },
+        confirmLoading: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'footer', is: true } },
     },
-    // The footer's buttons: a Button instance in the footer, seeded with one OK button at the dialog's size.
-    slots: [{ id: 'footerContent', name: 'Footer', description: 'Buttons at the end of the footer', holds: 'instance', min: 0, max: 2, accepts: ['button'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', box: 'footerBox', seed: [{ template: 'button', props: { label: 'OK' }, follow: { size: 'size' } }] }],
+    // The footer's Cancel and OK: real Button instances whose text, look and spinner the dialog's props write (`compose`, as Popconfirm's); a press on either takes the
+    // dialog out, OK once the host's onConfirm is done.
+    slots: [
+        { id: 'cancelButton', name: 'Cancel button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'footerBox', shownWhen: { prop: 'footer', is: true }, seedOnCreate: true, seed: buttonSeed('Cancel', 'outlined', 'default'), compose: { props: { label: 'cancelText' }, press: 'cancel' } },
+        { id: 'okButton', name: 'OK button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'footerBox', shownWhen: { prop: 'footer', is: true }, seedOnCreate: true, seed: buttonSeed('OK', 'solid', 'primary'), compose: { props: { label: 'okText', loading: 'confirmLoading' }, modes: { prop: 'okType', map: OK_TYPES }, press: 'confirm' } },
+    ],
     tokens: {
         fromSize: ['bg', 'fg', 'fgSecondary', 'shadow', 'padding', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
     },

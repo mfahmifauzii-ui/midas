@@ -87,7 +87,7 @@ const numberOf = text => (text === null || text === '' ? null : Number.isFinite(
  * Takes a root out: its exit runs, then it is hidden. A root with no exit motion has no transition to wait for, so it is hidden at once (a
  * Tab's close). A disabled root does not dismiss.
  */
-function dismissRoot(root) {
+export function dismissRoot(root) {
     if (root.hasAttribute('aria-disabled') || root.hasAttribute('disabled')) return false;
     root.setAttribute('data-dismissed', '');
     const style = root.ownerDocument?.defaultView?.getComputedStyle(root);

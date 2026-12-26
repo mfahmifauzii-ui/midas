@@ -10,19 +10,29 @@ import { modelFor, instanceFor } from './helpers/box-template.js';
 
 const dialog = TEMPLATES.get('antd-dialog');
 const model = modelFor(dialog);
+/** A Button binding over collections of its own, as the file's Button master has: the export composes the footer's Buttons with it. */
+const composed = (() => {
+    const out = { variables: {} };
+    for (const prop of ['variant', 'color', 'size']) {
+        const id = `button-${prop}`;
+        model.variables.collections.push({ id, name: `Button ${prop}`, modes: TEMPLATES.get('button').props[prop].modes.map(name => ({ id: `${id}-${name}`, name })) });
+        out.variables[prop] = id;
+    }
+    return { composed: () => out };
+})();
 const names = props => instanceFor(model, props).slice(1).map(n => n.behavior?.slot ?? n.behavior?.group ?? n.propBind?.slot ?? n.name);
 
 test('the schema is valid and declares the Size and the props of a dialog', () => {
     assert.deepEqual(validateTemplateSchema(dialog), []);
-    assert.deepEqual(Object.keys(dialog.props).sort(), ['closable', 'closeIcon', 'closeOnEsc', 'description', 'descriptionText', 'footer', 'size', 'title']);
+    assert.deepEqual(Object.keys(dialog.props).sort(), ['cancelText', 'closable', 'closeIcon', 'closeOnEsc', 'confirmLoading', 'description', 'descriptionText', 'footer', 'okText', 'okType', 'size', 'title']);
     assert.deepEqual(dialog.props.size.modes, ['xs', 'sm', 'md', 'lg', 'xl']);
-    assert.deepEqual(dialog.slots.map(s => s.id), ['footerContent']);
+    assert.deepEqual(dialog.slots.map(s => s.id), ['cancelButton', 'okButton']);
 });
 
 test('the title is always there; the close, the description and the footer are layers only while their props are on', () => {
     const off = names({ closable: false, description: false, footer: false });
     assert.ok(off.includes('header') && off.includes('title'), 'the header with its title is on by default');
-    for (const hidden of ['closer', 'close', 'description', 'footer', 'footerBox', 'footerContent']) assert.ok(!off.includes(hidden), `${hidden} is not there while its prop is off`);
+    for (const hidden of ['closer', 'close', 'description', 'footer', 'footerBox', 'cancelButton', 'okButton']) assert.ok(!off.includes(hidden), `${hidden} is not there while its prop is off`);
     const on = names({ closable: true, description: true, footer: true });
     for (const shown of ['closer', 'close', 'description', 'footer']) assert.ok(on.includes(shown), shown);
 });
@@ -39,16 +49,16 @@ test('the size ladder holds the paddings and the title and body typography of ea
     assert.equal(dialog.tokenRoles.titleTypography.md, 'text-base-strong');
 });
 
-test('the footer starts with an OK button, a Button instance at the dialog size', () => {
-    const seed = dialog.slots.find(s => s.id === 'footerContent').seed[0];
+test('the footer starts with Cancel and OK, Button instances at the dialog size', () => {
+    assert.deepEqual(dialog.slots.map(s => s.seed[0].props.label), ['Cancel', 'OK']);
+    const seed = dialog.slots.find(s => s.id === 'okButton').seed[0];
     assert.equal(seed.template, 'button');
-    assert.equal(seed.props.label, 'OK');
     assert.deepEqual(seed.follow, { size: 'size' });
     assert.deepEqual(templateDependencies(dialog, [...TEMPLATES.values()]), ['button']);
 });
 
 test('the export is a dialog element with the role and no hover rule', () => {
-    const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id));
+    const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id), composed);
     const jsx = out.files['Dialog.tsx'] ?? out.files['Dialog.tsx'];
     assert.match(jsx, /role="dialog"/);
     assert.doesNotMatch(out.files['Dialog.css'], /\.antd-dialog(:hover|\[data-hoverable\]:hover)/, 'the box has no hover; only the close darkens');
@@ -57,7 +67,7 @@ test('the export is a dialog element with the role and no hover rule', () => {
 test('Escape dismisses the dialog while closeOnEsc is on: the export listens for it, and the prop is a dialog prop', () => {
     assert.deepEqual(dialog.dismissKey, { key: 'Escape', prop: 'closeOnEsc' });
     assert.equal(dialog.props.closeOnEsc.type, 'boolean');
-    const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id));
+    const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id), composed);
     const jsx = out.files['Dialog.tsx'] ?? out.files['Dialog.tsx'];
     assert.match(jsx, /import \{ forwardRef, useState, useEffect \} from 'react';/);
     assert.match(jsx, /const \[dismissed, setDismissed\] = useState\(false\);/, 'the typed export declares the state its closer and key use');
@@ -74,7 +84,7 @@ test('the close icon is the title font size at each Size step', () => {
 
 test('the dialog fades and scales in over the Motion tokens, and out when dismissed; reduced motion shows it at once (P0)', () => {
     assert.deepEqual(validateTemplateSchema(dialog), []);
-    const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id));
+    const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id), composed);
     const css = out.files['Dialog.css'];
     assert.match(css, /@keyframes midas-antd-dialog-enter \{\n {2}from \{\n {4}opacity: 0;\n {4}transform: scale\(0\.9\);\n {2}\}\n\}/);
     assert.match(css, /\.antd-dialog \{\n {2}animation: midas-antd-dialog-enter var\(--motion-duration-slow\) var\(--motion-easing-out\);\n\}/);

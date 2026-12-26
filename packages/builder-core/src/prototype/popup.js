@@ -4,6 +4,7 @@
 
 import { capChoices } from './mirror.js';
 import { commitTyped } from './search.js';
+import { dismissRoot } from './press.js';
 
 /** The side a popup opens to: below when it fits, else above when there is more room above. */
 export function popupSide({ spaceBelow, spaceAbove, height }) {
@@ -116,10 +117,17 @@ export function closeOnPick(toggle) {
     if (box?.getAttribute?.('data-popup-pick') === 'close' && !box.hasAttribute?.('data-mirror-many') && attr && toggle.hasAttribute(attr)) closeBox(box);
 }
 
-/** A click on a component that answers a confirm panel (its box says `data-popup-close`: a Popconfirm's Cancel and OK) closes the popup that holds it. */
+/**
+ * A click on a component that answers a confirm panel (its box says `data-popup-close`: a Popconfirm's Cancel and OK) closes the popup that holds it; outside any popup
+ * (a Dialog's footer) it takes the root that holds it out.
+ */
 export function closeOnPress(target) {
+    const answer = target.closest?.('[data-popup-close]');
+    if (!answer) return;
     const box = target.closest?.('[data-popup]');
-    if (box && target.closest?.('[data-popup-close]')) closeBox(box);
+    if (box) { closeBox(box); return; }
+    const root = answer.parentElement?.closest?.('[data-press-root]');
+    if (root) dismissRoot(root);
 }
 
 /** A right click opens the popups that open that way (`data-popup-context`), and keeps the browser's menu away. Returns whether one did. */

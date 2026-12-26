@@ -41,6 +41,8 @@ test('a created Dialog measures the same on the canvas and in Play at every Size
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-dialog.midas' }));
 
+    // The footer starts with a Cancel and an OK Button: the Button master comes first.
+    await templateAlone(page, 'button', { name: 'Button' });
     const id = await templateAlone(page, 'antd-dialog', { name: 'Dialog' });
     await frameWithRoom(page, id, 200);
     const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
@@ -65,4 +67,28 @@ test('a created Dialog measures the same on the canvas and in Play at every Size
     }
     assert.deepEqual(errors, [], 'console errors while measuring');
     assert.deepEqual(failures, [], 'canvas and Play differ');
+});
+
+test('the Dialog footer is antd Modal\'s Cancel and OK: their texts come from the dialog, and a click on OK in Play takes the dialog out', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-dialog-footer.midas' }));
+    await templateAlone(page, 'button', { name: 'Button' });
+    const id = await templateAlone(page, 'antd-dialog', { name: 'Dialog' });
+    await frameWithRoom(page, id, 200);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'okText', 'Save');
+    await setProp(page, 'cancelText', 'Back');
+    await settle(page, 4);
+    const labels = await page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.type === 'text' && n.name === 'label').map(n => n.text), id);
+    assert.deepEqual(labels.slice(-2), ['Back', 'Save'], 'the footer reads the dialog\'s texts');
+    await page.evaluate(id => window.midas.select([id]), id);
+    await page.locator('#play').click();
+    await page.waitForSelector('.play-overlay .antd-dialog');
+    await settle(page, 6);
+    await page.locator('.play-overlay .antd-dialog-okButton').click();
+    await page.waitForFunction(() => document.querySelector('.play-overlay .antd-dialog')?.hasAttribute('data-dismissed'));
+    assert.deepEqual(errors, []);
 });

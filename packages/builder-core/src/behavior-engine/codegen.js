@@ -575,8 +575,9 @@ function composedJsx(template, { slot, name, looks, fixed }) {
     const attrs = [
         looks ? `{...${slot.id.toUpperCase()}_LOOKS[${compose.modes.prop}]}` : Object.entries(fixed).map(([prop, id]) => `${prop}="${id}"`).join(' '),
         `size={${slot.id.toUpperCase()}_SIZES[size ?? ""]}`,
-        ...Object.entries(compose.props).map(([childProp, hostProp]) => `${childProp}={${hostProp}}`),
-        ...(compose.press === 'confirm' ? ['loading={confirming}'] : []),
+        ...Object.entries(compose.props).filter(([childProp]) => !(childProp === 'loading' && compose.press === 'confirm')).map(([childProp, hostProp]) => `${childProp}={${hostProp}}`),
+        // OK spins while onConfirm is pending, and while the host says so (a Dialog's confirmLoading).
+        ...(compose.press === 'confirm' ? [`loading={${compose.props.loading ? `${compose.props.loading} || ` : ''}confirming}`] : []),
         `{...${own}}`,
         `onClick={(e) => { ${own}?.onClick?.(e); ${compose.press}(); }}`,
     ];
@@ -619,7 +620,8 @@ const controlledPresses = template => (template.press ?? []).filter(p => p.toggl
 
 /** The Cancel and OK presses of a confirm panel: Cancel closes; OK closes once `onConfirm` is done, loading while its promise is pending (a rejection keeps it open). */
 function composedPressLines(template) {
-    const close = `${setterOf(template.popups[0].state)}(false)`;
+    // A confirm panel closes its popup; a template with no popup (a Dialog) takes itself out, as its dismiss press does.
+    const close = template.popups?.length ? `${setterOf(template.popups[0].state)}(false)` : 'setDismissed(true); onClose?.()';
     return [
         '  const [confirming, setConfirming] = useState(false);',
         `  const cancel = () => { onCancel?.(); ${close}; };`,
