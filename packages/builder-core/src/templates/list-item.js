@@ -2,8 +2,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// List Item (antd List.Item, without its actions and meta): one row with an optional leading icon, a content column (a title, and a description
-// while it is not empty) and an optional trailing icon. Size is the one variable dimension (xs to xl, as every component with a Size): it sets the
+// List Item (antd List.Item): one row with an optional leading icon, an Avatar (List.Item.Meta's, while hasAvatar), a content column (a title, and a description
+// while it is not empty), the actions (antd's actions: Buttons or Links, while hasActions) and an optional trailing icon. Size is the one variable dimension (xs to xl, as every component with a Size): it sets the
 // padding, the gap, the icon size and the two text styles. Selected is a persistent state (a data attribute and a fill); hover is the one preview
 // state, since every item can be clicked. Disabled dims the text and blocks hover. Ant Design structure only.
 
@@ -16,11 +16,17 @@ export const LIST_ITEM = {
     element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'leading', kind: 'icon', optional: true, managed: true },
+        { id: 'avatarBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasAvatar', is: true } },
         // The content column: the title, and the description under it while the description is not empty.
         { id: 'content', kind: 'frame', layout: 'vertical', primaryAlign: 'center', counterAlign: 'start', fill: true },
         { id: 'title', kind: 'text', parent: 'content', typography: 'title' },
         { id: 'description', kind: 'text', parent: 'content', optional: true, managed: true, typography: 'description', shownWhen: { prop: 'description', empty: false } },
+        { id: 'actionsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasActions', is: true } },
         { id: 'trailing', kind: 'icon', optional: true, managed: true },
+    ],
+    slots: [
+        { id: 'avatar', name: 'Avatar', description: 'The Avatar before the title (List.Item.Meta)', holds: 'instance', accepts: ['antd-avatar'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'avatarBox', seed: [{ template: 'antd-avatar', follow: { size: 'size' } }] },
+        { id: 'actions', name: 'Actions', description: 'The actions at the end of the row', holds: 'instance', accepts: ['antd-link', 'button'], onlyAccepts: true, min: 0, max: 3, showEmpty: true, layout: 'horizontal', box: 'actionsBox', seed: [{ template: 'antd-link', props: { label: 'edit' }, follow: { size: 'size' } }, { template: 'antd-link', props: { label: 'more' }, follow: { size: 'size' } }] },
     ],
     icons: [
         { show: 'hasLeading', slot: 'leading', component: 'leading', label: 'Leading icon', tokens: { colour: 'fg-secondary', disabledColour: 'fg-disabled', size: 'iconSize' } },
@@ -35,6 +41,8 @@ export const LIST_ITEM = {
         description: { source: 'literal', type: 'string', default: '', node: { key: 'description', field: 'text' } },
         hasLeading: { source: 'literal', type: 'boolean', default: false },
         leading: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasLeading', is: true }, remembered: true },
+        hasAvatar: { source: 'literal', type: 'boolean', default: false },
+        hasActions: { source: 'literal', type: 'boolean', default: false },
         hasTrailing: { source: 'literal', type: 'boolean', default: false },
         trailing: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasTrailing', is: true }, remembered: true },
         selected: { source: 'literal', type: 'boolean', default: false },
@@ -77,6 +85,7 @@ export const LIST_ITEM = {
     display: {
         root: { fill: 'bg', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
         content: { gap: 'gap' },
+        actionsBox: { gap: 'gap' },
         title: { fill: 'fg', typography: 'titleTypography' },
         description: { fill: 'fg-secondary', typography: 'descriptionTypography' },
         leading: { size: 'iconSize' },
