@@ -11772,12 +11772,16 @@ function syncSliderMarks(inst, template) {
     const values = resolveProps(template, inst.behavior?.props ?? {}), standing = values[template.slider.vertical] === true;
     const find = id => doc.descendants(inst.id).find(y => y.behavior?.group === id || y.behavior?.slot === id);
     const box = find(standing ? m.boxV : m.box), rail = find(standing ? template.slider.railV : template.slider.rail), thumb = find(activeRatioSpec(template.ratio, values).thumb);
-    if (!box || !rail) return;
+    if (!rail) return;
+    // The dots of the marks are the rail's own layers (made again at every sync); the labels are the marks frame's.
+    const oldDots = doc.children(rail.id).filter(c => c.sliderDot);
+    if (oldDots.length) doc.remove(oldDots.map(c => c.id));
+    if (!box) return;
     const old = doc.children(box.id);
     if (old.length) doc.remove(old.map(c => c.id));
     const items = varStore().items, itemOf = token => tokenItemOf(template, binding, items, token);
     const fg = itemOf(m.fg), typography = itemOf(m.typography);
-    const length = standing ? rail.h : rail.w, size = thumb ? (standing ? thumb.h : thumb.w) : 0;
+    const length = standing ? rail.h : rail.w, thumbSize = thumb ? (standing ? thumb.h : thumb.w) : 0;
     const marks = parseMarks(values[m.prop]);
     const labels = marks.map(mark => doc.add(node('text', { parentId: box.id, name: 'mark', text: mark.label, w: 0, h: 0, autoW: true, layoutPositioning: 'absolute', layoutSizingH: 'hug', layoutSizingV: 'hug', ...(fg || typography ? { vars: { ...(fg ? { 'fills.0': fg.id } : {}), ...(typography ? { typography: typography.id } : {}) } } : {}) })));
     // The text style reaches the labels before they are measured.
@@ -11785,10 +11789,23 @@ function syncSliderMarks(inst, template) {
     for (const [i, mark] of marks.entries()) {
         const label = labels[i];
         remeasureText(label);
-        const centre = markCentre({ value: mark.value, min: values[template.slider.min], max: values[template.slider.max], rail: length, thumb: size });
+        const centre = markCentre({ value: mark.value, min: values[template.slider.min], max: values[template.slider.max], rail: length, thumb: thumbSize });
         // Under the rail the label's middle is at its point; beside a standing rail (the minimum at the bottom) its middle is that far up.
         Object.assign(label, standing ? { x: 0, y: Math.round((length - centre - label.h / 2) * 100) / 100 } : { x: Math.round((centre - label.w / 2) * 100) / 100, y: 0 });
         doc.touch(label);
+    }
+    // A dot on the rail at each mark, under the thumb: ringed in the primary colour while the filled part reaches it (antd's dot).
+    const dot = m.dot, size = Number(varValue(doc, itemOf(dot.size) ?? { type: 'number', values: {} }, inst)) || 0;
+    const from = values[template.slider.range] === true ? Number(values[template.slider.start]) : Number(values[template.slider.min]);
+    const thumbAt = thumb ? doc.children(rail.id).indexOf(thumb) : -1;
+    for (const mark of marks) {
+        const reached = values[m.included] !== false && mark.value >= from && mark.value <= Number(values[template.slider.value]);
+        const centre = markCentre({ value: mark.value, min: values[template.slider.min], max: values[template.slider.max], rail: length, thumb: thumbSize });
+        const at = standing ? { x: Math.round((rail.w - size) / 2 * 100) / 100, y: Math.round((length - centre - size / 2) * 100) / 100 } : { x: Math.round((centre - size / 2) * 100) / 100, y: Math.round((rail.h - size) / 2 * 100) / 100 };
+        const vars = Object.fromEntries([['fills.0', itemOf(dot.bg)], ['stroke', itemOf(reached ? dot.borderActive : dot.border)], ['strokeWidth', itemOf(dot.width)], ['w', itemOf(dot.size)], ['h', itemOf(dot.size)]].filter(([, item]) => item).map(([k, item]) => [k, item.id]));
+        const made = doc.add(node('ellipse', { parentId: rail.id, name: 'dot', ...at, w: size, h: size, fills: paintOf('#ffffff'), stroke: '#000000', strokeWidth: 2, strokeAlign: 'inside', layoutPositioning: 'absolute', layoutSizingH: 'fixed', layoutSizingV: 'fixed', vars, sliderDot: true }));
+        // Under the thumb: just before it among the rail's layers.
+        if (thumbAt >= 0) placeAmongChildren(rail, made, thumbAt);
     }
 }
 function syncChart(inst, template) {

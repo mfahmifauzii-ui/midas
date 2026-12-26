@@ -1505,6 +1505,12 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (template.chart && slot.id === template.chart.plot) inner.push(chartMarksJsx);
         // A slider's marks: each label at its point, as the studio's sync places it (half a thumb in, then its share of the room the thumb leaves).
         if (template.slider?.marks && [template.slider.marks.box, template.slider.marks.boxV].includes(slot.id)) inner.push(sliderMarksJsx(template, slot.id === template.slider.marks.boxV));
+        // And a dot on the rail at each mark, before the thumb (under it).
+        if (template.slider?.marks && [template.slider.rail, template.slider.railV].includes(slot.id)) {
+            const standing = slot.id === template.slider.railV, thumbClass = `${template.id}-${(standing ? template.slider.partsV : template.slider.parts)[3]}`;
+            const at = inner.findIndex(line => line.includes(`className="${thumbClass}"`));
+            inner.splice(at < 0 ? inner.length : at, 0, sliderDotsJsx(template, standing));
+        }
         if (template.chart && Object.values(template.chart.legends).includes(slot.id)) inner.push(chartEntriesJsx);
         for (const c of composed.filter(c => c.slot.parent === slot.id)) inner.push(composedJsx(template, c));
         // The "+N" holds the hidden children in its popover panel (antd's max.popover), shown on hover by the stylesheet.
@@ -2578,12 +2584,25 @@ function sliderMarksJsx(template, standing) {
     const at = standing ? `bottom: ${point}, left: 0, transform: "translateY(50%)"` : `left: ${point}, top: 0, transform: "translateX(-50%)"`;
     return `{parseMarks(${marks}).map(m => <span key={m.value} className="${template.id}-mark" style={{ position: "absolute", whiteSpace: "nowrap", ${at} }}>{m.label}</span>)}`;
 }
+/** The dots of a slider's marks on its rail: each at its point, ringed in the primary colour while the filled part reaches it (antd's dot). */
+function sliderDotsJsx(template, standing) {
+    const { min, max, value, start, range } = template.slider, m = template.slider.marks;
+    const spec = ratioSpecsOf(template.ratio)[standing ? 1 : 0];
+    const thumb = `var(${cssVarOf(template.id, template.display[spec.thumb].size)})`;
+    const share = `Math.min(1, Math.max(0, (m.value - Number(${min})) / ((Number(${max}) - Number(${min})) || 1)))`;
+    const point = '`calc(' + thumb + ' / 2 + (100% - ' + thumb + ') * ${' + share + '})`';
+    const at = standing ? `bottom: ${point}, left: "50%", transform: "translate(-50%, 50%)"` : `left: ${point}, top: "50%", transform: "translate(-50%, -50%)"`;
+    const reached = `${m.included} !== false && m.value >= (${range} ? Number(${start}) : Number(${min})) && m.value <= Number(${value})`;
+    return `{parseMarks(${m.prop}).map(m => <span key={m.value} className="${template.id}-dot" data-reached={(${reached}) || undefined} style={{ position: "absolute", ${at} }} />)}`;
+}
 /** The marks' labels: the description colour and the marks' text style, in a frame they are placed in. */
 function sliderMarkRules(template) {
     const m = template.slider?.marks;
     if (!m) return [];
     const t = cssVarOf(template.id, m.typography);
-    return [`.${template.id}-${m.box},\n.${template.id}-${m.boxV} {\n  position: relative;\n}\n`, `.${template.id}-mark {\n  color: var(${cssVarOf(template.id, m.fg)});\n  font-family: var(${t}-font-family);\n  font-size: var(${t}-font-size);\n  font-weight: var(${t}-font-weight);\n  line-height: var(${t}-line-height);\n  letter-spacing: var(${t}-letter-spacing);\n}\n`];
+    const d = m.dot, v = token => `var(${cssVarOf(template.id, token)})`;
+    const dots = `.${template.id}-dot {\n  box-sizing: border-box;\n  width: ${v(d.size)};\n  height: ${v(d.size)};\n  border-radius: 50%;\n  background-color: ${v(d.bg)};\n  border: ${v(d.width)} solid ${v(d.border)};\n}\n.${template.id}-dot[data-reached] {\n  border-color: ${v(d.borderActive)};\n}\n`;
+    return [`.${template.id}-${m.box},\n.${template.id}-${m.boxV},\n.${template.id}-${template.slider.rail},\n.${template.id}-${template.slider.railV} {\n  position: relative;\n}\n`, dots, `.${template.id}-mark {\n  color: var(${cssVarOf(template.id, m.fg)});\n  font-family: var(${t}-font-family);\n  font-size: var(${t}-font-size);\n  font-weight: var(${t}-font-weight);\n  line-height: var(${t}-line-height);\n  letter-spacing: var(${t}-letter-spacing);\n}\n`];
 }
 /**
  * The preview states of a persistent state that guards them off (`previews`: a ghost Button's hover recolours its text and border, never its fill): while the state's

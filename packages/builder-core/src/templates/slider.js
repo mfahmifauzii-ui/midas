@@ -9,7 +9,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // points, under the rail or beside it, placed by the studio's sync and drawn from the same list by the export (slider-marks.js). Size sets the rail's height and the thumb.
 // Disabled mutes everything; Active is the pressed look (a preview state). In Play a drag on the rail sets the value in whole Steps (a range moves the nearer thumb), the
 // arrow keys, Page Up and Down, Home and End step it, and Shift moves a range's first thumb (slider-play.js); the export draws the value.
-// Not built: dots on the rail, included, step null (marks only), tooltip, reverse.
+// Each mark puts a dot on the rail, ringed in the primary colour while the filled part reaches it; Included off leaves the rail one colour.
+// Not built: step null (marks only), tooltip, reverse, dots that follow a drag in Play.
 
 const across = { prop: 'vertical', is: false }, down = { prop: 'vertical', is: true };
 const marked = { prop: 'marks', empty: false };
@@ -60,8 +61,11 @@ export const SLIDER = {
         },
         // Read from vertical, never stored: a standing slider hugs across (its own root attribute: the layout's writer says `data-vertical` with a value).
         upright: { source: 'literal', type: 'boolean', default: false, derived: { when: down }, node: { key: 'root', field: 'widthSizing', values: { true: 'hug', false: 'fixed' } } },
-        // antd's marks: `value:label` by commas (0:0°C, 26:26°C, 100:100°C).
+        // antd's marks: `value:label` by commas (0:0°C, 26:26°C, 100:100°C); each also puts a dot on the rail.
         marks: { source: 'literal', type: 'string', default: '' },
+        // antd's included: the part from the start to the value is filled (off: the rail stays one colour and no dot is reached).
+        included: { source: 'literal', type: 'boolean', default: true },
+        excluded: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'included', is: false } } },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     // The share a layer covers is written as its width: the lead from the minimum to the first thumb, the fill from the first thumb (the minimum when single) to the value.
@@ -69,17 +73,18 @@ export const SLIDER = {
     slider: {
         min: 'min', max: 'max', step: 'step', value: 'value', start: 'start', range: 'range', vertical: 'vertical', rail: 'rail', railV: 'railV',
         parts: ['lead', 'thumbStart', 'fill', 'thumb'], partsV: ['leadV', 'thumbStartV', 'fillV', 'thumbV'],
-        marks: { prop: 'marks', box: 'marksBox', boxV: 'marksBoxV', typography: 'markTypography', fg: 'markFg' },
+        marks: { prop: 'marks', box: 'marksBox', boxV: 'marksBoxV', typography: 'markTypography', fg: 'markFg', included: 'included', dot: { size: 'dotSize', width: 'dotBorderWidth', bg: 'dot-bg', border: 'dot-border', borderActive: 'dot-border-active' } },
     },
     ratio: {
         min: 'min', max: 'max', rail: 'rail', thumb: 'thumb', double: 'range', layers: [{ layer: 'lead', to: 'start' }, { layer: 'fill', to: 'value', from: 'start', fromIf: 'range' }],
         vertical: { when: 'vertical', rail: 'railV', thumb: 'thumbV', layers: [{ layer: 'leadV', to: 'start' }, { layer: 'fillV', to: 'value', from: 'start', fromIf: 'range' }] },
     },
     tokens: {
-        fromSize: ['trackHeight', 'thumbSize', 'gap', 'markHeight', 'markWidth', 'markTypography', 'track', 'fill', 'fill-active', 'fill-disabled', 'thumb-bg', 'thumb-border', 'thumb-border-active', 'thumb-border-disabled', 'track-disabled', 'markFg'],
+        fromSize: ['trackHeight', 'thumbSize', 'gap', 'markHeight', 'markWidth', 'markTypography', 'dotSize', 'dotBorderWidth', 'dot-bg', 'dot-border', 'dot-border-active', 'track', 'fill', 'fill-active', 'fill-disabled', 'thumb-bg', 'thumb-border', 'thumb-border-active', 'thumb-border-disabled', 'track-disabled', 'markFg'],
     },
     tokenKinds: {
         trackHeight: 'length', thumbSize: 'length', gap: 'length', markHeight: 'length', markWidth: 'length', markTypography: 'typography',
+        dotSize: 'length', dotBorderWidth: 'length', 'dot-bg': 'color', 'dot-border': 'color', 'dot-border-active': 'color',
         track: 'color', fill: 'color', 'fill-active': 'color', 'fill-disabled': 'color', 'thumb-bg': 'color', 'thumb-border': 'color', 'thumb-border-active': 'color', 'thumb-border-disabled': 'color', 'track-disabled': 'color', markFg: 'color',
     },
     // Modula: track 6, thumb 20 at md; the track is the stroke grey, the fill and the thumb border the brand. The marks are antd's description text, a step from the rail.
@@ -101,14 +106,20 @@ export const SLIDER = {
         'thumb-border-disabled': 'fg-disabled',
         'track-disabled': 'bg-disabled',
         markFg: 'fg-secondary',
+        // antd's dot: 8 across with a 2 px ring, the quiet border at rest and the primary once the value reaches it.
+        dotSize: spaceLadder([6, 8, 8, 10, 12]),
+        dotBorderWidth: 'space-2',
+        'dot-bg': 'bg', 'dot-border': 'border-secondary', 'dot-border-active': 'brand',
     },
     persistentStates: {
+        // Not included: the fill takes the rail's colour.
+        excluded: { prop: 'excluded', tokens: { fill: 'track' }, marker: true },
         disabled: { prop: 'disabled', tokens: { track: 'track-disabled', fill: 'fill-disabled', 'thumb-border': 'thumb-border-disabled' } },
     },
     previewStates: {
         active: { fill: 'fill-active', 'thumb-border': 'thumb-border-active' },
     },
-    statePseudo: { disabled: ':disabled', active: ':active' },
+    statePseudo: { excluded: '[data-excluded]', disabled: ':disabled', active: ':active' },
     parts: [],
     playOnly: [
         { id: 'active', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows the pressed look' },

@@ -48,3 +48,15 @@ test('the slider fields are checked: a marks frame that is not in the anatomy is
     assert.ok(problems.some(p => p.startsWith('slider marks')), 'marks');
     assert.ok(problems.some(p => p.startsWith('slider vertical')), 'vertical parts');
 });
+
+test('each mark puts a dot on the rail, under the thumb, ringed in the primary colour once reached; Included off leaves the rail one colour', () => {
+    const tsx = out.files['Slider.tsx'], css = out.files['Slider.css'];
+    assert.deepEqual(slider.persistentStates.excluded.tokens, { fill: 'track' });
+    assert.equal(slider.props.included.default, true);
+    // Before the thumb in the rail: painted under it.
+    const rail = tsx.slice(tsx.indexOf('<div className="antd-slider-rail">'), tsx.indexOf('<div className="antd-slider-railV">'));
+    assert.ok(rail.indexOf('antd-slider-dot') > 0 && rail.indexOf('antd-slider-dot') < rail.indexOf('className="antd-slider-thumb"'));
+    assert.match(rail, /data-reached=\{\(included !== false && m\.value >= \(range \? Number\(start\) : Number\(min\)\) && m\.value <= Number\(value\)\) \|\| undefined\}/);
+    assert.match(css, /\.antd-slider-dot\[data-reached\] \{\n  border-color: var\(--antd-slider-dot-border-active\);\n\}/);
+    assert.match(css, /\.antd-slider-rail,\n\.antd-slider-railV \{\n  position: relative;\n\}/);
+});

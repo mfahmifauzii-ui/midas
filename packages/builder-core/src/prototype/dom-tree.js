@@ -662,6 +662,12 @@ function renderTemplate(n, template, parent, scope) {
         // And a slider's marks: the labels the studio's sync places along the rail.
         const chartBoxes = [...(template.chart ? [template.chart.plot, ...Object.values(template.chart.legends)] : []), ...(template.slider?.marks ? [template.slider.marks.box, template.slider.marks.boxV] : [])];
         if (group && (chartBoxes.includes(slot.id) || (template.slots ?? []).some(s => [s.box ?? []].flat().includes(slot.id)))) inner.splice(0, inner.length, ...renderChildren(group, scope));
+        // A slider's rail holds the marks' dots the studio's sync makes (`sliderDot`): drawn where they sit, under the thumb.
+        if (group && template.slider?.marks && [template.slider.rail, template.slider.railV].includes(slot.id)) {
+            const dots = scope.childrenOf(group.id).filter(c => c.sliderDot).map(c => renderNode(c, group, scope)).filter(Boolean);
+            const thumbAt = inner.findIndex(el => String(el.attrs?.class ?? '').split(' ').some(c => c === `${template.id}-${slot.id === template.slider.rail ? template.slider.parts[3] : template.slider.partsV[3]}`));
+            inner.splice(thumbAt < 0 ? inner.length : thumbAt, 0, ...dots);
+        }
         // A box of separators is a list (as the export writes it): each item, separator and ellipsis is an li.
         const listBox = (template.slots ?? []).some(s => s.between?.kind !== undefined && [s.box ?? []].flat().includes(slot.id));
         if (listBox) inner.splice(0, inner.length, ...inner.map(child => ({ tag: 'li', attrs: {}, style: {}, children: [child] })));

@@ -37,6 +37,7 @@ const CASES = [
     { name: 'Slider vertical range', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { vertical: true, range: true, value: 80 } },
     // The marks' labels are text: the text rasterizer's residual.
     { name: 'Slider marks', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { marks: '0:0°C, 26:26°C, 37:37°C, 100:100°C', value: 37 } },
+    { name: 'Slider marks not included', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { marks: '0:0°C, 50:50°C, 100:100°C', value: 60, included: false } },
     { name: 'Slider vertical marks', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { vertical: true, marks: '0:0°C, 26:26°C, 100:100°C', value: 26 } },
     { name: 'Calendar', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row'] },
     { name: 'Time Panel', id: 'antd-time-panel', deps: ['button', 'antd-time-option'] },
