@@ -60,3 +60,12 @@ test('each mark puts a dot on the rail, under the thumb, ringed in the primary c
     assert.match(css, /\.antd-slider-dot\[data-reached\] \{\n  border-color: var\(--antd-slider-dot-border-active\);\n\}/);
     assert.match(css, /\.antd-slider-rail,\n\.antd-slider-railV \{\n  position: relative;\n\}/);
 });
+
+test('a thumb carries its value bubble while hovered, focused or dragged (antd tooltip, on by default)', () => {
+    const tsx = out.files['Slider.tsx'], css = out.files['Slider.css'];
+    assert.equal(slider.props.tooltip.default, true);
+    assert.match(tsx, /<div className="antd-slider-thumb">\n\s+\{tooltip && <span className="antd-slider-tip">\{value\}<\/span>\}/);
+    assert.match(tsx, /<div className="antd-slider-thumbStart">\n\s+\{tooltip && <span className="antd-slider-tip">\{start\}<\/span>\}/);
+    assert.match(css, /\.antd-slider-thumb:hover > \.antd-slider-tip,\n/);
+    assert.match(css, /\.antd-slider\[data-slider-dragging\] \.antd-slider-thumb > \.antd-slider-tip/);
+});

@@ -857,8 +857,10 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         if (!drag) return;
         e.preventDefault();
         root.focus?.();
+        // While it drags, the root says so: the thumb's value bubble stays up when the pointer leaves the thumb.
+        root.setAttribute('data-slider-dragging', '');
         const move = m => drag.move(m.clientX, m.clientY);
-        const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+        const up = () => { root.removeAttribute('data-slider-dragging'); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
     });

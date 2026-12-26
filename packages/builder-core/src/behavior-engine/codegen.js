@@ -1505,6 +1505,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (template.chart && slot.id === template.chart.plot) inner.push(chartMarksJsx);
         // A slider's marks: each label at its point, as the studio's sync places it (half a thumb in, then its share of the room the thumb leaves).
         if (template.slider?.marks && [template.slider.marks.box, template.slider.marks.boxV].includes(slot.id)) inner.push(sliderMarksJsx(template, slot.id === template.slider.marks.boxV));
+        // A thumb's value bubble (antd's Slider tooltip): the first thumb says the start, the other the value.
+        const tip = template.slider?.tip, thumbs = template.slider ? [template.slider.parts, template.slider.partsV ?? []].flatMap(p => [p[1], p[3]]).filter(Boolean) : [];
+        if (tip && thumbs.includes(slot.id)) inner.push(`{${tip.when} && <span className="${template.id}-tip">{${[template.slider.parts[1], template.slider.partsV?.[1]].includes(slot.id) ? template.slider.start : template.slider.value}}</span>}`);
         // And a dot on the rail at each mark, before the thumb (under it).
         if (template.slider?.marks && [template.slider.rail, template.slider.railV].includes(slot.id)) {
             const standing = slot.id === template.slider.railV, thumbClass = `${template.id}-${(standing ? template.slider.partsV : template.slider.parts)[3]}`;
@@ -2596,6 +2599,18 @@ function sliderDotsJsx(template, standing) {
     return `{parseMarks(${m.prop}).map(m => <span key={m.value} className="${template.id}-dot" data-reached={(${reached}) || undefined} style={{ position: "absolute", ${at} }} />)}`;
 }
 /** The marks' labels: the description colour and the marks' text style, in a frame they are placed in. */
+function sliderTipRules(template) {
+    const t = template.slider?.tip;
+    if (!t) return [];
+    const v = token => `var(${cssVarOf(template.id, token)})`, ty = cssVarOf(template.id, t.typography);
+    const thumbs = [template.slider.parts, template.slider.partsV ?? []].flatMap(p => [p[1], p[3]]).filter(Boolean).map(id => `.${template.id}-${id}`);
+    const shown = thumbs.flatMap(sel => [`${sel}:hover > .${template.id}-tip`, `.${template.id}:focus-visible ${sel} > .${template.id}-tip`, `.${template.id}[data-slider-dragging] ${sel} > .${template.id}-tip`]);
+    return [
+        `${thumbs.join(',\n')} {\n  position: relative;\n}\n`,
+        `.${template.id}-tip {\n  display: none;\n  position: absolute;\n  left: 50%;\n  bottom: calc(100% + ${v(t.gap)});\n  transform: translateX(-50%);\n  padding: ${v(t.paddingY)} ${v(t.paddingX)};\n  border-radius: ${v(t.radius)};\n  background-color: ${v(t.bg)};\n  color: ${v(t.fg)};\n  white-space: nowrap;\n  pointer-events: none;\n  z-index: var(--z-tooltip);\n  font-family: var(${ty}-font-family);\n  font-size: var(${ty}-font-size);\n  font-weight: var(${ty}-font-weight);\n  line-height: var(${ty}-line-height);\n  letter-spacing: var(${ty}-letter-spacing);\n}\n`,
+        `${shown.join(',\n')} {\n  display: block;\n}\n`,
+    ];
+}
 function sliderMarkRules(template) {
     const m = template.slider?.marks;
     if (!m) return [];
@@ -3083,7 +3098,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

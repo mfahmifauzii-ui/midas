@@ -40,11 +40,16 @@ test('vertical Slider in Play: the fill grows up from the bottom, a drag up reac
     assert.ok(Math.abs(g0.fillHeight - (g0.height - thumb) * 0.25) <= 1, `the fill is a quarter of the room (${g0.fillHeight.toFixed(2)})`);
     assert.ok(Math.abs(g0.thumbBottom - g0.fillTop) <= 1, 'the thumb stands on the fill');
 
+    // Hovering the thumb shows its value bubble (antd's tooltip).
     await page.mouse.move(g0.x, g0.thumbCentre);
+    await settle(page, 2);
+    const tip = () => page.evaluate(() => { const el = document.querySelector('.play-overlay [data-slider] .antd-slider-thumbV > .antd-slider-tip'); return el ? { shown: getComputedStyle(el).display !== 'none', text: el.textContent } : null; });
+    assert.deepEqual(await tip(), { shown: true, text: '25' }, 'the hovered thumb shows its value');
     await page.mouse.down();
     await page.mouse.move(g0.x, g0.top - 60, { steps: 6 });
     await settle(page, 2);
     assert.equal((await geometry()).value, 100, 'a drag up reaches max');
+    assert.deepEqual(await tip(), { shown: true, text: '100' }, 'the bubble stays up and follows while dragging');
     await page.mouse.move(g0.x, g0.bottom + 60, { steps: 6 });
     await settle(page, 2);
     assert.equal((await geometry()).value, 0, 'a drag down reaches min');

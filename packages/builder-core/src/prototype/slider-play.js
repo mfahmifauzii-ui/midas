@@ -45,6 +45,11 @@ function render(root) {
     if (fill) fill.style[size] = `${ratioPx({ from: s.range ? s.start : s.min, to: s.value, min: s.min, max: s.max, total, reserve })}px`;
     if (lead && s.range) lead.style[size] = `${ratioPx({ from: s.min, to: s.start, min: s.min, max: s.max, total, reserve })}px`;
     root.setAttribute('aria-valuenow', String(s.value));
+    // The value bubbles (antd's tooltip) follow: the first thumb's says the start, the other the value.
+    const tipOf = el => el?.querySelector?.(':scope > [class$="-tip"]');
+    const startTip = tipOf(part(root, 1)), endTip = tipOf(thumb);
+    if (startTip) startTip.textContent = String(s.start);
+    if (endTip) endTip.textContent = String(s.value);
 }
 
 /** Sets the end value (or the start of a range), keeping the start at or under the end. */

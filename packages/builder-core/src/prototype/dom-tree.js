@@ -662,6 +662,10 @@ function renderTemplate(n, template, parent, scope) {
         // And a slider's marks: the labels the studio's sync places along the rail.
         const chartBoxes = [...(template.chart ? [template.chart.plot, ...Object.values(template.chart.legends)] : []), ...(template.slider?.marks ? [template.slider.marks.box, template.slider.marks.boxV] : [])];
         if (group && (chartBoxes.includes(slot.id) || (template.slots ?? []).some(s => [s.box ?? []].flat().includes(slot.id)))) inner.splice(0, inner.length, ...renderChildren(group, scope));
+        // A slider thumb's value bubble (antd's tooltip): the first thumb says the start, the other the value; slider-play.js writes them again as they move.
+        const tip = template.slider?.tip;
+        const startThumbs = [template.slider?.parts?.[1], template.slider?.partsV?.[1]], endThumbs = [template.slider?.parts?.[3], template.slider?.partsV?.[3]];
+        if (tip && props[tip.when] === true && [...startThumbs, ...endThumbs].includes(slot.id)) inner.push({ tag: 'span', attrs: { class: `${template.id}-tip` }, style: {}, text: String(props[startThumbs.includes(slot.id) ? template.slider.start : template.slider.value] ?? ''), children: [] });
         // A slider's rail holds the marks' dots the studio's sync makes (`sliderDot`): drawn where they sit, under the thumb.
         if (group && template.slider?.marks && [template.slider.rail, template.slider.railV].includes(slot.id)) {
             const dots = scope.childrenOf(group.id).filter(c => c.sliderDot).map(c => renderNode(c, group, scope)).filter(Boolean);

@@ -1017,6 +1017,10 @@ function sliderProblems(schema) {
     if (!parts(sl.parts)) out.push('slider parts must be four frames of the anatomy: lead, first thumb, fill, thumb');
     if (sl.rail !== undefined && !frame(sl.rail)) out.push('slider rail must name a frame of the anatomy');
     if (sl.vertical !== undefined && (props[sl.vertical]?.type !== 'boolean' || !frame(sl.railV) || !parts(sl.partsV))) out.push('slider vertical must name a boolean prop, with a standing rail (railV) and its four parts (partsV)');
+    if (sl.tip !== undefined) {
+        const t = sl.tip;
+        if (!isPlainObject(t) || props[t.when]?.type !== 'boolean' || !['bg', 'fg'].every(k => kinds[t[k]] === 'color') || !['paddingX', 'paddingY', 'radius', 'gap'].every(k => kinds[t[k]] === 'length') || kinds[t.typography] !== 'typography') out.push('slider tip must name a boolean prop and its colour, length and typography tokens');
+    }
     if (sl.marks !== undefined) {
         const m = sl.marks;
         if (!isPlainObject(m) || props[m.prop]?.type !== 'string' || !frame(m.box) || (sl.vertical !== undefined && !frame(m.boxV)) || kinds[m.typography] !== 'typography' || kinds[m.fg] !== 'color' || props[m.included]?.type !== 'boolean' || !isPlainObject(m.dot) || kinds[m.dot.size] !== 'length' || kinds[m.dot.width] !== 'length' || !['bg', 'border', 'borderActive'].every(k => kinds[m.dot[k]] === 'color')) out.push('slider marks must name a text prop, the frames the labels sit in, a typography and a colour token, the included prop and the dot tokens');
