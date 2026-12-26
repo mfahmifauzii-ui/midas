@@ -273,9 +273,32 @@ function choiceOf(template, binding, variables, bindingOf) {
 }
 
 /**
- * A control whose chosen value the export only draws (a picker's text, a Cascader's path): the slot that shows it, and the value's type. The host owns the value.
+ * A cascading list the export draws from data (antd's Cascader options): the option component and its sizes, the checkbox a multiple list puts in each option, the chips, and the
+ * popup it opens in. Null without the option's binding: then the host gives the options as children and owns the value (shownValueOf).
  */
-function shownValueOf(template) {
+function cascadeOf(template, binding, variables, bindingOf) {
+    const slot = (template.slots ?? []).find(s => s.cascade === true);
+    const child = slot && TEMPLATES.get(slot.accepts[0]);
+    const own = child && bindingOf?.(child.id);
+    if (!own) return null;
+    const collectionOf = id => variables.collections.find(c => c.id === id);
+    const sizesOf = b => Object.fromEntries((collectionOf(binding.variables?.size)?.modes ?? []).map(m => [m.id, modeNamed(collectionOf(b.variables?.size), m.name)?.id]));
+    const checkedBy = (template.slots ?? []).find(s => s.chipsOf === slot.id)?.checkedBy;
+    const checkTemplate = checkedBy && TEMPLATES.get((child.slots ?? []).find(s => s.id === checkedBy)?.accepts[0]);
+    const checkBinding = checkTemplate && bindingOf(checkTemplate.id);
+    return {
+        slot, name: componentNameOf(child), sizes: sizesOf(own),
+        check: checkBinding ? { name: componentNameOf(checkTemplate), sizes: sizesOf(checkBinding), prop: Object.entries(slot.propagate ?? {}).find(([, to]) => child.props[to]?.type === 'boolean')?.[1] } : null,
+        chips: chipsOf(template, slot, binding, variables, bindingOf), popup: (template.popups ?? []).find(p => p.slot === slot.id),
+    };
+}
+
+/**
+ * A control whose chosen value the export only draws (a picker's text, a Cascader's path): the slot that shows it, and the value's type. The host owns the value.
+ * A Cascader the export draws from data (`cascade`) holds its value itself.
+ */
+function shownValueOf(template, drawn = null) {
+    if (drawn) return null;
     if (template.dateField) return { text: template.dateField.text, type: 'string', show: fallback => `value || ${fallback}` };
     const cascade = (template.slots ?? []).find(s => s.cascade === true);
     if (!cascade) return null;
@@ -458,6 +481,45 @@ function validationLines() {
         '  // What the props say comes first; else what the rules found.',
         '  const validateStatus = statusGiven !== "none" ? statusGiven : checked?.status ?? "none";',
         '  const help = helpGiven !== "" ? helpGiven : checked?.message ?? "";',
+    ];
+}
+
+/**
+ * A Cascader drawn from data: the value (a path, or a list of paths while many), the open path, what is typed, the checks of a multiple list, and the options of every open
+ * column (or the paths a search found, in one column), each an option component with its checkbox. `cascadeRuntime` (cascade-data.js) is the data's rules.
+ */
+function cascadeLines(template, { slot, name, check, popup }, exportName) {
+    const many = slot.conduct ? `!${slot.conduct.unless}` : 'false';
+    const strategy = slot.conduct?.show ?? '"parent"';
+    const close = popup ? `set${popup.state[0].toUpperCase()}${popup.state.slice(1)}(false)` : '';
+    const open = popup?.state ?? 'false';
+    const searched = popup?.search !== undefined;
+    const change = slot.changeOnSelect ?? 'false';
+    const item = (key, level, label, active, disabled, click, path, found = false) => `<${name} key={${key}} level={${level}} label={${label}} active={${active}} disabled={${disabled}}${check?.prop ? ` ${check.prop}={many}` : ''} size={ITEM_SIZES[size ?? ""]}${found ? ' data-cascade-found=""' : ''} onClick={() => { ${click} }}>{many ? checkOf(${path}) : null}</${name}>`;
+    return [
+        '  const C = cascadeRuntime();',
+        `  const many = ${many};`,
+        `  const [innerValue, setInnerValue] = useState<string[] | string[][]>(defaultValue ?? []);`,
+        '  const current = value !== undefined ? value : innerValue;',
+        '  const choose = (next: string[] | string[][]) => { setInnerValue(next); onChange?.(next); };',
+        // The open path: the chosen one when the list opens (a single Cascader), else what the clicks opened.
+        '  const [path, setPath] = useState<string[]>([]);',
+        `  useEffect(() => { if (${open}) setPath(many ? [] : (current as string[])); }, [${open}]);`,
+        ...(searched ? ["  const [query, setQuery] = useState('');", `  useEffect(() => { if (!${open}) setQuery(''); }, [${open}]);`, `  const typed = ${popup.search} ? query.trim() : '';`] : ["  const typed = '';"]),
+        // A multiple list's checks: the leaves its value says, a click on a checkbox turning a node's leaves on or off.
+        '  const checked = many ? C.leafSet(options ?? [], current as string[][]) : new Set<string>();',
+        `  const toggleCheck = (p: string[]) => choose(C.valueOf(options ?? [], C.toggle(options ?? [], p, checked), ${strategy}));`,
+        `  const checkOf = (p: string[]) => { const state = C.stateOf(options ?? [], p, checked); return <${check?.name ?? 'span'}${check ? ` hasLabel={false} checked={state === "on"} indeterminate={state === "mixed"} size={CHECK_SIZES[size ?? ""]}` : ''} onClick={(e: { stopPropagation(): void }) => { e.stopPropagation(); toggleCheck(p); }} />; };`,
+        // A choice opens its children; a leaf (or any choice with changeOnSelect) is the value of a single list and closes it.
+        `  const pick = (d: number, o: ${exportName}OptionType) => { if (o.disabled) return; const p = [...path.slice(0, d), o.value]; setPath(p); if (many) return; if (!C.hasKids(o)) { choose(p); ${close}; } else if (${change}) choose(p); };`,
+        `  const pickFound = (p: string[]) => { if (many) { toggleCheck(p); return; } choose(p); setPath(p);${searched ? " setQuery('');" : ''} ${close}; };`,
+        '  const chosenPaths = (many ? current : (current as string[]).length ? [current] : []) as string[][];',
+        '  const blank = chosenPaths.length === 0;',
+        `  const shown = blank ? ${slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '')} : chosenPaths.map(p => C.labelsOf(options ?? [], p).join(${JSON.stringify(slot.multiple?.separator ?? ' / ')})).join(", ");`,
+        '  const found = typed ? C.search(options ?? [], typed) : null;',
+        '  const items = options === undefined ? undefined : found',
+        `    ? (found.length === 0 ? <${name} level={1} label={${popup?.notFound ?? '""'}} disabled data-cascade-found="" size={ITEM_SIZES[size ?? ""]} /> : found.map((r: { path: string[]; labels: string[]; disabled: boolean }) => ${item('C.keyOf(r.path)', '1', "r.labels.join(' / ')", 'C.keyOf(r.path) === C.keyOf(path)', 'r.disabled', 'pickFound(r.path);', 'r.path', true)}))`,
+        `    : C.columns(options, path).flatMap((list: ${exportName}OptionType[], d: number) => list.map((o: ${exportName}OptionType) => ${item('C.keyOf([...path.slice(0, d), o.value])', 'd + 1', 'o.label as string', 'path[d] === o.value', '!!o.disabled', 'pick(d, o);', '[...path.slice(0, d), o.value]')}));`,
     ];
 }
 
@@ -821,7 +883,7 @@ function uploadAreaJsx(disabled) {
     return ` role="button" tabIndex={${off} ? -1 : 0} style={{ cursor: ${off} ? undefined : 'pointer' }} onClick={pickFiles} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); } }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeFiles(e.dataTransfer.files); }}`;
 }
 
-function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null, formStatus = null) {
+function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null, formStatus = null, cascade = null) {
     const lines = [];
     for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal && !(validatesOf(template) && RULE_PROPS.includes(prop))) lines.push(`  ${prop}?: ${prop === textBetweenOf(template) ? 'ReactNode | ((index: number) => ReactNode)' : prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
@@ -835,6 +897,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         for (const [prop, type] of choiceExtrasOf(template, choice, name)) lines.push(`  ${prop}?: ${type};`);
         if (searchedPopupOf(template, choice)) lines.push(`  filterOption?: boolean | ((input: string, option: ${name}Item) => boolean);`, '  onSearch?: (value: string) => void;');
     }
+    // antd's Cascader options: a tree of { value, label, children }; the value is a path, or a list of paths while many.
+    if (cascade) lines.push(`  options?: ${name}OptionType[];`, '  value?: string[] | string[][];', '  defaultValue?: string[] | string[][];', '  onChange?: (value: string[] | string[][]) => void;');
     // The calendar's arrows and title report their action to the host.
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
@@ -861,13 +925,13 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     for (const key of fillSurfaceKeys(template)) lines.push(`  ${key}Pattern?: ${PATTERN_STRUCT};`);
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
-    if (shownValueOf(template)) lines.push(`  value?: ${shownValueOf(template).type};`);
+    if (shownValueOf(template, cascade)) lines.push(`  value?: ${shownValueOf(template, cascade).type};`);
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template) ? ['value'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name]))];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -885,6 +949,13 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ...(validatesOf(template) ? ["import { brokenRule, type FormCheck, type FormRule } from './formRules';"] : []),
         ...(formStatus !== null ? [`const FORM_STATUS: Record<string, string> = ${JSON.stringify(formStatus)};`, ''] : []),
         ...(code ? [`import { ${code.name} } from './${code.name}';`, `const CELL_MODES: Record<string, Record<string, string | undefined>> = ${JSON.stringify(code.modes)};`, ''] : []),
+        ...(cascade ? [
+            `import { ${cascade.name} } from './${cascade.name}';`,
+            ...(cascade.check ? [`import { ${cascade.check.name} } from './${cascade.check.name}';`, `const CHECK_SIZES: Record<string, string | undefined> = ${JSON.stringify(cascade.check.sizes)};`] : []),
+            ...(cascade.chips ? [`import { ${cascade.chips.name} } from './${cascade.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(cascade.chips.sizes)};`] : []),
+            "import { cascadeRuntime } from './cascadeRuntime';",
+            `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(cascade.sizes)};`,
+            `export type ${name}OptionType = { value: string; label: ReactNode; disabled?: boolean; children?: ${name}OptionType[] };`, ''] : []),
         ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`}${choice.levels ? `; depth?: number; hasKids?: boolean; node?: ${name}TreeItem` : ''} };`,
             ...(choice.levels ? [`export type ${name}TreeItem = { value: string; title: ReactNode; disabled?: boolean; isLeaf?: boolean; children?: ${name}TreeItem[] };`, `const ITEM_LEVELS: string[] = ${JSON.stringify(choice.levels)};`] : []), ''] : []),
         `export type ${name}Props = Omit<${attrType}<${elementType}>, ${omitted}> & {`,
@@ -1186,7 +1257,7 @@ function counterJsx(template, slot) {
 /** The element of a glyph slot: a span of the slot's class holding the definition's outline as an SVG, in currentColor. */
 export const glyphJsx = (template, slot) => `<span className="${template.id}-${slot.id}"${pressHandlerJsx(template, slot)}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="${glyphPathD(slot.glyph)}" fill="currentColor"${glyphFillRuleAttr(slot.glyph)} /></svg></span>`;
 
-function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null, formStatus = null) {
+function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null, formStatus = null, cascade = null) {
     const params = Object.entries(template.props).filter(([prop, def]) => def.derived === undefined && !def.internal && !(validatesOf(template) && RULE_PROPS.includes(prop))).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
     if (choice) params.push(choice.levels ? 'options: optionsProp' : 'options', 'value', 'defaultValue', 'onChange');
     if (choice?.levels) params.push('treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData');
@@ -1201,7 +1272,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     }
     const ruleLines = validatesOf(template) ? validationLines() : [];
     const reportLines = reportLinesOf(template, choice, code);
-    if (shownValueOf(template)) params.push('value');
+    if (shownValueOf(template, cascade)) params.push('value');
+    if (cascade) params.push('options', 'value', 'defaultValue', 'onChange');
     // A form control's status: its own when given, else its FormItem's.
     const statusAt = formStatus === null ? -1 : params.findIndex(x => x === 'status' || x.startsWith('status = '));
     if (statusAt >= 0) params[statusAt] = 'status: statusProp';
@@ -1237,8 +1309,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (dismissKeyOf(template) && !params.includes('onClose')) { params.push('onClose'); callbacks.push('onClose'); }
     // A derived boolean (the value has reached a limit) is read from the others in the component, never passed in.
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
-    const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal && p !== choice?.slot.emptyFlag).map(p => `  const ${p} = false;`), // A derived value read from the choice's own flag is for the stylesheet alone (hideWhen): the component computes that flag later.
-        ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined && !(choice && JSON.stringify(def.derived).includes(`"${choice.slot.emptyFlag}"`))).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : derived.pages !== undefined ? `  const ${prop} = Math.max(1, Math.ceil(Number(${derived.pages.total}) / Math.max(1, Number(${derived.pages.size}) || 1)) || 1);` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
+    const flagged = (choice ?? cascade)?.slot.emptyFlag;
+    const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal && p !== flagged).map(p => `  const ${p} = false;`), // A derived value read from the choice's own flag is for the stylesheet alone (hideWhen): the component computes that flag later.
+        ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined && !(flagged !== undefined && JSON.stringify(def.derived).includes(`"${flagged}"`))).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : derived.pages !== undefined ? `  const ${prop} = Math.max(1, Math.ceil(Number(${derived.pages.total}) / Math.max(1, Number(${derived.pages.size}) || 1)) || 1);` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
     // A control that is a textarea for one kind and an input for the others is one element chosen by the props.
     // A dismiss press keeps the element in local state: it is drawn until the click, then not at all (the export has no exit motion).
     const dismisses = (template.press ?? []).some(p => p.dismiss) || dismissKeyOf(template) !== null;
@@ -1289,7 +1362,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         `  }, [${load.src}]);`,
         `  const imageShown = imageState === 'failed' && ${load.fallback} ? ${load.fallback} : ${load.src};`,
     ] : [];
-    const localLines = [...(timerOf(template) ? timerLines(timerOf(template)) : []), ...loadingLines, ...previewLines, ...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
+    const localLines = [...(timerOf(template) ? timerLines(timerOf(template)) : []), ...loadingLines, ...previewLines, ...rows.flatMap(r => rowItemsLines(template, r)), ...stateLines, ...(choice ? choiceLines(template, choice) : []), ...(cascade ? cascadeLines(template, cascade, name) : []), ...(code ? codeLines(template, code) : []), ...confirmLines, ...popupLinesOf(template), ...colFlexLines(template)];
     const bases = tileBases;
     const controlLines = controlOf(template)?.multiline?.when ? [`  const Control = ${shownJsx(controlOf(template).multiline.when)} ? "textarea" : "input";`] : [];
     // The props that write a gap or a width reach the stylesheet as custom properties on the root (a width of none is not set); a layout is a data attribute.
@@ -1407,9 +1480,10 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             // A control slot is an input holding the value prop (and the placeholder beside it), not a span.
             const label = control && control.slot === slot.id
                 ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} />`
-                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : slot.text?.range ? rangeJsx(slot.text.range) : slot.text?.percent ? percentJsx(slot.text.percent) : maxedOf(template)?.text === slot.id ? moreJsx(maxedOf(template)) : slot.text?.number ? numberJsx(slot.text.number) : choice && slot.id === choice.slot.mirror ? '{shown}' : slot.id === shownValueOf(template)?.text ? `{${shownValueOf(template).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
+                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : slot.text?.range ? rangeJsx(slot.text.range) : slot.text?.percent ? percentJsx(slot.text.percent) : maxedOf(template)?.text === slot.id ? moreJsx(maxedOf(template)) : slot.text?.number ? numberJsx(slot.text.number) : (choice && slot.id === choice.slot.mirror) || (cascade && slot.id === cascade.slot.mirror) ? '{shown}' : slot.id === shownValueOf(template, cascade)?.text ? `{${shownValueOf(template, cascade).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
+            if (cascade && slot.id === cascade.slot.mirror && cascade.popup?.search !== undefined) out.push(`{${cascade.popup.search} && ${cascade.popup.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onClick={(e) => e.stopPropagation()} />}`);
             if (searched) out.push(`{${searched.search} && ${searched.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => { onSearch?.(e.target.value); ${searched.separators === undefined ? 'setQuery(e.target.value);' : `(${separatorChange(searched, choice)})(e);`} }} onClick={(e) => e.stopPropagation()}${choice.many === undefined ? '' : ` onKeyDown={(e) => { if (e.key === "Backspace" && query === "" && ${choice.many} && !(${template.props.disabled ? 'disabled' : 'false'})) { const last = chosen[chosen.length - 1]?.value; choose(((current ?? []) as string[]).filter(v => v !== last)); if (last !== undefined) onDeselect?.(last); } }}`} />}`);
             // The control is always written: the input holds the value and the placeholder whether or not the canvas has a layer for them.
             out.push(isControl ? label : slot.shownWhen ? `{(${shownJsx(slot.shownWhen)}) && ${label}}` : slot.optional ? `{${slot.id} && ${label}}` : label);
@@ -1483,6 +1557,12 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const inner = [];
         for (const child of template.anatomy.filter(c => c.parent === slot.id)) emitSlot(child, inner);
         for (const part of parented(slot.id)) inner.push(framePartJsx(part));
+        // A multiple Cascader's chips: each path its value lists, by the last label, closing that path.
+        if (cascade?.chips && slot.id === cascade.chips.box) {
+            const looks = Object.entries(cascade.chips.modes).filter(([, mode]) => mode !== undefined).map(([prop, mode]) => ` ${prop}=${JSON.stringify(mode)}`).join('');
+            const off = template.props.disabled ? 'disabled' : 'false';
+            inner.push('{many && chosenPaths.map(p => (', '  <span key={C.keyOf(p)} style={{ display: \'contents\' }} onClick={(e) => e.stopPropagation()}>', `    <${cascade.chips.name} label={C.labelsOf(options ?? [], p).slice(-1)[0] as string}${looks} size={CHIP_SIZES[size ?? ""]} closable={!(${off})} onClose={() => toggleCheck(p)} />`, '  </span>', '))}');
+        }
         // The chips of the chosen options, each closing its own; the click stays out of the trigger.
         if (choice?.chips && slot.id === choice.chips.box) {
             const off = template.props.disabled ? 'disabled' : 'false';
@@ -1526,7 +1606,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const popover = maxedOf(template)?.box === slot.id ? maxedOf(template).popover : undefined;
         if (popover) inner.push(`{${popover.when} && <div className="${template.id}-${popover.panel}">{Children.toArray(${maxedOf(template).prop}).slice(Number(${maxedOf(template).max}))}</div>}`);
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
-        const body = choice && boxSlot?.slot === choice.slot ? [`{items ?? children ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.slot.maxBy ? maxedChildrenJsx(maxedOf(template)) : boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
+        const body = (choice && boxSlot?.slot === choice.slot) || (cascade && boxSlot?.slot === cascade.slot) ? [`{items ?? children ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.slot.maxBy ? maxedChildrenJsx(maxedOf(template)) : boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
         const tagName = boxSlot?.slot.between?.kind !== undefined ? 'ol' : 'div';
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
@@ -1585,7 +1665,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             `onClick={(e) => { if (!${template.preview.when}) return; const group = e.currentTarget.closest("[data-image-group]"); const all = group ? Array.from(group.querySelectorAll<HTMLElement>("[data-preview-src]")) : [e.currentTarget]; setPreviewSources(all.map(el => el.dataset.previewSrc ?? "")); setPreviewIndex(Math.max(0, all.indexOf(e.currentTarget))); setPreviewOpen(true); }}`,
         ] : []),
         // An enum the stylesheet reads from the root (a glyph that follows it: a form control's feedback).
-        ...Object.entries(template.props).filter(([, def]) => def.dataAttr === true && def.type === 'enum').map(([name]) => `data-${kebabCase(name)}={${name}}`),
+        ...Object.entries(template.props).filter(([, def]) => def.dataAttr === true).map(([name]) => `data-${kebabCase(name)}={${name}}`),
         ...triggerByAttrs(template),
         ...(template.popups ?? []).filter(p => p.align !== undefined).map(p => `data-popup-align={${p.align}}`),
         ...(template.popups ?? []).filter(p => p.matchProp !== undefined).map(p => `data-popup-fit={!${p.matchProp} || undefined}`),
@@ -1629,7 +1709,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     return [
         // shortcut: the embedded chart code is untyped JavaScript, so its file is not checked inside; the props type stays. Type it when the chart code is.
         ...(chartSizes ? ['// @ts-nocheck'] : []),
-        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows, choice, code, formStatus),
+        ...propsTypeOf(template, name, elementType, attrType, themed, callbacks, composed, rows, choice, code, formStatus, cascade),
         ...(tagMap ? [`const TAGS: Record<string, string> = ${JSON.stringify(tagMap)};`, ''] : []),
         `${local ? `const ${local}` : `export const ${name}`} = forwardRef<${elementType}, ${name}Props>(function ${name}({ ${allParams.join(', ')} }, ref) {`,
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
@@ -3234,16 +3314,21 @@ export function generateComponent(template, binding, variables, name, master, ch
     const rows = options.cssOnly === true ? [] : rowItemsOf(template, binding, variables, options.composed, problems);
     const choice = options.cssOnly === true ? null : choiceOf(template, binding, variables, options.composed);
     const code = options.cssOnly === true ? null : codeOf(template, binding, variables, options.composed);
+    const cascade = options.cssOnly === true ? null : cascadeOf(template, binding, variables, options.composed);
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
     const formStatus = options.cssOnly === true ? null : formStatusOf(template, binding, variables);
-    let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice, code, formStatus);
+    let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice, code, formStatus, cascade);
     // The clear button of a choice slot empties its value before it tells the host.
     if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.many !== undefined ? `${choice.many} ? [] : null` : choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
+    // The clear button of a Cascader drawn from data empties its value too.
+    if (cascade) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose([]); onClear?.(); }}`);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
-    const styled = code ? css + codeCss(template) : css;
+    // The paths a search found stand in one column.
+    const styled = (code ? css + codeCss(template) : css) + (cascade ? `\n.${template.id}-${cascade.slot.box}:has(> [data-cascade-found]) { grid-template-columns: 1fr; }\n` : '');
     if (problems.length) return { files: null, problems };
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.
     const helpers = rows.length ? { 'descriptionsRuntime.ts': `// @ts-nocheck\nexport ${typedSource('descriptionsRuntime', '')}\n` } : {};
+    if (cascade) helpers['cascadeRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('cascadeRuntime', '')}\n`;
     if (formStatus !== null || providesStatus(template) || template.reportsValue === true) helpers['formStatus.ts'] = FORM_STATUS_FILE;
     if (validatesOf(template)) helpers['formRules.ts'] = FORM_RULES_FILE;
     return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: styled, ...helpers }, problems: [] };
