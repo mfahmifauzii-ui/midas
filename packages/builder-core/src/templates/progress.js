@@ -9,7 +9,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // The root hugs a circle and keeps the line's 240 width. Size: the rail's height, the circle's width (antd small 60 and default 120 are sm (64, the nearest step) and md), the text styles.
 // Dashboard is the circle open 75 degrees at the bottom (an arc's `span`); success.percent (Success percent) draws the first part in the success colour.
 // Steps (antd's steps) is the line as that many blocks.
-// Not built: gradients, the active shimmer, strokeLinecap (the ring's ends are square), gapDegree and gapPosition.
+// A normal Progress at 100 is a success, as antd's. Not built: gradients, the active shimmer, strokeLinecap (the ring's ends are square), gapDegree and gapPosition.
 
 const STATUSES = ['normal', 'success', 'exception'];
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -66,10 +66,12 @@ export const PROGRESS = {
         showInfo: { source: 'literal', type: 'boolean', default: true },
         // antd's format: the text of the info, {percent} the percent.
         format: { source: 'literal', type: 'string', default: '{percent}%', visibleIf: { prop: 'showInfo', is: true } },
-        isSuccess: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'status', is: 'success' } } },
+        // antd: a normal progress at 100 or more is a success.
+        full: { source: 'literal', type: 'boolean', default: false, derived: { value: 'percent', limit: 100, cmp: 'gte' } },
+        isSuccess: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'status', is: 'success' }, { all: [{ prop: 'status', is: 'normal' }, { prop: 'full', is: true }] }] } } },
         isException: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'status', is: 'exception' } } },
-        textShown: { source: 'literal', type: 'boolean', default: true, derived: { when: { all: [{ prop: 'showInfo', is: true }, { prop: 'status', is: 'normal' }] } } },
-        successShown: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'showInfo', is: true }, { prop: 'status', is: 'success' }] } } },
+        textShown: { source: 'literal', type: 'boolean', default: true, derived: { when: { all: [{ prop: 'showInfo', is: true }, { prop: 'status', is: 'normal' }, { prop: 'full', is: false }] } } },
+        successShown: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'showInfo', is: true }, { prop: 'isSuccess', is: true }] } } },
         exceptionShown: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'showInfo', is: true }, { prop: 'status', is: 'exception' }] } } },
     },
     segments: { count: 'steps', value: 'percent', box: 'stepsBox', on: 'fill', off: 'track', width: 'stepWidth', height: 'trackHeight' },

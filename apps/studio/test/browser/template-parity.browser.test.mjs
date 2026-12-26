@@ -56,6 +56,7 @@ const CASES = [
     { name: 'Avatar Group max', id: 'antd-avatar-group', deps: ['antd-avatar'], props: { maxCount: 2 } },
     { name: 'Progress circle', id: 'antd-progress', deps: [], props: { percent: 75, type: 'circle' } },
     { name: 'Progress success', id: 'antd-progress', deps: [], props: { percent: 100, status: 'success' } },
+    { name: 'Progress full', id: 'antd-progress', deps: [], props: { percent: 100 } },
     { name: 'Progress steps', id: 'antd-progress', deps: [], props: { steps: 5, percent: 60 } },
     { name: 'Progress success segment', id: 'antd-progress', deps: [], props: { percent: 60, successPercent: 30 } },
     { name: 'Progress dashboard', id: 'antd-progress', deps: [], props: { type: 'dashboard', percent: 75, successPercent: 25 } },

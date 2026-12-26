@@ -182,3 +182,13 @@ test('Progress steps: a line of blocks, the percent\'s share of them filled', as
     assert.match(out.files['Progress.tsx'], /data-on=\{i < segmentsOn\(steps, percent\) \|\| undefined\}/);
     assert.match(out.files['Progress.css'], /\.antd-progress-segment\[data-on\] \{\n  background-color: var\(--antd-progress-fill\);\n\}/);
 });
+
+test('a normal Progress at 100 is a success (antd): the success colour and its icon in place of the text', async () => {
+    const { partWrites } = await import('../src/behavior-engine/display.js');
+    const { resolveProps } = await import('../src/behavior-engine/instance-props.js');
+    const p = get('antd-progress');
+    const at = props => resolveProps(p, props);
+    assert.deepEqual([at({ percent: 100 }).isSuccess, at({ percent: 99 }).isSuccess, at({ percent: 100, status: 'exception' }).isSuccess], [true, false, false]);
+    const visible = props => partWrites(p, at(props)).filter(w => w.field === 'visible' && w.value).map(w => w.key);
+    assert.deepEqual(visible({ percent: 100 }), ['railBox', 'lineSuccess']);
+});
