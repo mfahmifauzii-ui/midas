@@ -1,11 +1,12 @@
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
+import { COLOR_PRESETS, presetRoleMap } from './color-presets.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Avatar Group (antd Avatar.Group): a row of Avatars that overlap (antd's -8 margin, the gap here) and each wear the group's border colour. Size and Shape reach every
 // Avatar (a seed follow). Max count (antd's max.count, 0 for none) shows that many Avatars and a "+N" avatar for the rest (the slot's `maxBy`: the studio hides the
 // Avatars past it and writes the count; the export slices its children). Max popover (antd's max.popover, on) shows the hidden ones in a panel while the "+N" is hovered
-// (Play and the export). Not built: max.style, the popover's trigger and placement.
+// (Play and the export). Max color (antd's max.style) picks the "+N" colours from the presets. Not built: the popover's trigger and placement.
 
 /** @type {TemplateSchema} */
 export const AVATAR_GROUP = {
@@ -27,6 +28,8 @@ export const AVATAR_GROUP = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         shape: { source: 'variable', collection: 'Shape', modes: ['circle', 'square'], defaultMode: 'circle' },
         maxCount: { source: 'literal', type: 'number', default: 0 },
+        // antd's max.style as a colour of the presets: default is antd's grey "+N"; a preset is its subtle fill with its text colour.
+        maxColor: { source: 'variable', collection: 'Max Color', modes: ['default', ...COLOR_PRESETS], defaultMode: 'default' },
         hasMax: { source: 'literal', type: 'boolean', default: false, derived: { value: 'maxCount', limit: 1, cmp: 'gte' } },
         // antd's max.popover: the hidden Avatars in a panel while the "+N" is hovered (on by default, as antd).
         maxPopover: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'hasMax', is: true } },
@@ -40,7 +43,8 @@ export const AVATAR_GROUP = {
     ],
     tokens: {
         fromShape: ['shapeRadius'],
-        fromSize: ['overlap', 'avatarSize', 'radius', 'moreTypography', 'more-bg', 'more-fg', 'more-border', 'borderWidth', 'panel-bg', 'panelShadow', 'panelPadding', 'panelRadius', 'panelGap'],
+        fromMaxColor: ['more-bg', 'more-fg'],
+        fromSize: ['overlap', 'avatarSize', 'radius', 'moreTypography', 'more-border', 'borderWidth', 'panel-bg', 'panelShadow', 'panelPadding', 'panelRadius', 'panelGap'],
     },
     tokenKinds: { shapeRadius: 'length', overlap: 'length', avatarSize: 'length', radius: 'length', moreTypography: 'typography', 'more-bg': 'color', 'more-fg': 'color', 'more-border': 'color', borderWidth: 'length', 'panel-bg': 'color', panelShadow: 'effect', panelPadding: 'length', panelRadius: 'length', panelGap: 'length' },
     tokenRoles: {
@@ -50,7 +54,7 @@ export const AVATAR_GROUP = {
         radius: { xs: 'radius-xs', sm: 'radius-sm', md: 'radius', lg: 'radius-lg', xl: 'radius-xl', default: 'radius' },
         moreTypography: 'text-sm',
         // antd's default avatar: the placeholder colour with white text; the group's border colour round it.
-        'more-bg': 'placeholder', 'more-fg': 'solid-text', 'more-border': 'bg', borderWidth: 'border-width',
+        'more-bg': { default: 'placeholder', ...presetRoleMap('subtle') }, 'more-fg': { default: 'solid-text', ...presetRoleMap('text') }, 'more-border': 'bg', borderWidth: 'border-width',
         // The popover of the hidden Avatars: the Popover's panel.
         'panel-bg': 'bg', panelShadow: 'shadow-float', panelPadding: spaceLadder([8, 8, 12, 12, 16]), panelRadius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']), panelGap: roleLadder(['gap-xs', 'gap-xs', 'gap-sm', 'gap-sm', 'gap']),
     },

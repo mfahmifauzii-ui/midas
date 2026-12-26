@@ -56,6 +56,7 @@ const CASES = [
     { name: 'Badge status on an Avatar', id: 'antd-badge', deps: ['antd-avatar'], props: { hasChildren: true, type: 'status' } },
     { name: 'Avatar Group', id: 'antd-avatar-group', deps: ['antd-avatar'] },
     { name: 'Avatar Group max', id: 'antd-avatar-group', deps: ['antd-avatar'], props: { maxCount: 2 } },
+    { name: 'Avatar Group max color', id: 'antd-avatar-group', deps: ['antd-avatar'], props: { maxCount: 2 }, modes: { maxColor: 'danger' } },
     { name: 'Progress circle', id: 'antd-progress', deps: [], props: { percent: 75, type: 'circle' } },
     { name: 'Progress success', id: 'antd-progress', deps: [], props: { percent: 100, status: 'success' } },
     { name: 'Progress full', id: 'antd-progress', deps: [], props: { percent: 100 } },
@@ -207,6 +208,13 @@ for (const c of CASES) {
         for (const [name, value] of Object.entries(c.props ?? {})) {
             await page.evaluate(id => window.midas.select([id]), id);
             await setProp(page, name, value);
+        }
+        // A variable prop the case sets by its mode's name (a Max Color preset).
+        for (const [name, label] of Object.entries(c.modes ?? {})) {
+            await page.evaluate(id => window.midas.select([id]), id);
+            await page.locator('#inspector-tab-behavior').click();
+            await page.locator(`[data-bp-prop="${name}"]`).first().selectOption({ label });
+            await settle(page, 4);
         }
         await nestInside(page, c, id, false);
         // The props of the instances a box slot holds, by place (a Row's Cols).
