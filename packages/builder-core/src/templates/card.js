@@ -27,7 +27,7 @@ const actionSlot = (n, icon) => ({
     seed: [{ template: 'icon-button', icon, modes: { variant: 'text' }, follow: { size: 'size' } }],
 });
 /** A line of the body's starting text. */
-const bodyLine = id => ({ id, kind: 'text', parent: 'bodyBox', fill: true, typography: 'body', defaultText: 'Card content' });
+const bodyLine = id => ({ id, kind: 'text', parent: 'bodyBox', fill: true, typography: 'body', defaultText: 'Card content', hideWhen: 'loading' });
 
 /** @type {TemplateSchema} */
 export const CARD = {
@@ -46,6 +46,8 @@ export const CARD = {
         // The body is the frame that holds the children (no layer between): three lines of text to start, which the designer replaces or drops others beside.
         { id: 'belowBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', managed: true, fill: true, shownWhen: COVER_BELOW },
         { id: 'bodyBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
+        // antd's loading: the body holds a Skeleton in place of its lines while loading (a managed box, the lines hidden by the marker).
+        { id: 'loadingBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', parent: 'bodyBox', managed: true, fill: true, shownWhen: { prop: 'loading', is: true } },
         bodyLine('bodyLine1'),
         bodyLine('bodyLine2'),
         bodyLine('bodyLine3'),
@@ -75,12 +77,14 @@ export const CARD = {
         coverImage: { source: 'literal', type: 'image', default: null, placeholder: true, nodes: [{ key: 'aboveBox', field: 'imageFill' }, { key: 'belowBox', field: 'imageFill' }], visibleIf: { prop: 'cover', is: true } },
         actions: { source: 'literal', type: 'boolean', default: false },
         hoverable: { source: 'literal', type: 'boolean', default: false },
+        loading: { source: 'literal', type: 'boolean', default: false },
     },
     // The cover, the head's extra and the three actions are content slots (a slot's id is its prop name in the generated code, so they are named apart from the
     // boolean props that show them). Extra starts with a Link ("More", the primary link colour), each action with an Icon Button: their own hover applies.
     slots: [
         { id: 'extraContent', name: 'Extra', description: 'A Link or Button at the end of the head', holds: 'instance', min: 0, max: 1, accepts: ['button', 'antd-link'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', parent: 'header', shownWhen: { prop: 'extra', is: true }, seed: [{ template: 'antd-link', props: { label: 'More' }, follow: { size: 'size' } }] },
         { id: 'body', name: 'Body', description: 'The content of the card: anything', holds: 'content', min: 0, showEmpty: true, fill: true, layout: 'vertical', box: 'bodyBox' },
+        { id: 'skeleton', name: 'Skeleton', description: 'The Skeleton the body shows while loading', holds: 'instance', min: 0, max: 1, accepts: ['antd-skeleton'], onlyAccepts: true, fill: true, layout: 'vertical', parent: 'loadingBox', seed: [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }] },
         { id: 'coverPicture', name: 'Cover', description: 'The cover picture: above the head or below it', holds: 'image', box: ['aboveBox', 'belowBox'], showEmpty: true, fill: true, layout: 'vertical' },
         actionSlot(1, 'setting'),
         actionSlot(2, 'edit'),
@@ -123,13 +127,14 @@ export const CARD = {
     // Hoverable is a marker: it says a data attribute, which gates the hover state and the pointer cursor.
     persistentStates: {
         hoverable: { prop: 'hoverable', tokens: {}, marker: true },
+        loading: { prop: 'loading', tokens: {}, marker: true },
     },
     // Hover (Hoverable only): a transparent border and the lift shadow, over 0.2s. It is the one interaction state.
     previewStates: {
         hover: { border: 'borderHover', shadow: 'shadowHover' },
     },
     previewRequires: { hover: 'hoverable' },
-    statePseudo: { hoverable: '[data-hoverable]', hover: ':hover' },
+    statePseudo: { hoverable: '[data-hoverable]', loading: '[data-loading]', hover: ':hover' },
     motion: { transitions: [{ key: 'root', props: ['border-color', 'box-shadow'], duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' }] },
     cursor: [{ when: 'hoverable', value: 'pointer' }],
     parts: [],

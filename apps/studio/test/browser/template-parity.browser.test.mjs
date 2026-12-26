@@ -103,6 +103,7 @@ const CASES = [
     { name: 'Text', id: 'antd-text', deps: [], pixelShare: 0.08 },
     { name: 'List Item avatar actions', id: 'antd-list-item', deps: ['antd-avatar', 'antd-link'], pixelShare: 0.08, props: { hasAvatar: true, hasActions: true, description: 'A description' } },
     { name: 'Card Meta', id: 'antd-card-meta', deps: ['antd-avatar'], pixelShare: 0.08 },
+    { name: 'Card loading', id: 'antd-card', deps: ['antd-link', 'icon-button', 'antd-skeleton'], pixelShare: 0.08, props: { loading: true } },
     { name: 'List bordered', id: 'list', deps: ['antd-list-item', 'antd-divider'], pixelShare: 0.08, props: { header: 'Header', footer: 'Footer', bordered: true } },
     { name: 'Skeleton rows', id: 'antd-skeleton', deps: [], pixelShare: 0.08, props: { type: 'paragraph', rows: 5, round: true } },
     { name: 'Empty simple', id: 'antd-empty', deps: [], pixelShare: 0.08, props: { image: 'simple' } },

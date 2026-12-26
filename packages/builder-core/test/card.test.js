@@ -17,11 +17,11 @@ const names = props => instanceFor(model, props).slice(1).map(n => n.behavior?.s
 
 test('the schema is valid and declares the collections, the props and the slots', () => {
     assert.deepEqual(validateTemplateSchema(card), []);
-    assert.deepEqual(Object.keys(card.props).sort(), ['actions', 'cover', 'coverImage', 'coverPosition', 'extra', 'header', 'hoverable', 'size', 'title', 'type', 'variant']);
+    assert.deepEqual(Object.keys(card.props).sort(), ['actions', 'cover', 'coverImage', 'coverPosition', 'extra', 'header', 'hoverable', 'loading', 'size', 'title', 'type', 'variant']);
     assert.deepEqual(card.props.size.modes, ['xs', 'sm', 'md', 'lg', 'xl']);
     assert.deepEqual(card.props.variant.modes, ['outlined', 'borderless']);
     assert.deepEqual(card.props.type.modes, ['default', 'inner']);
-    assert.deepEqual(card.slots.map(s => s.id), ['extraContent', 'body', 'coverPicture', 'action1', 'action2', 'action3']);
+    assert.deepEqual(card.slots.map(s => s.id), ['extraContent', 'body', 'skeleton', 'coverPicture', 'action1', 'action2', 'action3']);
 });
 
 test('header, extra, cover and actions add their layers while on and leave none while off', () => {
@@ -55,11 +55,11 @@ test('the size ladder holds the head height, the paddings and the action padding
 
 test('the actions and the extra start with instances of other templates, whose masters come first', () => {
     const seeds = Object.fromEntries(card.slots.filter(s => s.seed).map(s => [s.id, s.seed[0]]));
-    assert.deepEqual(Object.keys(seeds), ['extraContent', 'action1', 'action2', 'action3']);
+    assert.deepEqual(Object.keys(seeds), ['extraContent', 'skeleton', 'action1', 'action2', 'action3']);
     assert.deepEqual(['action1', 'action2', 'action3'].map(id => seeds[id].icon), ['setting', 'edit', 'ellipsis']);
     assert.deepEqual(seeds.action1.modes, { variant: 'text' });
     assert.equal(seeds.extraContent.props.label, 'More');
-    assert.deepEqual(templateDependencies(card, [...TEMPLATES.values()]).sort(), ['antd-link', 'button', 'icon-button']);
+    assert.deepEqual(templateDependencies(card, [...TEMPLATES.values()]).sort(), ['antd-link', 'antd-skeleton', 'button', 'icon-button']);
     for (const role of ['setting', 'edit', 'ellipsis']) assert.ok(iconRolesOf([card]).includes(role), role);
 });
 
@@ -116,4 +116,11 @@ test('Cover position is a Prop right below the Cover toggle, listed only while C
     assert.equal(on.find(r => r.prop === 'coverPosition').value, 'below');
     const picture = on.find(r => r.prop === 'coverImage');
     assert.deepEqual([picture.kind, picture.slot, picture.label], ['image', true, 'Cover']);
+});
+
+test("antd's loading: the body shows a Skeleton (paragraph) in place of its lines while loading", () => {
+    const box = card.anatomy.find(a => a.id === 'loadingBox');
+    assert.deepEqual([box.parent, box.shownWhen], ['bodyBox', { prop: 'loading', is: true }]);
+    assert.ok(card.anatomy.filter(a => a.id.startsWith('bodyLine')).every(a => a.hideWhen === 'loading'));
+    assert.deepEqual(card.slots.find(s => s.id === 'skeleton').seed, [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }]);
 });
