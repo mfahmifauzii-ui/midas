@@ -97,6 +97,7 @@ const CASES = [
     { name: 'Input Number spinner', id: 'inputnumber', deps: [], props: { mode: 'spinner', value: '12' }, pixelShare: 0.3 },
     // Text, Title and Link (2026-12-21): the boxes and the ink extents agree within a pixel; what is left is the rasterizer's (DOM text has LCD sub-pixel fringes and hinting, canvas text is grey-scale), larger on a text-only component than on a label.
     { name: 'Text', id: 'antd-text', deps: [], pixelShare: 0.08 },
+    { name: 'Text keyboard', id: 'antd-text', deps: [], pixelShare: 0.08, props: { keyboard: true } },
     { name: 'Title', id: 'antd-title', deps: [] },
     { name: 'Link', id: 'antd-link', deps: [] },
     { name: 'Icon Button', id: 'icon-button', deps: [], pixelShare: 0.08 },

@@ -34,7 +34,7 @@ test('Title is registered with Level (h1 to h5) and Type, no strong, and the sha
     assert.ok(title);
     assert.deepEqual(validateTemplateSchema(title), []);
     assert.deepEqual(title.props.level.modes, TITLE_LEVELS);
-    assert.deepEqual(Object.keys(title.props).filter(p => title.props[p].source === 'literal'), ['label', 'italic', 'underline', 'strikethrough', 'code', 'mark', 'disabled']);
+    assert.deepEqual(Object.keys(title.props).filter(p => title.props[p].source === 'literal'), ['label', 'italic', 'underline', 'strikethrough', 'code', 'keyboard', 'mark', 'disabled']);
 });
 
 test('the schema refuses a tag that follows a prop that is not a variable, and a level with no tag', () => {

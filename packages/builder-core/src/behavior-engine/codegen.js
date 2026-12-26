@@ -1559,6 +1559,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         template.element.codeProps ? `style={{ ${varsExpr ? `...${varsExpr}, ` : ''}flex, ...style } as CSSProperties}` : varsExpr ? `style={{ ...${varsExpr}, ...style } as CSSProperties}` : 'style={style}',
         // A link has no href while it is disabled.
         ...(template.element.hrefProp ? [`href={${disabledProp ? `${disabledProp} ? undefined : ` : ''}${template.element.hrefUnless ? `${template.element.hrefUnless} ? undefined : ` : ''}${template.element.hrefProp} || undefined}`] : []),
+        // Where the link opens: written only while it has an href, and a new tab never gets the opener.
+        ...(template.element.targetProp ? [`target={${template.element.targetProp} === "_self" ? undefined : ${template.element.targetProp}}`, `rel={${template.element.targetProp} === "_blank" ? "noopener noreferrer" : undefined}`] : []),
         ...(template.interaction?.wave ? ['data-wave'] : []),
         ...(template.interaction?.wave && !template.events.some(event => event.name === 'onClick') ? ['onClick={(e) => { if (blocked) return; waveDown(e.currentTarget); }}'] : []),
         ...(template.interaction?.wave ? [`onAnimationEnd={(e) => { if (e.animationName === '${WAVE_KEYFRAMES}') e.currentTarget.removeAttribute('data-wave-on'); }}`] : []),

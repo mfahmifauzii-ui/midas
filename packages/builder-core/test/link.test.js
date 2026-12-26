@@ -33,7 +33,7 @@ test('Link is registered: the Text props and an href, on an anchor element', () 
     assert.ok(link);
     assert.deepEqual(validateTemplateSchema(link), []);
     assert.equal(link.element.tag, 'a');
-    assert.deepEqual(Object.keys(link.props).filter(p => link.props[p].source === 'literal'), ['label', 'strong', 'italic', 'underline', 'strikethrough', 'code', 'mark', 'disabled', 'href']);
+    assert.deepEqual(Object.keys(link.props).filter(p => link.props[p].source === 'literal'), ['label', 'strong', 'italic', 'underline', 'strikethrough', 'code', 'keyboard', 'mark', 'disabled', 'href', 'target']);
 });
 
 test('href has no effect on the canvas: the instance holds the same layers and fields with or without it', () => {
@@ -91,4 +91,9 @@ test('the anchor draws no underline of its own: the underline prop draws it on t
 
 test('Link adds no layer: the instance holds the root and its label, whatever the styles and the href', () => {
     for (const props of [{}, { href: 'x', underline: true, strong: true, code: true, mark: true, disabled: true }]) assert.deepEqual(instanceFor(model, props).map(n => n.name), ['Link', 'label']);
+});
+
+test('target (antd Link): the export writes it while it is not _self, with rel noopener noreferrer for a new tab', () => {
+    assert.deepEqual(link.props.target.options, ['_self', '_blank', '_parent', '_top']);
+    assert.equal(link.element.targetProp, 'target');
 });

@@ -77,7 +77,7 @@ test('Text is registered with Type and Size modes and the props the panel shows'
     assert.deepEqual(validateTemplateSchema(text), []);
     assert.equal(text.primarySlot, 'label');
     assert.deepEqual(text.props.type.modes, TEXT_TYPES);
-    assert.deepEqual(Object.keys(text.props).filter(p => text.props[p].source === 'literal'), ['label', 'strong', 'italic', 'underline', 'strikethrough', 'code', 'mark', 'disabled']);
+    assert.deepEqual(Object.keys(text.props).filter(p => text.props[p].source === 'literal'), ['label', 'strong', 'italic', 'underline', 'strikethrough', 'code', 'keyboard', 'mark', 'disabled']);
 });
 
 test('the label is a managed layer: made while the text is not empty, removed when it is empty', () => {
@@ -199,4 +199,9 @@ test('Play draws the same: the root class and data attributes, the label font st
     assert.match(play.styles, /\.antd-text\[data-underline\]\[data-strikethrough\]/);
     const root = styleOf(play.styles, play.rootEl.chain);
     assert.ok(root, 'the root rule is in the stylesheet');
+});
+
+test('keyboard (antd Text keyboard) draws the code box: a marker of the same tokens', () => {
+    assert.deepEqual(text.persistentStates.keyboard.tokens, text.persistentStates.code.tokens);
+    assert.equal(text.statePseudo.keyboard, '[data-keyboard]');
 });

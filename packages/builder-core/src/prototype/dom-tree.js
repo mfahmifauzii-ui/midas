@@ -855,7 +855,7 @@ function renderTemplate(n, template, parent, scope) {
         attrs['data-status-modes'] = JSON.stringify(Object.fromEntries(modes.map(m => [m.name.toLowerCase(), m.id])));
     }
     // A link's href is its text prop; Play draws it (and keeps a click from leaving the stage, see play.js), the canvas has none.
-    if (template.element.hrefProp && String(props[template.element.hrefProp] ?? '') !== '' && !(template.element.disabledState !== undefined && stateOn(template, template.element.disabledState, props)) && !(template.element.hrefUnless !== undefined && props[template.element.hrefUnless] === true)) attrs.href = String(props[template.element.hrefProp]);
+    if (template.element.hrefProp && String(props[template.element.hrefProp] ?? '') !== '' && !(template.element.disabledState !== undefined && stateOn(template, template.element.disabledState, props)) && !(template.element.hrefUnless !== undefined && props[template.element.hrefUnless] === true)) { attrs.href = String(props[template.element.hrefProp]); if (template.element.targetProp && props[template.element.targetProp] !== '_self') { attrs.target = String(props[template.element.targetProp]); if (props[template.element.targetProp] === '_blank') attrs.rel = 'noopener noreferrer'; } }
     // What the designer set on the instance's own layers that the template's tokens do not give: bound to a variable it resolves, unbound it is the raw value (see node-overrides.js).
     const modes = Object.fromEntries(variableProps(template).map(([dim]) => [dim, attrs[`data-${dim}`] || null]));
     // The token values at rest: a persistent state the props switch on (disabled, loading) is off here. With it on, a layer bound to the

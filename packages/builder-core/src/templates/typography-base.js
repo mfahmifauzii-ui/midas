@@ -39,6 +39,8 @@ export function typographyBase({ dimension }) {
         // antd calls this prop `delete`, which is a reserved word in the component the export writes as a parameter.
         strikethrough: { source: 'literal', type: 'boolean', default: false, node: { key: 'label', field: 'textDecoration', flag: 'line-through' } },
         code: { source: 'literal', type: 'boolean', default: false },
+        // antd's keyboard (kbd): the code box (its thicker bottom edge is not drawn).
+        keyboard: { source: 'literal', type: 'boolean', default: false },
         mark: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     };
@@ -79,11 +81,12 @@ export function typographyBase({ dimension }) {
         // and disabled is declared last so its colour wins.
         persistentStates: {
             code: { prop: 'code', tokens: { bg: 'bg-code', border: 'border-code', borderWidth: 'borderWidth-code', paddingX: 'paddingX-code', paddingY: 'paddingY-code', radius: 'radius-code' }, marker: true },
+            keyboard: { prop: 'keyboard', tokens: { bg: 'bg-code', border: 'border-code', borderWidth: 'borderWidth-code', paddingX: 'paddingX-code', paddingY: 'paddingY-code', radius: 'radius-code' }, marker: true },
             mark: { prop: 'mark', tokens: { bg: 'bg-mark' }, marker: true },
             ...(bySize ? { strong: { prop: 'strong', tokens: { labelTypography: 'strongTypography' }, marker: true } } : {}),
             disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
         },
-        statePseudo: { code: '[data-code]', mark: '[data-mark]', ...(bySize ? { strong: '[data-strong]' } : {}), disabled: ':disabled' },
+        statePseudo: { code: '[data-code]', keyboard: '[data-keyboard]', mark: '[data-mark]', ...(bySize ? { strong: '[data-strong]' } : {}), disabled: ':disabled' },
         display: {
             root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY' },
             label: { fill: 'fg', typography: 'labelTypography' },

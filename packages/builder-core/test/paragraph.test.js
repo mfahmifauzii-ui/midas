@@ -22,7 +22,7 @@ const label = props => instanceFor(model, props).find(n => n.name === 'label');
 test('Paragraph is registered: Text props, ellipsis with rows and an expand control, copyable with an icon', () => {
     assert.ok(paragraph);
     assert.deepEqual(validateTemplateSchema(paragraph), []);
-    assert.deepEqual(Object.keys(paragraph.props).filter(p => paragraph.props[p].source === 'literal'), ['label', 'strong', 'italic', 'underline', 'strikethrough', 'code', 'mark', 'disabled', 'ellipsis', 'rows', 'expandable', 'expandText', 'copyable', 'copyIcon']);
+    assert.deepEqual(Object.keys(paragraph.props).filter(p => paragraph.props[p].source === 'literal'), ['label', 'strong', 'italic', 'underline', 'strikethrough', 'code', 'keyboard', 'mark', 'disabled', 'ellipsis', 'rows', 'expandable', 'expandText', 'copyable', 'copyIcon']);
 });
 
 test('ellipsis clamps the label to its rows on the canvas, and off removes the clamp; rows only shows while it is on', () => {

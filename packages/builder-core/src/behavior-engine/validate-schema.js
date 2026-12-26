@@ -443,6 +443,7 @@ function elementProblems(schema) {
     // A link: the element's href is a text prop (Play and the export write it, the canvas has none).
     if (el.hrefProp !== undefined && !(props[el.hrefProp]?.source === 'literal' && props[el.hrefProp]?.type === 'string')) out.push(`element hrefProp "${el.hrefProp}" is not a text prop`);
     // The href is written only while the boolean prop hrefUnless is off (a Breadcrumb's current item is not a link).
+    if (el.targetProp !== undefined && !(el.hrefProp !== undefined && props[el.targetProp]?.source === 'literal' && props[el.targetProp]?.type === 'enum')) out.push(`element targetProp "${el.targetProp}" needs an hrefProp and an enum prop`);
     if (el.hrefUnless !== undefined && !(el.hrefProp !== undefined && props[el.hrefUnless]?.source === 'literal' && props[el.hrefUnless]?.type === 'boolean')) out.push(`element hrefUnless "${el.hrefUnless}" needs an hrefProp and a boolean prop`);
     return out;
 }
