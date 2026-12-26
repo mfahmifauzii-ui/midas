@@ -88,6 +88,8 @@ const CASES = [
     { name: 'Badge', id: 'antd-badge', deps: [], pixelShare: 0.06 },
     { name: 'Checkbox', id: 'checkbox', deps: [], pixelShare: 0.08 },
     { name: 'Radio', id: 'radio', deps: [], pixelShare: 0.08 },
+    { name: 'Checkable Tag', id: 'antd-checkable-tag', deps: [], pixelShare: 0.08 },
+    { name: 'Checkable Tag checked', id: 'antd-checkable-tag', deps: [], pixelShare: 0.08, props: { checked: true } },
     { name: 'Switch', id: 'switch', deps: [] },
     // The stepper shows on hover only (antd), so Play is measured hovered and its border takes the hover colour: a looser share for that outline.
     { name: 'Input Number', id: 'inputnumber', deps: [], open: 'hover', pixelShare: 0.3 },

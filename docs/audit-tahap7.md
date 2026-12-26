@@ -24,7 +24,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 
 | Komponen | Sudah ada | Selisih dari antd |
 |---|---|---|
-| Tag (`antd-tag`) | Color preset, Variant filled/solid/outlined, Size, icon, closable | `color` status (success, processing, error, warning, default) termasuk ikon status; `Tag.CheckableTag` (checked, onChange) dan grupnya; warna kustom (di luar preset, harus lewat variabel) |
+| Tag (`antd-tag`), Checkable Tag (`antd-checkable-tag`) | Color preset (warna status antd = preset success, info, danger, warning, neutral), Variant filled/solid/outlined, Size, icon, closable; CheckableTag checked dan disabled (selesai 2026-12-26) | ikon status antd dipilih designer lewat icon; grup CheckableTag tidak ada di antd v5; warna kustom (di luar preset, harus lewat variabel) |
 | List (`list`, `antd-list-item`) | kotak List Item, separator, Size, disabled; item: title, description, leading/trailing | `header`, `footer`, `bordered`, `itemLayout: 'vertical'`, `loading`, `loadMore`, `pagination`, `grid`; List.Item `actions` dan `extra`; List.Item.Meta `avatar` |
 | Tree (`antd-tree`, `antd-tree-node`) | daftar datar dengan Level, chevron, lipat di Play, checkable, selected | `showLine`, `showIcon`, `blockNode`, `multiple`, `draggable`, `checkStrictly` dan centang induk mengikuti anak, `defaultExpandAll`/mulai terlipat, `loadData` (sudah di TreeSelect), `DirectoryTree` |
 | Calendar (`antd-calendar`) | bulan dan tahun, nilai, range, min/max, hari ini | `fullscreen` (kartu kecil vs layar penuh), `cellRender` (isi sel, Tahap 8 "Calendar jadwal"), `headerRender` dengan Select bulan/tahun, `showWeek`, `validRange` |

@@ -23,6 +23,7 @@ const MODELS = {
     checkbox: generated('checkbox'),
     'antd-badge': generated('antd-badge'),
     'antd-tag': generated('antd-tag'),
+    'antd-checkable-tag': generated('antd-checkable-tag'),
     'antd-alert': generated('antd-alert'),
     'antd-notification': generated('antd-notification'),
     'antd-message': generated('antd-message'),
