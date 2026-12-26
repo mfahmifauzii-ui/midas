@@ -92,3 +92,11 @@ test('Generate base leaves designer dash lengths alone: it only fills variable v
     applyBasePlan(doc.variables, planFromSnapshot(snapshot), () => `v${++n}`);
     assert.deepEqual(node, before);
 });
+
+test('a frame stroke whose every side has no width is off, whatever its weight (a filled variant)', async () => {
+    const { strokeIsOn } = await import('../src/geometry/shapes.js');
+    const frame = { type: 'frame', stroke: '#000000', strokeWidth: 1 };
+    assert.equal(strokeIsOn({ ...frame, strokeT: 0, strokeR: 0, strokeB: 0, strokeL: 0 }), false);
+    assert.equal(strokeIsOn({ ...frame, strokeT: 0, strokeR: 0, strokeB: 1, strokeL: 0 }), true);
+    assert.equal(strokeIsOn(frame), true);
+});
