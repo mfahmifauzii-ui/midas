@@ -296,6 +296,11 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
     out.push(...ratioProblems(schema), ...sliderProblems(schema));
+    // A line of blocks (Progress steps) names its count and value props, its box, and its colour and length tokens.
+    if (schema.segments !== undefined) {
+        const g = schema.segments, kinds = isPlainObject(schema.tokenKinds) ? schema.tokenKinds : {};
+        if (!isPlainObject(g) || !['count', 'value'].every(k => schema.props?.[g[k]]?.type === 'number') || !(schema.anatomy ?? []).some(a => a?.id === g.box && a.kind === 'frame') || !['on', 'off'].every(k => kinds[g[k]] === 'color') || !['width', 'height'].every(k => kinds[g[k]] === 'length')) out.push('segments must name number props count and value, a frame box, and its colour and length tokens');
+    }
     // A corner mark's offset names two number props, on a template with a corner mark.
     if (schema.cornerOffset !== undefined && (!isPlainObject(schema.cornerOffset) || !['x', 'y'].every(a => schema.props?.[schema.cornerOffset[a]]?.type === 'number') || !(schema.anatomy ?? []).some(a => a?.onCorner !== undefined))) out.push('cornerOffset must name number props x and y, on a template with an onCorner frame');
     out.push(...revealProblems(schema));
@@ -880,6 +885,7 @@ function partTokenProblems(schema, allTokens) {
     const out = [];
     // An arc whose sweep a number prop gives (a step's percent ring): the share of the circle, 0 to 100.
     for (const part of Array.isArray(schema.parts) ? schema.parts : []) if (isPlainObject(part) && part.arc?.sweepBy !== undefined && !(schema.props?.[part.arc.sweepBy]?.type === 'number' && schema.props[part.arc.sweepBy].source === 'literal')) out.push(`part "${part.id}" arc sweepBy must name a number prop`);
+    for (const part of Array.isArray(schema.parts) ? schema.parts : []) if (isPlainObject(part) && part.arc?.span !== undefined && !(part.arc.sweepBy !== undefined && typeof part.arc.span === 'number' && part.arc.span > 0 && part.arc.span <= 100)) out.push(`part "${part.id}" arc span must be a share of the circle (0 to 100), on an arc with sweepBy`);
     for (const part of Array.isArray(schema.parts) ? schema.parts : []) {
         if (!isPlainObject(part) || part.tokens === undefined) continue;
         if (part.kind !== 'frame') { out.push(`part "${part.id}" has icon tokens but is not a frame part`); continue; }

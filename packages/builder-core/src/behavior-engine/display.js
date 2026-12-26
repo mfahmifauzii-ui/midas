@@ -507,8 +507,8 @@ export function partWrites(template, props) {
         out.push({ key: part.id, field: 'visible', value: conditionHolds(part.shownWhen, props) && !outranked });
         const partText = derivedTextOf(part.text, props);
         if (partText !== undefined) out.push({ key: part.id, field: 'text', value: partText });
-        // An arc whose sweep a prop gives (a percent ring) takes that share of the circle, 0 to 100.
-        if (part.arc?.sweepBy !== undefined) out.push({ key: part.id, field: 'arcSweep', value: arcSweepOf(props[part.arc.sweepBy]) });
+        // An arc whose sweep a prop gives (a percent ring) takes that share of the circle, 0 to 100, or of its `span` (a dashboard's 285 degrees are a span of 79.17).
+        if (part.arc?.sweepBy !== undefined) out.push({ key: part.id, field: 'arcSweep', value: Math.round(arcSweepOf(props[part.arc.sweepBy]) * (part.arc.span ?? 100)) / 100 });
     }
     // A text slot with a condition is a layer shown while it holds (an affix text, shown with its switch and a non-empty text).
     for (const slot of template.anatomy) {

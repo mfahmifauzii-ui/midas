@@ -660,7 +660,7 @@ function renderTemplate(n, template, parent, scope) {
         // A container that is a content slot draws the layers the instance holds in it, whatever they are (its starting layers are among them).
         // So are a chart's plot and legends: the layers in them are drawn from its data by the studio's chart sync.
         // And a slider's marks: the labels the studio's sync places along the rail.
-        const chartBoxes = [...(template.chart ? [template.chart.plot, ...Object.values(template.chart.legends)] : []), ...(template.slider?.marks ? [template.slider.marks.box, template.slider.marks.boxV] : [])];
+        const chartBoxes = [...(template.chart ? [template.chart.plot, ...Object.values(template.chart.legends)] : []), ...(template.slider?.marks ? [template.slider.marks.box, template.slider.marks.boxV] : []), ...(template.segments ? [template.segments.box] : [])];
         if (group && (chartBoxes.includes(slot.id) || (template.slots ?? []).some(s => [s.box ?? []].flat().includes(slot.id)))) inner.splice(0, inner.length, ...renderChildren(group, scope));
         // A slider thumb's value bubble (antd's tooltip): the first thumb says the start, the other the value; slider-play.js writes them again as they move.
         const tip = template.slider?.tip;

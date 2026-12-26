@@ -1128,8 +1128,8 @@ const percentTextOf = template => template.anatomy.some(a => a.text?.percent !==
  * The path of a filled ring sector whose sweep a prop gives (0 to 100, as arcSweepOf reads it): from `start` degrees clockwise, a hole of `ratio` percent of the radius; a full
  * ring is two halves (one SVG arc cannot close on itself).
  */
-function sweepPathJsx(size, start, ratio, prop) {
-    return `(() => { const n = Number(${prop}); const share = ${prop} == null || !Number.isFinite(n) ? 0 : Math.min(100, Math.max(0, n)); if (share <= 0) return ""; const r = ${size / 2}, inner = r * ${ratio} / 100, sweep = Math.min(359.999, share * 3.6); `
+function sweepPathJsx(size, start, ratio, prop, span = 100) {
+    return `(() => { const n = Number(${prop}); const share = ${prop} == null || !Number.isFinite(n) ? 0 : Math.min(100, Math.max(0, n)); if (share <= 0) return ""; const r = ${size / 2}, inner = r * ${ratio} / 100, sweep = Math.min(359.999, share * 3.6 * ${span} / 100); `
         + `const at = (radius: number, deg: number) => \`\${(r + radius * Math.cos(deg * Math.PI / 180)).toFixed(3)} \${(r + radius * Math.sin(deg * Math.PI / 180)).toFixed(3)}\`; const end = ${start} + sweep, large = sweep > 180 ? 1 : 0; `
         + `return \`M \${at(r, ${start})} A \${r} \${r} 0 \${large} 1 \${at(r, end)} L \${at(inner, end)} A \${inner} \${inner} 0 \${large} 0 \${at(inner, ${start})} Z\`; })()`;
 }
@@ -1330,7 +1330,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     for (const prop of imageFitPropsOf(template)) varPairs.push("'--" + template.id + '-' + prop + "-cropsize': " + prop + "Crop ? (((" + prop + "Crop.zoom || 1) === 1) ? 'cover' : `${Math.round((" + prop + "Crop.zoom || 1) * 10000) / 100}%`) : undefined");
     for (const key of fillSurfaceKeys(template)) varPairs.push(`'--${template.id}-${key}Fill': ${key}Fill ?? undefined`);
     // The share each ratio layer covers of the rail (ratio.js): the stylesheet takes it of the rail's width less the thumbs.
-    for (const l of ratioSpecsOf(template.ratio).flatMap(spec => spec.layers)) varPairs.push(`'--${template.id}-ratio-${l.layer}': String(ratioShare(${l.fromIf !== undefined ? `${l.fromIf} ? ${l.from} : ${template.ratio.min}` : template.ratio.min}, ${l.to}, ${template.ratio.min}, ${template.ratio.max}))`);
+    // A number prop that may be empty (a Progress's success percent) is read as a number.
+    const num = v => (typeof v === 'number' ? String(v) : template.props[v]?.default === null ? `Number(${v} ?? 0)` : v);
+    for (const l of ratioSpecsOf(template.ratio).flatMap(spec => spec.layers)) varPairs.push(`'--${template.id}-ratio-${l.layer}': String(ratioShare(${l.fromIf !== undefined ? `${l.fromIf} ? ${num(l.from)} : ${num(template.ratio.min)}` : num(template.ratio.min)}, ${num(l.to)}, ${num(template.ratio.min)}, ${num(template.ratio.max)}))`);
     for (const key of fillSurfaceKeys(template)) varPairs.push(`'--${template.id}-${key}-gradient': ${key}Gradient ? gradientLayerOf(${key}Gradient) : undefined`);
     for (const key of fillSurfaceKeys(template)) varPairs.push(`'--${template.id}-${key}-pattern': ${key}Pattern ? patternLayerOf(${key}Pattern) : undefined`);
     // A multiline control's rows reach the stylesheet as custom properties (the height is rows x line height + padding, see multilineRules).
@@ -1360,7 +1362,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (!part.arc) return `${when}<div className="${template.id}-${part.id}" />}`;
         const { size, start, sweep } = part.arc;
         // An arc whose sweep a prop gives (a percent ring) is a filled ring sector drawn from the prop, as the canvas draws its arc.
-        if (part.arc.sweepBy !== undefined) return `${when}(<svg className="${template.id}-${part.id}" ${template.display?.[part.id]?.size ? `style={{ width: "var(${cssVarOf(template.id, template.display[part.id].size)})", height: "var(${cssVarOf(template.id, template.display[part.id].size)})" }}` : `width={${size}} height={${size}}`} viewBox="0 0 ${size} ${size}" aria-hidden="true"><path d={${sweepPathJsx(size, start, part.arc.ratio, part.arc.sweepBy)}} fill="currentColor" stroke="none" /></svg>)}`;
+        if (part.arc.sweepBy !== undefined) return `${when}(<svg className="${template.id}-${part.id}" ${template.display?.[part.id]?.size ? `style={{ width: "var(${cssVarOf(template.id, template.display[part.id].size)})", height: "var(${cssVarOf(template.id, template.display[part.id].size)})" }}` : `width={${size}} height={${size}}`} viewBox="0 0 ${size} ${size}" aria-hidden="true"><path d={${sweepPathJsx(size, start, part.arc.ratio, part.arc.sweepBy, part.arc.span)}} fill="currentColor" stroke="none" /></svg>)}`;
     // A user stroke width is the node's own: Play and the export draw it, so a width set by hand on the part layer wins over the template default.
     const width = partWidthOf(part);
         const node = { type: 'ellipse', w: size - width, h: size - width, arcStart: start, arcSweep: sweep, arcRatio: part.arc.ratio };
@@ -1508,6 +1510,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A thumb's value bubble (antd's Slider tooltip): the first thumb says the start, the other the value.
         const tip = template.slider?.tip, thumbs = template.slider ? [template.slider.parts, template.slider.partsV ?? []].flatMap(p => [p[1], p[3]]).filter(Boolean) : [];
         if (tip && thumbs.includes(slot.id)) inner.push(`{${tip.when} && <span className="${template.id}-tip">{${[template.slider.parts[1], template.slider.partsV?.[1]].includes(slot.id) ? template.slider.start : template.slider.value}}</span>}`);
+        // A line of blocks (antd's Progress steps): as many as the count, the first ones the value fills on.
+        if (template.segments && slot.id === template.segments.box) inner.push(`{Array.from({ length: Math.max(0, Math.floor(Number(${template.segments.count}) || 0)) }, (_, i) => <span key={i} className="${template.id}-segment" data-on={i < segmentsOn(${template.segments.count}, ${template.segments.value}) || undefined} />)}`);
         // And a dot on the rail at each mark, before the thumb (under it).
         if (template.slider?.marks && [template.slider.rail, template.slider.railV].includes(slot.id)) {
             const standing = slot.id === template.slider.railV, thumbClass = `${template.id}-${(standing ? template.slider.partsV : template.slider.parts)[3]}`;
@@ -1663,6 +1667,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
         ...(template.slider?.marks ? ['', typedSource('parseMarks', 'text: unknown')] : []),
         ...(percentTextOf(template) ? ['', typedSource('percentLabel', 'format: unknown, percent: unknown')] : []),
+        ...(template.segments ? ['', typedSource('segmentsOn', 'count: unknown, percent: unknown')] : []),
         ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
         ...((template.popups ?? []).some(popupKeys) ? ['', typedSource('nextOption', 'current: number, key: string, enabled: boolean[]')] : []),
         '',
@@ -2599,6 +2604,13 @@ function sliderDotsJsx(template, standing) {
     return `{parseMarks(${m.prop}).map(m => <span key={m.value} className="${template.id}-dot" data-reached={(${reached}) || undefined} style={{ position: "absolute", ${at} }} />)}`;
 }
 /** The marks' labels: the description colour and the marks' text style, in a frame they are placed in. */
+/** The blocks of a segmented line: their size, the rest colour, and the colour of the ones the value fills. */
+function segmentRules(template) {
+    const g = template.segments;
+    if (!g) return [];
+    const v = token => `var(${cssVarOf(template.id, token)})`;
+    return [`.${template.id}-segment {\n  flex-shrink: 0;\n  width: ${v(g.width)};\n  height: ${v(g.height)};\n  background-color: ${v(g.off)};\n}\n.${template.id}-segment[data-on] {\n  background-color: ${v(g.on)};\n}\n`];
+}
 function sliderTipRules(template) {
     const t = template.slider?.tip;
     if (!t) return [];
@@ -3098,7 +3110,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

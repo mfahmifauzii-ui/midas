@@ -7,11 +7,17 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // track and a ring that sweeps from the top to the percent (the Steps' percent ring: an arc part whose sweep the prop gives), the info centred in it. The info is the
 // `format` text with {percent} replaced (antd's format), a success or exception replaces it with antd's icon: filled check or cross after a line, a plain one in a circle.
 // The root hugs a circle and keeps the line's 240 width. Size: the rail's height, the circle's width (antd small 60 and default 120 are sm (64, the nearest step) and md), the text styles.
-// Not built: steps, the success segment, dashboard, gradients, the active shimmer, strokeLinecap (the ring's ends are square).
+// Dashboard is the circle open 75 degrees at the bottom (an arc's `span`); success.percent (Success percent) draws the first part in the success colour.
+// Steps (antd's steps) is the line as that many blocks.
+// Not built: gradients, the active shimmer, strokeLinecap (the ring's ends are square), gapDegree and gapPosition.
 
 const STATUSES = ['normal', 'success', 'exception'];
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const line = { prop: 'type', is: 'line' }, circle = { prop: 'type', is: 'circle' };
+const line = { prop: 'type', is: 'line' }, circle = { prop: 'type', is: 'circle' }, dashboard = { prop: 'type', is: 'dashboard' };
+const round = { any: [circle, dashboard] };
+// antd's dashboard: a circle open at the bottom by 75 degrees, starting at its left end (127.5 degrees clockwise from the right).
+const GAP_DEGREES = 75, DASH_START = 90 + GAP_DEGREES / 2, DASH_SPAN = Math.round((360 - GAP_DEGREES) / 360 * 1e4) / 100;
+const hasSuccess = { prop: 'hasSuccess', is: true };
 
 /** @type {TemplateSchema} */
 export const PROGRESS = {
@@ -20,17 +26,21 @@ export const PROGRESS = {
     primarySlot: 'lineText',
     element: { tag: 'div', attrs: { role: 'progressbar' }, blockClickProps: [] },
     anatomy: [
-        { id: 'railBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: line },
+        { id: 'railBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { all: [line, { prop: 'hasSteps', is: false }] } },
+        // antd's steps: the line as that many blocks, the first of them filled by the percent's share (made by the studio's sync, `segments`).
+        { id: 'stepsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: { all: [line, { prop: 'hasSteps', is: true }] } },
+        // antd's success segment: the first part of the bar, in the success colour.
+        { id: 'successFill', kind: 'frame', parent: 'railBox', layout: 'none', managed: true, shownWhen: { all: [line, hasSuccess] } },
         { id: 'fill', kind: 'frame', parent: 'railBox', layout: 'none' },
         { id: 'lineText', kind: 'text', optional: true, managed: true, typography: 'line', text: { percent: { value: 'percent', format: 'format' } }, shownWhen: { all: [line, { prop: 'textShown', is: true }] } },
         { id: 'lineSuccess', kind: 'glyph', glyph: 'feedbackSuccess', optional: true, managed: true, shownWhen: { all: [line, { prop: 'successShown', is: true }] } },
         { id: 'lineException', kind: 'glyph', glyph: 'feedbackError', optional: true, managed: true, shownWhen: { all: [line, { prop: 'exceptionShown', is: true }] } },
         // The circle: the rings lie over a cell as big as they are, which centres the info.
-        { id: 'circleBox', kind: 'frame', layout: 'none', managed: true, shownWhen: circle },
-        { id: 'circleCell', kind: 'frame', parent: 'circleBox', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: circle },
-        { id: 'circleText', kind: 'text', parent: 'circleCell', optional: true, managed: true, typography: 'circle', text: { percent: { value: 'percent', format: 'format' } }, shownWhen: { all: [circle, { prop: 'textShown', is: true }] } },
-        { id: 'circleSuccess', kind: 'glyph', glyph: 'checkmark', parent: 'circleCell', optional: true, managed: true, shownWhen: { all: [circle, { prop: 'successShown', is: true }] } },
-        { id: 'circleException', kind: 'glyph', glyph: 'cross', parent: 'circleCell', optional: true, managed: true, shownWhen: { all: [circle, { prop: 'exceptionShown', is: true }] } },
+        { id: 'circleBox', kind: 'frame', layout: 'none', managed: true, shownWhen: round },
+        { id: 'circleCell', kind: 'frame', parent: 'circleBox', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: round },
+        { id: 'circleText', kind: 'text', parent: 'circleCell', optional: true, managed: true, typography: 'circle', text: { percent: { value: 'percent', format: 'format' } }, shownWhen: { all: [round, { prop: 'textShown', is: true }] } },
+        { id: 'circleSuccess', kind: 'glyph', glyph: 'checkmark', parent: 'circleCell', optional: true, managed: true, shownWhen: { all: [{ prop: 'roundType', is: true }, { prop: 'successShown', is: true }] } },
+        { id: 'circleException', kind: 'glyph', glyph: 'cross', parent: 'circleCell', optional: true, managed: true, shownWhen: { all: [{ prop: 'roundType', is: true }, { prop: 'exceptionShown', is: true }] } },
     ],
     icons: [],
     rootLayout: 'horizontal',
@@ -42,8 +52,16 @@ export const PROGRESS = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         // The colours are the Color collection's one mode and the status markers below.
         color: { source: 'variable', collection: 'Color', modes: ['default'], defaultMode: 'default' },
-        type: { source: 'literal', type: 'enum', options: ['line', 'circle'], default: 'line', dataAttr: true, nodes: [{ key: 'root', field: 'widthSizing', values: { line: 'fixed', circle: 'hug' } }] },
+        type: { source: 'literal', type: 'enum', options: ['line', 'circle', 'dashboard'], default: 'line', dataAttr: true, nodes: [{ key: 'root', field: 'widthSizing', values: { line: 'fixed', circle: 'hug', dashboard: 'hug' } }] },
         percent: { source: 'literal', type: 'number', default: 40 },
+        // antd's success.percent: the share drawn in the success colour from the start (none while empty).
+        successPercent: { source: 'literal', type: 'number', default: null },
+        hasSuccess: { source: 'literal', type: 'boolean', default: false, derived: { value: 'successPercent', limit: 0, cmp: 'gte' } },
+        // antd's steps: a line of that many blocks (none while empty).
+        steps: { source: 'literal', type: 'number', default: null, visibleIf: line },
+        hasSteps: { source: 'literal', type: 'boolean', default: false, derived: { value: 'steps', limit: 1, cmp: 'gte' } },
+        // A circle or a dashboard: the root says it, so the icons in the ring can follow it.
+        roundType: { source: 'literal', type: 'boolean', default: false, derived: { when: round } },
         status: { source: 'literal', type: 'enum', options: STATUSES, default: 'normal' },
         showInfo: { source: 'literal', type: 'boolean', default: true },
         // antd's format: the text of the info, {percent} the percent.
@@ -54,18 +72,22 @@ export const PROGRESS = {
         successShown: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'showInfo', is: true }, { prop: 'status', is: 'success' }] } } },
         exceptionShown: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'showInfo', is: true }, { prop: 'status', is: 'exception' }] } } },
     },
-    ratio: { min: 0, max: 100, rail: 'railBox', layers: [{ layer: 'fill', to: 'percent' }] },
+    segments: { count: 'steps', value: 'percent', box: 'stepsBox', on: 'fill', off: 'track', width: 'stepWidth', height: 'trackHeight' },
+    ratio: { min: 0, max: 100, rail: 'railBox', layers: [{ layer: 'successFill', to: 'successPercent' }, { layer: 'fill', to: 'percent', from: 'successPercent', fromIf: 'hasSuccess' }] },
     tokens: {
-        fromSize: ['trackHeight', 'gap', 'circleSize', 'lineTypography', 'circleTypography', 'lineGlyph', 'circleGlyph'],
+        fromSize: ['trackHeight', 'stepWidth', 'stepGap', 'gap', 'circleSize', 'lineTypography', 'circleTypography', 'lineGlyph', 'circleGlyph'],
         fromColor: ['track', 'fill', 'fill-success', 'fill-exception', 'fg'],
     },
     tokenKinds: {
-        trackHeight: 'length', gap: 'length', circleSize: 'length', lineTypography: 'typography', circleTypography: 'typography', lineGlyph: 'length', circleGlyph: 'length',
+        trackHeight: 'length', stepWidth: 'length', stepGap: 'length', gap: 'length', circleSize: 'length', lineTypography: 'typography', circleTypography: 'typography', lineGlyph: 'length', circleGlyph: 'length',
         track: 'color', fill: 'color', 'fill-success': 'color', 'fill-exception': 'color', fg: 'color',
     },
     tokenRoles: {
         trackHeight: spaceLadder([4, 6, 8, 10, 12]),
         gap: spaceLadder([8, 8, 8, 8, 8]),
+        // antd's step block: 14 across (2 at small), 2 apart.
+        stepWidth: spaceLadder([2, 2, 14, 14, 16]),
+        stepGap: spaceLadder([2, 2, 2, 2, 2]),
         // antd's small circle is 60 and its default 120: the nearest Primitives step for sm is 64.
         circleSize: spaceLadder([48, 64, 120, 140, 160]),
         lineTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
@@ -79,19 +101,26 @@ export const PROGRESS = {
         ...Object.fromEntries(['success', 'exception'].map(s => [`is${cap(s)}`, { prop: `is${cap(s)}`, tokens: { fill: `fill-${s}` }, marker: true }])),
         // The icons stand in for the text: markers, so Play and the export say them on the root.
         successShown: { prop: 'successShown', tokens: {}, marker: true },
+        roundType: { prop: 'roundType', tokens: {}, marker: true },
         exceptionShown: { prop: 'exceptionShown', tokens: {}, marker: true },
     },
     previewStates: {},
-    statePseudo: { isSuccess: '[data-is-success]', isException: '[data-is-exception]', successShown: '[data-success-shown]', exceptionShown: '[data-exception-shown]' },
+    statePseudo: { isSuccess: '[data-is-success]', isException: '[data-is-exception]', successShown: '[data-success-shown]', roundType: '[data-round-type]', exceptionShown: '[data-exception-shown]' },
     parts: [
         { id: 'trackRing', kind: 'frame', parent: 'circleBox', shownWhen: circle, tokens: { colour: 'track', disabledColour: 'track', size: 'circleSize' }, arc: { size: 120, start: -90, sweep: 100, ratio: 88, width: 0 } },
         { id: 'fillRing', kind: 'frame', parent: 'circleBox', shownWhen: circle, tokens: { colour: 'fill', disabledColour: 'fill', size: 'circleSize' }, arc: { size: 120, start: -90, sweep: 100, ratio: 88, width: 0, sweepBy: 'percent' } },
+        { id: 'successRing', kind: 'frame', parent: 'circleBox', shownWhen: { all: [circle, hasSuccess] }, tokens: { colour: 'fill-success', disabledColour: 'fill-success', size: 'circleSize' }, arc: { size: 120, start: -90, sweep: 100, ratio: 88, width: 0, sweepBy: 'successPercent' } },
+        { id: 'trackDash', kind: 'frame', parent: 'circleBox', shownWhen: dashboard, tokens: { colour: 'track', disabledColour: 'track', size: 'circleSize' }, arc: { size: 120, start: DASH_START, sweep: DASH_SPAN, ratio: 88, width: 0 } },
+        { id: 'fillDash', kind: 'frame', parent: 'circleBox', shownWhen: dashboard, tokens: { colour: 'fill', disabledColour: 'fill', size: 'circleSize' }, arc: { size: 120, start: DASH_START, sweep: DASH_SPAN, ratio: 88, width: 0, sweepBy: 'percent', span: DASH_SPAN } },
+        { id: 'successDash', kind: 'frame', parent: 'circleBox', shownWhen: { all: [dashboard, hasSuccess] }, tokens: { colour: 'fill-success', disabledColour: 'fill-success', size: 'circleSize' }, arc: { size: 120, start: DASH_START, sweep: DASH_SPAN, ratio: 88, width: 0, sweepBy: 'successPercent', span: DASH_SPAN } },
     ],
     playOnly: [],
     display: {
         root: { gap: 'gap' },
         railBox: { fill: 'track', radius: 'trackHeight', height: 'trackHeight' },
+        stepsBox: { gap: 'stepGap' },
         fill: { fill: 'fill', radius: 'trackHeight', height: 'trackHeight' },
+        successFill: { fill: 'fill-success', radius: 'trackHeight', height: 'trackHeight' },
         lineText: { fill: 'fg', typography: 'lineTypography' },
         lineSuccess: { fill: 'fill', size: 'lineGlyph' },
         lineException: { fill: 'fill', size: 'lineGlyph' },
@@ -102,6 +131,10 @@ export const PROGRESS = {
         circleException: { fill: 'fill', size: 'circleGlyph' },
         trackRing: { size: 'circleSize' },
         fillRing: { size: 'circleSize' },
+        successRing: { size: 'circleSize' },
+        trackDash: { size: 'circleSize' },
+        fillDash: { size: 'circleSize' },
+        successDash: { size: 'circleSize' },
     },
     events: [],
 };

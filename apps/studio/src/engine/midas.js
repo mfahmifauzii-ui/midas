@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11561,6 +11561,7 @@ function syncSeparators(inst, template) {
     syncCalendar(inst, template);
     syncChart(inst, template);
     syncSliderMarks(inst, template);
+    syncSegments(inst, template);
 }
 /** A box whose items select one of them (a Tabs' tabs): the first item is selected when none is; the others stay as the designer set them. */
 function syncSelected(inst, template) {
@@ -11806,6 +11807,30 @@ function syncSliderMarks(inst, template) {
         const made = doc.add(node('ellipse', { parentId: rail.id, name: 'dot', ...at, w: size, h: size, fills: paintOf('#ffffff'), stroke: '#000000', strokeWidth: 2, strokeAlign: 'inside', layoutPositioning: 'absolute', layoutSizingH: 'fixed', layoutSizingV: 'fixed', vars, sliderDot: true }));
         // Under the thumb: just before it among the rail's layers.
         if (thumbAt >= 0) placeAmongChildren(rail, made, thumbAt);
+    }
+}
+/**
+ * A line drawn as blocks (a template's `segments`, antd's Progress steps): the box holds as many blocks as the count, made again at every sync, the first ones the value fills
+ * painted with the `on` token (or the token a persistent state that is on puts in its place: a success line is green), the rest with `off`.
+ */
+function syncSegments(inst, template) {
+    const g = template.segments;
+    if (!g) return;
+    const binding = componentById(inst.sourceId)?.behavior;
+    const box = binding && doc.descendants(inst.id).find(y => y.behavior?.group === g.box || y.behavior?.slot === g.box);
+    if (!box) return;
+    const old = doc.children(box.id);
+    if (old.length) doc.remove(old.map(c => c.id));
+    const values = resolveProps(template, inst.behavior?.props ?? {}), items = varStore().items, itemOf = token => tokenItemOf(template, binding, items, token);
+    // The last declared state that is on and swaps the `on` token decides it, as the stylesheet's rules do.
+    const swaps = Object.values(template.persistentStates).filter(st => values[st.prop] === true && st.tokens[g.on] !== undefined);
+    const onToken = swaps.length ? swaps.at(-1).tokens[g.on] : g.on;
+    const count = Math.max(0, Math.floor(Number(values[g.count]) || 0)), on = segmentsOn(values[g.count], values[g.value]);
+    const width = itemOf(g.width), height = itemOf(g.height);
+    for (let i = 0; i < count; i++) {
+        const paint = itemOf(i < on ? onToken : g.off);
+        const vars = Object.fromEntries([['fills.0', paint], ['w', width], ['h', height]].filter(([, item]) => item).map(([k, item]) => [k, item.id]));
+        doc.add(node('frame', { parentId: box.id, name: 'segment', w: 14, h: 8, fills: paintOf('#000000'), layout: 'none', clip: false, layoutSizingH: 'fixed', layoutSizingV: 'fixed', vars }));
     }
 }
 function syncChart(inst, template) {

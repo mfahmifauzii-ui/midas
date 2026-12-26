@@ -21,7 +21,8 @@ test('the Progress fill is a share of the whole rail: the rail is railBox, besid
     const out = generateComponent(get('antd-progress'), model.binding, model.variables, 'Progress', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
     assert.match(out.files['Progress.css'], /\.antd-progress-fill \{ width: calc\(\(100% - 0px\) \* var\(--antd-progress-ratio-fill\)\); \}/);
-    assert.match(out.files['Progress.tsx'], /'--antd-progress-ratio-fill': String\(ratioShare\(0, percent, 0, 100\)\)/);
+    assert.match(out.files['Progress.tsx'], /'--antd-progress-ratio-fill': String\(ratioShare\(hasSuccess \? Number\(successPercent \?\? 0\) : 0, percent, 0, 100\)\)/);
+    assert.match(out.files['Progress.tsx'], /'--antd-progress-ratio-successFill': String\(ratioShare\(0, Number\(successPercent \?\? 0\), 0, 100\)\)/);
     assert.deepEqual([get('antd-progress').ratio.min, get('antd-progress').ratio.max, get('antd-progress').ratio.rail], [0, 100, 'railBox']);
 });
 
@@ -29,7 +30,7 @@ test('Progress follows antd: type line | circle, percent, showInfo, format and s
     const { partWrites, percentLabel } = await import('../src/behavior-engine/display.js');
     const { resolveProps } = await import('../src/behavior-engine/instance-props.js');
     const p = get('antd-progress');
-    assert.deepEqual([p.props.type.options, p.props.status.options, p.props.percent.default, p.props.showInfo.default, p.props.format.default], [['line', 'circle'], ['normal', 'success', 'exception'], 40, true, '{percent}%']);
+    assert.deepEqual([p.props.type.options, p.props.status.options, p.props.percent.default, p.props.showInfo.default, p.props.format.default], [['line', 'circle', 'dashboard'], ['normal', 'success', 'exception'], 40, true, '{percent}%']);
     assert.equal(p.props.min, undefined);
     assert.equal(p.props.value, undefined);
     // antd's validProgress: held between 0 and 100.
@@ -44,9 +45,18 @@ test('Progress follows antd: type line | circle, percent, showInfo, format and s
     assert.deepEqual(visible({ status: 'exception', type: 'circle' }).filter(k => /Success|Exception|Text/.test(k)), ['circleException']);
     assert.deepEqual(visible({ showInfo: false }), ['railBox']);
     // The ring sweeps to the percent; the track is whole.
-    assert.deepEqual(writes({ type: 'circle', percent: 75 }).filter(w => w.field === 'arcSweep'), [{ key: 'fillRing', field: 'arcSweep', value: 75 }]);
+    assert.deepEqual(writes({ type: 'circle', percent: 75 }).filter(w => w.field === 'arcSweep' && w.key === 'fillRing'), [{ key: 'fillRing', field: 'arcSweep', value: 75 }]);
+    // A dashboard is open 75 degrees at the bottom: its ring runs 285 degrees from its left end, and the percent is a share of that.
+    const dash = p.parts.find(x => x.id === 'fillDash').arc;
+    assert.deepEqual([dash.start, dash.span], [127.5, 79.17]);
+    assert.deepEqual(writes({ type: 'dashboard', percent: 100 }).filter(w => w.field === 'arcSweep' && w.key === 'fillDash'), [{ key: 'fillDash', field: 'arcSweep', value: 79.17 }]);
+    assert.ok(['circleBox', 'trackDash', 'fillDash', 'circleText'].every(k => visible({ type: 'dashboard' }).includes(k)));
+    // success.percent: the first part in the success colour, on the line and round the rings.
+    assert.ok(visible({ successPercent: 20 }).includes('successFill'));
+    assert.ok(!visible({}).includes('successFill'));
+    assert.ok(visible({ type: 'circle', successPercent: 20 }).includes('successRing'));
     // A circle hugs its ring; a line keeps its width.
-    assert.deepEqual(p.props.type.nodes, [{ key: 'root', field: 'widthSizing', values: { line: 'fixed', circle: 'hug' } }]);
+    assert.deepEqual(p.props.type.nodes, [{ key: 'root', field: 'widthSizing', values: { line: 'fixed', circle: 'hug', dashboard: 'hug' } }]);
 });
 
 test('the Progress export draws the info from format and the ring from percent; status colours the fill', () => {
@@ -160,4 +170,15 @@ test('Tree Checkable: the Tree propagates it to its nodes, which hold a label-le
     assert.deepEqual(get('antd-tree-node').anatomy.find(a => a.id === 'checkBox').shownWhen, { prop: 'checkable', is: true });
     assert.deepEqual(get('antd-tree-node').anatomy.map(a => a.id), ['chevron', 'checkBox', 'label']);
     assert.deepEqual(check.seed[0].props, { hasLabel: false });
+});
+
+test('Progress steps: a line of blocks, the percent\'s share of them filled', async () => {
+    const { segmentsOn } = await import('../src/behavior-engine/segments.js');
+    assert.deepEqual([segmentsOn(5, 50), segmentsOn(5, 60), segmentsOn(10, 100), segmentsOn(3, -5), segmentsOn(null, 50)], [3, 3, 10, 0, 0]);
+    const p = get('antd-progress');
+    assert.deepEqual(p.segments, { count: 'steps', value: 'percent', box: 'stepsBox', on: 'fill', off: 'track', width: 'stepWidth', height: 'trackHeight' });
+    const model = modelFor(p);
+    const out = generateComponent(p, model.binding, model.variables, 'Progress', model.frame, id => model.created.filter(n => n.parentId === id));
+    assert.match(out.files['Progress.tsx'], /data-on=\{i < segmentsOn\(steps, percent\) \|\| undefined\}/);
+    assert.match(out.files['Progress.css'], /\.antd-progress-segment\[data-on\] \{\n  background-color: var\(--antd-progress-fill\);\n\}/);
 });
