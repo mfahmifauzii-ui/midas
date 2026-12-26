@@ -10,7 +10,8 @@ import { isolatedStage, measurePair, setProp, templateAlone } from './parity-hel
 /** The components (Drawer has its own suite, drawer.browser.test.mjs, which fills its Body first): the template, its name, and the masters it seeds (built first, so the seed finds them). */
 const CASES = [
     { name: 'Tooltip', id: 'antd-tooltip', deps: ['button'], open: 'hover', placements: ['top', 'top-left', 'top-right', 'bottom', 'bottom-left', 'bottom-right', 'left', 'right'] },
-    { name: 'Popover', id: 'antd-popover', deps: ['button'], open: 'press', props: { placement: 'top' } },
+    { name: 'Popover', id: 'antd-popover', deps: ['button'], open: 'press', props: { placement: 'top', trigger: 'click' } },
+    { name: 'Popover hover', id: 'antd-popover', deps: ['button'], open: 'hover', props: { placement: 'top' } },
     { name: 'Popconfirm', id: 'antd-popconfirm', deps: ['button'], open: 'press', placements: ['top', 'top-left', 'top-right', 'bottom', 'bottom-left', 'bottom-right', 'left', 'left-top', 'left-bottom', 'right', 'right-top', 'right-bottom'] },
     { name: 'Popconfirm pointing at the centre', id: 'antd-popconfirm', deps: ['button'], open: 'press', props: { pointAtCenter: true }, placements: ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'left-top', 'left-bottom', 'right-top', 'right-bottom'] },
     { name: 'Segmented', id: 'antd-segmented', deps: ['antd-segment'] },

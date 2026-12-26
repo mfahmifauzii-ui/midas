@@ -32,6 +32,10 @@ export const TOOLTIP = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         placement: { source: 'literal', type: 'enum', options: ['top', 'top-left', 'top-right', 'bottom', 'bottom-left', 'bottom-right', 'left', 'right', 'auto'], default: 'top' },
+        // antd's arrow (on by default) and pointAtCenter, and its trigger (hover by default).
+        arrow: { source: 'literal', type: 'boolean', default: true },
+        pointAtCenter: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'arrow', is: true }, remembered: true },
+        trigger: { source: 'literal', type: 'enum', options: ['hover', 'focus', 'click', 'contextMenu'], default: 'hover' },
         label: { source: 'literal', type: 'string', default: 'Helpful contextual information.', node: { key: 'label', field: 'text' } },
         hasLeading: { source: 'literal', type: 'boolean', default: false },
         leadingIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasLeading', is: true }, remembered: true },
@@ -76,7 +80,8 @@ export const TOOLTIP = {
         label: { fill: 'fg', typography: 'labelTypography' },
         leading: { size: 'iconSize' },
     },
-    // The bubble shows while the root is hovered or focused; no press opens it.
-    popups: [{ slot: 'bubbleBox', state: 'open', openOn: 'hover', placement: 'placement', layer: 'tooltip', arrow: 'arrowSize' }],
+    // The bubble shows as the trigger prop says (antd's trigger: hover by default, focus, click, right click); the trigger's press flips `open` for a click.
+    press: [{ slot: 'trigger', toggleState: 'open' }],
+    popups: [{ slot: 'bubbleBox', state: 'open', placement: 'placement', layer: 'tooltip', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', triggerBy: 'trigger' }],
     events: [],
 };

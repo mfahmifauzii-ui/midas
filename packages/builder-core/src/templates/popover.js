@@ -28,6 +28,10 @@ export const POPOVER = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         placement: { source: 'literal', type: 'enum', options: ['top', 'top-left', 'top-right', 'bottom', 'bottom-left', 'bottom-right', 'left', 'right', 'auto'], default: 'bottom' },
+        // antd's arrow (on by default) and pointAtCenter, and its trigger (hover by default, as antd's).
+        arrow: { source: 'literal', type: 'boolean', default: true },
+        pointAtCenter: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'arrow', is: true }, remembered: true },
+        trigger: { source: 'literal', type: 'enum', options: ['hover', 'focus', 'click', 'contextMenu'], default: 'hover' },
         title: { source: 'literal', type: 'string', default: 'Popover title', node: { key: 'title', field: 'text' } },
         description: { source: 'literal', type: 'string', default: 'Supporting text for this popover.', node: { key: 'description', field: 'text' } },
     },
@@ -40,11 +44,11 @@ export const POPOVER = {
         { id: 'actionButtons', name: 'Actions', description: 'Buttons at the end of the panel', holds: 'instance', min: 0, max: 3, accepts: ['button'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', box: 'actions', seed: [{ template: 'button', props: { label: 'OK' }, follow: { size: 'size' } }] },
     ],
     tokens: {
-        fromSize: ['bg', 'fg', 'fgSecondary', 'border', 'borderWidth', 'shadow', 'padding', 'gap', 'gapTrigger', 'radius', 'titleTypography', 'bodyTypography'],
+        fromSize: ['bg', 'fg', 'fgSecondary', 'border', 'borderWidth', 'shadow', 'padding', 'gap', 'gapTrigger', 'radius', 'arrowSize', 'titleTypography', 'bodyTypography'],
     },
     tokenKinds: {
         bg: 'color', fg: 'color', fgSecondary: 'color', border: 'color', shadow: 'effect',
-        borderWidth: 'length', padding: 'length', gap: 'length', gapTrigger: 'length', radius: 'length',
+        borderWidth: 'length', padding: 'length', gap: 'length', gapTrigger: 'length', radius: 'length', arrowSize: 'length',
         titleTypography: 'typography', bodyTypography: 'typography',
     },
     // Modula: panel padding 16 and gap 16 at md, radius 12, a subtle border. The ladder keeps md at those values.
@@ -59,6 +63,8 @@ export const POPOVER = {
         gap: spaceLadder([8, 12, 16, 20, 24]),
         gapTrigger: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-sm', 'gap-sm']),
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
+        // The arrow: Popconfirm's.
+        arrowSize: spaceLadder([8, 8, 8, 12, 12]),
         titleTypography: roleLadder(['text-sm-strong', 'text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong']),
         bodyTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
     },
@@ -76,6 +82,6 @@ export const POPOVER = {
     },
     // The trigger's press flips the local `open` state; the panel box is the popup it shows. Its layer is `z-popover`.
     press: [{ slot: 'trigger', toggleState: 'open' }],
-    popups: [{ slot: 'body', state: 'open', placement: 'placement', layer: 'popover' }],
+    popups: [{ slot: 'body', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', triggerBy: 'trigger' }],
     events: [],
 };
