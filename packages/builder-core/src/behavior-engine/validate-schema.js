@@ -296,6 +296,8 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
     out.push(...ratioProblems(schema), ...sliderProblems(schema));
+    // A corner mark's offset names two number props, on a template with a corner mark.
+    if (schema.cornerOffset !== undefined && (!isPlainObject(schema.cornerOffset) || !['x', 'y'].every(a => schema.props?.[schema.cornerOffset[a]]?.type === 'number') || !(schema.anatomy ?? []).some(a => a?.onCorner !== undefined))) out.push('cornerOffset must name number props x and y, on a template with an onCorner frame');
     out.push(...revealProblems(schema));
     out.push(...nodeProblems(schema));
     out.push(...outlineProblems(schema));
@@ -723,6 +725,8 @@ function slotProblems(schema, templateIds, schemas) {
         if (slot.maxBy !== undefined) {
             const mb = slot.maxBy, frame = id => (schema.anatomy ?? []).find(a => a?.id === id);
             if (!isPlainObject(mb) || slot.box === undefined || schema.props?.[mb.prop]?.type !== 'number' || frame(mb.box)?.kind !== 'frame' || frame(mb.box)?.managed !== true || frame(mb.text)?.kind !== 'text' || frame(mb.text)?.parent !== mb.box) out.push(`${tag} maxBy must name a number prop, a managed frame of the template and a text inside it, on a box slot`);
+            const p = isPlainObject(mb) ? mb.popover : undefined, kinds = isPlainObject(schema.tokenKinds) ? schema.tokenKinds : {};
+            if (p !== undefined && (!isPlainObject(p) || schema.props?.[p.when]?.type !== 'boolean' || !isName(p.panel) || kinds[p.bg] !== 'color' || kinds[p.shadow] !== 'effect' || !['padding', 'radius', 'gap'].every(k => kinds[p[k]] === 'length'))) out.push(`${tag} maxBy popover must name a boolean prop, its panel and its colour, shadow and length tokens`);
         }
         if (slot.highlightBy !== undefined) {
             const hb = slot.highlightBy;

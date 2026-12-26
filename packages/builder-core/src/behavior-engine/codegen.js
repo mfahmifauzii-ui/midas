@@ -1110,7 +1110,7 @@ function rangeJsx({ format, total, size, page }) {
 /** The box slot that shows only its first items and says how many more there are (`maxBy`, antd's Avatar.Group max), with its prop in the component. */
 const maxedOf = template => {
     const found = slotPropsOf(template).find(p => p.slot.maxBy !== undefined);
-    return found ? { prop: found.prop, max: found.slot.maxBy.prop, box: found.slot.maxBy.box, text: found.slot.maxBy.text } : undefined;
+    return found ? { prop: found.prop, max: found.slot.maxBy.prop, box: found.slot.maxBy.box, text: found.slot.maxBy.text, popover: found.slot.maxBy.popover } : undefined;
 };
 
 /** The count past the shown items, as the studio writes it on the canvas: "+N". */
@@ -1341,6 +1341,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     }
     // A notice's duration reaches its progress bar's animation as seconds.
     if (template.notice) varPairs.push(`'--${template.id}-notice-duration': \`\${${template.notice.duration}}s\``);
+    // A corner mark's offset (antd's Badge offset) reaches its translate as px.
+    if (template.cornerOffset) for (const axis of ['x', 'y']) varPairs.push(`'--${template.id}-offset-${axis}': \`\${Number(${template.cornerOffset[axis]}) || 0}px\``);
     // A line clamp reaches the stylesheet as its count (no count is no clamp).
     for (const w of fieldWritersOf(template).filter(w => w.field === 'maxLines')) varPairs.push(`'--${template.id}-${kebabCase(w.prop)}': ${w.prop} ?? undefined`);
     const varsExpr = varPairs.length ?`{ ${varPairs.join(', ')} }` : null;
@@ -1505,6 +1507,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (template.slider?.marks && [template.slider.marks.box, template.slider.marks.boxV].includes(slot.id)) inner.push(sliderMarksJsx(template, slot.id === template.slider.marks.boxV));
         if (template.chart && Object.values(template.chart.legends).includes(slot.id)) inner.push(chartEntriesJsx);
         for (const c of composed.filter(c => c.slot.parent === slot.id)) inner.push(composedJsx(template, c));
+        // The "+N" holds the hidden children in its popover panel (antd's max.popover), shown on hover by the stylesheet.
+        const popover = maxedOf(template)?.box === slot.id ? maxedOf(template).popover : undefined;
+        if (popover) inner.push(`{${popover.when} && <div className="${template.id}-${popover.panel}">{Children.toArray(${maxedOf(template).prop}).slice(Number(${maxedOf(template).max}))}</div>}`);
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
         const body = choice && boxSlot?.slot === choice.slot ? [`{items ?? children ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.slot.maxBy ? maxedChildrenJsx(maxedOf(template)) : boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
@@ -2559,7 +2564,8 @@ function ratioRules(template) {
 function onCornerRules(template) {
     return template.anatomy.filter(s => s.onCorner !== undefined).map(s => {
         const attr = stateAttributesOf(template).find(a => a.prop === s.onCorner).attr;
-        return `.${template.id}[${attr}] > .${template.id}-${s.id} {\n  position: absolute;\n  top: 0;\n  right: 0;\n  transform: translate(50%, -50%);\n}\n`;
+        const move = template.cornerOffset ? `translate(calc(50% + var(--${template.id}-offset-x, 0px)), calc(-50% + var(--${template.id}-offset-y, 0px)))` : 'translate(50%, -50%)';
+        return `.${template.id}[${attr}] > .${template.id}-${s.id} {\n  position: absolute;\n  top: 0;\n  right: 0;\n  transform: ${move};\n}\n`;
     });
 }
 /** The marks of a slider in the export: the list the marks text gives (parseMarks), each label at its point along the rail or up it. */
@@ -2590,7 +2596,14 @@ function statePreviewBlocks(template, selector) {
 }
 /** The "+N" of a maxed box (`maxBy`) is positioned, so it paints over the items it follows, as they are (a stroked root is positioned): last on top, as the canvas paints. */
 function maxByRules(template) {
-    return (template.slots ?? []).filter(s => s.maxBy !== undefined).map(s => `.${template.id}-${s.maxBy.box} {\n  position: relative;\n}\n`);
+    return (template.slots ?? []).filter(s => s.maxBy !== undefined).flatMap(s => {
+        const p = s.maxBy.popover, v = token => `var(${cssVarOf(template.id, token)})`;
+        const panel = p ? [
+            `.${template.id}-${p.panel} {\n  display: none;\n  position: absolute;\n  top: 100%;\n  left: 50%;\n  transform: translateX(-50%);\n  flex-direction: row;\n  gap: ${v(p.gap)};\n  padding: ${v(p.padding)};\n  border-radius: ${v(p.radius)};\n  background-color: ${v(p.bg)};\n  box-shadow: ${v(p.shadow)};\n  z-index: var(--z-popover);\n}\n`,
+            `.${template.id}-${s.maxBy.box}:hover > .${template.id}-${p.panel} {\n  display: flex;\n}\n`,
+        ] : [];
+        return [`.${template.id}-${s.maxBy.box} {\n  position: relative;\n}\n`, ...panel];
+    });
 }
 /** The columns of a time panel scroll: they are clipped to a few options, and the rest is a scroll away. */
 function timePanelRules(template) {

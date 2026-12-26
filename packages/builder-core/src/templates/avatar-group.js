@@ -1,10 +1,11 @@
-import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
+import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
 // Avatar Group (antd Avatar.Group): a row of Avatars that overlap (antd's -8 margin, the gap here) and each wear the group's border colour. Size and Shape reach every
 // Avatar (a seed follow). Max count (antd's max.count, 0 for none) shows that many Avatars and a "+N" avatar for the rest (the slot's `maxBy`: the studio hides the
-// Avatars past it and writes the count; the export slices its children). Not built: the hidden Avatars in a popover (max.popover), max.style.
+// Avatars past it and writes the count; the export slices its children). Max popover (antd's max.popover, on) shows the hidden ones in a panel while the "+N" is hovered
+// (Play and the export). Not built: max.style, the popover's trigger and placement.
 
 /** @type {TemplateSchema} */
 export const AVATAR_GROUP = {
@@ -27,19 +28,21 @@ export const AVATAR_GROUP = {
         shape: { source: 'variable', collection: 'Shape', modes: ['circle', 'square'], defaultMode: 'circle' },
         maxCount: { source: 'literal', type: 'number', default: 0 },
         hasMax: { source: 'literal', type: 'boolean', default: false, derived: { value: 'maxCount', limit: 1, cmp: 'gte' } },
+        // antd's max.popover: the hidden Avatars in a panel while the "+N" is hovered (on by default, as antd).
+        maxPopover: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'hasMax', is: true } },
     },
     slots: [
         {
             id: 'items', name: 'Avatars', description: 'The Avatars of the group', holds: 'instance', accepts: ['antd-avatar'], onlyAccepts: true, min: 1, start: 4, showEmpty: true,
             layout: 'horizontal', box: 'itemsBox', seed: [{ template: 'antd-avatar', props: { grouped: true }, follow: { size: 'size', shape: 'shape' } }],
-            maxBy: { prop: 'maxCount', box: 'moreBox', text: 'moreText' },
+            maxBy: { prop: 'maxCount', box: 'moreBox', text: 'moreText', popover: { when: 'maxPopover', panel: 'morePanel', bg: 'panel-bg', shadow: 'panelShadow', padding: 'panelPadding', radius: 'panelRadius', gap: 'panelGap' } },
         },
     ],
     tokens: {
         fromShape: ['shapeRadius'],
-        fromSize: ['overlap', 'avatarSize', 'radius', 'moreTypography', 'more-bg', 'more-fg', 'more-border', 'borderWidth'],
+        fromSize: ['overlap', 'avatarSize', 'radius', 'moreTypography', 'more-bg', 'more-fg', 'more-border', 'borderWidth', 'panel-bg', 'panelShadow', 'panelPadding', 'panelRadius', 'panelGap'],
     },
-    tokenKinds: { shapeRadius: 'length', overlap: 'length', avatarSize: 'length', radius: 'length', moreTypography: 'typography', 'more-bg': 'color', 'more-fg': 'color', 'more-border': 'color', borderWidth: 'length' },
+    tokenKinds: { shapeRadius: 'length', overlap: 'length', avatarSize: 'length', radius: 'length', moreTypography: 'typography', 'more-bg': 'color', 'more-fg': 'color', 'more-border': 'color', borderWidth: 'length', 'panel-bg': 'color', panelShadow: 'effect', panelPadding: 'length', panelRadius: 'length', panelGap: 'length' },
     tokenRoles: {
         shapeRadius: { circle: 'radius-full', square: './radius', default: './radius' },
         overlap: 'gap-overlap-avatar',
@@ -48,12 +51,14 @@ export const AVATAR_GROUP = {
         moreTypography: 'text-sm',
         // antd's default avatar: the placeholder colour with white text; the group's border colour round it.
         'more-bg': 'placeholder', 'more-fg': 'solid-text', 'more-border': 'bg', borderWidth: 'border-width',
+        // The popover of the hidden Avatars: the Popover's panel.
+        'panel-bg': 'bg', panelShadow: 'shadow-float', panelPadding: spaceLadder([8, 8, 12, 12, 16]), panelRadius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']), panelGap: roleLadder(['gap-xs', 'gap-xs', 'gap-sm', 'gap-sm', 'gap']),
     },
     persistentStates: {},
     previewStates: {},
     statePseudo: {},
     parts: [],
-    playOnly: [],
+    playOnly: [{ id: 'maxPopover', reason: 'the hidden Avatars show in a panel while the "+N" is hovered: a pointer state; the canvas shows the rest' }],
     display: {
         root: { gap: 'overlap' },
         itemsBox: { gap: 'overlap' },

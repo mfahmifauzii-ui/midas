@@ -44,7 +44,7 @@ test('Badge is registered: a non-control whose primary slot is the count text, w
     assert.ok(badge, 'Badge is in the registry');
     assert.equal(badge.isControl, undefined);
     assert.equal(badge.primarySlot, 'countText');
-    assert.deepEqual(Object.keys(badge.props).sort(), ['color', 'count', 'hasChildren', 'hasText', 'isZero', 'label', 'overflowCount', 'showZero', 'size', 'status', 'type', 'zeroHidden']);
+    assert.deepEqual(Object.keys(badge.props).sort(), ['color', 'count', 'hasChildren', 'hasText', 'isZero', 'label', 'offsetX', 'offsetY', 'overflowCount', 'showZero', 'size', 'status', 'type', 'zeroHidden']);
     assert.deepEqual(badge.props.type.options, ['count', 'dot', 'status']);
     assert.deepEqual(badge.props.color.modes, COLOR_PRESETS);
     assert.equal(badge.props.overflowCount.default, 99);
@@ -119,5 +119,6 @@ test('a count prop shows in the Behavior panel only for the count type; the stat
         assert.deepEqual(badge.props[prop].visibleIf, { prop: 'type', is: 'count' }, `${prop} applies to the count`);
     }
     assert.deepEqual(badge.props.label.visibleIf, { all: [{ prop: 'type', is: 'status' }, { prop: 'hasText', is: true }] });
-    assert.deepEqual(badge.props.hasText.visibleIf, { prop: 'type', is: 'status' });
+    // Over children a status is its dot alone: no text to show.
+    assert.deepEqual(badge.props.hasText.visibleIf, { all: [{ prop: 'type', is: 'status' }, { prop: 'hasChildren', is: false }] });
 });

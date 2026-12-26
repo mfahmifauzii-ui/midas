@@ -128,7 +128,9 @@ function placeCornerBoxes(d) {
             const layer = d.children(root.id).find(n => (n.behavior?.slot ?? n.behavior?.group) === slot.id);
             if (!layer) continue;
             if (values[slot.onCorner] === true) {
-                const at = { x: Math.round((root.w - layer.w / 2) * 100) / 100, y: Math.round((-layer.h / 2) * 100) / 100 };
+                // Moved by the template's offset props (antd's Badge offset: across, then down).
+                const off = axis => (template.cornerOffset ? Number(values[template.cornerOffset[axis]]) || 0 : 0);
+                const at = { x: Math.round((root.w - layer.w / 2 + off('x')) * 100) / 100, y: Math.round((-layer.h / 2 + off('y')) * 100) / 100 };
                 if (layer.layoutPositioning !== 'absolute' || layer.x !== at.x || layer.y !== at.y) { Object.assign(layer, { layoutPositioning: 'absolute', ...at }); d.touch(layer); }
             }
             else if (layer.layoutPositioning === 'absolute') { delete layer.layoutPositioning; d.touch(layer); }

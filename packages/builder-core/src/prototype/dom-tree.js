@@ -407,6 +407,8 @@ function renderTemplate(n, template, parent, scope) {
     }
     Object.assign(attrs, fields.attrs);
     // A ratio layer (a Slider's fill, a Progress bar) is a share of its rail: the root carries the share the stylesheet's rule takes of the rail's width, and says it is a range.
+    // A corner mark's offset (antd's Badge offset), as the export writes it.
+    if (template.cornerOffset) for (const axis of ['x', 'y']) fields.style[`--${template.id}-offset-${axis}`] = `${Number(props[template.cornerOffset[axis]]) || 0}px`;
     if (template.ratio) {
         const r = template.ratio;
         const min = ratioBound(r.min, props), max = ratioBound(r.max, props);
@@ -866,7 +868,25 @@ function renderTemplate(n, template, parent, scope) {
         style.overflow = style.overflow ?? 'hidden';
         children.unshift(rootClip);
     }
+    maxPopoverOf(template, props, children);
     return { tag, nodeId: n.id, attrs, style, children };
+}
+
+/**
+ * A maxed box's popover (antd's Avatar.Group max.popover): the items the max hides are drawn in a panel of the "+N" frame, shown while it is hovered (the stylesheet,
+ * maxPopoverRules), as the export draws its rest children there.
+ */
+function maxPopoverOf(template, props, children) {
+    const def = (template.slots ?? []).find(s => s.maxBy?.popover !== undefined);
+    if (!def || props[def.maxBy.popover.when] !== true) return;
+    const find = (els, cls) => { for (const el of els) { if (String(el.attrs?.class ?? '').split(' ').includes(cls)) return el; const deep = find(el.children ?? [], cls); if (deep) return deep; } return null; };
+    const box = find(children, `${template.id}-${def.box}`), more = find(children, `${template.id}-${def.maxBy.box}`);
+    if (!box || !more) return;
+    const rest = box.children.filter(el => el.style?.display === 'none');
+    if (!rest.length) return;
+    box.children = box.children.filter(el => !rest.includes(el));
+    for (const el of rest) delete el.style.display;
+    more.children.push({ tag: 'div', attrs: { class: `${template.id}-${def.maxBy.popover.panel}` }, style: {}, children: rest });
 }
 
 

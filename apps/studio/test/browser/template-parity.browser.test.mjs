@@ -49,6 +49,8 @@ const CASES = [
     { name: 'Button ghost', id: 'button', deps: [], props: { ghost: true } },
     { name: 'Badge on an Avatar', id: 'antd-badge', deps: ['antd-avatar'], props: { hasChildren: true, count: 5 } },
     { name: 'Badge dot on an Avatar', id: 'antd-badge', deps: ['antd-avatar'], props: { hasChildren: true, type: 'dot' } },
+    { name: 'Badge offset on an Avatar', id: 'antd-badge', deps: ['antd-avatar'], props: { hasChildren: true, count: 5, offsetX: -6, offsetY: 4 } },
+    { name: 'Badge status on an Avatar', id: 'antd-badge', deps: ['antd-avatar'], props: { hasChildren: true, type: 'status' } },
     { name: 'Avatar Group', id: 'antd-avatar-group', deps: ['antd-avatar'] },
     { name: 'Avatar Group max', id: 'antd-avatar-group', deps: ['antd-avatar'], props: { maxCount: 2 } },
     { name: 'Progress circle', id: 'antd-progress', deps: [], props: { percent: 75, type: 'circle' } },
