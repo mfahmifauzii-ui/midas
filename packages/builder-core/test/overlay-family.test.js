@@ -160,3 +160,11 @@ test('the Tooltip draws an arrow of the arrow token on the side that faces the t
     assert.match(jsx, /placed\.style\.translate = dx/);
     assert.match(jsx, /data-popup-side/);
 });
+
+test("antd Tooltip's color: the bubble fill is the brand, or a colour preset's solid step", async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const tip = TEMPLATES.get('antd-tooltip');
+    assert.deepEqual(tip.props.color.modes, ['default', 'primary', 'secondary', 'tertiary', 'info', 'danger', 'warning', 'success', 'neutral']);
+    assert.equal(tip.tokenRoles.bg.default, 'brand');
+    assert.equal(tip.tokenRoles.bg.danger, 'preset-danger-solid');
+});

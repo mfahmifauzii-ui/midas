@@ -1,3 +1,4 @@
+import { COLOR_PRESETS, presetRoleMap } from './color-presets.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -36,6 +37,8 @@ export const TOOLTIP = {
         arrow: { source: 'literal', type: 'boolean', default: true },
         pointAtCenter: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'arrow', is: true }, remembered: true },
         trigger: { source: 'literal', type: 'enum', options: ['hover', 'focus', 'click', 'contextMenu'], default: 'hover' },
+        // antd's color: the bubble's fill, the brand by default or one of the colour presets (its solid step).
+        color: { source: 'variable', collection: 'Color', modes: ['default', ...COLOR_PRESETS], defaultMode: 'default' },
         label: { source: 'literal', type: 'string', default: 'Helpful contextual information.', node: { key: 'label', field: 'text' } },
         hasLeading: { source: 'literal', type: 'boolean', default: false },
         leadingIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasLeading', is: true }, remembered: true },
@@ -47,7 +50,8 @@ export const TOOLTIP = {
         { id: 'bubbleBox', name: 'Bubble', description: 'The hint', holds: 'content', min: 0, showEmpty: true, layout: 'horizontal', box: 'bubble' },
     ],
     tokens: {
-        fromSize: ['bg', 'fg', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'arrowSize', 'labelTypography'],
+        fromColor: ['bg'],
+        fromSize: ['fg', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'arrowSize', 'labelTypography'],
     },
     tokenKinds: {
         bg: 'color', fg: 'color',
@@ -56,7 +60,7 @@ export const TOOLTIP = {
     },
     // Modula: brand background, on-brand text, padding 12 x 8, gap 8, radius 8. The ladder keeps md at those values.
     tokenRoles: {
-        bg: 'brand',
+        bg: { default: 'brand', ...presetRoleMap('solid') },
         fg: 'bg',
         paddingX: spaceLadder([8, 10, 12, 14, 16]),
         paddingY: spaceLadder([4, 6, 8, 10, 12]),
