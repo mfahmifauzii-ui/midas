@@ -6,7 +6,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // Line: a rail (railBox) whose filled part is as wide as the percent's share of it (the Slider's `ratio` with no thumb, measured on railBox), the info after it. Circle: a ring
 // track and a ring that sweeps from the top to the percent (the Steps' percent ring: an arc part whose sweep the prop gives), the info centred in it. The info is the
 // `format` text with {percent} replaced (antd's format), a success or exception replaces it with antd's icon: filled check or cross after a line, a plain one in a circle.
-// The root hugs a circle and keeps the line's 240 width. Size: the rail's height, the circle's width (antd small 60 and default 120 are sm and md), the text styles.
+// The root hugs a circle and keeps the line's 240 width. Size: the rail's height, the circle's width (antd small 60 and default 120 are sm (64, the nearest step) and md), the text styles.
 // Not built: steps, the success segment, dashboard, gradients, the active shimmer, strokeLinecap (the ring's ends are square).
 
 const STATUSES = ['normal', 'success', 'exception'];
@@ -66,6 +66,7 @@ export const PROGRESS = {
     tokenRoles: {
         trackHeight: spaceLadder([4, 6, 8, 10, 12]),
         gap: spaceLadder([8, 8, 8, 8, 8]),
+        // antd's small circle is 60 and its default 120: the nearest Primitives step for sm is 64.
         circleSize: spaceLadder([48, 64, 120, 140, 160]),
         lineTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         circleTypography: roleLadder(['text-sm', 'text-lg', 'text-xl', 'text-xl', 'text-xl']),

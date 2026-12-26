@@ -42,7 +42,7 @@ export const BUTTON = {
     },
     tokens: {
         fromSize: ['height', 'labelTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'borderWidth', 'outlineWidth', 'radiusRound', 'paddingXRound', 'paddingXNone', 'minWidth'],
-        fromVariant: ['bg', 'fg', 'border', 'bg-hover', 'fg-hover', 'border-hover', 'bg-active', 'fg-active', 'border-active', 'bg-disabled', 'fg-disabled', 'outline-color', 'outline-color-active', 'wave-color', 'ghost-bg', 'ghost-fg', 'ghost-border'],
+        fromVariant: ['bg', 'fg', 'border', 'bg-hover', 'fg-hover', 'border-hover', 'bg-active', 'fg-active', 'border-active', 'bg-disabled', 'fg-disabled', 'outline-color', 'outline-color-active', 'wave-color', 'ghost-bg', 'ghost-fg', 'ghost-border', 'ghost-fg-hover', 'ghost-fg-active'],
         fromColor: [
             'color', 'color-hover', 'color-active', 'color-border', 'color-border-hover', 'color-border-active',
             'color-bg', 'color-bg-hover', 'color-bg-active', 'color-text', 'color-text-hover', 'color-text-active',
@@ -52,7 +52,7 @@ export const BUTTON = {
     // The kind of value each token holds: `length` is a number in px, `ratio` a unitless number, `color` a CSS colour string.
     tokenKinds: {
         height: 'length', labelTypography: 'typography', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', borderWidth: 'length', outlineWidth: 'length',
-        radiusRound: 'length', paddingXRound: 'length', paddingXNone: 'length', minWidth: 'length', 'ghost-bg': 'color', 'ghost-fg': 'color', 'ghost-border': 'color', 'color-ghost': 'color',
+        radiusRound: 'length', paddingXRound: 'length', paddingXNone: 'length', minWidth: 'length', 'ghost-bg': 'color', 'ghost-fg': 'color', 'ghost-border': 'color', 'ghost-fg-hover': 'color', 'ghost-fg-active': 'color', 'color-ghost': 'color',
         bg: 'color', fg: 'color', border: 'color', 'bg-hover': 'color', 'fg-hover': 'color', 'border-hover': 'color', 'bg-active': 'color', 'fg-active': 'color', 'border-active': 'color',
         'bg-disabled': 'color', 'fg-disabled': 'color', 'outline-color': 'color', 'outline-color-active': 'color', 'wave-color': 'color',
         color: 'color', 'color-hover': 'color', 'color-active': 'color', 'color-border': 'color', 'color-border-hover': 'color', 'color-border-active': 'color',
@@ -79,6 +79,9 @@ export const BUTTON = {
         'ghost-bg': 'transparent',
         'ghost-fg': { outlined: './color-ghost', dashed: './color-ghost', solid: './color-ghost', filled: './color-ghost', text: './color-text', link: './color-text', default: './color-ghost' },
         'ghost-border': { outlined: './color-ghost', dashed: './color-ghost', solid: './color-ghost', filled: './color-ghost', text: 'transparent', link: 'transparent', default: './color-ghost' },
+        // antd's ghost hover and press: the text and the border take the Color's hover and press colours (the primary's for default), the fill stays clear.
+        'ghost-fg-hover': { outlined: './color-border-hover', dashed: './color-border-hover', solid: './color-border-hover', filled: './color-border-hover', text: './color-text-hover', link: './color-text-hover', default: './color-border-hover' },
+        'ghost-fg-active': { outlined: './color-border-active', dashed: './color-border-active', solid: './color-border-active', filled: './color-border-active', text: './color-text-active', link: './color-text-active', default: './color-border-active' },
         bg: { outlined: 'bg', dashed: 'bg', solid: './color-solid', filled: './color-bg', text: 'transparent', link: 'transparent', default: 'bg' },
         fg: { outlined: './color-text', dashed: './color-text', solid: './color-solid-text', filled: './color', text: './color-text', link: './color-text', default: './color-text' },
         border: { outlined: './color-border', dashed: './color-border', solid: 'transparent', filled: 'transparent', text: 'transparent', link: 'transparent', default: './color-border' },
@@ -128,8 +131,11 @@ export const BUTTON = {
     persistentStates: {
         isRound: { prop: 'isRound', tokens: { radius: 'radiusRound', paddingX: 'paddingXRound' }, marker: true },
         isCircle: { prop: 'isCircle', tokens: { radius: 'radiusRound', paddingX: 'paddingXNone', minWidth: 'height' }, marker: true },
-        // Ghost: hover and press draw nothing of their own (the guard of a state that replaces their tokens).
-        ghost: { prop: 'ghost', tokens: { bg: 'ghost-bg', fg: 'ghost-fg', border: 'ghost-border' }, marker: true },
+        // Ghost: hover and press keep the fill clear and recolour the text and the border (`previews`, Play and the export).
+        ghost: {
+            prop: 'ghost', tokens: { bg: 'ghost-bg', fg: 'ghost-fg', border: 'ghost-border' }, marker: true,
+            previews: { hover: { fg: 'ghost-fg-hover', border: 'ghost-fg-hover' }, active: { fg: 'ghost-fg-active', border: 'ghost-fg-active' } },
+        },
         // Declared last, so it wins a token another state changes.
         disabled: { prop: 'disabled', tokens: { bg: 'bg-disabled', fg: 'fg-disabled' } },
     },

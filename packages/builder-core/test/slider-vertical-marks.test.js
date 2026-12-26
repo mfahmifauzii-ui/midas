@@ -36,8 +36,15 @@ test('a vertical Slider stands its own rail up: the ratio takes a share of that 
 
 test('the export draws each mark at its point along the rail, or up a standing one', () => {
     const tsx = out.files['Slider.tsx'];
-    assert.match(tsx, /\{sliderMarks\(marks\)\.map\(m => <span key=\{m\.value\} className="antd-slider-mark" style=\{\{ position: "absolute", whiteSpace: "nowrap", left: `calc\(var\(--antd-slider-thumb-size\) \/ 2 \+ \(100% - var\(--antd-slider-thumb-size\)\) \* \$\{/);
+    assert.match(tsx, /\{parseMarks\(marks\)\.map\(m => <span key=\{m\.value\} className="antd-slider-mark" style=\{\{ position: "absolute", whiteSpace: "nowrap", left: `calc\(var\(--antd-slider-thumb-size\) \/ 2 \+ \(100% - var\(--antd-slider-thumb-size\)\) \* \$\{/);
     assert.match(tsx, /bottom: `calc\(var\(--antd-slider-thumb-size\) \/ 2/);
-    assert.match(tsx, /function sliderMarks\(text: unknown\)/);
+    assert.match(tsx, /function parseMarks\(text: unknown\)/);
     assert.match(out.files['Slider.css'], /\.antd-slider-mark \{\n  color: var\(--antd-slider-mark-fg\);/);
+});
+
+test('the slider fields are checked: a marks frame that is not in the anatomy is refused', () => {
+    const broken = { ...slider, slider: { ...slider.slider, marks: { ...slider.slider.marks, box: 'nowhere' }, partsV: ['leadV', 'fillV'] } };
+    const problems = validateTemplateSchema(broken);
+    assert.ok(problems.some(p => p.startsWith('slider marks')), 'marks');
+    assert.ok(problems.some(p => p.startsWith('slider vertical')), 'vertical parts');
 });

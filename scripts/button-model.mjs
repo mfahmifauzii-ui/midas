@@ -35,7 +35,7 @@ const OUTLINED = {
     'bg-active': '#ffffff', 'fg-active': 'c:color-active', 'border-active': 'c:color-border-active',
     'bg-disabled': '#f4f4f5', 'fg-disabled': '#a1a1aa', 'outline-color': 'transparent',
     'outline-color-active': 'c:color-outline', 'wave-color': 'c:color-border',
-    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost',
+    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost', 'ghost-fg-hover': 'c:color-border-hover', 'ghost-fg-active': 'c:color-border-active',
 };
 const SOLID = {
     bg: 'c:color-solid', fg: 'c:color-solid-text', border: 'transparent',
@@ -43,7 +43,7 @@ const SOLID = {
     'bg-active': 'c:color-solid-active', 'fg-active': 'c:color-solid-text', 'border-active': 'transparent',
     'bg-disabled': '#f4f4f5', 'fg-disabled': '#a1a1aa', 'outline-color': 'transparent',
     'outline-color-active': 'c:color-outline', 'wave-color': 'c:color-solid',
-    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost',
+    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost', 'ghost-fg-hover': 'c:color-border-hover', 'ghost-fg-active': 'c:color-border-active',
 };
 const FILLED = {
     bg: 'c:color-bg', fg: 'c:color', border: 'transparent',
@@ -51,7 +51,7 @@ const FILLED = {
     'bg-active': 'c:color-bg-active', 'fg-active': 'c:color', 'border-active': 'transparent',
     'bg-disabled': '#f4f4f5', 'fg-disabled': '#a1a1aa', 'outline-color': 'transparent',
     'outline-color-active': 'c:color-outline', 'wave-color': 'c:color',
-    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost',
+    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-ghost', 'ghost-border': 'c:color-ghost', 'ghost-fg-hover': 'c:color-border-hover', 'ghost-fg-active': 'c:color-border-active',
 };
 const TEXT = {
     bg: 'transparent', fg: 'c:color-text', border: 'transparent',
@@ -60,7 +60,7 @@ const TEXT = {
     'bg-active': 'transparent', 'fg-active': 'c:color-text-active', 'border-active': 'transparent',
     'bg-disabled': 'transparent', 'fg-disabled': '#a1a1aa', 'outline-color': 'transparent',
     'outline-color-active': 'c:color-outline', 'wave-color': 'c:color-text',
-    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-text', 'ghost-border': 'transparent',
+    'ghost-bg': 'transparent', 'ghost-fg': 'c:color-text', 'ghost-border': 'transparent', 'ghost-fg-hover': 'c:color-text-hover', 'ghost-fg-active': 'c:color-text-active',
 };
 const LINK = { ...TEXT };
 const VARIANT_VALUES = { outlined: OUTLINED, dashed: OUTLINED, solid: SOLID, filled: FILLED, text: TEXT, link: LINK };

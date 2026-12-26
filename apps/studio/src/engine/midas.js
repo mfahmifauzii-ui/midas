@@ -11777,7 +11777,7 @@ function syncSliderMarks(inst, template) {
     const fg = itemOf(m.fg), typography = itemOf(m.typography);
     const length = standing ? rail.h : rail.w, size = thumb ? (standing ? thumb.h : thumb.w) : 0;
     const marks = parseMarks(values[m.prop]);
-    const labels = marks.map(mark => doc.add(node('text', { parentId: box.id, name: 'mark', text: mark.label, fontSize: 12, w: 0, h: 0, autoW: true, layoutPositioning: 'absolute', layoutSizingH: 'hug', layoutSizingV: 'hug', ...(fg || typography ? { vars: { ...(fg ? { 'fills.0': fg.id } : {}), ...(typography ? { typography: typography.id } : {}) } } : {}) })));
+    const labels = marks.map(mark => doc.add(node('text', { parentId: box.id, name: 'mark', text: mark.label, w: 0, h: 0, autoW: true, layoutPositioning: 'absolute', layoutSizingH: 'hug', layoutSizingV: 'hug', ...(fg || typography ? { vars: { ...(fg ? { 'fills.0': fg.id } : {}), ...(typography ? { typography: typography.id } : {}) } } : {}) })));
     // The text style reaches the labels before they are measured.
     if (labels.length) applyVariables(doc);
     for (const [i, mark] of marks.entries()) {

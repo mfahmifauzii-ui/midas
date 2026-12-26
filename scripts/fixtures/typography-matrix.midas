@@ -4074,6 +4074,58 @@
     }
    },
    {
+    "id": "v-ghost-fg-hover",
+    "name": "ghost-fg-hover",
+    "type": "color",
+    "collectionId": "c-variant",
+    "values": {
+     "outlined": {
+      "alias": "c-color-border-hover"
+     },
+     "dashed": {
+      "alias": "c-color-border-hover"
+     },
+     "solid": {
+      "alias": "c-color-border-hover"
+     },
+     "filled": {
+      "alias": "c-color-border-hover"
+     },
+     "text": {
+      "alias": "c-color-text-hover"
+     },
+     "link": {
+      "alias": "c-color-text-hover"
+     }
+    }
+   },
+   {
+    "id": "v-ghost-fg-active",
+    "name": "ghost-fg-active",
+    "type": "color",
+    "collectionId": "c-variant",
+    "values": {
+     "outlined": {
+      "alias": "c-color-border-active"
+     },
+     "dashed": {
+      "alias": "c-color-border-active"
+     },
+     "solid": {
+      "alias": "c-color-border-active"
+     },
+     "filled": {
+      "alias": "c-color-border-active"
+     },
+     "text": {
+      "alias": "c-color-text-active"
+     },
+     "link": {
+      "alias": "c-color-text-active"
+     }
+    }
+   },
+   {
     "id": "mo-duration-fast",
     "name": "duration-fast",
     "type": "number",

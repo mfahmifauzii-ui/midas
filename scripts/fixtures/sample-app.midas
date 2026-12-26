@@ -15886,6 +15886,34 @@
         }
       },
       {
+        "id": "v-ghost-fg-hover",
+        "name": "ghost-fg-hover",
+        "type": "color",
+        "collectionId": "col-variant",
+        "values": {
+          "solid": {
+            "alias": "c-color-border-hover"
+          },
+          "outlined": {
+            "alias": "c-color-border-hover"
+          }
+        }
+      },
+      {
+        "id": "v-ghost-fg-active",
+        "name": "ghost-fg-active",
+        "type": "color",
+        "collectionId": "col-variant",
+        "values": {
+          "solid": {
+            "alias": "c-color-border-active"
+          },
+          "outlined": {
+            "alias": "c-color-border-active"
+          }
+        }
+      },
+      {
         "id": "mo-duration-fast",
         "name": "duration-fast",
         "type": "number",

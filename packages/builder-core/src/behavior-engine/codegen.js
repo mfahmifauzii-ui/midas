@@ -1118,10 +1118,11 @@ const moreJsx = m => `{\`+\${Children.count(${m.prop}) - Number(${m.max})}\`}`;
 /** The items a maxed box shows: the first `max` of its children (all with none set); nothing given draws the starting layers. */
 const maxedChildrenJsx = m => `(${m.prop} !== undefined && Number(${m.max}) > 0 ? Children.toArray(${m.prop}).slice(0, Number(${m.max})) : ${m.prop})`;
 
-/** The info of a Progress (antd's format), as percentLabel writes it on the canvas. */
-function percentJsx({ value, format }) {
-    return `{String(${format} ?? "").replaceAll("{percent}", String(!Number.isFinite(Number(${value})) || Number(${value}) < 0 ? 0 : Math.min(100, Number(${value}))))}`;
-}
+/** The info of a Progress (antd's format): the canvas's own percentLabel, embedded in the export. */
+const percentJsx = ({ value, format }) => `{percentLabel(${format}, ${value})}`;
+
+/** The template's Progress-style info text (`text.percent`), if any: the export then embeds percentLabel. */
+const percentTextOf = template => template.anatomy.some(a => a.text?.percent !== undefined);
 
 /**
  * The path of a filled ring sector whose sweep a prop gives (0 to 100, as arcSweepOf reads it): from `start` degrees clockwise, a hole of `ratio` percent of the radius; a full
@@ -1646,7 +1647,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.interaction?.wave ? ['', 'function waveDown(el: (HTMLElement & { disabled?: boolean }) | null) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
         ...(nodeSeparatorOf(template) === undefined ? [] : ['', 'function separated(node: ReactNode, separator: ReactNode): ReactNode {', '  return separator && node != null ? Children.toArray(node).map((item, i) => <Fragment key={i}>{i > 0 && separator}{item}</Fragment>) : node;', '}']),
         ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
-        ...(template.slider?.marks ? ['', 'function sliderMarks(text: unknown): { value: number; label: string }[] {', '  return String(text ?? "").split(",").map(p => p.trim()).filter(Boolean).flatMap(p => { const at = p.indexOf(":"); const value = Number((at < 0 ? p : p.slice(0, at)).trim()); return Number.isFinite(value) ? [{ value, label: at < 0 ? String(value) : p.slice(at + 1).trim() }] : []; });', '}'] : []),
+        ...(template.slider?.marks ? ['', typedSource('parseMarks', 'text: unknown')] : []),
+        ...(percentTextOf(template) ? ['', typedSource('percentLabel', 'format: unknown, percent: unknown')] : []),
         ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
         ...((template.popups ?? []).some(popupKeys) ? ['', typedSource('nextOption', 'current: number, key: string, enabled: boolean[]')] : []),
         '',
@@ -2568,7 +2570,7 @@ function sliderMarksJsx(template, standing) {
     const share = `Math.min(1, Math.max(0, (m.value - Number(${min})) / ((Number(${max}) - Number(${min})) || 1)))`;
     const point = '`calc(' + thumb + ' / 2 + (100% - ' + thumb + ') * ${' + share + '})`';
     const at = standing ? `bottom: ${point}, left: 0, transform: "translateY(50%)"` : `left: ${point}, top: 0, transform: "translateX(-50%)"`;
-    return `{sliderMarks(${marks}).map(m => <span key={m.value} className="${template.id}-mark" style={{ position: "absolute", whiteSpace: "nowrap", ${at} }}>{m.label}</span>)}`;
+    return `{parseMarks(${marks}).map(m => <span key={m.value} className="${template.id}-mark" style={{ position: "absolute", whiteSpace: "nowrap", ${at} }}>{m.label}</span>)}`;
 }
 /** The marks' labels: the description colour and the marks' text style, in a frame they are placed in. */
 function sliderMarkRules(template) {
@@ -2576,6 +2578,15 @@ function sliderMarkRules(template) {
     if (!m) return [];
     const t = cssVarOf(template.id, m.typography);
     return [`.${template.id}-${m.box},\n.${template.id}-${m.boxV} {\n  position: relative;\n}\n`, `.${template.id}-mark {\n  color: var(${cssVarOf(template.id, m.fg)});\n  font-family: var(${t}-font-family);\n  font-size: var(${t}-font-size);\n  font-weight: var(${t}-font-weight);\n  line-height: var(${t}-line-height);\n  letter-spacing: var(${t}-letter-spacing);\n}\n`];
+}
+/**
+ * The preview states of a persistent state that guards them off (`previews`: a ghost Button's hover recolours its text and border, never its fill): while the state's
+ * attribute holds, each preview state reads its own tokens. Play and the export; the canvas draws the rest.
+ */
+function statePreviewBlocks(template, selector) {
+    const blocked = (template.element.blockClickProps?.length ?? 0) ? ':not([data-blocked])' : '';
+    return Object.entries(template.persistentStates).filter(([, def]) => def.previews).flatMap(([state, def]) => Object.entries(def.previews).map(([preview, tokens]) =>
+        `${selector}${template.statePseudo[state]}${pseudoOf(template, preview)}${notDisabledOf(template)}${blocked} {\n${Object.entries(tokens).map(([base, token]) => `  ${cssVarOf(template.id, base)}: var(${cssVarOf(template.id, token)});\n`).join('')}}\n`));
 }
 /** The "+N" of a maxed box (`maxBy`) is positioned, so it paints over the items it follows, as they are (a stroked root is positioned): last on top, as the canvas paints. */
 function maxByRules(template) {
@@ -3009,6 +3020,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
             if (template.persistentStates[state]) for (const name of Object.keys(delta)) written.add(name);
             emitState(state, selector, delta);
         }
+        blocks.push(...statePreviewBlocks(template, selector));
     }
     // The theme: the first mode of the theme collection is what the rules above read; each other mode adds the values that differ from it, on the root that says its mode
     // (`data-theme`, written by Play from the node's resolved mode). A state's rule repeats what it changes in that mode, and what the mode changes under it.

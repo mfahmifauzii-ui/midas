@@ -20,12 +20,15 @@ test('shape is antd\'s enum; round and circle are markers of the full radius, ro
     assert.match(files['Button.tsx'], /data-is-circle=\{isCircle \|\| undefined\}/);
 });
 
-test('ghost clears the fill and takes the Color\'s ghost colour for the text and the border; hover and press stand down, disabled still wins', () => {
+test('ghost clears the fill and takes the Color\'s ghost colour for the text and the border; hover and press recolour the text and border only, disabled still wins', () => {
     assert.deepEqual(button.persistentStates.ghost.tokens, { bg: 'ghost-bg', fg: 'ghost-fg', border: 'ghost-border' });
     assert.deepEqual(Object.keys(button.persistentStates).at(-1), 'disabled');
     assert.deepEqual(button.tokenRoles['color-ghost'], { default: 'bg', primary: 'brand', danger: 'danger' });
     const css = files['Button.css'];
     assert.match(css, /\[data-variant="solid"\]\[data-color="primary"\]\[data-size="md"\]\[data-ghost\] \{\n  --button-bg: #00000000;\n  --button-fg: #4338ca;\n  --button-border: #4338ca;\n\}/);
     assert.match(css, /:hover:not\(\[data-ghost\]\):not\(:disabled\)/);
+    assert.match(css, /\[data-size="md"\]\[data-ghost\]:hover:not\(:disabled\):not\(\[data-blocked\]\) \{\n  --button-fg: var\(--button-ghost-fg-hover\);\n  --button-border: var\(--button-ghost-fg-hover\);\n\}/);
+    assert.match(css, /\[data-ghost\]:active:not\(:disabled\):not\(\[data-blocked\]\) \{\n  --button-fg: var\(--button-ghost-fg-active\);/);
+    assert.match(css, /--button-ghost-fg-hover: #3730a3;/);
     assert.match(files['Button.tsx'], /ghost = false/);
 });

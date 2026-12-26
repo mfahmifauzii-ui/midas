@@ -295,7 +295,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema), ...percentTextProblems(schema), ...numberTextProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
-    out.push(...ratioProblems(schema));
+    out.push(...ratioProblems(schema), ...sliderProblems(schema));
     out.push(...revealProblems(schema));
     out.push(...nodeProblems(schema));
     out.push(...outlineProblems(schema));
@@ -353,6 +353,12 @@ function stateProblems(schema, allTokens, props) {
         const prop = entry.unless ?? entry.when;
         const owner = Object.entries(persistent || {}).find(([, def]) => isPlainObject(def) && def.prop === prop);
         if (!owner || !STATE_ATTRIBUTE.test(String(schema.statePseudo?.[owner[0]] ?? '')) || !isName(entry.value)) out.push(`cursor rule "${prop}" needs an attribute state of that prop and a cursor value`);
+    }
+    // A state's own previews (a ghost Button's hover) name preview states of the template and map tokens to tokens, on a state the root says as an attribute.
+    for (const [name, def] of Object.entries(persistent || {})) {
+        if (!isPlainObject(def) || def.previews === undefined) continue;
+        const tokens = Object.values(isPlainObject(schema.tokens) ? schema.tokens : {}).flat();
+        if (!STATE_ATTRIBUTE.test(String(schema.statePseudo?.[name] ?? '')) || !isPlainObject(def.previews) || Object.entries(def.previews).some(([ps, map]) => !Object.hasOwn(preview || {}, ps) || !isPlainObject(map) || Object.entries(map).some(([b, t]) => !tokens.includes(b) || !tokens.includes(t)))) out.push(`persistent state "${name}" previews must map preview states to tokens, on an attribute state`);
     }
     // A gated preview state names a state of the template and a boolean prop that is an attribute state of the root.
     for (const [state, gate] of Object.entries(isPlainObject(schema.previewRequires) ? schema.previewRequires : {})) {
@@ -988,6 +994,32 @@ function controlProblems(schema) {
  * @param {any} schema
  * @returns {string[]}
  */
+/**
+ * Problems in a slider's Play and export fields (`slider`): the scale's number props, the four parts of each rail (lead, first thumb, fill, thumb) as frames, the rails, the
+ * standing boolean with its own rail and parts, and the marks (a text prop and the frames their labels are placed in, with a typography and a colour token).
+ * @returns {string[]}
+ */
+function sliderProblems(schema) {
+    const sl = schema.slider;
+    if (sl === undefined) return [];
+    if (!isPlainObject(sl)) return ['slider must be an object'];
+    const props = isPlainObject(schema.props) ? schema.props : {}, anatomy = Array.isArray(schema.anatomy) ? schema.anatomy : [];
+    const frame = id => anatomy.some(x => isPlainObject(x) && x.id === id && x.kind === 'frame');
+    const kinds = isPlainObject(schema.tokenKinds) ? schema.tokenKinds : {};
+    const out = [];
+    for (const key of ['min', 'max', 'step', 'value', 'start']) if (props[sl[key]]?.type !== 'number') out.push(`slider ${key} must name a number prop`);
+    if (props[sl.range]?.type !== 'boolean') out.push('slider range must name a boolean prop');
+    const parts = list => Array.isArray(list) && list.length === 4 && list.every(frame);
+    if (!parts(sl.parts)) out.push('slider parts must be four frames of the anatomy: lead, first thumb, fill, thumb');
+    if (sl.rail !== undefined && !frame(sl.rail)) out.push('slider rail must name a frame of the anatomy');
+    if (sl.vertical !== undefined && (props[sl.vertical]?.type !== 'boolean' || !frame(sl.railV) || !parts(sl.partsV))) out.push('slider vertical must name a boolean prop, with a standing rail (railV) and its four parts (partsV)');
+    if (sl.marks !== undefined) {
+        const m = sl.marks;
+        if (!isPlainObject(m) || props[m.prop]?.type !== 'string' || !frame(m.box) || (sl.vertical !== undefined && !frame(m.boxV)) || kinds[m.typography] !== 'typography' || kinds[m.fg] !== 'color') out.push('slider marks must name a text prop, the frames the labels sit in, a typography and a colour token');
+    }
+    return out;
+}
+
 /**
  * Problems in the ratio (ratio.js): the number props that give the scale, a thumb layer whose size is the room a thumb takes, a boolean that doubles the thumbs, and the frame layers whose
  * width is a share of the rail. Each layer names the prop it runs to and, optionally, the prop it runs from while a boolean holds.
