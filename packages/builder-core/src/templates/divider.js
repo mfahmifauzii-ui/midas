@@ -41,6 +41,8 @@ export const DIVIDER = {
         hasText: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'orientation', is: 'horizontal' } },
         label: { source: 'literal', type: 'string', default: 'Text', node: { key: 'label', field: 'text' }, visibleIf: { all: [{ prop: 'orientation', is: 'horizontal' }, { prop: 'hasText', is: true }] }, remembered: true },
         placement: { source: 'literal', type: 'enum', options: ['start', 'center', 'end'], default: 'center', control: 'segmented', visibleIf: { all: [{ prop: 'orientation', is: 'horizontal' }, { prop: 'hasText', is: true }] } },
+        // antd's orientationMargin: the length of the short side beside a start or end text, a mode of its own collection (none, sm, md, lg).
+        orientationMargin: { source: 'variable', collection: 'Margin', modes: ['none', 'sm', 'md', 'lg'], defaultMode: 'md', visibleIf: { all: [{ prop: 'orientation', is: 'horizontal' }, { prop: 'hasText', is: true }, { any: [{ prop: 'placement', is: 'start' }, { prop: 'placement', is: 'end' }] }] } },
         plain: { source: 'literal', type: 'boolean', default: false, visibleIf: { all: [{ prop: 'orientation', is: 'horizontal' }, { prop: 'hasText', is: true }] } },
         // Read from the props above, never stored: which rules exist.
         isVertical: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'orientation', is: 'vertical' } } },
@@ -48,7 +50,8 @@ export const DIVIDER = {
         shortAfter: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'hasText', is: true }, { prop: 'placement', is: 'end' }] } } },
     },
     tokens: {
-        fromLineStyle: ['lineColor', 'lineWidth', 'textGap', 'shortLength', 'verticalLength', 'labelColor'],
+        fromLineStyle: ['lineColor', 'lineWidth', 'textGap', 'verticalLength', 'labelColor'],
+        fromOrientationMargin: ['shortLength'],
         // Size (xs to xl, as every component with a Size) sets the text's typography only: the label, and the plain one; the rules have no Size of their own.
         fromSize: ['labelTypography', 'plainTypography'],
     },
@@ -60,7 +63,7 @@ export const DIVIDER = {
         lineColor: 'border',
         lineWidth: 'border-width',
         textGap: 'divider-space-md',
-        shortLength: 'divider-short',
+        shortLength: { none: 'space-0', sm: 'space-12', md: 'divider-short', lg: 'space-48' },
         verticalLength: 'divider-vertical-height',
         labelColor: 'fg',
         labelTypography: roleLadder(['text-xs-strong', 'text-sm-strong', 'text-base-strong', 'text-base-strong', 'text-lg-strong']),

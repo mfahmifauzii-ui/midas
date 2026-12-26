@@ -51,7 +51,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 | Anchor (`antd-anchor`, link) | kolom link, ink di kiri, Size | `direction: 'horizontal'`, link bersarang, `affix`, `offsetTop`/`targetOffset`; gulir ke target ada di Tahap 8 item 40 |
 | Layout (`antd-layout`, Header/PageHeader, Content, Footer, Sider via Menu) | slot header, sider, footer; Sider Theme, logo | Sider `collapsed` selesai (2026-12-26, lewat inlineCollapsed Menu; logo yang mengisi lebar belum ikut menyempit di canvas); `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; header tetap (fixed) |
 | Card (`antd-card`) | head (title, extra), cover, body, actions, Size, Variant, Type inner, hoverable | `Card.Meta` selesai (2026-12-26, `antd-card-meta`: Avatar, title, description, diisi ke body) dan `loading` selesai (2026-12-26: Skeleton paragraph di body); `tabList`/`activeTabKey`/`tabBarExtraContent`, `Card.Grid` |
-| Divider (`antd-divider`) | orientation, teks, placement start/center/end, plain, Style dashed/dotted | `orientationMargin`; Size antd small/middle/large untuk jarak (Divider tidak punya Size di Midas, keputusan 2026-11-19) |
+| Divider (`antd-divider`) | orientation, teks, placement start/center/end, plain, Style dashed/dotted | `orientationMargin` selesai (2026-12-26: collection Margin none/sm/md/lg, bukan angka bebas, keputusan pengguna); Size antd small/middle/large untuk jarak (Divider tidak punya Size di Midas, keputusan 2026-11-19) |
 
 ## Bukan komponen antd (Modula atau Midas)
 

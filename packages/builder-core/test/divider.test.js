@@ -30,7 +30,8 @@ const inst = props => {
 const layers = props => inst(props).slice(1).map(n => n.name);
 const nodeOf = (props, name) => inst(props).find(n => n.name === name);
 const item = id => model.variables.items.find(i => i.id === id);
-const modeNamed = (name) => c => c.modes.find(m => m.name === name)?.id ?? c.modes[0].id;
+// A collection without the named mode reads its default: the Margin collection's md.
+const modeNamed = (name) => c => c.modes.find(m => m.name === name)?.id ?? c.modes.find(m => m.name === 'md')?.id ?? c.modes[0].id;
 const valueOf = (id, mode = 'small') => variableValue(model.variables, item(id), modeNamed(mode));
 /** What the plan does to an instance holding `nodes` when its props become `stored`. */
 const planFor = (nodes, stored) => {
@@ -45,7 +46,7 @@ test('Divider is registered: a non-control, no disabled state, the props it decl
     assert.equal(divider.isControl, undefined);
     assert.equal(divider.primarySlot, 'label');
     assert.equal(divider.element.disabledState, undefined);
-    assert.deepEqual(Object.keys(divider.props), ['lineStyle', 'size', 'orientation', 'hasText', 'label', 'placement', 'plain', 'isVertical', 'shortBefore', 'shortAfter']);
+    assert.deepEqual(Object.keys(divider.props), ['lineStyle', 'size', 'orientation', 'hasText', 'label', 'placement', 'orientationMargin', 'plain', 'isVertical', 'shortBefore', 'shortAfter']);
     assert.deepEqual(divider.props.lineStyle.modes, ['solid', 'dashed', 'dotted']);
     assert.deepEqual(divider.props.size.modes, ['xs', 'sm', 'md', 'lg', 'xl']);
     assert.deepEqual(divider.props.orientation.options, ['horizontal', 'vertical']);
@@ -253,4 +254,11 @@ test('a vertical line fills the root height but is never shorter than its token,
     assert.equal(valueOf(vertical.vars.minH), 12);
     assert.equal(vertical.h, 0, 'it starts with no length of its own: the token is the floor');
     assert.match(generated().files['Divider.css'], /\.antd-divider-lineVertical \{[^}]*min-height: var\(--antd-divider-vertical-length\);/);
+});
+
+test("antd's orientationMargin: the short side's length is a Margin mode (none 0, sm 12, md the Divider short token, lg 48)", () => {
+    assert.deepEqual(divider.props.orientationMargin.modes, ['none', 'sm', 'md', 'lg']);
+    assert.deepEqual(divider.tokenRoles.shortLength, { none: 'space-0', sm: 'space-12', md: 'divider-short', lg: 'space-48' });
+    const short = valueOf(nodeOf({ hasText: true, placement: 'start' }, 'lineBeforeShort').vars.w, 'lg');
+    assert.equal(short, 48);
 });

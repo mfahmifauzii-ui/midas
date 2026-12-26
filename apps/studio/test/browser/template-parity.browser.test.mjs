@@ -103,6 +103,7 @@ const CASES = [
     // Text, Title and Link (2026-12-21): the boxes and the ink extents agree within a pixel; what is left is the rasterizer's (DOM text has LCD sub-pixel fringes and hinting, canvas text is grey-scale), larger on a text-only component than on a label.
     { name: 'Text', id: 'antd-text', deps: [], pixelShare: 0.08 },
     { name: 'List Item avatar actions', id: 'antd-list-item', deps: ['antd-avatar', 'antd-link'], pixelShare: 0.08, props: { hasAvatar: true, hasActions: true, description: 'A description' } },
+    { name: 'Divider margin lg', id: 'antd-divider', deps: [], pixelShare: 0.08, props: { hasText: true, placement: 'start' }, modes: { orientationMargin: 'lg' } },
     { name: 'Card Meta', id: 'antd-card-meta', deps: ['antd-avatar'], pixelShare: 0.08 },
     { name: 'Card loading', id: 'antd-card', deps: ['antd-link', 'icon-button', 'antd-skeleton'], pixelShare: 0.08, props: { loading: true } },
     { name: 'List bordered', id: 'list', deps: ['antd-list-item', 'antd-divider'], pixelShare: 0.08, props: { header: 'Header', footer: 'Footer', bordered: true } },
