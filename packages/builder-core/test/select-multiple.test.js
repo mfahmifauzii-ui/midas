@@ -78,9 +78,12 @@ test('the chip of an option shows while the option is chosen', () => {
     assert.deepEqual(chips.map(c => c.style.display), ['none', '']);
 });
 
-test('the Select holds a chips box in mode multiple, and the Cascader none', () => {
+test('the Select holds a chips box in mode multiple, and the Cascader while multiple, its chips following the checkboxes', () => {
     const select = TEMPLATES.get('antd-select');
     assert.equal(select.slots.find(s => s.chipsOf === 'options').box, 'chipsBox');
-    assert.equal(TEMPLATES.get('antd-cascader').anatomy.some(a => a.id === 'chipsBox'), false);
+    const cascader = TEMPLATES.get('antd-cascader');
+    assert.deepEqual(cascader.anatomy.find(a => a.id === 'chipsBox').shownWhen, { prop: 'multi', is: true });
+    assert.deepEqual(cascader.props.multi.derived, { when: { prop: 'multiple', is: true } });
+    assert.equal(cascader.slots.find(s => s.chipsOf === 'options').checkedBy, 'check');
     assert.deepEqual(validateTemplateSchema(TEMPLATES.get('antd-cascader'), { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
 });

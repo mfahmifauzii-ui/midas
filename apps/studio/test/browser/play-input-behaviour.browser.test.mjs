@@ -254,7 +254,7 @@ inStudio('Cascader showSearch: typing lists the matching paths in one column, pi
     assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Asia / Japan');
 });
 
-inStudio('Cascader multiple: a parent checkbox checks its children and follows them, the trigger lists what is checked, the list stays open', 'antd-cascader', [['checkbox', 'Checkbox'], ['antd-cascader-option', 'Cascader Option']], async (page, id) => {
+inStudio('Cascader multiple: a parent checkbox checks its children and follows them, the chips show what is checked, a chip closes its option, the list stays open', 'antd-cascader', [['checkbox', 'Checkbox'], ['antd-tag', 'Tag'], ['antd-cascader-option', 'Cascader Option']], async (page, id) => {
     await setOn(page, id, 'multiple', true);
     const options = await partsOf(page, id, 'antd-cascader-option');
     for (const [i, [label, level]] of [['Asia', 1], ['Japan', 2], ['Europe', 1]].entries()) {
@@ -266,21 +266,43 @@ inStudio('Cascader multiple: a parent checkbox checks its children and follows t
     const item = label => box.locator(':scope > [data-level]').filter({ hasText: label });
     const check = label => item(label).locator('[data-toggle]').first();
     const on = async label => check(label).evaluate(b => (b.hasAttribute('data-indeterminate') ? 'mixed' : b.hasAttribute('data-checked') ? 'on' : 'off'));
+    const chips = () => shownTexts(root.locator('[data-chips-of] > *'));
     await root.locator('[data-press="toggle"]').first().click();
     await settle(page, 4);
+    assert.deepEqual(await chips(), []);
     await check('Asia').click();
     await settle(page, 4);
     await item('Asia').locator('span').last().click();
     await settle(page, 4);
     assert.equal(await on('Japan'), 'on', 'the parent checked its child');
-    assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Asia');
-    await check('Japan').click();
-    await settle(page, 4);
-    assert.equal(await on('Asia'), 'off', 'its one child cleared, the parent is clear');
+    assert.deepEqual(await chips(), ['Asia'], 'the checked parent stands for its children (SHOW_PARENT)');
+    assert.equal(await root.locator('[data-mirror-to]').isVisible(), false, 'the chips stand where the text did');
     await check('Europe').click();
     await settle(page, 4);
-    assert.equal(await root.locator('[data-mirror-to]').textContent(), 'Europe');
+    assert.deepEqual(await chips(), ['Asia', 'Europe']);
+    await root.locator('[data-chips-of] > *').filter({ hasText: 'Asia' }).locator('[data-press="dismiss"]').click();
+    await settle(page, 4);
+    assert.equal(await on('Asia'), 'off', 'a chip closes its option');
+    assert.equal(await on('Japan'), 'off', 'and what is under it');
+    assert.deepEqual(await chips(), ['Europe']);
     assert.equal(await box.isVisible(), true, 'the list stays open');
+});
+
+inStudio('Cascader showCheckedStrategy child: the chips are the checked leaves', 'antd-cascader', [['checkbox', 'Checkbox'], ['antd-tag', 'Tag'], ['antd-cascader-option', 'Cascader Option']], async (page, id) => {
+    await setOn(page, id, 'multiple', true);
+    await setOn(page, id, 'showCheckedStrategy', 'child');
+    const options = await partsOf(page, id, 'antd-cascader-option');
+    for (const [i, [label, level]] of [['Asia', 1], ['Japan', 2], ['China', 2]].entries()) {
+        await setOn(page, options[i], 'label', label);
+        await setOn(page, options[i], 'level', level);
+    }
+    const root = await play(page, id, 'cascader-child');
+    const box = root.locator('[data-cascade]');
+    await root.locator('[data-press="toggle"]').first().click();
+    await settle(page, 4);
+    await box.locator(':scope > [data-level]').filter({ hasText: 'Asia' }).locator('[data-toggle]').first().click();
+    await settle(page, 4);
+    assert.deepEqual(await shownTexts(root.locator('[data-chips-of] > *')), ['Japan', 'China']);
 });
 
 inStudio('Tree: a chevron folds the rows under its node and unfolds them', 'antd-tree', [['checkbox', 'Checkbox'], ['antd-tree-node', 'Tree Node']], async (page, id) => {

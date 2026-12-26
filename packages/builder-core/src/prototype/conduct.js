@@ -42,21 +42,33 @@ export function applyConduct(toggle) {
 const labelOf = (box, row) => { const cls = box.getAttribute('data-mirror-label'); return String(((cls ? row.querySelector(`.${cls}`) : null) ?? row).textContent ?? ''); };
 
 /**
- * A multiple Cascader's trigger lists what is checked, as antd's SHOW_PARENT: a checked row whose parent is not checked, by its label, joined by ", " (the box's empty text while none is).
+ * A multiple Cascader's trigger lists what is checked: as antd's SHOW_PARENT, a checked row whose parent is not; with `data-check-show="child"` (SHOW_CHILD), every checked row
+ * with no rows under it. The chips of the root (`[data-chips-of]`, one per row) show those rows; with no chips the trigger text lists their labels, joined by ", ". While none is
+ * checked the root is blank (the placeholder).
  * @param {any} box the cascading box
  * @param {any[]} rows its rows, in order
  * @param {number[]} levels their depths
  */
 function checkedSummary(box, rows, levels) {
-    const shown = [];
+    const childOnly = box.getAttribute('data-check-show') === 'child';
+    const shown = new Set();
     let fullAt = Infinity;
     rows.forEach((row, i) => {
         if (levels[i] <= fullAt) fullAt = Infinity;
         const check = checkOf(row);
         if (fullAt !== Infinity || !check || !onOf(check) || mixedOf(check)) return;
-        shown.push(labelOf(box, row));
-        fullAt = levels[i];
+        const leaf = !(i + 1 < rows.length && levels[i + 1] > levels[i]);
+        if (childOnly && !leaf) return;
+        shown.add(i);
+        if (!childOnly) fullAt = levels[i];
     });
-    const target = box.closest?.('[data-press-root]')?.querySelector?.('[data-mirror-to]');
-    if (target) target.textContent = shown.length ? shown.join(', ') : (box.getAttribute('data-mirror-empty') ?? '');
+    const root = box.closest?.('[data-press-root]');
+    if (shown.size) root?.removeAttribute?.('data-blank'); else root?.setAttribute?.('data-blank', '');
+    const chips = root?.querySelector?.('[data-chips-of]');
+    if (chips) {
+        Array.from(chips.children).filter(c => !c.hasAttribute?.('data-chip-more')).forEach((chip, i) => { chip.style.display = shown.has(i) ? '' : 'none'; });
+        return;
+    }
+    const target = root?.querySelector?.('[data-mirror-to]');
+    if (target) target.textContent = shown.size ? [...shown].map(i => labelOf(box, rows[i])).join(', ') : (box.getAttribute('data-mirror-empty') ?? '');
 }

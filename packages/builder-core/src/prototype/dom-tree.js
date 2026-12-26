@@ -768,7 +768,8 @@ function renderTemplate(n, template, parent, scope) {
         // A box whose items select several while a prop holds (a Tree's multiple): its toggles leave each other alone.
         if ((template.slots ?? []).some(s => s.box === slot.id && s.many !== undefined && props[s.many] === true)) popupAttrs['data-select-many'] = '';
         // A box whose rows' checkboxes follow each other (a Tree without checkStrictly, prototype/conduct.js).
-        if ((template.slots ?? []).some(s => s.box === slot.id && s.conduct !== undefined && props[s.conduct.unless] !== true)) popupAttrs['data-check-conduct'] = '';
+        const conduct = (template.slots ?? []).find(s => s.box === slot.id && s.conduct !== undefined && props[s.conduct.unless] !== true)?.conduct;
+        if (conduct) Object.assign(popupAttrs, { 'data-check-conduct': '', ...(conduct.show ? { 'data-check-show': String(props[conduct.show]) } : {}) });
         // A notice's progress bar: Play shrinks it over the duration (prototype/notice.js).
         if (template.notice?.progress === slot.id) popupAttrs['data-notice-progress'] = '';
         if (Object.keys(popupAttrs).length && !codeSlot) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';

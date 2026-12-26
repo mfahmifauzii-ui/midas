@@ -11625,7 +11625,11 @@ function syncMirror(inst, template) {
         const labelOf = item => doc.descendants(item.id).find(c => c.type === 'text' && c.behavior?.slot === 'label');
         // Several selected: every selected item's label joined, or the empty text while none is.
         const many = holdsMany(def, own());
-        const chosen = many ? items.filter(i => i.behavior?.props?.[def.selected] === true).map(i => labelOf(i)?.text ?? '').filter(t => t !== '') : [];
+        // Chips that follow each item's checkbox (a multiple Cascader, `checkedBy`): while their box stands, what is checked is what is chosen.
+        const checkedChips = (template.slots ?? []).find(s => s.chipsOf === def.id && s.checkedBy !== undefined && slotLayerOf(inst, s.id));
+        const checkedOf = item => { const check = slotLayerOf(item, checkedChips.checkedBy); const box = check && doc.children(check.id)[0]; return box?.behavior?.props?.checked === true; };
+        const onOf = item => (checkedChips ? checkedOf(item) : item.behavior?.props?.[def.selected] === true);
+        const chosen = many ? items.filter(onOf).map(i => labelOf(i)?.text ?? '').filter(t => t !== '') : [];
         const picked = many ? undefined : items.find(i => i.behavior?.props?.[def.selected] === true) ?? (def.emptyProp === undefined ? items[0] : undefined);
         // Nothing selected: the placeholder, and the flag that greys it.
         const blank = def.emptyProp !== undefined && !picked && !chosen.length;
@@ -11639,7 +11643,7 @@ function syncMirror(inst, template) {
             applyLiteralFields(inst);
             applyStateBindings(inst, stateBindingsOf(inst));
         }
-        for (const chips of (template.slots ?? []).filter(s => s.chipsOf === def.id)) syncChips(inst, chips, many ? chipEntries(items.map(i => ({ text: labelOf(i)?.text ?? '', on: i.behavior?.props?.[def.selected] === true })), { count: Number(own()[chips.maxTagCount] ?? 0), length: Number(own()[chips.maxTagTextLength] ?? 0) }) : []);
+        for (const chips of (template.slots ?? []).filter(s => s.chipsOf === def.id)) syncChips(inst, chips, many ? chipEntries(items.map(i => ({ text: labelOf(i)?.text ?? '', on: onOf(i) })), { count: Number(own()[chips.maxTagCount] ?? 0), length: Number(own()[chips.maxTagTextLength] ?? 0) }) : []);
     }
 }
 /** The chips of a Select's chosen options: one Tag for each option, in order, shown while that option is chosen. A chip's own sync calls the mirror again, so it is guarded. */
@@ -11674,11 +11678,12 @@ function syncChips(inst, def, options) {
     }
     finally { chipSyncs.delete(inst.id); }
 }
-/** A child of a mirrored box changed (its label or its selection): the owner's text follows. */
+/** A child of a mirrored box changed (its label, its selection, or its checkbox): the owner's text and chips follow. */
 function syncMirrorOwner(inst) {
+    // The nearest owner that mirrors: a Checkbox inside a Cascader Option reaches past the option to its Cascader.
     for (let cur = doc.get(inst.parentId); cur; cur = doc.get(cur.parentId)) {
         const template = templateOfInstance(cur);
-        if (template) { syncMirror(cur, template); return; }
+        if (template?.slots?.some(s => s.mirror !== undefined)) { syncMirror(cur, template); return; }
     }
 }
 /**

@@ -46,19 +46,44 @@ test('with checkStrictly (no data-check-conduct) each checkbox is its own', () =
     assert.deepEqual(state(box), ['off', 'on']);
 });
 
-test('a multiple Cascader: rows say data-level, and the trigger lists the checked rows whose parent is not checked', () => {
+// A multiple Cascader: rows that say data-level, a root holding the trigger text and, if asked, one chip per row.
+function cascader({ show, chips = false } = {}) {
     const target = { textContent: '' };
     const rowOf = (level, text) => { const r = el({ 'data-level': String(level), 'data-toggle': 'data-active' }, [check(), el({}, [])]); r.querySelector = sel => (sel === '.opt-label' ? { textContent: text } : r.children.find(c => c.hasAttribute('data-toggle'))); return r; };
     const rows = [rowOf(1, 'Asia'), rowOf(2, 'China'), rowOf(2, 'Japan'), rowOf(1, 'Europe'), rowOf(2, 'France')];
+    const chipBox = el({ 'data-chips-of': '' }, rows.map(() => { const c = el({}); c.style = { display: 'none' }; return c; }));
     const root = el({ 'data-press-root': '' }, []);
-    root.querySelector = () => target;
-    const box = el({ 'data-check-conduct': '', 'data-cascade': '', 'data-mirror-empty': 'Select', 'data-mirror-label': 'opt-label' }, rows);
+    root.querySelector = sel => (sel === '[data-mirror-to]' ? target : sel === '[data-chips-of]' && chips ? chipBox : null);
+    const box = el({ 'data-check-conduct': '', 'data-cascade': '', 'data-mirror-empty': 'Select', 'data-mirror-label': 'opt-label', ...(show ? { 'data-check-show': show } : {}) }, rows);
     box.parentElement = root;
     const click = i => { const c = rows[i].children[0]; c.setAttribute('data-checked', ''); applyConduct(c); };
-    click(1);
-    assert.equal(target.textContent, 'China');
-    click(2);
-    assert.equal(target.textContent, 'Asia', 'all of Asia is checked: the parent stands for them');
-    click(4);
-    assert.equal(target.textContent, 'Asia, Europe');
+    const chipsShown = () => chipBox.children.map(c => c.style.display !== 'none');
+    return { target, root, click, chipsShown };
+}
+
+test('a multiple Cascader: rows say data-level, and the trigger lists the checked rows whose parent is not checked (SHOW_PARENT)', () => {
+    const f = cascader();
+    f.click(1);
+    assert.equal(f.target.textContent, 'China');
+    f.click(2);
+    assert.equal(f.target.textContent, 'Asia', 'all of Asia is checked: the parent stands for them');
+    f.click(4);
+    assert.equal(f.target.textContent, 'Asia, Europe');
+    assert.equal(f.root.hasAttribute('data-blank'), false);
+});
+
+test("SHOW_CHILD lists the checked leaves, never a parent", () => {
+    const f = cascader({ show: 'child' });
+    f.click(0);
+    assert.equal(f.target.textContent, 'China, Japan');
+});
+
+test('with chips the checked rows are the chips that show, and none checked makes the root blank', () => {
+    const f = cascader({ chips: true });
+    f.click(0);
+    assert.deepEqual(f.chipsShown(), [true, false, false, false, false]);
+    assert.equal(f.target.textContent, '', 'the chips stand for the text');
+    const g = cascader({ chips: true, show: 'child' });
+    g.click(0);
+    assert.deepEqual(g.chipsShown(), [false, true, true, false, false]);
 });

@@ -2,6 +2,9 @@
 // box says which class holds the label (dom-tree.js `data-mirror-label`) and the trigger carries `data-mirror-to`; nothing here reads a template.
 // A box that allows several selected items says how to join their labels and what to show when none is (`data-mirror-join`, `data-mirror-empty`).
 
+import { setToggleState } from './link.js';
+import { applyConduct } from './conduct.js';
+
 /**
  * A click on a selectable item in a mirrored box (Play): copies the item's label into the owner's mirror text. Runs after the toggle took the click.
  * @param {{ parentElement: any, hasAttribute(n: string): boolean }} root the toggle root that was clicked
@@ -111,6 +114,12 @@ export function removeChip(target) {
     const item = box?.children[optionChips(chips).indexOf(chip)];
     const attr = item?.getAttribute('data-toggle');
     if (!attr || root.hasAttribute('aria-disabled') || item.hasAttribute('disabled')) return true;
+    // A box whose checkboxes carry the value (a multiple Cascader): the chip's close clears its option's checkbox, and the tree follows.
+    if (box.hasAttribute('data-check-conduct')) {
+        const check = item.querySelector('[data-toggle]');
+        if (check) { setToggleState(check, false); applyConduct(check); }
+        return true;
+    }
     item.removeAttribute(attr);
     item.setAttribute('aria-selected', 'false');
     applyMirror(item);
