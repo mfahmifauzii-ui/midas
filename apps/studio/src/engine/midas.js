@@ -11705,7 +11705,7 @@ function syncCount(inst, template) {
         for (let k = 0; k < add; k++) seedSlot(inst, layer, def);
         for (let k = 0; k < remove; k++) doc.remove([items().at(-1).id]);
         if (def.numbered !== undefined) items().forEach((item, i) => {
-            const comp = componentById(item.sourceId), text = numberedLabel(i, def.numbered.pad, def.numbered.step ? values[def.numbered.step] : 1);
+            const comp = componentById(item.sourceId), text = numberedLabel(i, def.numbered.pad, def.numbered.step ? values[def.numbered.step] : 1, def.numbered.zero && values[def.numbered.zero.when] === true ? def.numbered.zero.label : null);
             let changed = false;
             for (const prop of ['label', 'value']) {
                 if (item.behavior?.props?.[prop] === text) continue;
@@ -12037,6 +12037,8 @@ function syncPropagated(inst, template) {
             }
             // The item passes its own values on to its items (a Table's header row to its cells), whether or not this edit changed it.
             const itemTemplate = templateOfInstance(item);
+            // A count box of the item follows what it took (a Time Panel's hours from its Time Picker's use12Hours or hourStep).
+            if (itemTemplate) syncCount(item, itemTemplate);
             if (itemTemplate) syncPropagated(item, itemTemplate);
             // A calendar that took its owner's limits (a Date Picker's Min and Max) draws its cells again.
             if (itemTemplate) syncCalendar(item, itemTemplate);

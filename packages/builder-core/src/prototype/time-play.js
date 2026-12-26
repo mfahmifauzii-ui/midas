@@ -1,6 +1,6 @@
 // A time panel in Play: a number picked in a column (an hour, a minute, a second) writes `HH:mm:ss` into the field the panel sits in, Now picks the current time, and OK closes the
 // popup. The panel's root says the classes of its three columns and of its actions (dom-tree.js `data-time-cols`, `data-time-actions`); an option says its number
-// (`data-value`). Element-like objects only.
+// (`data-value`). A 12-hour panel (antd's use12Hours) also says its AM | PM column (`data-time-meridiem`): the text is `hh:mm:ss AM`. Element-like objects only.
 import { composeField, closeField } from './date-field.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -9,9 +9,18 @@ const pad = n => String(n).padStart(2, '0');
 const columnsOf = panel => String(panel.getAttribute('data-time-cols') ?? '').split(',').filter(Boolean).map(cls => panel.querySelector(`.${cls}`));
 
 /** The time the panel's selected options say, or empty while a column has none. */
+/** The AM | PM column of a 12-hour panel, while it has one. */
+const meridiemOf = panel => (panel.hasAttribute('data-time-meridiem') ? panel.querySelector(`.${panel.getAttribute('data-time-meridiem')}`) : null);
+const chosenOf = col => [...(col?.children ?? [])].find(o => o.hasAttribute('data-selected'));
+const textOf = o => o.getAttribute('data-value') ?? o.textContent;
+
 function timeOf(panel) {
-    const parts = columnsOf(panel).map(col => [...(col?.children ?? [])].find(o => o.hasAttribute('data-selected')));
-    return parts.length === 3 && parts.every(Boolean) ? parts.map(o => o.getAttribute('data-value') ?? o.textContent).join(':') : '';
+    const parts = columnsOf(panel).map(chosenOf);
+    if (parts.length !== 3 || !parts.every(Boolean)) return '';
+    const meridiem = meridiemOf(panel);
+    if (!meridiem) return parts.map(textOf).join(':');
+    const half = chosenOf(meridiem);
+    return half ? `${parts.map(textOf).join(':')} ${textOf(half)}` : '';
 }
 
 /**
@@ -45,7 +54,12 @@ export function applyTime(target) {
     if (actions?.contains(target)) {
         const index = [...actions.children].findIndex(b => b.contains(target));
         // Now is the first action, OK the last: any other is the designer's own.
-        if (index === 0) { const now = new Date(); select(panel, [now.getHours(), now.getMinutes(), now.getSeconds()]); scrollTimePanel(panel); }
+        if (index === 0) {
+            const now = new Date(), meridiem = meridiemOf(panel);
+            select(panel, [meridiem ? now.getHours() % 12 : now.getHours(), now.getMinutes(), now.getSeconds()]);
+            if (meridiem) [...meridiem.children].forEach((o, k) => { if (k === (now.getHours() >= 12 ? 1 : 0)) o.setAttribute('data-selected', ''); else o.removeAttribute('data-selected'); });
+            scrollTimePanel(panel);
+        }
         else if (index < 0 || index !== actions.children.length - 1) return false;
         if (field) { field.setAttribute('data-time-part', timeOf(panel)); composeField(field); if (index > 0) closeField(field); }
         return true;

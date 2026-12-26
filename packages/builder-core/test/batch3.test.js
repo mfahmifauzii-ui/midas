@@ -762,3 +762,31 @@ test('Date Picker picker (antd): the Calendar starts in that view and a month or
     applyCalendar(target);
     assert.deepEqual([attrs.get('data-cal-value'), attrs.get('data-cal-type')], ['2026-03', 'month'], 'the month is the value and the view stays');
 });
+
+test("antd's use12Hours: the hours are 12, 01 to 11 and an AM | PM column follows; the Time Picker passes it on", async () => {
+    const { numberedLabel } = await import('../src/behavior-engine/box-count.js');
+    const { resolveProps } = await import('../src/behavior-engine/instance-props.js');
+    const panel = get('antd-time-panel');
+    assert.equal(resolveProps(panel, { use12Hours: true }).hourCount, 12);
+    assert.equal(resolveProps(panel, {}).hourCount, 24);
+    const zero = panel.slots.find(s => s.id === 'hoursList').numbered.zero;
+    assert.deepEqual([0, 1, 11].map(i => numberedLabel(i, 2, 1, zero.label)), ['12', '01', '11']);
+    assert.deepEqual(panel.anatomy.find(a => a.id === 'meridiemBox').shownWhen, { prop: 'use12Hours', is: true });
+    assert.deepEqual(panel.slots.find(s => s.id === 'meridiemList').seed.map(s => s.props.label), ['AM', 'PM']);
+    assert.equal(get('antd-time-picker').slots[0].propagate.use12Hours, 'use12Hours');
+});
+
+test('a 12-hour panel writes hh:mm:ss and its AM | PM, once both are chosen', () => {
+    const t = playTime();
+    t.panel.setAttribute('data-time-meridiem', 'mer');
+    const mer = fakeEl('div', {}, t.panel, 'mer');
+    const am = fakeEl('div', { 'data-time-option': '', 'data-value': 'AM' }, mer), pm = fakeEl('div', { 'data-time-option': '', 'data-value': 'PM' }, mer);
+    pick(t, 0, 9);
+    pick(t, 1, 5);
+    pick(t, 2, 30);
+    assert.equal(t.text.textContent, '', 'no half of the day yet');
+    pm.setAttribute('data-selected', '');
+    applyTime(pm);
+    assert.equal(t.text.textContent, '09:05:30 PM');
+    assert.equal(am.hasAttribute('data-selected'), false);
+});

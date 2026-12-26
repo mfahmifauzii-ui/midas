@@ -396,6 +396,25 @@ inStudio('Date Picker: days outside Min and Max cannot be picked', 'antd-date-pi
     assert.match(await written(), /-15/, 'a day inside the range is written');
 });
 
+inStudio('Time Picker use12Hours (antd): the hours are 12, 01 to 11, an AM | PM column follows, and a pick writes hh:mm:ss AM', 'antd-time-picker', [['button', 'Button'], ['antd-time-option', 'Time Option'], ['antd-time-panel', 'Time Panel']], async (page, id) => {
+    await setOn(page, id, 'use12Hours', true);
+    const root = await play(page, id, 'time-picker-12');
+    const trigger = root.locator('[data-press="toggle"]').first();
+    await trigger.click();
+    await settle(page, 4);
+    const column = cls => root.locator(`.antd-time-panel-${cls} > [data-time-option]`);
+    assert.equal(await column('hoursBox').count(), 12);
+    assert.deepEqual((await column('hoursBox').allTextContents()).slice(0, 3), ['12', '01', '02']);
+    assert.deepEqual(await column('meridiemBox').allTextContents(), ['AM', 'PM']);
+    await column('hoursBox').nth(3).click();
+    await column('minutesBox').nth(15).click();
+    await column('secondsBox').nth(0).click();
+    await column('meridiemBox').nth(1).click();
+    await settle(page, 4);
+    assert.equal((await trigger.textContent()).trim(), '03:15:00 PM');
+    await page.screenshot({ path: resolve(ARTIFACTS, 'play-time-picker-12.png') });
+});
+
 inStudio('Date Picker presets (antd): a preset beside the calendar writes its date, or its range, and closes the popup', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar'], ['antd-picker-preset', 'Picker Preset'], ['antd-picker-presets', 'Picker Presets']], async (page, id) => {
     await page.evaluate(id => {
         const doc = window.midas.doc, all = doc.data.pages.flatMap(p => p.nodes);

@@ -19,7 +19,7 @@ const BASE = pickerSchema({
     max: 1,
 });
 
-// antd's hourStep, minuteStep and secondStep: the Time Panel in the popup takes them.
+// antd's hourStep, minuteStep, secondStep and use12Hours: the Time Panel in the popup takes them.
 export const TIME_PICKER = {
     ...BASE,
     props: {
@@ -27,6 +27,7 @@ export const TIME_PICKER = {
         hourStep: { source: 'literal', type: 'number', default: 1 },
         minuteStep: { source: 'literal', type: 'number', default: 1 },
         secondStep: { source: 'literal', type: 'number', default: 1 },
+        use12Hours: { source: 'literal', type: 'boolean', default: false },
     },
-    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? { ...slot, propagate: { hourStep: 'hourStep', minuteStep: 'minuteStep', secondStep: 'secondStep' } } : slot)),
+    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? { ...slot, propagate: { hourStep: 'hourStep', minuteStep: 'minuteStep', secondStep: 'secondStep', use12Hours: 'use12Hours' } } : slot)),
 };

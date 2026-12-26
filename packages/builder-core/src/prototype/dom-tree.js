@@ -491,7 +491,7 @@ function renderTemplate(n, template, parent, scope) {
     }
     // A picker's trigger text (the class Play writes the chosen date and time into), and a time panel's columns and actions (time-play.js).
     if (template.dateField) attrs['data-date-text'] = `${template.id}-${template.dateField.text}`;
-    if (template.timePanel) Object.assign(attrs, { 'data-time-cols': template.timePanel.columns.map(c => `${template.id}-${c}`).join(','), 'data-time-actions': `${template.id}-${template.timePanel.actions}` });
+    if (template.timePanel) Object.assign(attrs, { 'data-time-cols': template.timePanel.columns.map(c => `${template.id}-${c}`).join(','), 'data-time-actions': `${template.id}-${template.timePanel.actions}`, ...(template.timePanel.meridiem ? { 'data-time-meridiem': `${template.id}-${template.timePanel.meridiem}` } : {}) });
     // A calendar: the root says the date it shows and the classes Play finds its title and weekday row by; its rows and cells are marked by their own templates (calendar-play.js).
     if (template.calendar) {
         const cal = template.calendar;

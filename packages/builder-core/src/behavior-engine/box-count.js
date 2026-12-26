@@ -13,7 +13,8 @@ export function countPlan(current, wanted) {
 }
 
 /** The zero-padded number an item of a numbered box (a time column) is labelled with: its place from 0 times the column's step (antd's hourStep), in at least `pad` digits. */
-export function numberedLabel(index, pad = 2, step = 1) {
+export function numberedLabel(index, pad = 2, step = 1, zero = null) {
     const by = Number(step) > 0 ? Math.floor(Number(step)) : 1;
-    return String(Math.max(0, Math.floor(index)) * by).padStart(pad, '0');
+    const n = Math.max(0, Math.floor(index)) * by;
+    return n === 0 && zero !== null ? zero : String(n).padStart(pad, '0');
 }

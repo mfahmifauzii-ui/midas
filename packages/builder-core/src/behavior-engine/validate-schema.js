@@ -42,7 +42,7 @@ function propProblems(name, def, props) {
             const readable = n => props[n]?.source === 'literal' && (props[n].type === 'number' || props[n].type === 'string');
             if (def.type === 'number' && isPlainObject(d) && d.map !== undefined) {
                 const m = d.map;
-                if (!isPlainObject(m) || props[m.prop]?.type !== 'enum' || !isPlainObject(m.values) || !props[m.prop].options.every(o => Number.isInteger(m.values[o]))) out.push(`prop "${name}" derived map must name an enum prop and give a whole number for each of its options`);
+                if (!isPlainObject(m) || !['enum', 'boolean'].includes(props[m.prop]?.type) || !isPlainObject(m.values) || !(props[m.prop].type === 'boolean' ? ['true', 'false'] : props[m.prop].options).every(o => Number.isInteger(m.values[o]))) out.push(`prop "${name}" derived map must name an enum or boolean prop and give a whole number for each of its options (true and false for a boolean)`);
             }
             // The pages a count of items fills at a size each (a Pagination's page count from total and pageSize).
             else if (def.type === 'number' && isPlainObject(d) && d.pages !== undefined) {
@@ -775,6 +775,8 @@ function slotProblems(schema, templateIds, schemas) {
         // Numbered: the items of a count box are labelled 00, 01, ... by their place (a time column), in the label and value props.
         if (slot.numbered !== undefined && (slot.count === undefined || !isPlainObject(slot.numbered) || !Number.isInteger(slot.numbered.pad))) out.push(`${tag} numbered must give a whole pad and needs a count box`);
         if (slot.numbered?.step !== undefined && schema.props?.[slot.numbered.step]?.type !== 'number') out.push(`${tag} numbered step must name a number prop`);
+        // numbered zero: while a boolean prop holds, the place 0 is labelled with this text (antd's 12-hour clock starts at 12).
+        if (slot.numbered?.zero !== undefined && !(isPlainObject(slot.numbered.zero) && schema.props?.[slot.numbered.zero.when]?.type === 'boolean' && typeof slot.numbered.zero.label === 'string')) out.push(`${tag} numbered zero must give a boolean prop as when and a label`);
         // Fill by value: the first `value` items of the box have a boolean prop on (a rating's stars), see box-status.js.
         // upload: a box of file cards Play adds to from picked or dropped files (upload.js); the area takes them.
         if (slot.upload !== undefined) {

@@ -46,6 +46,7 @@ const CASES = [
     { name: 'Calendar', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row'] },
     { name: 'Time Panel', id: 'antd-time-panel', deps: ['button', 'antd-time-option'] },
     { name: 'Time Panel steps', id: 'antd-time-panel', deps: ['button', 'antd-time-option'], props: { minuteStep: 15, secondStep: 10 } },
+    { name: 'Time Panel 12 hours', id: 'antd-time-panel', deps: ['button', 'antd-time-option'], props: { use12Hours: true } },
     { name: 'Date Picker filled', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04, modes: { variant: 'filled' } },
     { name: 'Date Picker underlined', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04, modes: { variant: 'underlined' } },
     { name: 'Date Picker', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04 },
