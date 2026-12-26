@@ -7,6 +7,9 @@ import { pickerSchema } from './picker-base.js';
 // "start – end" once both ends are chosen (calendar-play.js); a Time Panel in the popup adds the time (time-play.js). Range and Show time are the Calendar's and the popup content's, not props of the picker;
 // Min and Max are, and the picker passes them on.
 
+/** The picker's view is the Calendar's, by the same name. */
+const VIEWS = { date: 'date', month: 'month', year: 'year' };
+
 /** @type {TemplateSchema} */
 const BASE = pickerSchema({
     id: 'antd-date-picker',
@@ -27,6 +30,17 @@ export const DATE_PICKER = {
         ...BASE.props,
         minDate: { source: 'literal', type: 'string', default: '' },
         maxDate: { source: 'literal', type: 'string', default: '' },
+        // antd's picker: what a pick is (a day, a month, a year); the Calendar starts in that view and picks in it.
+        picker: { source: 'literal', type: 'enum', options: ['date', 'month', 'year'], labels: { date: 'Date', month: 'Month', year: 'Year' }, default: 'date' },
+        // antd's RangePicker: two clicks choose the start and the end, written "start – end".
+        range: { source: 'literal', type: 'boolean', default: false },
     },
-    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? { ...slot, propagate: { minDate: 'minDate', maxDate: 'maxDate' } } : slot)),
+    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? {
+        ...slot,
+        propagate: {
+            minDate: 'minDate', maxDate: 'maxDate', range: 'range',
+            picker: { prop: 'type', map: VIEWS, only: ['antd-calendar'] },
+            pickerView: { from: 'picker', prop: 'picker', map: VIEWS, only: ['antd-calendar'] },
+        },
+    } : slot)),
 };

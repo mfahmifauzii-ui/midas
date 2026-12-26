@@ -47,6 +47,8 @@ export const CALENDAR = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         type: { source: 'literal', type: 'enum', options: ['date', 'month', 'year'], labels: { date: 'Date', month: 'Month', year: 'Year' }, default: 'date', control: 'segmented' },
+        // The view a pick is made in (antd DatePicker's picker): a day, a month or a year is the value; the views above it only lead down to it.
+        picker: { source: 'literal', type: 'enum', options: ['date', 'month', 'year'], labels: { date: 'Date', month: 'Month', year: 'Year' }, default: 'date' },
         year: { source: 'literal', type: 'number', default: 2026 },
         month: { source: 'literal', type: 'number', default: 12 },
         // The dates are ISO texts ('yyyy-mm-dd'); empty means none.
@@ -74,7 +76,7 @@ export const CALENDAR = {
         },
     ],
     // The title, the cells' text and flags are written from these.
-    calendar: { type: 'type', year: 'year', month: 'month', value: 'value', end: 'valueEnd', maxDays: 'maxRangeDays', range: 'range', today: 'today', min: 'minDate', max: 'maxDate', title: 'title', rows: 'rows', titleSlot: 'title', weekdaysSlot: 'weekdays' },
+    calendar: { type: 'type', picker: 'picker', year: 'year', month: 'month', value: 'value', end: 'valueEnd', maxDays: 'maxRangeDays', range: 'range', today: 'today', min: 'minDate', max: 'maxDate', title: 'title', rows: 'rows', titleSlot: 'title', weekdaysSlot: 'weekdays' },
     // The arrows move the view; the title switches it.
     press: [{ slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'titleBox', calendar: 'view' }],
     tokens: {

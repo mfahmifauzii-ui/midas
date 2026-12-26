@@ -1,11 +1,11 @@
 // A calendar in Play: its arrows move the month (or the year, or the block of years), its title switches the view (date, month, year), and a month or a year picked in
-// those views goes back down. The calendar's root says the date it shows (dom-tree.js `data-cal-*`); its rows and cells are marked by their templates (`data-cal-row`,
+// those views goes back down, unless that view is the one it picks in (`data-cal-picker`, antd's picker month or year: the month or the year is the value). The calendar's root says the date it shows (dom-tree.js `data-cal-*`); its rows and cells are marked by their templates (`data-cal-row`,
 // `data-cal-cell`). The cells' labels, values and flags are the same ones the studio writes on the canvas (calendar-grid.js). Element-like objects only.
 import { composeField, closeField } from './date-field.js';
 import { calendarCells, calendarStep, calendarTitle, shiftFocus, VIEW_SHAPE } from '../behavior-engine/calendar-grid.js';
 
 const read = root => ({
-    type: root.getAttribute('data-cal-type'), year: Number(root.getAttribute('data-cal-year')), month: Number(root.getAttribute('data-cal-month')),
+    type: root.getAttribute('data-cal-type'), picker: root.getAttribute('data-cal-picker') || 'date', year: Number(root.getAttribute('data-cal-year')), month: Number(root.getAttribute('data-cal-month')),
     value: root.getAttribute('data-cal-value') ?? '', end: root.getAttribute('data-cal-end') ?? '', maxDays: root.hasAttribute('data-cal-max-days') ? Number(root.getAttribute('data-cal-max-days')) : undefined, today: root.getAttribute('data-cal-today') ?? '', min: root.getAttribute('data-cal-min') ?? '', max: root.getAttribute('data-cal-max') ?? '',
 });
 
@@ -104,6 +104,13 @@ export function applyCalendar(target) {
         root.setAttribute('data-cal-value', value);
         finish(root);
         return false;
+    }
+    // The view the picker picks in (antd's picker month or year): the month or the year chosen there is the value.
+    if (state.type === state.picker) {
+        root.setAttribute('data-cal-value', value);
+        render(root);
+        finish(root);
+        return true;
     }
     if (state.type === 'month') { root.setAttribute('data-cal-type', 'date'); root.setAttribute('data-cal-year', value.slice(0, 4)); root.setAttribute('data-cal-month', String(Number(value.slice(5, 7)))); }
     else { root.setAttribute('data-cal-type', 'month'); root.setAttribute('data-cal-year', value); }

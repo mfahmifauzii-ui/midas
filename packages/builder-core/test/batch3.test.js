@@ -693,7 +693,8 @@ test('Date Picker Min and Max pass to the Calendar of its popup', async () => {
     const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
     const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
     const picker = TEMPLATES.get('antd-date-picker');
-    assert.deepEqual(picker.slots.find(s => s.id === 'popupContent').propagate, { minDate: 'minDate', maxDate: 'maxDate' });
+    const p = picker.slots.find(s => s.id === 'popupContent').propagate;
+    assert.deepEqual([p.minDate, p.maxDate, p.range], ['minDate', 'maxDate', 'range']);
     assert.equal(picker.props.minDate.default, '');
     assert.equal(TEMPLATES.get('antd-time-picker').props.minDate, undefined);
     assert.deepEqual(validateTemplateSchema(picker, { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES }), []);
@@ -744,4 +745,18 @@ test('a reversed slider (antd reverse) reads the pointer from its right end', ()
     assert.equal(s.root.getAttribute('data-slider-value'), '50');
     startSliderDrag(s.thumb, 230 - 220);
     assert.equal(s.root.getAttribute('data-slider-value'), '100', 'near the left end is the maximum');
+});
+
+test('Date Picker picker (antd): the Calendar starts in that view and a month or a year picked there is the value; range is RangePicker', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const p = TEMPLATES.get('antd-date-picker').slots.find(s => s.id === 'popupContent').propagate;
+    assert.deepEqual(p.picker, { prop: 'type', map: { date: 'date', month: 'month', year: 'year' }, only: ['antd-calendar'] });
+    assert.deepEqual(p.pickerView.from, 'picker');
+    const { applyCalendar } = await import('../src/prototype/calendar-play.js');
+    const attrs = new Map([['data-cal-type', 'month'], ['data-cal-picker', 'month'], ['data-cal-year', '2026'], ['data-cal-month', '12'], ['data-cal-value', '']]);
+    const cell = { getAttribute: n => (n === 'data-value' ? '2026-03' : null), hasAttribute: () => false };
+    const root = { getAttribute: n => attrs.get(n) ?? null, setAttribute: (n, v) => attrs.set(n, v), removeAttribute: n => attrs.delete(n), hasAttribute: n => attrs.has(n), contains: () => true, querySelector: () => null, querySelectorAll: () => [], closest: () => null };
+    const target = { closest: sel => (sel === '[data-cal-type]' ? root : sel === '[data-cal-cell]' ? cell : null) };
+    applyCalendar(target);
+    assert.deepEqual([attrs.get('data-cal-value'), attrs.get('data-cal-type')], ['2026-03', 'month'], 'the month is the value and the view stays');
 });

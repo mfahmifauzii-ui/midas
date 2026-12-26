@@ -301,6 +301,38 @@ inStudio('Date Picker: days outside Min and Max cannot be picked', 'antd-date-pi
     assert.match(await written(), /-15/, 'a day inside the range is written');
 });
 
+inStudio('Date Picker picker month (antd): the Calendar opens on the months and a month clicked is written', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar']], async (page, id) => {
+    await setOn(page, id, 'picker', 'month');
+    const [calendar] = await partsOf(page, id, 'antd-calendar');
+    const type = await page.evaluate(id => window.midas.doc.get(id).behavior.props.type, calendar);
+    assert.equal(type, 'month', 'the Calendar shows the months');
+    const root = await play(page, id, 'date-picker-month');
+    const trigger = root.locator('[data-press="toggle"]').first();
+    await trigger.click();
+    await settle(page, 4);
+    const cell = root.locator('[data-cal-cell]').nth(2);
+    const value = await cell.getAttribute('data-value');
+    assert.match(value, /^\d{4}-\d{2}$/, 'a month cell');
+    await cell.click();
+    await settle(page, 4);
+    assert.match(await trigger.textContent(), new RegExp(value), 'the month is written');
+});
+
+inStudio('Date Picker range (antd RangePicker): two days clicked are written as the start and the end', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar']], async (page, id) => {
+    await setOn(page, id, 'range', true);
+    const root = await play(page, id, 'date-picker-range');
+    const trigger = root.locator('[data-press="toggle"]').first();
+    await trigger.click();
+    await settle(page, 4);
+    const days = root.locator('[data-cal-cell]:not([aria-disabled])');
+    const a = await days.nth(10).getAttribute('data-value'), b = await days.nth(14).getAttribute('data-value');
+    await days.nth(10).click();
+    await settle(page, 2);
+    await root.locator(`[data-cal-cell][data-value="${b}"]`).click();
+    await settle(page, 4);
+    assert.match(await trigger.textContent(), new RegExp(`${a}.*${b}`), 'start and end are written');
+});
+
 inStudio('Chart: every type draws marks on the canvas and in Play', 'antd-chart', [], async (page, id) => {
     const types = ['line', 'spline', 'area', 'areaspline', 'column', 'bar', 'scatter', 'bubble', 'waterfall', 'pie', 'donut', 'funnel', 'radar', 'gauge'];
     for (const type of types) {
