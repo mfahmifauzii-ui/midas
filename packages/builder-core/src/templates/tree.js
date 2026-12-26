@@ -21,9 +21,11 @@ export const TREE = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         // Checkable puts a Checkbox in every node (propagated to the nodes).
         checkable: { source: 'literal', type: 'boolean', default: false },
+        // antd's multiple: a click selects a node beside the others, and a second click on it clears it.
+        multiple: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
-        { id: 'items', name: 'Node', description: 'The rows of the tree', holds: 'instance', accepts: ['antd-tree-node'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-tree-node', props: { label: 'Node' }, follow: { size: 'size' } }], start: 4, selected: 'selected', propagate: { checkable: 'checkable' } },
+        { id: 'items', name: 'Node', description: 'The rows of the tree', holds: 'instance', accepts: ['antd-tree-node'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-tree-node', props: { label: 'Node' }, follow: { size: 'size' } }], start: 4, selected: 'selected', many: 'multiple', propagate: { checkable: 'checkable' } },
     ],
     tokens: {},
     tokenKinds: {},

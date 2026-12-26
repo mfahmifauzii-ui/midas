@@ -40,8 +40,8 @@ export function applyToggle(root) {
     const unlessAttr = root.getAttribute('data-toggle-unless');
     if (unlessAttr && root.hasAttribute(unlessAttr)) return false;
     const clearsAttr = root.getAttribute('data-toggle-clears');
-    // In a box that takes several (a Select's mode multiple) an option toggles on and off and leaves the others.
-    const many = root.parentElement?.hasAttribute?.('data-mirror-many') === true;
+    // In a box that takes several (a Select's mode multiple, a Tree's multiple) an option toggles on and off and leaves the others.
+    const many = root.parentElement?.hasAttribute?.('data-mirror-many') === true || root.parentElement?.hasAttribute?.('data-select-many') === true;
     const next = nextToggle({ checked: root.hasAttribute(attr), indeterminate: clearsAttr ? root.hasAttribute(clearsAttr) : false }, { once: !many && root.hasAttribute('data-toggle-once'), clears: clearsAttr !== null });
     const write = (name, on) => (on ? root.setAttribute(name, '') : root.removeAttribute(name));
     const aria = `aria-${root.getAttribute('data-toggle-aria') ?? 'checked'}`;

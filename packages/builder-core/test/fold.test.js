@@ -57,3 +57,21 @@ test('the Tree Node declares its fold and a chevron press, and validates', () =>
     assert.deepEqual(validateTemplateSchema(node, { templateIds: new Set(TEMPLATES.keys()) }), []);
     assert.equal(typeof applyPress, 'function');
 });
+
+test('a Tree with multiple (antd): its box says data-select-many, so a node toggles beside the others and a second click clears it', async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    const { applyToggle } = await import('../src/prototype/toggle.js');
+    assert.equal(TEMPLATES.get('antd-tree').slots[0].many, 'multiple');
+    const el = (attrs = {}, parent = null) => {
+        const a = new Map(Object.entries(attrs)), kids = [];
+        const node = { parentElement: parent, children: kids, getAttribute: n => (a.has(n) ? a.get(n) : null), setAttribute: (n, v) => a.set(n, String(v)), removeAttribute: n => a.delete(n), hasAttribute: n => a.has(n), closest: () => null, querySelectorAll: () => [] };
+        if (parent) parent.children.push(node);
+        return node;
+    };
+    const box = el({ 'data-select-many': '' });
+    const nodes = [0, 1].map(() => el({ 'data-toggle': 'data-selected', 'data-toggle-once': 'true', 'data-toggle-exclusive': 'true', 'data-toggle-group': 'm', 'data-toggle-aria': 'selected' }, box));
+    applyToggle(nodes[0]); applyToggle(nodes[1]);
+    assert.deepEqual(nodes.map(n => n.hasAttribute('data-selected')), [true, true], 'both stay selected');
+    applyToggle(nodes[0]);
+    assert.equal(nodes[0].hasAttribute('data-selected'), false, 'a second click clears it');
+});

@@ -12716,7 +12716,7 @@ function inManyBox(box) {
     const slotId = box?.propBind?.slot;
     for (let cur = slotId === undefined ? null : doc.get(box.parentId); cur; cur = doc.get(cur.parentId)) {
         const template = templateOfInstance(cur);
-        if (template) return holdsMany(template.slots?.find(s => s.id === slotId), resolveProps(template, cur.behavior?.props ?? {}));
+        if (template) { const slot = template.slots?.find(s => s.id === slotId), values = resolveProps(template, cur.behavior?.props ?? {}); return holdsMany(slot, values) || (slot?.many !== undefined && values[slot.many] === true); }
     }
     return false;
 }

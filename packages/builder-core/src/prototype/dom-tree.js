@@ -764,6 +764,8 @@ function renderTemplate(n, template, parent, scope) {
         if (jump) Object.assign(popupAttrs, { 'data-page-jump': `${template.id}-${jump.text}`, ...(off ? {} : { tabindex: '0' }), ...(jump.mirror ? { 'data-page-mirror': '' } : {}) });
         // An upload's card list: Play adds a copy of a card for each file (upload.js).
         if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';
+        // A box whose items select several while a prop holds (a Tree's multiple): its toggles leave each other alone.
+        if ((template.slots ?? []).some(s => s.box === slot.id && s.many !== undefined && props[s.many] === true)) popupAttrs['data-select-many'] = '';
         // A notice's progress bar: Play shrinks it over the duration (prototype/notice.js).
         if (template.notice?.progress === slot.id) popupAttrs['data-notice-progress'] = '';
         if (Object.keys(popupAttrs).length && !codeSlot) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
