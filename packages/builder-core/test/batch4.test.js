@@ -30,7 +30,7 @@ test('Progress follows antd: type line | circle, percent, showInfo, format and s
     const { partWrites, percentLabel } = await import('../src/behavior-engine/display.js');
     const { resolveProps } = await import('../src/behavior-engine/instance-props.js');
     const p = get('antd-progress');
-    assert.deepEqual([p.props.type.options, p.props.status.options, p.props.percent.default, p.props.showInfo.default, p.props.format.default], [['line', 'circle', 'dashboard'], ['normal', 'success', 'exception'], 40, true, '{percent}%']);
+    assert.deepEqual([p.props.type.options, p.props.status.options, p.props.percent.default, p.props.showInfo.default, p.props.format.default], [['line', 'circle', 'dashboard'], ['normal', 'success', 'exception', 'active'], 40, true, '{percent}%']);
     assert.equal(p.props.min, undefined);
     assert.equal(p.props.value, undefined);
     // antd's validProgress: held between 0 and 100.
@@ -47,8 +47,10 @@ test('Progress follows antd: type line | circle, percent, showInfo, format and s
     // The ring sweeps to the percent; the track is whole.
     assert.deepEqual(writes({ type: 'circle', percent: 75 }).filter(w => w.field === 'arcSweep' && w.key === 'fillRing'), [{ key: 'fillRing', field: 'arcSweep', value: 75 }]);
     // A dashboard is open 75 degrees at the bottom: its ring runs 285 degrees from its left end, and the percent is a share of that.
-    const dash = p.parts.find(x => x.id === 'fillDash').arc;
-    assert.deepEqual([dash.start, dash.span], [127.5, 79.17]);
+    const dashAt = writes({ type: 'dashboard', percent: 50 }).filter(w => w.key === 'trackDash' && w.field !== 'visible').map(w => [w.field, w.value]);
+    assert.deepEqual(dashAt, [['arcStart', 127.5], ['arcSweep', 79.17], ['arcCap', 'round']]);
+    // gapDegree and gapPosition move the opening (antd): a 90 degree gap on the left starts at 225 and spans 75 percent of the circle.
+    assert.deepEqual(writes({ type: 'dashboard', gapDegree: 90, gapPosition: 'left' }).filter(w => w.key === 'trackDash' && !['arcCap', 'visible'].includes(w.field)).map(w => w.value), [225, 75]);
     assert.deepEqual(writes({ type: 'dashboard', percent: 100 }).filter(w => w.field === 'arcSweep' && w.key === 'fillDash'), [{ key: 'fillDash', field: 'arcSweep', value: 79.17 }]);
     assert.ok(['circleBox', 'trackDash', 'fillDash', 'circleText'].every(k => visible({ type: 'dashboard' }).includes(k)));
     // success.percent: the first part in the success colour, on the line and round the rings.
@@ -65,7 +67,13 @@ test('the Progress export draws the info from format and the ring from percent; 
     const tsx = out.files['Progress.tsx'], css = out.files['Progress.css'];
     assert.match(tsx, /<span className="antd-progress-lineText">\{percentLabel\(format, percent\)\}<\/span>/);
     assert.match(tsx, /function percentLabel\(format: unknown, percent: unknown\)/);
-    assert.match(tsx, /\{type === "circle" && \(<svg className="antd-progress-fillRing"[^\n]*Number\(percent\)/);
+    assert.match(tsx, /\{type === "circle" && \(<svg className="antd-progress-fillRing"[^\n]*ringSectorPath\(120, -90, 88, percent, 100, strokeLinecap\)/);
+    assert.match(tsx, /ringSectorPath\(120, gapArc\(gapDegree, gapPosition\)\.start, 88, percent, gapArc\(gapDegree, gapPosition\)\.span, strokeLinecap\)/);
+    // Status active: a light grows along the bar and fades (antd's progress-active), while the bar is drawn.
+    assert.match(tsx, /\(\(type === "line"\) && \(status === "active"\)\) && <div className="antd-progress-shine">/);
+    assert.match(css, /\.antd-progress-shine \{\n  animation: midas-loop-antd-progress-shine 2\.4s cubic-bezier\(0\.23, 1, 0\.32, 1\) 0ms infinite;\n\}/);
+    // strokeLinecap butt or square: the bar's ends are straight.
+    assert.match(css, /\[data-square-ends\] \{\n  --antd-progress-bar-radius: 0px;\n\}/);
     assert.match(css, /\[data-is-success\] \{\n  --antd-progress-fill: #/);
     assert.match(css, /\.antd-progress:not\(\[data-success-shown\]\) \.antd-progress-lineSuccess/);
     assert.match(css, /\.antd-progress\[data-type="circle"\] \{\n  flex: none;/);

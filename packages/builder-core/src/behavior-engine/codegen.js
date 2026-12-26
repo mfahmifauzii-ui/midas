@@ -1125,13 +1125,13 @@ const percentJsx = ({ value, format }) => `{percentLabel(${format}, ${value})}`;
 const percentTextOf = template => template.anatomy.some(a => a.text?.percent !== undefined);
 
 /**
- * The path of a filled ring sector whose sweep a prop gives (0 to 100, as arcSweepOf reads it): from `start` degrees clockwise, a hole of `ratio` percent of the radius; a full
- * ring is two halves (one SVG arc cannot close on itself).
+ * The path of a ring part whose sweep, start or ends props give (a Progress ring): the canvas's own arc, embedded in the export (ringSectorPath, gapArc).
+ * @param {any} part
  */
-function sweepPathJsx(size, start, ratio, prop, span = 100) {
-    return `(() => { const n = Number(${prop}); const share = ${prop} == null || !Number.isFinite(n) ? 0 : Math.min(100, Math.max(0, n)); if (share <= 0) return ""; const r = ${size / 2}, inner = r * ${ratio} / 100, sweep = Math.min(359.999, share * 3.6 * ${span} / 100); `
-        + `const at = (radius: number, deg: number) => \`\${(r + radius * Math.cos(deg * Math.PI / 180)).toFixed(3)} \${(r + radius * Math.sin(deg * Math.PI / 180)).toFixed(3)}\`; const end = ${start} + sweep, large = sweep > 180 ? 1 : 0; `
-        + `return \`M \${at(r, ${start})} A \${r} \${r} 0 \${large} 1 \${at(r, end)} L \${at(inner, end)} A \${inner} \${inner} 0 \${large} 0 \${at(inner, ${start})} Z\`; })()`;
+function ringJsx(part) {
+    const a = part.arc, gap = a.gapBy ? `gapArc(${a.gapBy.degree}, ${a.gapBy.position})` : null;
+    const start = gap ? `${gap}.start` : a.start, span = gap ? `${gap}.span` : (a.span ?? (a.sweepBy === undefined ? a.sweep : 100));
+    return `ringSectorPath(${a.size}, ${start}, ${a.ratio}, ${a.sweepBy ?? 100}, ${span}, ${a.capBy ? a.capBy : '"butt"'})`;
 }
 
 /** The number text of a template that is a timer while a prop says so (antd's Statistic.Timer), or undefined. */
@@ -1362,7 +1362,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         if (!part.arc) return `${when}<div className="${template.id}-${part.id}" />}`;
         const { size, start, sweep } = part.arc;
         // An arc whose sweep a prop gives (a percent ring) is a filled ring sector drawn from the prop, as the canvas draws its arc.
-        if (part.arc.sweepBy !== undefined) return `${when}(<svg className="${template.id}-${part.id}" ${template.display?.[part.id]?.size ? `style={{ width: "var(${cssVarOf(template.id, template.display[part.id].size)})", height: "var(${cssVarOf(template.id, template.display[part.id].size)})" }}` : `width={${size}} height={${size}}`} viewBox="0 0 ${size} ${size}" aria-hidden="true"><path d={${sweepPathJsx(size, start, part.arc.ratio, part.arc.sweepBy, part.arc.span)}} fill="currentColor" stroke="none" /></svg>)}`;
+        if (part.arc.sweepBy !== undefined || part.arc.capBy !== undefined || part.arc.gapBy !== undefined) return `${when}(<svg className="${template.id}-${part.id}" ${template.display?.[part.id]?.size ? `style={{ width: "var(${cssVarOf(template.id, template.display[part.id].size)})", height: "var(${cssVarOf(template.id, template.display[part.id].size)})" }}` : `width={${size}} height={${size}}`} viewBox="0 0 ${size} ${size}" aria-hidden="true"><path d={${ringJsx(part)}} fill="currentColor" stroke="none" /></svg>)}`;
     // A user stroke width is the node's own: Play and the export draw it, so a width set by hand on the part layer wins over the template default.
     const width = partWidthOf(part);
         const node = { type: 'ellipse', w: size - width, h: size - width, arcStart: start, arcSweep: sweep, arcRatio: part.arc.ratio };
@@ -1669,6 +1669,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(template.slider?.tip ? ['', typedSource('tipLabel', 'format: unknown, value: unknown')] : []),
         ...(percentTextOf(template) ? ['', typedSource('percentLabel', 'format: unknown, percent: unknown')] : []),
         ...(template.segments ? ['', typedSource('segmentsOn', 'count: unknown, percent: unknown')] : []),
+        ...((template.parts ?? []).some(p => p.arc && (p.arc.sweepBy !== undefined || p.arc.capBy !== undefined || p.arc.gapBy !== undefined)) ? ['', typedSource('ringSectorPath', 'size: number, start: number, ratio: number, share: unknown, span: number, cap: unknown')] : []),
+        ...((template.parts ?? []).some(p => p.arc?.gapBy !== undefined) ? ['', typedSource('gapArc', 'degree: unknown, position: unknown')] : []),
         ...(template.ratio ? ['', 'function ratioShare(from: number, to: number, min: number, max: number): number {', '  const at = (v: number) => (max - min > 0 && Number.isFinite(v) ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0);', '  return Math.max(0, at(to) - at(from));', '}'] : []),
         ...((template.popups ?? []).some(popupKeys) ? ['', typedSource('nextOption', 'current: number, key: string, enabled: boolean[]')] : []),
         '',
@@ -3125,6 +3127,8 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
     for (const part of [...(template.parts ?? []), ...(template.anatomy ?? [])]) if (part.loop) {
         const travel = part.loop.travel ? `var(${cssVarOf(template.id, part.loop.travel)})` : '';
         blocks.push(`@keyframes ${loopKeyframes(template.id, part.id)} {\n${part.loop.frames.map(f => `  ${f.at}% { ${Object.entries(f.props).map(([p, v]) => `${p}: ${String(v).replaceAll('$travel', travel)};`).join(' ')} }`).join('\n')}\n}\n`);
+        // A loop that always runs while its layer is drawn (a Progress's active light) runs in the export too.
+        if (part.loop.when === undefined) blocks.push(`.${template.id}-${part.id} {\n  animation: ${loopAnimation(template.id, part.id, part.loop)};\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
     blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));

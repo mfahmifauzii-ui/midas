@@ -83,10 +83,18 @@ function arcCommands(n) {
             cmds.push({ op: 'M', ...at(a0, ratio) }, { op: 'E', cx, cy, rx: rx * ratio, ry: ry * ratio, start: a0, end: a0 - Math.PI * 2, ccw: true }, { op: 'Z' });
         return cmds;
     }
-    const a1 = a0 + sweep;
-    const cmds = [{ op: 'M', ...at(a0, 1) }, { op: 'E', cx, cy, rx, ry, start: a0, end: a1, ccw: false }];
-    if (ratio > 0)
-        cmds.push({ op: 'L', ...at(a1, ratio) }, { op: 'E', cx, cy, rx: rx * ratio, ry: ry * ratio, start: a1, end: a0, ccw: true });
+    // A ring's ends (`arcCap`, antd's strokeLinecap): round ends are half circles across the ring; square ones run the ring on by half its width.
+    const capR = ratio > 0 ? (1 - ratio) / 2 : 0, ext = n.arcCap === 'square' && capR ? capR / ((1 + ratio) / 2) : 0;
+    const s0 = a0 - ext, a1 = a0 + sweep + ext;
+    const cmds = [{ op: 'M', ...at(s0, 1) }, { op: 'E', cx, cy, rx, ry, start: s0, end: a1, ccw: false }];
+    if (ratio > 0 && n.arcCap === 'round') {
+        const mid = (1 + ratio) / 2, end = at(a1, mid), start = at(s0, mid);
+        cmds.push({ op: 'E', cx: end.x, cy: end.y, rx: rx * capR, ry: ry * capR, start: a1, end: a1 + Math.PI, ccw: false });
+        cmds.push({ op: 'E', cx, cy, rx: rx * ratio, ry: ry * ratio, start: a1, end: s0, ccw: true });
+        cmds.push({ op: 'E', cx: start.x, cy: start.y, rx: rx * capR, ry: ry * capR, start: s0 + Math.PI, end: s0 + Math.PI * 2, ccw: false });
+    }
+    else if (ratio > 0)
+        cmds.push({ op: 'L', ...at(a1, ratio) }, { op: 'E', cx, cy, rx: rx * ratio, ry: ry * ratio, start: a1, end: s0, ccw: true });
     else
         cmds.push({ op: 'L', x: cx, y: cy });
     cmds.push({ op: 'Z' });

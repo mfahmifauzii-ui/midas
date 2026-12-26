@@ -885,6 +885,8 @@ function partTokenProblems(schema, allTokens) {
     const out = [];
     // An arc whose sweep a number prop gives (a step's percent ring): the share of the circle, 0 to 100.
     for (const part of Array.isArray(schema.parts) ? schema.parts : []) if (isPlainObject(part) && part.arc?.sweepBy !== undefined && !(schema.props?.[part.arc.sweepBy]?.type === 'number' && schema.props[part.arc.sweepBy].source === 'literal')) out.push(`part "${part.id}" arc sweepBy must name a number prop`);
+    for (const part of Array.isArray(schema.parts) ? schema.parts : []) if (isPlainObject(part) && part.arc?.capBy !== undefined && !(schema.props?.[part.arc.capBy]?.type === 'enum')) out.push(`part "${part.id}" arc capBy must name an enum prop (round, butt, square)`);
+    for (const part of Array.isArray(schema.parts) ? schema.parts : []) if (isPlainObject(part) && part.arc?.gapBy !== undefined && !(isPlainObject(part.arc.gapBy) && schema.props?.[part.arc.gapBy.degree]?.type === 'number' && schema.props?.[part.arc.gapBy.position]?.type === 'enum')) out.push(`part "${part.id}" arc gapBy must name a number prop (degree) and an enum prop (position)`);
     for (const part of Array.isArray(schema.parts) ? schema.parts : []) if (isPlainObject(part) && part.arc?.span !== undefined && !(part.arc.sweepBy !== undefined && typeof part.arc.span === 'number' && part.arc.span > 0 && part.arc.span <= 100)) out.push(`part "${part.id}" arc span must be a share of the circle (0 to 100), on an arc with sweepBy`);
     for (const part of Array.isArray(schema.parts) ? schema.parts : []) {
         if (!isPlainObject(part) || part.tokens === undefined) continue;

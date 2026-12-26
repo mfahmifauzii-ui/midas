@@ -28,6 +28,7 @@ export * from './charts/chart-bind.js';
 export * from './behavior-engine/ratio.js';
 export * from './behavior-engine/slider-marks.js';
 export * from './behavior-engine/segments.js';
+export * from './behavior-engine/ring-path.js';
 export * from './behavior-engine/calendar-grid.js';
 export * from './behavior-engine/box-window.js';
 export * from './behavior-engine/selection.js';

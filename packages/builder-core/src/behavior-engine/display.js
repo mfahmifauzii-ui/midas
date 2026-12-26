@@ -1,3 +1,4 @@
+import { gapArc } from './ring-path.js';
 import { BREAKPOINTS, BREAKPOINT_FIELDS, ROW_BREAKPOINT_FIELDS, ROW_OPTIONS, GRID_COLUMNS, colAt, colFlexCss, colSpanPatch } from '../geometry/grid.js';
 // Display mapping. A template's `display` says which token drives which property of which node. A literal prop writes its node field
 // (`node` in the prop's schema). The code generator and the diagnostics both read these tables.
@@ -508,7 +509,13 @@ export function partWrites(template, props) {
         const partText = derivedTextOf(part.text, props);
         if (partText !== undefined) out.push({ key: part.id, field: 'text', value: partText });
         // An arc whose sweep a prop gives (a percent ring) takes that share of the circle, 0 to 100, or of its `span` (a dashboard's 285 degrees are a span of 79.17).
-        if (part.arc?.sweepBy !== undefined) out.push({ key: part.id, field: 'arcSweep', value: Math.round(arcSweepOf(props[part.arc.sweepBy]) * (part.arc.span ?? 100)) / 100 });
+        // A dashboard's ring starts and spans where its gap props put it (`gapBy`, antd's gapDegree and gapPosition); its ends follow its cap prop (`capBy`, strokeLinecap).
+        const gap = part.arc?.gapBy ? gapArc(props[part.arc.gapBy.degree], props[part.arc.gapBy.position]) : null;
+        if (gap) out.push({ key: part.id, field: 'arcStart', value: gap.start });
+        const span = gap ? gap.span : part.arc?.span ?? 100;
+        if (part.arc?.sweepBy !== undefined) out.push({ key: part.id, field: 'arcSweep', value: Math.round(arcSweepOf(props[part.arc.sweepBy]) * span) / 100 });
+        else if (gap) out.push({ key: part.id, field: 'arcSweep', value: span });
+        if (part.arc?.capBy !== undefined) out.push({ key: part.id, field: 'arcCap', value: String(props[part.arc.capBy] ?? 'butt') });
     }
     // A text slot with a condition is a layer shown while it holds (an affix text, shown with its switch and a non-empty text).
     for (const slot of template.anatomy) {

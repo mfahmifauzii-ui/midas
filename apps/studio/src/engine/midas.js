@@ -11285,6 +11285,8 @@ function iconOfSlot(slot) {
 }
 /** Whether a layer is one of an icon's layers inside a managed slot (not the slot itself). */
 function iconLayerOf(n, getNode) {
+    // A frame or part of the template's anatomy (a Progress fill inside its managed rail) is the template's own layer, never an icon's.
+    if (n.behavior?.group !== undefined || n.behavior?.part !== undefined) return false;
     // A component of a template (an Upload Item in an Upload's managed list) is no icon, nor is anything inside it: the walk stops at it.
     for (let p = n; p; p = getNode(p.parentId)) {
         if (p.isInstance && (getNode(p.sourceId) ?? componentById(p.sourceId))?.behavior?.templateId !== undefined) return false;
@@ -12381,13 +12383,16 @@ function ownedFieldsOf(n, getNode, components, labels) {
 function ownedTemplateOf(n, getNode, components, labels) {
     let inst = n.isInstance ? n : getNode(n.parentId);
     // A layer inside a container of the anatomy (the label box) belongs to the instance the container hangs under.
-    while (inst && !inst.isInstance && getNode(inst.sourceId)?.behavior?.group !== undefined) inst = getNode(inst.parentId);
+    // The container says so itself when its master is on another page (a managed container's copy is marked as its slot).
+    while (inst && !inst.isInstance && (getNode(inst.sourceId)?.behavior?.group !== undefined || inst.behavior?.group !== undefined || inst.behavior?.slot !== undefined)) inst = getNode(inst.parentId);
     if (!inst?.isInstance) return null;
     const binding = components.get(inst.sourceId)?.behavior;
     const template = binding && 'templateId' in binding ? BEHAVIOR_TEMPLATES.get(binding.templateId) : null;
     if (!template || n.isInstance || labels.get(inst.sourceId) === n.sourceId) return template;
     // A text slot other than the label (an affix text) or a container is owned by the template too: its text, visibility and fields come from the props.
-    return template.anatomy.some(s => (s.kind === 'text' || s.kind === 'frame') && s.id === getNode(n.sourceId)?.name) ? template : null;
+    // The layer's key is its master's name, or (a master on another page) its own marker or name.
+    const key = getNode(n.sourceId)?.name ?? n.behavior?.slot ?? n.behavior?.group ?? n.name;
+    return template.anatomy.some(s => (s.kind === 'text' || s.kind === 'frame') && s.id === key) ? template : null;
 }
 /** The label layer of every component (labelLayerOf: its first text layer, depth first), from one scan of the document. */
 function labelIdsOfComponents() {
