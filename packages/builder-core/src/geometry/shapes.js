@@ -187,7 +187,10 @@ function ellipseArcD(c, f) {
 }
 
 /** @param {any} n */
-export function strokeIsOn(n) { return !['group'].includes(n.type) && n.strokeWidth > 0 && n.strokeVisible !== false && !!n.stroke && n.stroke !== 'none'; }
+export function strokeIsOn(n) {
+    // A stroke whose every side has no width (a filled variant: the sides 0, the weight still 1) draws nothing, on every surface.
+    return !['group'].includes(n.type) && n.strokeWidth > 0 && n.strokeVisible !== false && !!n.stroke && n.stroke !== 'none' && (!RECT_LIKE.includes(n.type) || widest(strokeSideWidths(n)) > 0);
+}
 
 /**
  * The template-owned paint is absent (not merely hidden): no live stroke and no explicit suppression. A suppressed
