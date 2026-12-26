@@ -12,7 +12,8 @@ export function countPlan(current, wanted) {
     return { add: Math.max(0, target - current), remove: Math.max(0, current - target) };
 }
 
-/** The zero-padded number an item of a numbered box (a time column) is labelled with: its place from 0, in at least `pad` digits. */
-export function numberedLabel(index, pad = 2) {
-    return String(Math.max(0, Math.floor(index))).padStart(pad, '0');
+/** The zero-padded number an item of a numbered box (a time column) is labelled with: its place from 0 times the column's step (antd's hourStep), in at least `pad` digits. */
+export function numberedLabel(index, pad = 2, step = 1) {
+    const by = Number(step) > 0 ? Math.floor(Number(step)) : 1;
+    return String(Math.max(0, Math.floor(index)) * by).padStart(pad, '0');
 }

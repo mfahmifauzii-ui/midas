@@ -28,11 +28,18 @@ export const TIME_PANEL = {
         hours: { source: 'literal', type: 'number', default: 24 },
         minutes: { source: 'literal', type: 'number', default: 60 },
         seconds: { source: 'literal', type: 'number', default: 60 },
+        // antd's hourStep, minuteStep and secondStep: a column holds every step-th number (the counts follow).
+        hourStep: { source: 'literal', type: 'number', default: 1 },
+        minuteStep: { source: 'literal', type: 'number', default: 1 },
+        secondStep: { source: 'literal', type: 'number', default: 1 },
+        hourCount: { source: 'literal', type: 'number', default: 24, derived: { pages: { total: 'hours', size: 'hourStep' } } },
+        minuteCount: { source: 'literal', type: 'number', default: 60, derived: { pages: { total: 'minutes', size: 'minuteStep' } } },
+        secondCount: { source: 'literal', type: 'number', default: 60, derived: { pages: { total: 'seconds', size: 'secondStep' } } },
     },
     slots: [
-        { id: 'hoursList', name: 'Hour', description: 'The hours', holds: 'instance', accepts: ['antd-time-option'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'hoursBox', seed: [{ template: 'antd-time-option', follow: { size: 'size' } }], count: 'hours', numbered: { pad: 2 }, selected: 'selected' },
-        { id: 'minutesList', name: 'Minute', description: 'The minutes', holds: 'instance', accepts: ['antd-time-option'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'minutesBox', seed: [{ template: 'antd-time-option', follow: { size: 'size' } }], count: 'minutes', numbered: { pad: 2 }, selected: 'selected' },
-        { id: 'secondsList', name: 'Second', description: 'The seconds', holds: 'instance', accepts: ['antd-time-option'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'secondsBox', seed: [{ template: 'antd-time-option', follow: { size: 'size' } }], count: 'seconds', numbered: { pad: 2 }, selected: 'selected' },
+        { id: 'hoursList', name: 'Hour', description: 'The hours', holds: 'instance', accepts: ['antd-time-option'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'hoursBox', seed: [{ template: 'antd-time-option', follow: { size: 'size' } }], count: 'hourCount', numbered: { pad: 2, step: 'hourStep' }, selected: 'selected' },
+        { id: 'minutesList', name: 'Minute', description: 'The minutes', holds: 'instance', accepts: ['antd-time-option'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'minutesBox', seed: [{ template: 'antd-time-option', follow: { size: 'size' } }], count: 'minuteCount', numbered: { pad: 2, step: 'minuteStep' }, selected: 'selected' },
+        { id: 'secondsList', name: 'Second', description: 'The seconds', holds: 'instance', accepts: ['antd-time-option'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'secondsBox', seed: [{ template: 'antd-time-option', follow: { size: 'size' } }], count: 'secondCount', numbered: { pad: 2, step: 'secondStep' }, selected: 'selected' },
         // Now and OK: two Buttons, in that order (Now picks the current time, OK closes the popup).
         { id: 'actions', name: 'Action', description: 'Now and OK', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 0, max: 3, showEmpty: true, layout: 'horizontal', box: 'actionsBox', seed: [{ template: 'button', props: { label: 'Now' }, follow: { size: 'size' } }, { template: 'button', props: { label: 'OK' }, follow: { size: 'size' } }] },
     ],

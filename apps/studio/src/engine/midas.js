@@ -11700,7 +11700,7 @@ function syncCount(inst, template) {
         for (let k = 0; k < add; k++) seedSlot(inst, layer, def);
         for (let k = 0; k < remove; k++) doc.remove([items().at(-1).id]);
         if (def.numbered !== undefined) items().forEach((item, i) => {
-            const comp = componentById(item.sourceId), text = numberedLabel(i, def.numbered.pad);
+            const comp = componentById(item.sourceId), text = numberedLabel(i, def.numbered.pad, def.numbered.step ? values[def.numbered.step] : 1);
             let changed = false;
             for (const prop of ['label', 'value']) {
                 if (item.behavior?.props?.[prop] === text) continue;

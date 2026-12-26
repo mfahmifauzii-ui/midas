@@ -367,6 +367,8 @@ test('numbered boxes label their items by place with a zero pad', () => {
     assert.equal(numberedLabel(7), '07');
     assert.equal(numberedLabel(59), '59');
     assert.equal(numberedLabel(7, 3), '007');
+    // A step (antd's minuteStep 15) numbers every step-th: 00, 15, 30, 45.
+    assert.deepEqual([0, 1, 2, 3].map(i => numberedLabel(i, 2, 15)), ['00', '15', '30', '45']);
 });
 
 test('a time picked in the three columns is written as HH:mm:ss once every column has one, and OK closes the popup', () => {
@@ -403,7 +405,7 @@ test('the pickers are a trigger and a popup of a calendar and a time panel, and 
     assert.deepEqual(time.slots[0].accepts, ['antd-time-panel']);
     assert.equal(date.icons[0].role, 'calendar');
     assert.equal(time.icons[0].role, 'clock');
-    assert.deepEqual(panel.slots.slice(0, 3).map(x => [x.count, x.numbered.pad]), [['hours', 2], ['minutes', 2], ['seconds', 2]]);
+    assert.deepEqual(panel.slots.slice(0, 3).map(x => [x.count, x.numbered.pad, x.numbered.step]), [['hourCount', 2, 'hourStep'], ['minuteCount', 2, 'minuteStep'], ['secondCount', 2, 'secondStep']]);
     assert.deepEqual([panel.props.hours.default, panel.props.minutes.default, panel.props.seconds.default], [24, 60, 60]);
     assert.deepEqual(templateDependencies(date, [...TEMPLATES.values()]).sort(), ['antd-calendar', 'antd-time-panel']);
     assert.deepEqual(templateDependencies(panel, [...TEMPLATES.values()]).sort(), ['antd-time-option', 'button']);

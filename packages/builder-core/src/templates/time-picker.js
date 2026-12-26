@@ -6,7 +6,7 @@ import { pickerSchema } from './picker-base.js';
 // into the trigger's text, Now picks the current time and OK closes the popup (time-play.js).
 
 /** @type {TemplateSchema} */
-export const TIME_PICKER = pickerSchema({
+const BASE = pickerSchema({
     id: 'antd-time-picker',
     name: 'Time Picker',
     placeholder: 'Select time',
@@ -18,3 +18,15 @@ export const TIME_PICKER = pickerSchema({
     contentDescription: 'The time panel of the popup',
     max: 1,
 });
+
+// antd's hourStep, minuteStep and secondStep: the Time Panel in the popup takes them.
+export const TIME_PICKER = {
+    ...BASE,
+    props: {
+        ...BASE.props,
+        hourStep: { source: 'literal', type: 'number', default: 1 },
+        minuteStep: { source: 'literal', type: 'number', default: 1 },
+        secondStep: { source: 'literal', type: 'number', default: 1 },
+    },
+    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? { ...slot, propagate: { hourStep: 'hourStep', minuteStep: 'minuteStep', secondStep: 'secondStep' } } : slot)),
+};

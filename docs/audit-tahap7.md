@@ -18,7 +18,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 | Switch (`switch`) | checked, loading, disabled, checkedChildren/unCheckedChildren (teks atau ikon), Size | lengkap untuk prop antd |
 | Cascader (`antd-cascader`) | trigger dan popup Select, kolom per level, path dengan " / ", placeholder, clear, loading, placement | `multiple` (dengan checkbox dan `showCheckedStrategy`), `showSearch`, `changeOnSelect`, `expandTrigger: 'hover'`, `loadData`, `displayRender`, `Cascader.Panel`; export belum menggambar kolom |
 | Date Picker (`antd-date-picker`) | trigger, popup Calendar + Time Panel, Appearance box/underline, Status, clear, min/maxDate | `picker` date, month, year dan `range` (RangePicker) selesai (2026-12-26); `picker` week dan quarter; `variant` outlined/filled/borderless/underlined (baru box/underline); `presets`; `format`; `showTime` sebagai prop; `needConfirm`, `showNow`, `multiple`; `disabledDate` di export |
-| Time Picker (`antd-time-picker`) | trigger, popup Time Panel, Appearance, Status, clear | `use12Hours`, `hourStep`/`minuteStep`/`secondStep`, `format`, `showNow`, `RangePicker`, `disabledTime`, variant seperti Date Picker |
+| Time Picker (`antd-time-picker`) | trigger, popup Time Panel, Appearance, Status, clear | `hourStep`/`minuteStep`/`secondStep` selesai (2026-12-26); `use12Hours` (kolom AM/PM), `format`, `showNow`, `RangePicker`, `disabledTime`, variant seperti Date Picker |
 
 ## Data
 

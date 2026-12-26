@@ -774,6 +774,7 @@ function slotProblems(schema, templateIds, schemas) {
         }
         // Numbered: the items of a count box are labelled 00, 01, ... by their place (a time column), in the label and value props.
         if (slot.numbered !== undefined && (slot.count === undefined || !isPlainObject(slot.numbered) || !Number.isInteger(slot.numbered.pad))) out.push(`${tag} numbered must give a whole pad and needs a count box`);
+        if (slot.numbered?.step !== undefined && schema.props?.[slot.numbered.step]?.type !== 'number') out.push(`${tag} numbered step must name a number prop`);
         // Fill by value: the first `value` items of the box have a boolean prop on (a rating's stars), see box-status.js.
         // upload: a box of file cards Play adds to from picked or dropped files (upload.js); the area takes them.
         if (slot.upload !== undefined) {
