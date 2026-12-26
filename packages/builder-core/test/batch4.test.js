@@ -170,13 +170,13 @@ test('Goal Card: a head with an optional status Tag, the figures, a seeded Progr
 
 test('Tree Checkable: the Tree propagates it to its nodes, which hold a label-less Checkbox slot while it holds', () => {
     const [items] = get('antd-tree').slots;
-    assert.deepEqual(items.propagate, { checkable: 'checkable' });
+    assert.deepEqual(items.propagate, { checkable: 'checkable', showLine: 'showLine' });
     const check = get('antd-tree-node').slots.find(sl => sl.id === 'check');
     assert.deepEqual(check.accepts, ['checkbox']);
     // It sits in its own box before the label (antd's order), which holds while Checkable does.
     assert.equal(check.parent, 'checkBox');
     assert.deepEqual(get('antd-tree-node').anatomy.find(a => a.id === 'checkBox').shownWhen, { prop: 'checkable', is: true });
-    assert.deepEqual(get('antd-tree-node').anatomy.map(a => a.id), ['chevron', 'checkBox', 'label']);
+    assert.deepEqual(get('antd-tree-node').anatomy.map(a => a.id), ['guide', 'chevron', 'checkBox', 'label']);
     assert.deepEqual(check.seed[0].props, { hasLabel: false });
 });
 
@@ -199,4 +199,13 @@ test('a normal Progress at 100 is a success (antd): the success colour and its i
     assert.deepEqual([at({ percent: 100 }).isSuccess, at({ percent: 99 }).isSuccess, at({ percent: 100, status: 'exception' }).isSuccess], [true, false, false]);
     const visible = props => partWrites(p, at(props)).filter(w => w.field === 'visible' && w.value).map(w => w.key);
     assert.deepEqual(visible({ percent: 100 }), ['railBox', 'lineSuccess']);
+});
+
+test("antd Tree's showLine and checkStrictly: a guide line before each nested node, and checkboxes that follow each other unless strict", () => {
+    const tree = get('antd-tree'), node = get('antd-tree-node');
+    const guide = node.anatomy.find(a => a.id === 'guide');
+    assert.deepEqual([guide.shownWhen, guide.fillV], [{ prop: 'showLine', is: true }, true]);
+    assert.equal(node.tokenRoles.lineColor.l1, 'transparent');
+    assert.deepEqual(node.persistentStates.showLine.tokens, { paddingY: 'paddingYLine', rowMin: 'rowHeight' });
+    assert.deepEqual(tree.slots[0].conduct, { unless: 'checkStrictly' });
 });

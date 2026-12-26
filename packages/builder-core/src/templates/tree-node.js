@@ -15,6 +15,8 @@ export const TREE_NODE = {
     sampleProps: { label: 'Node' },
     element: { tag: 'li', attrs: { role: 'treeitem' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
+        // antd's showLine: a guide line down the row before the chevron (clear at l1), as tall as the row: while it shows, the row has no padding up and down and is its row height instead.
+        { id: 'guide', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'showLine', is: true } },
         { id: 'chevron', kind: 'glyph', glyph: 'chevronDown', optional: true, managed: true, shownWhen: { prop: 'hasChildren', is: true } },
         // The checkbox's box, between the chevron and the label (antd's switcher, checkbox, title), there while Checkable is on.
         { id: 'checkBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'checkable', is: true } },
@@ -36,27 +38,36 @@ export const TREE_NODE = {
         hasChildren: { source: 'literal', type: 'boolean', default: false },
         // Set by the Tree (propagate): a Checkbox before the label.
         checkable: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Tree (propagate): the guide line.
+        showLine: { source: 'literal', type: 'boolean', default: false },
         selected: { source: 'literal', type: 'boolean', default: false },
         // Set by a TreeSelect with treeCheckable (propagate): the checkbox is the node's pick, so checking it selects the node and a click on the node checks it (Play, link.js).
         checkSelects: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['textTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'chevronSize', 'bg', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'],
-        fromLevel: ['indent'],
+        fromSize: ['textTypography', 'paddingX', 'paddingY', 'paddingYLine', 'rowMin', 'rowHeight', 'lineWidth', 'gap', 'radius', 'chevronSize', 'bg', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'],
+        fromLevel: ['indent', 'lineColor'],
     },
     tokenKinds: {
-        textTypography: 'typography', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', chevronSize: 'length', indent: 'length',
+        textTypography: 'typography', paddingX: 'length', paddingY: 'length', paddingYLine: 'length', rowMin: 'length', rowHeight: 'length', lineWidth: 'length', lineColor: 'color', gap: 'length', radius: 'length', chevronSize: 'length', indent: 'length',
         bg: 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
     },
     tokenRoles: {
         textTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
         paddingX: spaceLadder([4, 6, 8, 10, 12]),
         paddingY: spaceLadder([2, 4, 4, 6, 8]),
+        // With the guide line: no padding up and down, the row is antd's title height (24 at md), so the lines of the rows meet.
+        paddingYLine: 'space-0',
+        rowMin: 'space-0',
+        rowHeight: spaceLadder([20, 24, 24, 28, 32]),
+        lineWidth: 'border-width',
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
         chevronSize: roleLadder(['icon-xs', 'icon-xs', 'icon-sm', 'icon-md', 'icon-lg']),
         indent: { l1: 'space-8', l2: 'space-24', l3: 'space-40', l4: 'space-56', default: 'space-8' },
+        // A root node has no parent to draw a line to.
+        lineColor: { l1: 'transparent', l2: 'border', l3: 'border', l4: 'border', default: 'border' },
         bg: 'transparent',
         'bg-selected': 'bg-subtle',
         fg: 'fg',
@@ -67,11 +78,12 @@ export const TREE_NODE = {
     persistentStates: {
         hasChildren: { prop: 'hasChildren', tokens: {}, marker: true },
         checkSelects: { prop: 'checkSelects', tokens: {}, marker: true },
+        showLine: { prop: 'showLine', tokens: { paddingY: 'paddingYLine', rowMin: 'rowHeight' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
     previewStates: {},
-    statePseudo: { hasChildren: '[data-has-children]', checkSelects: '[data-check-selects]', selected: '[data-selected]', disabled: ':disabled' },
+    statePseudo: { hasChildren: '[data-has-children]', showLine: '[data-show-line]', checkSelects: '[data-check-selects]', selected: '[data-selected]', disabled: ':disabled' },
     // Folding: the chevron's press flips the local state `collapsed`; Play hides the rows under a folded row by their depth (the Level mode, prototype/fold.js).
     fold: { level: 'level' },
     // Controlled: a TreeSelect's export keeps which nodes are open (antd's treeExpandedKeys), so it can load a node's children when it opens.
@@ -82,7 +94,8 @@ export const TREE_NODE = {
     parts: [],
     playOnly: [],
     display: {
-        root: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', gap: 'gap' },
+        root: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', minHeight: 'rowMin', gap: 'gap' },
+        guide: { fill: 'lineColor', width: 'lineWidth' },
         chevron: { fill: 'fg', size: 'chevronSize' },
         label: { fill: 'fg', typography: 'textTypography' },
     },

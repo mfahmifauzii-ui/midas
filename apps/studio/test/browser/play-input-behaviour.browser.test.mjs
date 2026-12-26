@@ -255,6 +255,27 @@ inStudio('Tree: a chevron folds the rows under its node and unfolds them', 'antd
     assert.deepEqual(await shown(), ['Root', 'Child', 'Sibling'], 'the inner fold is remembered');
 });
 
+inStudio('Tree checkable: a parent checkbox checks the nodes under it, and follows its children (mixed while some are)', 'antd-tree', [['checkbox', 'Checkbox'], ['antd-tree-node', 'Tree Node']], async (page, id) => {
+    await setOn(page, id, 'checkable', true);
+    const nodes = await partsOf(page, id, 'antd-tree-node');
+    await setOn(page, nodes[0], 'hasChildren', true);
+    await setOn(page, nodes[1], 'level', 'l2');
+    await setOn(page, nodes[2], 'level', 'l2');
+    const root = await play(page, id, 'tree');
+    const rows = root.locator('[data-fold-level]');
+    const box = n => rows.nth(n).locator('[data-toggle]').first();
+    const states = async () => { const out = []; for (let i = 0; i < 4; i++) out.push(await box(i).evaluate(b => (b.hasAttribute('data-indeterminate') ? 'mixed' : b.hasAttribute('data-checked') ? 'on' : 'off'))); return out; };
+    await box(0).click();
+    await settle(page, 4);
+    assert.deepEqual(await states(), ['on', 'on', 'on', 'off']);
+    await box(1).click();
+    await settle(page, 4);
+    assert.deepEqual(await states(), ['mixed', 'off', 'on', 'off']);
+    await box(1).click();
+    await settle(page, 4);
+    assert.deepEqual(await states(), ['on', 'on', 'on', 'off']);
+});
+
 inStudio('InputNumber spinner: buttons step inside min and max, a typed number is committed on blur', 'inputnumber', [], async (page, id) => {
     await setOn(page, id, 'mode', 'spinner');
     await setOn(page, id, 'min', 0);

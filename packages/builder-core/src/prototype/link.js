@@ -5,7 +5,7 @@
 /** @typedef {{ getAttribute(n: string): string | null, hasAttribute(n: string): boolean, setAttribute(n: string, v: string): void, removeAttribute(n: string): void, closest(sel: string): any, querySelector(sel: string): any, querySelectorAll(sel: string): any }} LinkElement */
 
 /** Writes a toggle's state attributes as a click on it would: its own attribute, the one it clears while mixed, and its aria. */
-function setToggleState(toggle, on, mixed = false) {
+export function setToggleState(toggle, on, mixed = false) {
     const attr = toggle.getAttribute('data-toggle'), clears = toggle.getAttribute('data-toggle-clears');
     const write = (name, value) => (value ? toggle.setAttribute(name, '') : toggle.removeAttribute(name));
     write(attr, on);

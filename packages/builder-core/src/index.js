@@ -79,6 +79,7 @@ export * from './prototype/upload.js';
 export * from './prototype/suggest.js';
 export * from './prototype/fold.js';
 export * from './prototype/link.js';
+export * from './prototype/conduct.js';
 export * from './prototype/overlay-place.js';
 export * from './prototype/press.js';
 export * from './prototype/filter.js';
