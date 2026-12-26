@@ -396,6 +396,34 @@ inStudio('Date Picker: days outside Min and Max cannot be picked', 'antd-date-pi
     assert.match(await written(), /-15/, 'a day inside the range is written');
 });
 
+inStudio('Date Picker presets (antd): a preset beside the calendar writes its date, or its range, and closes the popup', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar'], ['antd-picker-preset', 'Picker Preset'], ['antd-picker-presets', 'Picker Presets']], async (page, id) => {
+    await page.evaluate(id => {
+        const doc = window.midas.doc, all = doc.data.pages.flatMap(p => p.nodes);
+        const box = doc.descendants(id).find(n => n.behavior?.group === 'popupBox' || n.propBind?.slot === 'popupContent');
+        window.midas.instantiate(all.find(n => n.component && n.behavior?.templateId === 'antd-picker-presets').id, null, box);
+    }, id);
+    await settle(page, 4);
+    const root = await play(page, id, 'date-picker-presets');
+    const trigger = root.locator('[data-press="toggle"]').first();
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const today = new Date(), weekAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
+    const presets = root.locator('[data-date-preset]');
+    await trigger.click();
+    await settle(page, 4);
+    assert.deepEqual(await presets.allTextContents(), ['Today', 'Yesterday', 'Last 7 days']);
+    await page.screenshot({ path: resolve(ARTIFACTS, 'play-date-picker-presets.png') });
+    await presets.filter({ hasText: 'Today' }).click();
+    await settle(page, 4);
+    assert.equal((await trigger.textContent()).trim(), iso(today));
+    assert.equal(await root.evaluate(r => r.hasAttribute('data-open')), false, 'a preset closes the popup');
+    await trigger.click();
+    await settle(page, 4);
+    assert.equal(await root.locator(`[data-cal-cell][data-value="${iso(today)}"]`).getAttribute('data-selected'), '', 'the calendar shows the preset day');
+    await presets.filter({ hasText: 'Last 7 days' }).click();
+    await settle(page, 4);
+    assert.equal((await trigger.textContent()).trim(), `${iso(weekAgo)} – ${iso(today)}`);
+});
+
 inStudio('Date Picker picker month (antd): the Calendar opens on the months and a month clicked is written', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar']], async (page, id) => {
     await setOn(page, id, 'picker', 'month');
     const [calendar] = await partsOf(page, id, 'antd-calendar');

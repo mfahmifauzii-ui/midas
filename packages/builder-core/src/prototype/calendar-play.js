@@ -54,6 +54,15 @@ function finish(root) {
     if (!field.querySelector('[data-time-panel]')) closeField(field);
 }
 
+/** Sets a calendar's choice (a preset picked beside it): the value, the end of a range, and the month shown, then draws it again. */
+export function setCalendarValue(root, value, end = '') {
+    root.setAttribute('data-cal-value', value);
+    root.setAttribute('data-cal-end', end);
+    root.removeAttribute('data-cal-focus');
+    if (/^\d{4}-\d{2}/.test(value)) { root.setAttribute('data-cal-year', value.slice(0, 4)); root.setAttribute('data-cal-month', String(Number(value.slice(5, 7)))); }
+    render(root);
+}
+
 /** Empties a calendar's choice (the value and the end of a range) and draws it again. */
 export function clearCalendar(root) {
     root.setAttribute('data-cal-value', '');

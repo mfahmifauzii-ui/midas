@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyConduct, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, fillKey, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyConduct, applyPreset, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, fillKey, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -789,6 +789,8 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         if (!removeChip(e.target)) applyPress(e.target);
         // A calendar's arrows, title and month or year cells move its view (see calendar-play.js).
         applyCalendar(e.target);
+        // A preset beside the calendar (antd's presets) picks its date and closes the picker.
+        applyPreset(e.target);
         // A time panel's options and actions write the time into its field (see time-play.js).
         applyTime(e.target);
         // A rating's stars fill up to the one clicked (see fill-play.js).

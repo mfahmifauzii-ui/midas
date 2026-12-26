@@ -110,6 +110,8 @@ const MODELS = {
     'antd-tree': generated('antd-tree'),
     'antd-time-option': generated('antd-time-option'),
     'antd-time-panel': generated('antd-time-panel'),
+    'antd-picker-preset': generated('antd-picker-preset'),
+    'antd-picker-presets': generated('antd-picker-presets'),
     'antd-date-picker': generated('antd-date-picker'),
     'antd-time-picker': generated('antd-time-picker'),
     'table-toolbar': generated('table-toolbar'),

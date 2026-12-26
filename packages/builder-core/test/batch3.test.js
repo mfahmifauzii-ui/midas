@@ -401,13 +401,13 @@ test('the pickers are a trigger and a popup of a calendar and a time panel, and 
     for (const id of ['antd-time-option', 'antd-time-panel', 'antd-date-picker', 'antd-time-picker']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
     assert.deepEqual(date.press, [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }]);
     assert.deepEqual(date.popups, [{ slot: 'popupContent', state: 'open', gap: 'popupGap' }]);
-    assert.deepEqual(date.slots[0].accepts, ['antd-calendar', 'antd-time-panel']);
+    assert.deepEqual(date.slots[0].accepts, ['antd-picker-presets', 'antd-calendar', 'antd-time-panel']);
     assert.deepEqual(time.slots[0].accepts, ['antd-time-panel']);
     assert.equal(date.icons[0].role, 'calendar');
     assert.equal(time.icons[0].role, 'clock');
     assert.deepEqual(panel.slots.slice(0, 3).map(x => [x.count, x.numbered.pad, x.numbered.step]), [['hourCount', 2, 'hourStep'], ['minuteCount', 2, 'minuteStep'], ['secondCount', 2, 'secondStep']]);
     assert.deepEqual([panel.props.hours.default, panel.props.minutes.default, panel.props.seconds.default], [24, 60, 60]);
-    assert.deepEqual(templateDependencies(date, [...TEMPLATES.values()]).sort(), ['antd-calendar', 'antd-time-panel']);
+    assert.deepEqual(templateDependencies(date, [...TEMPLATES.values()]).sort(), ['antd-calendar', 'antd-picker-presets', 'antd-time-panel']);
     assert.deepEqual(templateDependencies(panel, [...TEMPLATES.values()]).sort(), ['antd-time-option', 'button']);
     assert.equal(panel.anatomy.find(x => x.id === 'hoursBox').clip, true);
 });

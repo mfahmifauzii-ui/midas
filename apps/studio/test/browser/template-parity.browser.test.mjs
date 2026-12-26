@@ -173,6 +173,7 @@ const CASES = [
     { name: 'Select multiple wrapped', id: 'antd-select', deps: ['antd-tag', 'antd-select-option'], props: { mode: 'multiple' }, childBox: 'optionsBox', childProps: [{ active: true, label: 'A rather long option label' }, { active: true, label: 'Another long option label' }], pixelShare: 0.08 },
     { name: 'Select group heading', id: 'antd-select-option', deps: [], props: { label: 'Asia', heading: true } },
     { name: 'Autocomplete', id: 'antd-autocomplete', deps: ['antd-select-option'] },
+    { name: 'Picker Presets', id: 'antd-picker-presets', deps: ['antd-picker-preset'], pixelShare: 0.08 },
     { name: 'Cascader', id: 'antd-cascader', deps: ['antd-cascader-option'] },
     { name: 'Cascader multiple', id: 'antd-cascader', deps: ['checkbox', 'antd-tag', 'antd-cascader-option'], props: { multiple: true } },
     { name: 'Cascader Option checkable', id: 'antd-cascader-option', deps: ['checkbox'], props: { checkable: true } },
