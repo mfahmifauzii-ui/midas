@@ -37,7 +37,7 @@ export const TOOLTIP = {
         arrow: { source: 'literal', type: 'boolean', default: true },
         pointAtCenter: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'arrow', is: true }, remembered: true },
         trigger: { source: 'literal', type: 'enum', options: ['hover', 'focus', 'click', 'contextMenu'], default: 'hover' },
-        // antd's color: the bubble's fill, the brand by default or one of the colour presets (its solid step).
+        // antd's color: the bubble's fill, colorBgSpotlight by default or one of the colour presets (its solid step).
         color: { source: 'variable', collection: 'Color', modes: ['default', ...COLOR_PRESETS], defaultMode: 'default' },
         label: { source: 'literal', type: 'string', default: 'Helpful contextual information.', node: { key: 'label', field: 'text' } },
         hasLeading: { source: 'literal', type: 'boolean', default: false },
@@ -51,25 +51,26 @@ export const TOOLTIP = {
     ],
     tokens: {
         fromColor: ['bg'],
-        fromSize: ['fg', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'arrowSize', 'labelTypography'],
+        fromSize: ['fg', 'shadow', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'arrowSize', 'labelTypography'],
     },
     tokenKinds: {
-        bg: 'color', fg: 'color',
+        bg: 'color', fg: 'color', shadow: 'dropShadow',
         paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', arrowSize: 'length',
         labelTypography: 'typography',
     },
-    // Modula: brand background, on-brand text, padding 12 x 8, gap 8, radius 8. The ladder keeps md at those values.
+    // antd's tooltip at md: colorBgSpotlight under colorTextLightSolid, padding 6 x 8, fontSize, borderRadius and dropShadowPopover (a filter, so the arrow is shaded too).
     tokenRoles: {
-        bg: { default: 'brand', ...presetRoleMap('solid') },
-        fg: 'bg',
-        paddingX: spaceLadder([8, 10, 12, 14, 16]),
-        paddingY: spaceLadder([4, 6, 8, 10, 12]),
+        bg: { default: 'bg-spotlight', ...presetRoleMap('solid') },
+        fg: 'solid-text',
+        shadow: 'shadow-popover',
+        paddingX: spaceLadder([4, 6, 8, 10, 12]),
+        paddingY: spaceLadder([2, 4, 6, 8, 10]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap', 'gap-lg']),
         radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         // Modula: arrow 8 at md.
         arrowSize: spaceLadder([6, 6, 8, 10, 10]),
-        labelTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
+        labelTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
     },
     persistentStates: {},
     previewStates: {},
@@ -80,7 +81,7 @@ export const TOOLTIP = {
     ],
     display: {
         root: { gap: 'gap' },
-        bubble: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
+        bubble: { fill: 'bg', dropShadow: 'shadow', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
         label: { fill: 'fg', typography: 'labelTypography' },
         leading: { size: 'iconSize' },
     },

@@ -128,9 +128,9 @@ export const SUBMENU = {
         popupPadding: 'space-0',
         popupPaddingFloat: spaceLadder([2, 4, 4, 4, 6]),
         popupRadius: 'radius-none',
-        popupRadiusFloat: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        popupRadiusFloat: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
         popupBg: 'transparent',
-        popupBgFloat: { light: 'bg', dark: 'brand-active', default: 'bg' },
+        popupBgFloat: { light: 'bg-elevated', dark: 'brand-active', default: 'bg-elevated' },
         popupShadow: 'shadow-none',
         popupShadowFloat: 'shadow-float',
         // A Menu Item's underline: the title of a horizontal sub menu that holds the selected item is underlined as the item would be.

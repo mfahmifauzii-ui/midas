@@ -415,13 +415,19 @@ inStudio('Time Picker use12Hours (antd): the hours are 12, 01 to 11, an AM | PM 
     await page.screenshot({ path: resolve(ARTIFACTS, 'play-time-picker-12.png') });
 });
 
-inStudio('Date Picker presets (antd): a preset beside the calendar writes its date, or its range, and closes the popup', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar'], ['antd-picker-preset', 'Picker Preset'], ['antd-picker-presets', 'Picker Presets']], async (page, id) => {
+inStudio('Date Picker presets (antd): a preset left of the calendar writes its date, or its range, and closes the popup', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar'], ['antd-picker-preset', 'Picker Preset'], ['antd-picker-presets', 'Picker Presets']], async (page, id) => {
     await page.evaluate(id => {
         const doc = window.midas.doc, all = doc.data.pages.flatMap(p => p.nodes);
         const box = doc.descendants(id).find(n => n.behavior?.group === 'popupBox' || n.propBind?.slot === 'popupContent');
         window.midas.instantiate(all.find(n => n.component && n.behavior?.templateId === 'antd-picker-presets').id, null, box);
     }, id);
     await settle(page, 4);
+    // Put in last, the presets still stand first (antd's left column): the slot's `leading`.
+    assert.equal(await page.evaluate(id => {
+        const doc = window.midas.doc, all = doc.data.pages.flatMap(p => p.nodes), box = doc.descendants(id).find(n => n.behavior?.group === 'popupBox' || n.propBind?.slot === 'popupContent');
+        const first = doc.children(box.id)[0];
+        return all.find(n => n.id === first?.sourceId)?.behavior?.templateId;
+    }, id), 'antd-picker-presets');
     const root = await play(page, id, 'date-picker-presets');
     const trigger = root.locator('[data-press="toggle"]').first();
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

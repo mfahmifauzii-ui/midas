@@ -29,5 +29,5 @@ export const TIME_PICKER = {
         secondStep: { source: 'literal', type: 'number', default: 1 },
         use12Hours: { source: 'literal', type: 'boolean', default: false },
     },
-    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? { ...slot, propagate: { hourStep: 'hourStep', minuteStep: 'minuteStep', secondStep: 'secondStep', use12Hours: 'use12Hours' } } : slot)),
+    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? { ...slot, propagate: { ...slot.propagate, hourStep: 'hourStep', minuteStep: 'minuteStep', secondStep: 'secondStep', use12Hours: 'use12Hours' } } : slot)),
 };

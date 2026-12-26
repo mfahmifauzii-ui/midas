@@ -52,6 +52,8 @@ export const NODE_PROPERTIES = {
         size: { kind: 'length', css: ['width', 'height'] },
         // An effect token: the elevation of the box, a list of drop shadows (an empty list is none).
         shadow: { kind: 'effect', css: 'box-shadow' },
+        // An effect token drawn as drop shadows (antd v6's dropShadowPopover): it shades the box and its arrow together, so it is a filter, not a box-shadow.
+        dropShadow: { kind: 'dropShadow', css: 'filter' },
     },
     text: {
         fill: { kind: 'color', css: 'color' },
@@ -596,6 +598,7 @@ export const VARIABLE_KEYS = {
     strokeBottomWidth: ['strokeB'],
     size: ['w', 'h'],
     shadow: ['effects'],
+    dropShadow: ['effects'],
 };
 
 /**

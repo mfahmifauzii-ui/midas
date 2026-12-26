@@ -26,6 +26,8 @@ const BASE = pickerSchema({
 // Min and Max (ISO dates) are the Calendar's own limits, set from the picker: its popup's Calendar takes them (propagate), the Time Panel beside it has none.
 export const DATE_PICKER = {
     ...BASE,
+    // A click on a preset in the popup (Picker Presets, antd presets) writes its date: Play by date-preset.js, the export through onChange.
+    dateField: { ...BASE.dateField, presets: true },
     props: {
         ...BASE.props,
         minDate: { source: 'literal', type: 'string', default: '' },
@@ -37,7 +39,10 @@ export const DATE_PICKER = {
     },
     slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? {
         ...slot,
+        // antd's presets stand left of the calendar, wherever the column was put in.
+        leading: ['antd-picker-presets'],
         propagate: {
+            ...slot.propagate,
             minDate: 'minDate', maxDate: 'maxDate', range: 'range',
             picker: { prop: 'type', map: VIEWS, only: ['antd-calendar'] },
             pickerView: { from: 'picker', prop: 'picker', map: VIEWS, only: ['antd-calendar'] },

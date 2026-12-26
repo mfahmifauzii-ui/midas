@@ -2,9 +2,9 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Picker Preset and Picker Presets (antd DatePicker presets): a column of quick choices beside the Calendar in a Date Picker's popup. A preset is a row (the Select Option's look)
+// Picker Preset and Picker Presets (antd DatePicker presets): a column of quick choices left of the Calendar in a Date Picker's popup (the popup slot's `leading`). A preset is a row (the Select Option's look)
 // with a label and its date: `today`, a count of days from today (`-1`, `+7`), an ISO date, or a range `start..end` of those. In Play a click writes the date into the picker's
-// trigger, sets the calendar to it and closes the popup (prototype/date-preset.js); the export draws it and the host handles the click. Ant Design structure only.
+// trigger, sets the calendar to it and closes the popup (prototype/date-preset.js); the exported Date Picker hands it to onChange and closes. Ant Design structure only.
 
 /** @type {TemplateSchema} */
 export const PICKER_PRESET = {

@@ -55,10 +55,10 @@ export const RATE_STAR = {
         tooltipPlacement: { source: 'literal', type: 'enum', options: ['top', 'bottom', 'auto'], default: 'top', visibleIf: { prop: 'tooltip', empty: false } },
     },
     // antd: a 20 px star, #fadb14 (the warning colour) when filled, the split colour when empty; the tooltip is the Tooltip's bubble.
-    tokens: { fromSize: ['iconSize', 'fgFirst', 'fgSecond', 'fg-filled', 'characterTypography', 'tipGap', 'tipPaddingX', 'tipPaddingY', 'tipRadius', 'tipTypography', 'tip-bg', 'tip-fg'] },
+    tokens: { fromSize: ['iconSize', 'fgFirst', 'fgSecond', 'fg-filled', 'characterTypography', 'tipGap', 'tipPaddingX', 'tipPaddingY', 'tipRadius', 'tipTypography', 'tip-shadow', 'tip-bg', 'tip-fg'] },
     tokenKinds: {
         iconSize: 'length', fgFirst: 'color', fgSecond: 'color', 'fg-filled': 'color', characterTypography: 'typography',
-        tipGap: 'length', tipPaddingX: 'length', tipPaddingY: 'length', tipRadius: 'length', tipTypography: 'typography', 'tip-bg': 'color', 'tip-fg': 'color',
+        tipGap: 'length', tipPaddingX: 'length', tipPaddingY: 'length', tipRadius: 'length', tipTypography: 'typography', 'tip-bg': 'color', 'tip-shadow': 'dropShadow', 'tip-fg': 'color',
     },
     tokenRoles: {
         iconSize: roleLadder(['icon-sm', 'icon-md', 'icon-lg', 'icon-xl', 'icon-xl']),
@@ -67,12 +67,12 @@ export const RATE_STAR = {
         'fg-filled': 'preset-warning-solid',
         characterTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-lg']),
         tipGap: roleLadder(['gap-xs', 'gap-xs', 'gap-sm', 'gap-sm', 'gap']),
-        tipPaddingX: spaceLadder([8, 10, 12, 14, 16]),
-        tipPaddingY: spaceLadder([4, 6, 8, 10, 12]),
+        tipPaddingX: spaceLadder([4, 6, 8, 10, 12]),
+        tipPaddingY: spaceLadder([2, 4, 6, 8, 10]),
         tipRadius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
-        tipTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
-        'tip-bg': 'brand',
-        'tip-fg': 'bg',
+        tipTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
+        'tip-bg': 'bg-spotlight', 'tip-shadow': 'shadow-popover',
+        'tip-fg': 'solid-text',
     },
     // A half star fills its first half; a whole one (filled or previewed) both, declared after the halves.
     persistentStates: {
@@ -94,7 +94,7 @@ export const RATE_STAR = {
         charSecondBox: { width: 'iconSize' },
         charFirst: { fill: 'fgFirst', typography: 'characterTypography' },
         charSecond: { fill: 'fgSecond', typography: 'characterTypography' },
-        tipBox: { fill: 'tip-bg', radius: 'tipRadius', paddingX: 'tipPaddingX', paddingY: 'tipPaddingY' },
+        tipBox: { fill: 'tip-bg', dropShadow: 'tip-shadow', radius: 'tipRadius', paddingX: 'tipPaddingX', paddingY: 'tipPaddingY' },
         tip: { fill: 'tip-fg', typography: 'tipTypography' },
     },
     slots: [{ id: 'tipContent', name: 'Tooltip', description: 'The hint shown while the pointer is over the star', holds: 'content', min: 0, layout: 'horizontal', box: 'tipBox' }],

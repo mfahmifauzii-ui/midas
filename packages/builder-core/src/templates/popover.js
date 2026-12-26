@@ -44,23 +44,21 @@ export const POPOVER = {
         { id: 'actionButtons', name: 'Actions', description: 'Buttons at the end of the panel', holds: 'instance', min: 0, max: 3, accepts: ['button'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', box: 'actions', seed: [{ template: 'button', props: { label: 'OK' }, follow: { size: 'size' } }] },
     ],
     tokens: {
-        fromSize: ['bg', 'fg', 'fgSecondary', 'border', 'borderWidth', 'shadow', 'padding', 'gap', 'gapTrigger', 'radius', 'arrowSize', 'titleTypography', 'bodyTypography'],
+        fromSize: ['bg', 'fg', 'fgSecondary', 'shadow', 'padding', 'gap', 'gapTrigger', 'radius', 'arrowSize', 'titleTypography', 'bodyTypography'],
     },
     tokenKinds: {
-        bg: 'color', fg: 'color', fgSecondary: 'color', border: 'color', shadow: 'effect',
-        borderWidth: 'length', padding: 'length', gap: 'length', gapTrigger: 'length', radius: 'length', arrowSize: 'length',
+        bg: 'color', fg: 'color', fgSecondary: 'color', shadow: 'dropShadow',
+        padding: 'length', gap: 'length', gapTrigger: 'length', radius: 'length', arrowSize: 'length',
         titleTypography: 'typography', bodyTypography: 'typography',
     },
-    // Modula: panel padding 16 and gap 16 at md, radius 12, a subtle border. The ladder keeps md at those values.
+    // antd v6's popover at md: padding 12, 8 under the title, borderRadiusLG on colorBgElevated, no border, and dropShadowPopover (a filter: the arrow is shaded too).
     tokenRoles: {
-        bg: 'bg',
+        bg: 'bg-elevated',
         fg: 'fg',
         fgSecondary: 'fg-secondary',
-        border: 'border-secondary',
-        borderWidth: 'border-width',
-        shadow: 'shadow-float',
-        padding: spaceLadder([12, 14, 16, 20, 24]),
-        gap: spaceLadder([8, 12, 16, 20, 24]),
+        shadow: 'shadow-popover',
+        padding: spaceLadder([8, 10, 12, 14, 16]),
+        gap: spaceLadder([4, 6, 8, 10, 12]),
         gapTrigger: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-sm', 'gap-sm']),
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
         // The arrow: Popconfirm's.
@@ -75,7 +73,7 @@ export const POPOVER = {
     playOnly: [],
     display: {
         root: { gap: 'gapTrigger' },
-        panelBox: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', shadow: 'shadow', paddingX: 'padding', paddingY: 'padding', gap: 'gap' },
+        panelBox: { fill: 'bg', radius: 'radius', dropShadow: 'shadow', paddingX: 'padding', paddingY: 'padding', gap: 'gap' },
         actions: { gap: 'gap' },
         title: { fill: 'fg', typography: 'titleTypography' },
         description: { fill: 'fgSecondary', typography: 'bodyTypography' },

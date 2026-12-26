@@ -4377,6 +4377,47 @@
     },
     {
       "collection": "Primitives",
+      "name": "shadow/popover",
+      "type": "effect",
+      "values": {
+        "Base": {
+          "literal": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.08,
+              "x": 0,
+              "y": 6,
+              "blur": 16,
+              "spread": 0
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.12,
+              "x": 0,
+              "y": 3,
+              "blur": 6,
+              "spread": 0
+            },
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.05,
+              "x": 0,
+              "y": 9,
+              "blur": 28,
+              "spread": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "shadow/card-hover",
       "type": "effect",
       "values": {
@@ -4655,6 +4696,25 @@
           "alias": {
             "collection": "Primitives",
             "name": "shadow/secondary"
+          }
+        }
+      }
+    },
+    {
+      "collection": "Semantic",
+      "name": "dropShadowPopover",
+      "type": "effect",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/popover"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/popover"
           }
         }
       }
@@ -5262,6 +5322,7 @@
       "Primitives/shadow/none",
       "Primitives/shadow/handle",
       "Primitives/shadow/secondary",
+      "Primitives/shadow/popover",
       "Primitives/shadow/card-hover",
       "Primitives/shadow/card-borderless",
       "Primitives/shadow/drawer-right",
@@ -5270,6 +5331,7 @@
       "Primitives/shadow/drawer-down",
       "Semantic/boxShadowNone",
       "Semantic/boxShadowSecondary",
+      "Semantic/dropShadowPopover",
       "Semantic/boxShadowHandle",
       "Semantic/boxShadowCardHover",
       "Semantic/boxShadowCardBorderless",

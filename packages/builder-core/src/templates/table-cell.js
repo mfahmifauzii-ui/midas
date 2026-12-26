@@ -96,9 +96,9 @@ export const TABLE_CELL = {
     tokens: {
         ...base.tokens,
         fromType: [...base.tokens.fromType, 'bg-header', 'bg-hover', 'bg-selected', 'bg-striped', 'bg-highlight', 'borderRow', 'borderWidthRow'],
-        fromSize: [...base.tokens.fromSize, 'caretWidth', 'caretHeight', 'caretGap', 'cellPaddingX', 'cellPaddingY', 'cellGap', 'expandIconSize', 'filterIconColour', 'filterActive', 'filterIconSize', 'filterBg', 'filterBorder', 'filterBorderWidth', 'filterShadow', 'filterRadius', 'filterPadding', 'filterGap'],
+        fromSize: [...base.tokens.fromSize, 'caretWidth', 'caretHeight', 'caretGap', 'cellPaddingX', 'cellPaddingY', 'cellGap', 'expandIconSize', 'filterIconColour', 'filterActive', 'filterIconSize', 'filterBg', 'filterShadow', 'filterRadius', 'filterPadding', 'filterGap'],
     },
-    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', 'bg-striped': 'color', 'bg-highlight': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length', expandIconSize: 'length', filterIconColour: 'color', filterActive: 'color', filterIconSize: 'length', filterBg: 'color', filterBorder: 'color', filterBorderWidth: 'length', filterShadow: 'effect', filterRadius: 'length', filterPadding: 'length', filterGap: 'length' },
+    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', 'bg-striped': 'color', 'bg-highlight': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length', expandIconSize: 'length', filterIconColour: 'color', filterActive: 'color', filterIconSize: 'length', filterBg: 'color', filterShadow: 'effect', filterRadius: 'length', filterPadding: 'length', filterGap: 'length' },
     tokenRoles: {
         ...base.tokenRoles,
         'bg-header': 'bg-subtle',
@@ -129,11 +129,11 @@ export const TABLE_CELL = {
         filterIconColour: 'fg-secondary',
         filterActive: 'preset-primary-solid',
         filterIconSize: roleLadder(['icon-xs', 'icon-xs', 'icon-xs', 'icon-sm', 'icon-sm']),
-        filterBg: 'bg',
-        filterBorder: 'border-secondary',
-        filterBorderWidth: 'border-width',
+        // antd's filter dropdown: the elevated panel, no border.
+        filterBg: 'bg-elevated',
         filterShadow: 'shadow-float',
-        filterRadius: roleLadder(['radius', 'radius', 'radius-lg', 'radius-lg', 'radius-lg']),
+        // antd v6's filter dropdown: borderRadius, not LG.
+        filterRadius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
         filterPadding: spaceLadder([8, 8, 8, 12, 12]),
         filterGap: spaceLadder([8, 8, 8, 12, 12]),
     },
@@ -174,7 +174,7 @@ export const TABLE_CELL = {
         expandIcon: { size: 'expandIconSize' },
         filterBox: { gap: 'cellGap' },
         filterIcon: { size: 'filterIconSize' },
-        filterPanelBox: { fill: 'filterBg', stroke: 'filterBorder', strokeWidth: 'filterBorderWidth', shadow: 'filterShadow', radius: 'filterRadius', paddingX: 'filterPadding', paddingY: 'filterPadding', gap: 'filterGap' },
+        filterPanelBox: { fill: 'filterBg', shadow: 'filterShadow', radius: 'filterRadius', paddingX: 'filterPadding', paddingY: 'filterPadding', gap: 'filterGap' },
         filterActions: { gap: 'filterGap' },
     },
     events: [],

@@ -56,7 +56,7 @@ export const AVATAR_GROUP = {
         // antd's default avatar: the placeholder colour with white text; the group's border colour round it.
         'more-bg': { default: 'placeholder', ...presetRoleMap('subtle') }, 'more-fg': { default: 'solid-text', ...presetRoleMap('text') }, 'more-border': 'bg', borderWidth: 'border-width',
         // The popover of the hidden Avatars: the Popover's panel.
-        'panel-bg': 'bg', panelShadow: 'shadow-float', panelPadding: spaceLadder([8, 8, 12, 12, 16]), panelRadius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']), panelGap: roleLadder(['gap-xs', 'gap-xs', 'gap-sm', 'gap-sm', 'gap']),
+        'panel-bg': 'bg-elevated', panelShadow: 'shadow-float', panelPadding: spaceLadder([8, 8, 12, 12, 16]), panelRadius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']), panelGap: roleLadder(['gap-xs', 'gap-xs', 'gap-sm', 'gap-sm', 'gap']),
     },
     persistentStates: {},
     previewStates: {},

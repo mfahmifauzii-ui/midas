@@ -64,6 +64,8 @@ export const CALENDAR = {
         title: { source: 'literal', type: 'string', default: 'December 2026', node: { key: 'title', field: 'text' } },
         weeks: { source: 'literal', type: 'number', default: 6, derived: { map: { prop: 'type', values: { date: 6, month: 4, year: 4 } } } },
         columns: { source: 'literal', type: 'number', default: 7, derived: { map: { prop: 'type', values: { date: 7, month: 3, year: 3 } } } },
+        // Set by the picker that holds it (propagate): in its popup the panel is the popup's (antd), with no card of its own: no border, corner or fill.
+        embedded: { source: 'literal', type: 'boolean', default: false },
         prevIcon: { source: 'literal', type: 'iconComponent', default: null },
         nextIcon: { source: 'literal', type: 'iconComponent', default: null },
     },
@@ -80,16 +82,17 @@ export const CALENDAR = {
     // The arrows move the view; the title switches it.
     press: [{ slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'titleBox', calendar: 'view' }],
     tokens: {
-        fromSize: ['bg', 'padding', 'gap', 'radius', 'border', 'borderWidth', 'iconSize', 'fg', 'fg-hover', 'fg-weekday', 'titleTypography', 'weekdayTypography', 'cellSize'],
+        fromSize: ['bg', 'bgEmbedded', 'borderWidthEmbedded', 'radiusEmbedded', 'padding', 'gap', 'radius', 'border', 'borderWidth', 'iconSize', 'fg', 'fg-hover', 'fg-weekday', 'titleTypography', 'weekdayTypography', 'cellSize'],
     },
     tokenKinds: {
-        bg: 'color', border: 'color', fg: 'color', 'fg-hover': 'color', 'fg-weekday': 'color',
+        bg: 'color', bgEmbedded: 'color', borderWidthEmbedded: 'length', radiusEmbedded: 'length', border: 'color', fg: 'color', 'fg-hover': 'color', 'fg-weekday': 'color',
         padding: 'length', gap: 'length', radius: 'length', borderWidth: 'length', iconSize: 'length', cellSize: 'length',
         titleTypography: 'typography', weekdayTypography: 'typography',
     },
     // Modula: radius 12, padding 16, 40px cells at md.
     tokenRoles: {
         bg: 'bg',
+        bgEmbedded: 'transparent', borderWidthEmbedded: 'border-width-none', radiusEmbedded: 'radius-none',
         border: 'border-secondary',
         fg: 'fg',
         'fg-hover': 'fg-secondary',
@@ -103,9 +106,9 @@ export const CALENDAR = {
         titleTypography: roleLadder(['text-xs-strong', 'text-sm-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong']),
         weekdayTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-base', 'text-lg']),
     },
-    persistentStates: {},
+    persistentStates: { embedded: { prop: 'embedded', marker: true, tokens: { bg: 'bgEmbedded', borderWidth: 'borderWidthEmbedded', radius: 'radiusEmbedded' } } },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { embedded: '[data-embedded]' },
     parts: [],
     playOnly: [],
     display: {

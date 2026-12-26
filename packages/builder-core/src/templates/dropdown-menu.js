@@ -54,16 +54,14 @@ export const DROPDOWN_MENU = {
         },
     ],
     tokens: {
-        fromSize: ['popupGap', 'padding', 'radius', 'borderWidth', 'bg', 'border', 'shadow', 'arrowSize'],
+        fromSize: ['popupGap', 'padding', 'radius', 'bg', 'shadow', 'arrowSize'],
     },
-    tokenKinds: { arrowSize: 'length', popupGap: 'length', padding: 'length', radius: 'length', borderWidth: 'length', bg: 'color', border: 'color', shadow: 'effect' },
+    tokenKinds: { arrowSize: 'length', popupGap: 'length', padding: 'length', radius: 'length', bg: 'color', shadow: 'effect' },
     tokenRoles: {
         popupGap: 'gap-xs',
         padding: spaceLadder([2, 4, 4, 4, 6]),
-        radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
-        borderWidth: 'border-width',
-        bg: 'bg',
-        border: 'border-secondary',
+        radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
+        bg: 'bg-elevated',
         shadow: 'shadow-float',
         // Popconfirm's arrow.
         arrowSize: spaceLadder([8, 8, 8, 12, 12]),
@@ -75,7 +73,7 @@ export const DROPDOWN_MENU = {
     playOnly: [],
     display: {
         root: { gap: 'popupGap' },
-        menuBox: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', shadow: 'shadow', paddingX: 'padding', paddingY: 'padding' },
+        menuBox: { fill: 'bg', radius: 'radius', shadow: 'shadow', paddingX: 'padding', paddingY: 'padding' },
     },
     // The trigger opens the menu as `trigger` says (a click is the press); the menu box is the popup, placed at `placement`.
     press: [{ slot: 'trigger', toggleState: 'open', disabledBy: 'disabled' }],

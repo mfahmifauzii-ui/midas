@@ -260,6 +260,38 @@
           "spread": 8
         }
       ],
+      "shadow/popover": [
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.08,
+          "x": 0,
+          "y": 6,
+          "blur": 16,
+          "spread": 0
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.12,
+          "x": 0,
+          "y": 3,
+          "blur": 6,
+          "spread": 0
+        },
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.05,
+          "x": 0,
+          "y": 9,
+          "blur": 28,
+          "spread": 0
+        }
+      ],
       "shadow/card-hover": [
         {
           "type": "drop",
@@ -462,6 +494,11 @@
       "boxShadowSecondary": {
         "primitive": "shadow/secondary",
         "role": "antd boxShadowSecondary: the float elevation (three drop shadows)",
+        "derived": false
+      },
+      "dropShadowPopover": {
+        "primitive": "shadow/popover",
+        "role": "antd v6 dropShadowPopover: a popover's and a tooltip's shadow, drawn as drop-shadow filters (no spread), so the arrow is shaded too",
         "derived": false
       },
       "boxShadowHandle": {

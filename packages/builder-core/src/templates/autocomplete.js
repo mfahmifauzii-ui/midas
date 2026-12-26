@@ -1,4 +1,6 @@
 import { inputFamily } from './input-family.js';
+import { PANEL_KINDS, PANEL_ROLES, PANEL_TOKENS, panelDisplay } from './popup-panel.js';
+import { roleLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
@@ -21,7 +23,11 @@ export const AUTOCOMPLETE = inputFamily({
                 layout: 'vertical', box: 'optionsBox', seed: [{ template: 'antd-select-option', props: { label: 'Option' }, follow: { size: 'size' } }], suggest: true,
             },
         ],
-        display: { optionsBox: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius' } },
+        // antd's dropdown: the elevated panel (no border), paddingXXS inside it; the field's variant does not reach it.
+        tokens: { fromSize: [...PANEL_TOKENS, 'popupPadding'] },
+        tokenKinds: { ...PANEL_KINDS, popupPadding: 'length' },
+        tokenRoles: { ...PANEL_ROLES, popupPadding: roleLadder(['space-2', 'space-4', 'space-4', 'space-4', 'space-4']) },
+        display: { optionsBox: panelDisplay('popupPadding') },
         popups: [{ slot: 'options', state: 'open', openOn: 'input', closeOnPick: true, matchTrigger: true, gap: 'gap' }],
     },
 });

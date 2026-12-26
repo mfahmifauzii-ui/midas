@@ -11908,6 +11908,15 @@ function syncChart(inst, template) {
  */
 function syncSorted(inst, template) {
     const values = resolveProps(template, inst.behavior?.props ?? {});
+    // A box that keeps some templates first (`leading`: a Date Picker's presets before its Calendar, antd's left column), wherever they were put in.
+    for (const def of (template.slots ?? []).filter(x => x.leading !== undefined)) {
+        const layer = slotLayerOf(inst, def.id);
+        if (!layer) continue;
+        const kids = doc.children(layer.id), leads = kids.filter(c => def.leading.includes(templateOfInstance(c)?.id));
+        if (leads.every((c, i) => kids[i] === c)) continue;
+        leads.forEach((c, i) => placeAmongChildren(layer, c, i));
+        doc.touch(layer);
+    }
     for (const def of (template.slots ?? []).filter(x => x.sortBy !== undefined && values[x.sortBy.when] === true)) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
         if (!layer || !itemMaster) continue;
@@ -12010,7 +12019,7 @@ function syncPropagated(inst, template) {
         if (!layer || !itemMaster) continue;
         for (const item of doc.children(layer.id).filter(c => c.sourceId === itemMaster.id)) {
             const itemValues = resolveProps(templateOfInstance(item), item.behavior?.props ?? {});
-            for (const [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map === undefined)) {
+            for (const [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map === undefined && spec.value === undefined)) {
                 // A mode or an enum option may set a boolean: { prop, is } is true while the owner's mode (or option) is `is`.
                 const to = typeof spec === 'string' ? spec : spec.prop;
                 // An entry may read another owner prop than its key (`from`: a Steps' type sets both its steps' inline and nav).
@@ -12047,9 +12056,11 @@ function syncPropagated(inst, template) {
 }
 /** An owner's enum option picks the mode, by name, of its items' variable prop (a FormItem's status sets its Input's Status). */
 function propagateModes(layer, def, values, modeNames = {}) {
-    for (const [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map !== undefined)) {
+    for (let [from, spec] of Object.entries(def.propagate).filter(([, spec]) => spec.map !== undefined || spec.value !== undefined)) {
         // The owner's value: a variable prop by its mode's name (a Menu's Theme), a literal by its value (a SubMenu's level); an entry may read another prop (`from`).
-        const source = spec.from ?? from, own = modeNames[source] ?? values[source];
+        // A constant entry ({ prop, value }) is the map of one value.
+        const source = spec.from ?? from, own = spec.value !== undefined ? 'value' : modeNames[source] ?? values[source];
+        if (spec.value !== undefined) spec = { ...spec, map: { value: spec.value } };
         for (const item of doc.children(layer.id).filter(c => c.isInstance)) {
             const master = componentById(item.sourceId), collectionId = master?.behavior?.variables?.[spec.prop];
             const itemTemplate = templateOfInstance(item);
@@ -13954,6 +13965,8 @@ function instantiate(id, at = null, parent = null, opts = {}) {
         // Put into an instance's box, it takes what that instance passes on (a SubMenu in a Dropdown's menu is vertical), as an item the Plus row adds does.
         const owner = parent ? ancestorInstancesOf(root)[0] : undefined, ownerTemplate = owner && templateOfInstance(owner);
         if (ownerTemplate?.slots?.some(s => s.propagate)) syncPropagated(owner, ownerTemplate);
+        // And it takes its place in a box that keeps some templates first.
+        if (ownerTemplate?.slots?.some(s => s.leading)) syncSorted(owner, ownerTemplate);
         applyVariantStroke(root);
         // Created from a component and not yet filled: its slots are below their minimum, which the notice of this edit leaves out.
         for (const n of [root, ...doc.descendants(root.id)])

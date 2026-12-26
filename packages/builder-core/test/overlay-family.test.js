@@ -161,10 +161,38 @@ test('the Tooltip draws an arrow of the arrow token on the side that faces the t
     assert.match(jsx, /data-popup-side/);
 });
 
-test("antd Tooltip's color: the bubble fill is the brand, or a colour preset's solid step", async () => {
+test("antd Tooltip's color: the bubble fill is colorBgSpotlight, or a colour preset's solid step", async () => {
     const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
     const tip = TEMPLATES.get('antd-tooltip');
     assert.deepEqual(tip.props.color.modes, ['default', 'primary', 'secondary', 'tertiary', 'info', 'danger', 'warning', 'success', 'neutral']);
-    assert.equal(tip.tokenRoles.bg.default, 'brand');
+    assert.equal(tip.tokenRoles.bg.default, 'bg-spotlight');
     assert.equal(tip.tokenRoles.bg.danger, 'preset-danger-solid');
+});
+
+test("antd v6's popup panel: every floating list, menu and panel is colorBgElevated with no border; lists and menus cast boxShadowSecondary, Popover and Tooltip dropShadowPopover", async () => {
+    const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
+    // [box, corner at md, shadow key, shadow role]: the values of antd 6.7 (select/style/dropdown, date-picker/style, dropdown/style, table/style/filter, popover/style).
+    const panels = {
+        'antd-select': ['optionsBox', 'radius-lg', 'shadow', 'shadow-float'], 'antd-cascader': ['optionsBox', 'radius-lg', 'shadow', 'shadow-float'], 'antd-tree-select': ['optionsBox', 'radius-lg', 'shadow', 'shadow-float'],
+        'antd-autocomplete': ['optionsBox', 'radius-lg', 'shadow', 'shadow-float'], 'antd-dropdown-menu': ['menuBox', 'radius-lg', 'shadow', 'shadow-float'], 'antd-profile': ['menuBox', 'radius-lg', 'shadow', 'shadow-float'],
+        'antd-date-picker': ['popupBox', 'radius-lg', 'shadow', 'shadow-float'], 'antd-time-picker': ['popupBox', 'radius-lg', 'shadow', 'shadow-float'], 'antd-table-cell': ['filterPanelBox', 'radius', 'shadow', 'shadow-float'],
+        'antd-popover': ['panelBox', 'radius-lg', 'dropShadow', 'shadow-popover'], 'antd-popconfirm': ['panelBox', 'radius-lg', 'dropShadow', 'shadow-popover'],
+    };
+    for (const [id, [box, corner, key, shadow]] of Object.entries(panels)) {
+        const t = TEMPLATES.get(id), d = t.display[box];
+        assert.equal(d.stroke, undefined, `${id} draws no border`);
+        assert.equal(t.tokenRoles[d.fill], 'bg-elevated', `${id} fill`);
+        assert.equal(t.tokenRoles[d[key]], shadow, `${id} shadow`);
+        assert.equal(t.tokenRoles[d.radius].md, corner, `${id} corner`);
+    }
+    // A tooltip is colorBgSpotlight under the light text, with dropShadowPopover.
+    const tip = TEMPLATES.get('antd-tooltip');
+    assert.equal(tip.tokenRoles.bg.default, 'bg-spotlight');
+    assert.equal(tip.tokenRoles[tip.display.bubble.dropShadow], 'shadow-popover');
+    // The picker's calendar and time columns are the popup's: no card of their own.
+    for (const id of ['antd-date-picker', 'antd-time-picker']) {
+        const slot = TEMPLATES.get(id).slots.find(s => s.id === 'popupContent');
+        assert.deepEqual(slot.propagate.embedded, { prop: 'embedded', value: true, only: slot.accepts.filter(a => a !== 'antd-picker-presets') });
+    }
+    for (const id of ['antd-calendar', 'antd-time-panel']) assert.deepEqual(TEMPLATES.get(id).persistentStates.embedded.tokens, { bg: 'bgEmbedded', borderWidth: 'borderWidthEmbedded', radius: 'radiusEmbedded' });
 });

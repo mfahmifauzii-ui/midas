@@ -28,6 +28,8 @@ export const TIME_PANEL = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         // antd's use12Hours: the hours are 12, 01 to 11, and an AM | PM column follows the seconds.
+        // Set by the picker that holds it (propagate): in its popup the panel is the popup's (antd), with no card of its own: no border, corner or fill.
+        embedded: { source: 'literal', type: 'boolean', default: false },
         use12Hours: { source: 'literal', type: 'boolean', default: false },
         hours: { source: 'literal', type: 'number', default: 24, derived: { map: { prop: 'use12Hours', values: { true: 12, false: 24 } } } },
         minutes: { source: 'literal', type: 'number', default: 60 },
@@ -50,10 +52,11 @@ export const TIME_PANEL = {
     ],
     // Play reads the three columns and the actions by these classes.
     timePanel: { columns: ['hoursBox', 'minutesBox', 'secondsBox'], meridiem: 'meridiemBox', actions: 'actionsBox' },
-    tokens: { fromSize: ['bg', 'border', 'borderWidth', 'radius', 'columnHeight', 'columnWidth', 'padding', 'gap'] },
-    tokenKinds: { bg: 'color', border: 'color', borderWidth: 'length', radius: 'length', columnHeight: 'length', columnWidth: 'length', padding: 'length', gap: 'length' },
+    tokens: { fromSize: ['bg', 'bgEmbedded', 'borderWidthEmbedded', 'radiusEmbedded', 'border', 'borderWidth', 'radius', 'columnHeight', 'columnWidth', 'padding', 'gap'] },
+    tokenKinds: { bg: 'color', bgEmbedded: 'color', borderWidthEmbedded: 'length', radiusEmbedded: 'length', border: 'color', borderWidth: 'length', radius: 'length', columnHeight: 'length', columnWidth: 'length', padding: 'length', gap: 'length' },
     tokenRoles: {
         bg: 'bg',
+        bgEmbedded: 'transparent', borderWidthEmbedded: 'border-width-none', radiusEmbedded: 'radius-none',
         border: 'border-secondary',
         borderWidth: 'border-width',
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
@@ -63,9 +66,9 @@ export const TIME_PANEL = {
         padding: spaceLadder([4, 6, 8, 10, 12]),
         gap: spaceLadder([4, 6, 8, 10, 12]),
     },
-    persistentStates: {},
+    persistentStates: { embedded: { prop: 'embedded', marker: true, tokens: { bg: 'bgEmbedded', borderWidth: 'borderWidthEmbedded', radius: 'radiusEmbedded' } } },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { embedded: '[data-embedded]' },
     parts: [],
     playOnly: [],
     display: {

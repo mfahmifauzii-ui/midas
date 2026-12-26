@@ -3,32 +3,9 @@
 // of those. Element-like objects only; nothing here names a template.
 import { closeField, composeField } from './date-field.js';
 import { setCalendarValue } from './calendar-play.js';
+import { datePresetRuntime } from '../behavior-engine/date-preset-data.js';
 
-const pad = n => String(n).padStart(2, '0');
-const isoOf = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-/**
- * The ISO date one end of a preset says, from today.
- * @param {string} text `today`, `+N`, `-N` or an ISO date
- * @param {Date} today
- */
-function dayOf(text, today) {
-    const t = text.trim();
-    if (t === '' || t === 'today') return isoOf(today);
-    if (/^[+-]\d+$/.test(t)) { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + Number(t)); return isoOf(d); }
-    return t;
-}
-
-/**
- * What a preset picks: its start and, for a range, its end.
- * @param {string} text the preset's date
- * @param {Date} today
- * @returns {{ start: string, end: string | null }}
- */
-export function presetDates(text, today) {
-    const [a, b] = String(text ?? '').split('..');
-    return { start: dayOf(a, today), end: b === undefined ? null : dayOf(b, today) };
-}
+const { presetDates, presetText } = datePresetRuntime();
 
 /**
  * A click in Play: on a preset of a picker, the picker takes its date and closes.
@@ -41,7 +18,7 @@ export function applyPreset(target, today = new Date()) {
     const field = preset?.closest('[data-date-field]');
     if (!field || preset.hasAttribute('disabled') || preset.getAttribute('aria-disabled') === 'true') return false;
     const { start, end } = presetDates(preset.getAttribute('data-date-preset'), today);
-    field.setAttribute('data-date-part', end === null ? start : `${start} – ${end}`);
+    field.setAttribute('data-date-part', presetText(preset.getAttribute('data-date-preset'), today));
     composeField(field);
     const calendar = field.querySelector('[data-cal-type]');
     if (calendar) setCalendarValue(calendar, start, end ?? '');

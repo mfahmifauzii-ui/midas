@@ -292,6 +292,8 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
+    // dateField: the text a picker writes its date in; presets: a click on a `[data-date-preset]` in its popup picks that date (antd presets).
+    if (schema.dateField !== undefined && !(schema.anatomy?.some(a => a.id === schema.dateField.text) && [undefined, true].includes(schema.dateField.presets) && (schema.dateField.presets === undefined || (schema.popups ?? []).length > 0))) out.push('dateField must name a text of the anatomy; presets is true, on a template with a popup');
     out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...(schema.joint?.when === undefined || STATE_ATTRIBUTE.test(String(schema.statePseudo?.[schema.joint.when] ?? '')) ? [] : ['joint when must name a persistent state with an attribute']), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema), ...percentTextProblems(schema), ...numberTextProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
@@ -395,7 +397,7 @@ function stateProblems(schema, allTokens, props) {
         if (state in (persistent || {})) out.push(`state "${state}" is declared as both persistent and preview-only`);
         if (!isPlainObject(overrides)) { out.push(`preview state "${state}" must be an object`); continue; }
         for (const [base, stateToken] of Object.entries(overrides)) {
-            if (!['color', 'effect'].includes(schema.tokenKinds?.[base])) out.push(`preview state "${state}" changes "${base}", but preview states change colours and shadows only (a token of kind color or effect)`);
+            if (!['color', 'effect', 'dropShadow'].includes(schema.tokenKinds?.[base])) out.push(`preview state "${state}" changes "${base}", but preview states change colours and shadows only (a token of kind color or effect)`);
             if (!allTokens.includes(/** @type {string} */ (stateToken))) out.push(`preview state "${state}" maps "${base}" to "${stateToken}", which is not a token`);
         }
     }
@@ -410,7 +412,7 @@ function stateProblems(schema, allTokens, props) {
  */
 function tokenKindProblems(schema, allTokens) {
     const kinds = isPlainObject(schema.tokenKinds) ? schema.tokenKinds : {};
-    return allTokens.filter(t => !['length', 'ratio', 'color', 'typography', 'effect', 'duration', 'easing'].includes(kinds[t])).map(t => `token "${t}" has no kind (length, ratio, color, typography, effect, duration or easing)`);
+    return allTokens.filter(t => !['length', 'ratio', 'color', 'typography', 'effect', 'dropShadow', 'duration', 'easing'].includes(kinds[t])).map(t => `token "${t}" has no kind (length, ratio, color, typography, effect, duration or easing)`);
 }
 
 /**
@@ -520,7 +522,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy', 'firstBy', 'maxBy', 'many', 'changeOnSelect', 'conduct', 'checkedBy'];
+const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy', 'firstBy', 'maxBy', 'many', 'changeOnSelect', 'conduct', 'checkedBy', 'leading'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -551,6 +553,13 @@ function propagateProblems(slot, props, schemas, tag) {
     const child = schemas?.get(slot.seed?.[0]?.template ?? slot.accepts?.[0]);
     const out = [];
     for (const [key, target] of Object.entries(map)) {
+        // { prop, value }: a constant every item takes, whatever the owner's props (a picker's Calendar is embedded: no card of its own in the popup); `only` as below.
+        if (isPlainObject(target) && target.value !== undefined) {
+            if (target.only !== undefined && !(Array.isArray(target.only) && target.only.every(id => (slot.accepts ?? []).includes(id)))) out.push(`${tag} propagate "${key}" only must list templates the slot accepts`);
+            const known = (slot.accepts ?? []).filter(id => target.only === undefined || target.only.includes(id)).map(id => schemas?.get(id)).filter(Boolean);
+            if (known.some(schema => schema.props?.[target.prop] === undefined || typeof target.value !== (schema.props[target.prop].type === 'boolean' ? 'boolean' : 'string'))) out.push(`${tag} propagate "${key}" sets "${target.prop}" to a value a template it writes does not take`);
+            continue;
+        }
         // An entry reads the owner prop it is keyed by, or the one it names (`from`: one owner prop may set several item props, a Menu's mode its sub menus' placement).
         const ownerProp = isPlainObject(target) && target.from !== undefined ? target.from : key;
         if (!props?.[ownerProp]) { out.push(`${tag} propagates "${ownerProp}", which is not a prop of this template`); continue; }
@@ -811,6 +820,8 @@ function slotProblems(schema, templateIds, schemas) {
         // conduct: the checkboxes of a flat tree's rows follow each other (antd's checkStrictly off): a row's checkbox checks the rows under it, and a row is checked while all its children are, mixed while some are; `unless` (a boolean prop) turns it off.
         // `show` (an enum prop of parent | child) is antd's showCheckedStrategy: what a cascading box's trigger lists.
         if (slot.conduct !== undefined && !(slot.box !== undefined && isPlainObject(slot.conduct) && schema.props?.[slot.conduct.unless]?.type === 'boolean' && (slot.conduct.show === undefined || ['parent', 'child'].every(o => schema.props?.[slot.conduct.show]?.options?.includes(o))))) out.push(`${tag} conduct must name a boolean prop as unless, and an enum of parent and child as show, on a box slot`);
+        // leading: the templates a box keeps first, in its accepts (a picker's presets before its calendar).
+        if (slot.leading !== undefined && !(slot.box !== undefined && Array.isArray(slot.leading) && slot.leading.every(id => (slot.accepts ?? []).includes(id)))) out.push(`${tag} leading must list templates the box accepts, on a box slot`);
         // checkedBy: a chip shows while its item's checkbox (a content slot of the item) is checked, not while the item is chosen.
         if (slot.checkedBy !== undefined && !(slot.chipsOf !== undefined && isName(slot.checkedBy))) out.push(`${tag} checkedBy must name the item's checkbox slot, on a chips slot`);
         // multiple: any number of the box's items are selected (while `when`, a boolean prop, holds); the mirror joins their labels, or says `empty` (or emptyProp) while none is.

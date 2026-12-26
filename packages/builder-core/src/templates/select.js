@@ -1,5 +1,6 @@
 import { presetRole } from './color-presets.js';
 import { FEEDBACK_DISPLAY, FEEDBACK_KINDS, FEEDBACK_PROP, FEEDBACK_ROLES, FEEDBACK_TOKENS, feedbackAnatomy } from './feedback.js';
+import { PANEL_KINDS, PANEL_ROLES, PANEL_TOKENS, panelDisplay } from './popup-panel.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -104,22 +105,24 @@ export const SELECT = {
         },
     ],
     tokens: {
-        fromSize: ['popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'popupRadius', 'popupBg', 'fg', 'fg-icon', 'fg-placeholder', 'fg-disabled', 'border'],
+        fromSize: [...PANEL_TOKENS, 'popupPadding', 'popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-placeholder', 'fg-disabled'],
         // The trigger's look: outlined has all four sides, filled a fill and no border, borderless neither, underlined the bottom side alone.
         fromVariant: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
         fromStatus: ['trigger-border', 'border-open', ...FEEDBACK_TOKENS],
     },
     tokenKinds: {
         ...FEEDBACK_KINDS,
-        popupGap: 'length', popupRadius: 'length', popupBg: 'color', 'fg-icon': 'color', 'fg-placeholder': 'color', 'bg-disabled': 'color',
+        ...PANEL_KINDS,
+        popupPadding: 'length', popupGap: 'length', 'fg-icon': 'color', 'fg-placeholder': 'color', 'bg-disabled': 'color',
         borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
         radius: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length',
         bg: 'color', fg: 'color', 'fg-disabled': 'color', border: 'color', 'trigger-border': 'color', 'border-open': 'color',
     },
     tokenRoles: {
         ...FEEDBACK_ROLES,
-        popupRadius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
-        popupBg: 'bg',
+        // antd's dropdown: the elevated panel (no border), paddingXXS inside it.
+        ...PANEL_ROLES,
+        popupPadding: roleLadder(['space-2', 'space-4', 'space-4', 'space-4', 'space-4']),
         // The list stands this far from its trigger.
         popupGap: 'gap-xs',
         'fg-icon': 'fg-secondary',
@@ -139,8 +142,7 @@ export const SELECT = {
         borderBottomWidth: { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width' },
         fg: 'fg',
         'fg-disabled': 'fg-disabled',
-        border: 'border',
-        // The trigger's own border: the Open preview takes it to the brand colour (the options box keeps `border`).
+        // The trigger's own border: the Open preview takes it to the brand colour.
         'trigger-border': { default: 'border', error: 'error', warning: 'warning' },
         'border-open': { default: presetRole('primary', 'solid'), error: 'error', warning: 'warning' },
     },
@@ -169,7 +171,7 @@ export const SELECT = {
         prefixText: { fill: 'fg', typography: 'textTypography' },
         prefixIcon: { size: 'iconSize' },
         chevron: { size: 'iconSize' },
-        optionsBox: { fill: 'popupBg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'popupRadius' },
+        optionsBox: panelDisplay('popupPadding'),
         clear: { size: 'iconSize' },
         spinner: { size: 'iconSize' },
     },

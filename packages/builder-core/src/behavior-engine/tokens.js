@@ -124,6 +124,13 @@ function effectsCss(value) {
     return shadows.length ? shadows.join(', ') : 'none';
 }
 
+/** The filter text of an effect list drawn as drop shadows (`drop-shadow(x y blur colour)`, no spread): a shadow that follows the box and what it draws past it (a popover's arrow). */
+function dropShadowsCss(value) {
+    if (!Array.isArray(value)) return null;
+    const shadows = value.filter(e => e && e.visible !== false && e.type === 'drop').map(e => `drop-shadow(${shadowCss({ ...e, spread: 0 }).replace(/ 0px (?=\S+$)/, ' ')})`);
+    return shadows.length ? shadows.join(' ') : 'none';
+}
+
 /** A mode name as it is matched: trimmed and lower case. */
 const modeKey = s => String(s ?? '').trim().toLowerCase();
 
@@ -226,9 +233,9 @@ export function resolveTokens(template, binding, selectedModes, variables, index
             }
             const found = valueIn(named[0], modeOf, items, byId);
             if ('reason' in found) { miss(found.reason); continue; }
-            const wanted = kind === 'color' ? 'color' : kind === 'effect' ? 'effect' : kind === 'easing' ? 'string' : 'number';
+            const wanted = kind === 'color' ? 'color' : kind === 'effect' || kind === 'dropShadow' ? 'effect' : kind === 'easing' ? 'string' : 'number';
             if (named[0].type !== wanted || found.item.type !== wanted) { miss('type-mismatch'); continue; }
-            const text = kind === 'effect' ? effectsCss(found.value) : formatOf(kind, found.value, found.opacities);
+            const text = kind === 'effect' ? effectsCss(found.value) : kind === 'dropShadow' ? dropShadowsCss(found.value) : formatOf(kind, found.value, found.opacities);
             if (text === null) { miss('invalid-value'); continue; }
             vars[cssVarOf(template.id, token)] = text;
         }

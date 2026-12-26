@@ -46,11 +46,11 @@ export const PROFILE = {
         { id: 'items', name: 'Item', description: 'The items of the menu', holds: 'instance', accepts: ['antd-menu-item'], onlyAccepts: true, min: 1, start: 3, showEmpty: true, layout: 'vertical', box: 'menuBox', seed: [{ template: 'antd-menu-item', props: { label: 'Menu item' }, follow: { size: 'size' } }] },
     ],
     tokens: {
-        fromSize: ['popupGap', 'fg', 'fgSecondary', 'greetingTypography', 'roleTypography', 'iconSize', 'paddingX', 'paddingY', 'gap', 'menuPadding', 'radius', 'borderWidth', 'bg', 'border', 'shadow'],
+        fromSize: ['popupGap', 'fg', 'fgSecondary', 'greetingTypography', 'roleTypography', 'iconSize', 'paddingX', 'paddingY', 'gap', 'menuPadding', 'radius', 'bg', 'shadow'],
     },
     tokenKinds: {
         popupGap: 'length', fg: 'color', fgSecondary: 'color', greetingTypography: 'typography', roleTypography: 'typography', iconSize: 'length', paddingX: 'length', paddingY: 'length', gap: 'length',
-        menuPadding: 'length', radius: 'length', borderWidth: 'length', bg: 'color', border: 'color', shadow: 'effect',
+        menuPadding: 'length', radius: 'length', bg: 'color', shadow: 'effect',
     },
     tokenRoles: {
         fg: 'fg',
@@ -63,10 +63,8 @@ export const PROFILE = {
         popupGap: 'gap-xs',
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         menuPadding: spaceLadder([2, 4, 4, 4, 6]),
-        radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
-        borderWidth: 'border-width',
-        bg: 'bg',
-        border: 'border-secondary',
+        radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
+        bg: 'bg-elevated',
         shadow: 'shadow-float',
     },
     persistentStates: {},
@@ -80,7 +78,7 @@ export const PROFILE = {
         greeting: { fill: 'fg', typography: 'greetingTypography' },
         role: { fill: 'fgSecondary', typography: 'roleTypography' },
         chevron: { size: 'iconSize' },
-        menuBox: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', shadow: 'shadow', paddingX: 'menuPadding', paddingY: 'menuPadding' },
+        menuBox: { fill: 'bg', radius: 'radius', shadow: 'shadow', paddingX: 'menuPadding', paddingY: 'menuPadding' },
     },
     // The trigger's press flips the local `open` state; the menu box is the popup it shows, and the chevron turns while it is open.
     press: [{ slot: 'trigger', toggleState: 'open' }],

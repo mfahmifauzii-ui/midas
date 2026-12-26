@@ -46,7 +46,9 @@ test('antd Dropdown: hover opens it by default (or a click, or a right click), a
     assert.deepEqual(menu.popups, [{ slot: 'items', state: 'open', closeOnPick: true, placement: 'placement', layer: 'dropdown', arrow: 'arrowSize', arrowIf: 'arrow', triggerBy: 'trigger' }]);
     assert.equal(popupBoxOf(menu, menu.popups[0]), 'menuBox');
     assert.equal(menu.tokenRoles.shadow, 'shadow-float');
-    assert.deepEqual(Object.keys(menu.display.menuBox).sort(), ['fill', 'paddingX', 'paddingY', 'radius', 'shadow', 'stroke', 'strokeWidth']);
+    // antd's dropdown panel: no border.
+    assert.deepEqual(Object.keys(menu.display.menuBox).sort(), ['fill', 'paddingX', 'paddingY', 'radius', 'shadow']);
+    assert.equal(menu.tokenRoles.bg, 'bg-elevated');
 });
 
 test('the export holds the open state and the popup listeners, opens on hover or a click as trigger says, and places the box', () => {

@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
-import { presetDates, applyPreset } from '../src/prototype/date-preset.js';
+import { applyPreset } from '../src/prototype/date-preset.js';
+import { datePresetRuntime } from '../src/behavior-engine/date-preset-data.js';
+
+const { presetDates } = datePresetRuntime();
 
 const TODAY = new Date(2026, 11, 26);
 
@@ -42,4 +45,25 @@ test('a click on a preset writes its dates into the trigger and closes the popup
     assert.equal(text.textContent, '2026-12-19 – 2026-12-26');
     assert.equal(field.hasAttribute('data-open'), false);
     assert.equal(applyPreset(el(), TODAY), false, 'a click elsewhere is no preset');
+});
+
+test('a Date Picker keeps its presets first in the popup and hands a picked preset to onChange in the export', async () => {
+    const t = TEMPLATES.get('antd-date-picker');
+    const popup = t.slots.find(s => s.id === 'popupContent');
+    assert.deepEqual(popup.leading, ['antd-picker-presets']);
+    assert.equal(t.dateField.presets, true);
+    const opts = { templateIds: new Set(TEMPLATES.keys()), schemas: TEMPLATES };
+    const bad = { ...t, slots: t.slots.map(s => (s.id === 'popupContent' ? { ...s, leading: ['antd-button'] } : s)) };
+    assert.match(validateTemplateSchema(bad, opts).join('\n'), /leading must list templates the box accepts/);
+    const { modelFor } = await import('./helpers/box-template.js');
+    const { generateComponent, componentNameOf } = await import('../src/behavior-engine/codegen.js');
+    const model = modelFor(t);
+    const out = generateComponent(t, model.binding, model.variables, componentNameOf(t), model.frame, id => model.created.filter(n => n.parentId === id));
+    assert.deepEqual(out.problems, []);
+    const tsx = Object.entries(out.files).find(([name]) => name.endsWith('.tsx'))[1];
+    assert.match(tsx, /onChange\?: \(value: string\) => void;/);
+    assert.match(tsx, /closest\("\[data-date-preset\]"\)[^\n]*onChange\?\.\(datePresetRuntime\(\)\.presetText/);
+    assert.ok(out.files['datePresetRuntime.ts'], 'the runtime ships beside it');
+    const time = TEMPLATES.get('antd-time-picker');
+    assert.equal(time.dateField.presets, undefined, 'a Time Picker has no presets');
 });

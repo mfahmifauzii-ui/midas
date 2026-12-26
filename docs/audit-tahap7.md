@@ -17,7 +17,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 | Radio (`radio`) dan Radio Group (`antd-radio-group`) | checked, label, disabled; Group: direction, disabled, options/value di export; Radio.Button `optionType`, `buttonStyle`, `block` (selesai 2026-12-26) | - |
 | Switch (`switch`) | checked, loading, disabled, checkedChildren/unCheckedChildren (teks atau ikon), Size | lengkap untuk prop antd |
 | Cascader (`antd-cascader`) | trigger dan popup Select, kolom per level, path dengan " / ", placeholder, clear, loading, placement | `changeOnSelect`, `showSearch` (path utuh) dan `multiple` (checkbox, induk mengikuti anak, chip, `showCheckedStrategy` parent dan child; di Play) selesai (2026-12-26); `expandTrigger: 'hover'`, `loadData`, `displayRender`, `Cascader.Panel`; export menggambar `options` (kolom, search, multiple, chip) sejak 2026-12-26 |
-| Date Picker (`antd-date-picker`) | trigger, popup Calendar + Time Panel, Appearance box/underline, Status, clear, min/maxDate | `picker` date, month, year dan `range` (RangePicker) selesai (2026-12-26); `picker` week dan quarter; `variant` outlined/filled/borderless/underlined dan `presets` (komponen Picker Presets di popup) selesai (2026-12-26); `format`; `showTime` sebagai prop; `needConfirm`, `showNow`, `multiple`; `disabledDate` di export |
+| Date Picker (`antd-date-picker`) | trigger, popup Calendar + Time Panel, Appearance box/underline, Status, clear, min/maxDate | `picker` date, month, year dan `range` (RangePicker) selesai (2026-12-26); `picker` week dan quarter; `variant` outlined/filled/borderless/underlined dan `presets` (komponen Picker Presets di popup, selalu di kiri; klik preset jalan di Play dan export) selesai (2026-12-26); panel popup seperti antd (satu panel elevated dengan shadow, Calendar tanpa border sendiri) selesai (2026-12-26); `format`; `showTime` sebagai prop; `needConfirm`, `showNow`, `multiple`; `disabledDate` di export |
 | Time Picker (`antd-time-picker`) | trigger, popup Time Panel, Appearance, Status, clear | `hourStep`/`minuteStep`/`secondStep` dan `use12Hours` (kolom AM/PM) selesai (2026-12-26); `format`, `showNow`, `RangePicker`, `disabledTime`, variant seperti Date Picker |
 
 ## Data
@@ -39,7 +39,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 | Alert (`antd-alert`) | type, Variant, showIcon, title, description, action, closable, banner, Size | antd tidak punya Variant (tambahan Midas, tetap); `afterClose`/`onClose` di export; demo banner loop (marquee) |
 | Dialog / Modal (`antd-dialog`) | title, closable, close icon, description, footer (slot Button), closeOnEsc, Size; buka dan tutup lewat overlay Prototype | `okText`, `cancelText`, `okType`, `confirmLoading` selesai (2026-12-26: Cancel dan OK Button asli di footer, keduanya menutup dialog); `centered`, `mask` dan `maskClosable` (masih milik aksi overlay Prototype), `loading` (skeleton), `onOk` (export memakai onConfirm), `Modal.confirm/info/...` dan `useModal` |
 | Spin (`antd-spin`) | spinning, type (dots, arc, ring), Color, Size | `tip` selesai (2026-12-26: baris di bawah indikator, root jadi kolom); `delay`, `percent` (lingkaran kemajuan, v5.18), `fullscreen`, Spin yang membungkus isi (children diredupkan) |
-| Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow`, `pointAtCenter`, `trigger`, `color` (preset) selesai (2026-12-26); `mouseEnterDelay`/`mouseLeaveDelay`, `open` terkendali di export |
+| Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow`, `pointAtCenter`, `trigger`, `color` (preset) selesai (2026-12-26); latar colorBgSpotlight, padding 6 x 8, shadow seperti antd selesai (2026-12-26); `mouseEnterDelay`/`mouseLeaveDelay`, `open` terkendali di export |
 | Popover (`antd-popover`) | Button trigger, panel judul, deskripsi, isi, aksi, placement | `arrow`, `pointAtCenter`, `trigger` selesai (2026-12-26, hover bawaan seperti antd); `open`/`onOpenChange` di export |
 | Skeleton (`antd-skeleton`) | type text, paragraph, avatar, button, input, image, node; active; shape; block | `paragraph.rows` (1 sampai 6) dan `round` selesai (2026-12-26); lebar baris, `title.width`, `loading` yang membungkus isi |
 
@@ -73,3 +73,14 @@ Disusun dari yang paling sering dipakai di halaman CMS:
 10. Typography `copyable`/`ellipsis` di Text dan Title, `keyboard`, `editable`, Link `target`
 11. Layout Sider `collapsible`/`breakpoint`; Anchor horizontal dan bersarang
 12. Empty simple, Calendar `fullscreen` dan header Select, Divider `orientationMargin`
+
+## Outline (2026-12-26)
+
+Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperbaiki:
+- Panel popup Select, Cascader, TreeSelect, AutoComplete, Dropdown, Profile, Popover, Popconfirm, filter Table, dan picker sekarang `colorBgElevated`, radius LG, `boxShadowSecondary`, tanpa border. Sebelumnya ber-border, dan Select-family tanpa shadow.
+- Calendar dan Time Panel di popup picker tidak punya kartu sendiri (`embedded`).
+- Tooltip (dan tip Menu Item dan Rate), Popover dan Popconfirm: shadow `dropShadowPopover` v6 (filter drop-shadow, panah ikut berbayang). Tooltip `colorBgSpotlight` (bukan brand), padding 6 x 8, font 14.
+- Filter Table: radius `borderRadius` (bukan LG).
+- Popover: padding 12 dan jarak 8 di md (sebelumnya 16 dan 16, dari Modula).
+
+Belum: garis pemisah antar kolom Cascader (v6 `colorSplit`), role `colorSplit` (dipakai `border-secondary`), isi panel Calendar di dalam picker (header 40 dengan garis bawah, padding body 8 x 18 di antd), dan garis pemisah Time Panel di samping Calendar.

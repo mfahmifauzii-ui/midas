@@ -1,5 +1,6 @@
 import { presetRole } from './color-presets.js';
 import { FEEDBACK_DISPLAY, FEEDBACK_KINDS, FEEDBACK_PROP, FEEDBACK_ROLES, FEEDBACK_TOKENS, feedbackAnatomy } from './feedback.js';
+import { PANEL_KINDS, PANEL_ROLES, PANEL_TOKENS, panelDisplay } from './popup-panel.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -62,21 +63,24 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             {
                 id: 'popupContent', name: contentName, description: contentDescription, holds: 'instance', accepts, onlyAccepts: true, min: 1, start: 1, showEmpty: true,
                 layout: 'horizontal', box: 'popupBox', seed: [{ template: seed, follow: { size: 'size' } }], ...(max !== undefined ? { max } : {}),
+                propagate: { embedded: { prop: 'embedded', value: true, only: accepts.filter(id => id !== 'antd-picker-presets') } },
             },
         ],
         tokens: {
-            fromSize: ['popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-disabled'],
+            fromSize: [...PANEL_TOKENS, 'popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-disabled'],
             // The look of the trigger by its variant: a fill, a radius and the sides it draws.
             fromVariant: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
             fromStatus: ['trigger-border', 'border-open', ...FEEDBACK_TOKENS],
         },
         tokenKinds: {
+            ...PANEL_KINDS,
             popupGap: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length', radius: 'length',
             borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
             bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-icon': 'color', 'fg-disabled': 'color', 'trigger-border': 'color', 'border-open': 'color', ...FEEDBACK_KINDS,
         },
         tokenRoles: {
             ...FEEDBACK_ROLES,
+            ...PANEL_ROLES,
             popupGap: 'gap-xs',
             paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
             paddingY: roleLadder(['padding-y-xs', 'padding-y-sm', 'gap-lg', 'gap-lg', 'gap-xl']),
@@ -116,6 +120,8 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             ...FEEDBACK_DISPLAY,
             icon: { size: 'iconSize' },
             clear: { size: 'iconSize' },
+            // antd's popup: one panel holds the calendar or the time columns (and the presets), which draw no card of their own (`embedded`).
+            popupBox: panelDisplay(),
         },
         // Play writes the chosen value into the trigger's text; the clear button empties it.
         dateField: { text: 'triggerText' },
