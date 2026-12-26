@@ -14,6 +14,8 @@ const PULSE = [{ at: 0, props: { opacity: 1 } }, { at: 50, props: { opacity: 0.4
 const ACTIVE_PULSE = { seconds: 1.4, easing: 'ease-in-out', delayMs: 0, when: ACTIVE, frames: PULSE };
 /** The condition of a layer shown for one type. */
 const TYPE = type => ({ prop: 'type', is: type });
+/** The lines a paragraph may have (antd's paragraph.rows, up to six here). */
+const ROWS = [1, 2, 3, 4, 5, 6];
 /** The text kinds: the title bar and the lines. */
 const TEXTUAL = { any: [TYPE('text'), TYPE('paragraph')] };
 /** A picture or node glyph: its colour and size are tokens of the Size. */
@@ -31,9 +33,9 @@ export const SKELETON = {
         // The text kinds: a column of a title bar and three lines (the paragraph has the lines only).
         { id: 'content', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, managed: true, shownWhen: TEXTUAL },
         { id: 'title', kind: 'frame', parent: 'content', layout: 'none', fill: true, managed: true, shownWhen: { all: [TYPE('text'), { prop: 'title', is: true }] }, loop: ACTIVE_PULSE },
+        // antd's paragraph.rows: one to six lines, the first always.
         { id: 'row1', kind: 'frame', parent: 'content', layout: 'none', fill: true, managed: true, shownWhen: TEXTUAL, loop: ACTIVE_PULSE },
-        { id: 'row2', kind: 'frame', parent: 'content', layout: 'none', fill: true, managed: true, shownWhen: TEXTUAL, loop: ACTIVE_PULSE },
-        { id: 'row3', kind: 'frame', parent: 'content', layout: 'none', fill: true, managed: true, shownWhen: TEXTUAL, loop: ACTIVE_PULSE },
+        ...ROWS.slice(1).map(n => ({ id: `row${n}`, kind: 'frame', parent: 'content', layout: 'none', fill: true, managed: true, shownWhen: { all: [TEXTUAL, { prop: `hasRow${n}`, is: true }] }, loop: ACTIVE_PULSE })),
         // The block kinds: one drawn box each, shown for its type only (each with its own width and height tokens).
         { id: 'buttonBlock', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: TYPE('button'), loop: ACTIVE_PULSE },
         { id: 'inputBlock', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: TYPE('input'), loop: ACTIVE_PULSE },
@@ -62,6 +64,10 @@ export const SKELETON = {
         avatarShape: { source: 'variable', collection: 'Avatar Shape', modes: ['square', 'circle'], defaultMode: 'circle', visibleIf: { any: [TYPE('avatar'), TYPE('text')] } },
         avatar: { source: 'literal', type: 'boolean', default: false, visibleIf: TYPE('text'), requires: ['size'] },
         title: { source: 'literal', type: 'boolean', default: true, visibleIf: TYPE('text'), requires: ['size'] },
+        rows: { source: 'literal', type: 'number', default: 3, visibleIf: TEXTUAL, requires: ['size'] },
+        ...Object.fromEntries(ROWS.slice(1).map(n => [`hasRow${n}`, { source: 'literal', type: 'boolean', default: n <= 3, derived: { value: 'rows', limit: n, cmp: 'gte' } }])),
+        // antd's round: the title and the lines take round ends.
+        round: { source: 'literal', type: 'boolean', default: false, visibleIf: TEXTUAL },
         block: { source: 'literal', type: 'boolean', default: false, visibleIf: TYPE('button'), requires: ['size'], node: { key: 'buttonBlock', field: 'widthSizing', values: { true: 'fill', false: 'fixed' } } },
         inputBlock: { source: 'literal', type: 'boolean', default: false, visibleIf: TYPE('input'), requires: ['size'], node: { key: 'inputBlock', field: 'widthSizing', values: { true: 'fill', false: 'fixed' } } },
         imageIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: TYPE('image'), remembered: true },
@@ -69,12 +75,12 @@ export const SKELETON = {
         active: { source: 'literal', type: 'boolean', default: true, requires: ['size'] },
     },
     tokens: {
-        fromSize: ['fill', 'iconColour', 'avatarSize', 'titleHeight', 'rowHeight', 'gap', 'radiusSmall', 'buttonHeight', 'buttonWidth', 'inputWidth', 'boxSize', 'iconSize'],
+        fromSize: ['fill', 'iconColour', 'avatarSize', 'titleHeight', 'rowHeight', 'gap', 'radiusSmall', 'lineRadius', 'lineRadiusRound', 'buttonHeight', 'buttonWidth', 'inputWidth', 'boxSize', 'iconSize'],
         fromShape: ['shapeRadius'],
         fromAvatarShape: ['avatarRadius'],
     },
     tokenKinds: {
-        fill: 'color', iconColour: 'color', avatarSize: 'length', titleHeight: 'length', rowHeight: 'length', gap: 'length', radiusSmall: 'length',
+        fill: 'color', iconColour: 'color', avatarSize: 'length', titleHeight: 'length', rowHeight: 'length', gap: 'length', radiusSmall: 'length', lineRadius: 'length', lineRadiusRound: 'length',
         buttonHeight: 'length', buttonWidth: 'length', inputWidth: 'length', boxSize: 'length', iconSize: 'length', shapeRadius: 'length', avatarRadius: 'length',
     },
     tokenRoles: {
@@ -87,6 +93,8 @@ export const SKELETON = {
         rowHeight: roleLadder(['space-12', 'space-12', 'space-16', 'space-16', 'space-20']),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         radiusSmall: 'radius-sm',
+        // The title and the lines: the small radius, the full one while round.
+        lineRadius: 'radius-sm', lineRadiusRound: 'radius-full',
         // antd's small, default and large buttons are 24, 32 and 40 high, 56 to 72 wide; an input is 200 wide (antd's default).
         buttonHeight: roleLadder(['space-24', 'space-24', 'space-32', 'space-40', 'space-40']),
         buttonWidth: roleLadder(['space-56', 'space-56', 'space-64', 'space-72', 'space-72']),
@@ -99,17 +107,15 @@ export const SKELETON = {
         // The avatar's corner: the small radius for a square, the full radius for a circle.
         avatarRadius: { square: 'radius-sm', circle: 'radius-full' },
     },
-    persistentStates: {},
+    persistentStates: { round: { prop: 'round', marker: true, tokens: { lineRadius: 'lineRadiusRound' } } },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { round: '[data-round]' },
     parts: [],
     playOnly: [],
     display: {
         content: { gap: 'gap' },
-        title: { fill: 'fill', radius: 'radiusSmall', height: 'titleHeight' },
-        row1: { fill: 'fill', radius: 'radiusSmall', height: 'rowHeight' },
-        row2: { fill: 'fill', radius: 'radiusSmall', height: 'rowHeight' },
-        row3: { fill: 'fill', radius: 'radiusSmall', height: 'rowHeight' },
+        title: { fill: 'fill', radius: 'lineRadius', height: 'titleHeight' },
+        ...Object.fromEntries(ROWS.map(n => [`row${n}`, { fill: 'fill', radius: 'lineRadius', height: 'rowHeight' }])),
         avatar: { fill: 'fill', radius: 'avatarRadius', size: 'avatarSize' },
         buttonBlock: { fill: 'fill', radius: 'shapeRadius', height: 'buttonHeight', width: 'buttonWidth' },
         inputBlock: { fill: 'fill', radius: 'radiusSmall', height: 'buttonHeight', width: 'inputWidth' },

@@ -41,7 +41,7 @@ Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya 
 | Spin (`antd-spin`) | spinning, type (dots, arc, ring), Color, Size | `tip` selesai (2026-12-26: baris di bawah indikator, root jadi kolom); `delay`, `percent` (lingkaran kemajuan, v5.18), `fullscreen`, Spin yang membungkus isi (children diredupkan) |
 | Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow`, `pointAtCenter`, `trigger` selesai (2026-12-26); `color` (preset), `mouseEnterDelay`/`mouseLeaveDelay`, `open` terkendali di export |
 | Popover (`antd-popover`) | Button trigger, panel judul, deskripsi, isi, aksi, placement | `arrow`, `pointAtCenter`, `trigger` selesai (2026-12-26, hover bawaan seperti antd); `open`/`onOpenChange` di export |
-| Skeleton (`antd-skeleton`) | type text, paragraph, avatar, button, input, image, node; active; shape; block | `paragraph.rows` dan lebar baris, `title.width`, `round`, `loading` yang membungkus isi |
+| Skeleton (`antd-skeleton`) | type text, paragraph, avatar, button, input, image, node; active; shape; block | `paragraph.rows` (1 sampai 6) dan `round` selesai (2026-12-26); lebar baris, `title.width`, `loading` yang membungkus isi |
 
 ## Navigasi dan tata letak
 

@@ -58,6 +58,14 @@ test('the avatar is shown for the Avatar kind, and beside the text when Avatar i
 
 test('Active pulses the shown blocks (Play reads the loop condition); the blocks are the anatomy and the avatar', () => {
     const looped = skeleton.anatomy.filter(p => p.loop).map(p => p.id);
-    assert.deepEqual(looped, ['avatar', 'title', 'row1', 'row2', 'row3', 'buttonBlock', 'inputBlock', 'imageBlock', 'nodeBlock']);
+    assert.deepEqual(looped, ['avatar', 'title', 'row1', 'row2', 'row3', 'row4', 'row5', 'row6', 'buttonBlock', 'inputBlock', 'imageBlock', 'nodeBlock']);
     assert.deepEqual(skeleton.anatomy.find(a => a.id === 'row1').loop.when, { prop: 'active', is: true });
+});
+
+test('paragraph.rows (antd) shows one to six lines, three to start; round gives the title and the lines round ends', () => {
+    const rows = props => instanceFor(modelFor(skeleton), { type: 'paragraph', ...props }).map(n => n.behavior?.slot ?? n.behavior?.group).filter(s => /^row\d$/.test(s ?? ''));
+    assert.deepEqual(rows({}), ['row1', 'row2', 'row3']);
+    assert.deepEqual(rows({ rows: 5 }), ['row1', 'row2', 'row3', 'row4', 'row5']);
+    assert.deepEqual(rows({ rows: 1 }), ['row1']);
+    assert.deepEqual(skeleton.persistentStates.round.tokens, { lineRadius: 'lineRadiusRound' });
 });

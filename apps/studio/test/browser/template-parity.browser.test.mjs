@@ -99,6 +99,7 @@ const CASES = [
     { name: 'Text', id: 'antd-text', deps: [], pixelShare: 0.08 },
     { name: 'Card Meta', id: 'antd-card-meta', deps: ['antd-avatar'], pixelShare: 0.08 },
     { name: 'List bordered', id: 'list', deps: ['antd-list-item', 'antd-divider'], pixelShare: 0.08, props: { header: 'Header', footer: 'Footer', bordered: true } },
+    { name: 'Skeleton rows', id: 'antd-skeleton', deps: [], pixelShare: 0.08, props: { type: 'paragraph', rows: 5, round: true } },
     { name: 'Empty simple', id: 'antd-empty', deps: [], pixelShare: 0.08, props: { image: 'simple' } },
     { name: 'Spin tip', id: 'antd-spin', deps: [], pixelShare: 0.12, props: { tip: 'Loading' } },
     { name: 'Text keyboard', id: 'antd-text', deps: [], pixelShare: 0.08, props: { keyboard: true } },
