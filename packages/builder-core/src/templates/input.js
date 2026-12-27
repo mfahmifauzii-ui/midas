@@ -78,10 +78,10 @@ export const INPUT = inputFamily({
         ],
         tokens: { fromSize: ['glyphInset'], fromVariant: ['glyph-fg', 'glyph-fg-hover', 'glyph-fg-disabled'] },
         tokenKinds: { glyphInset: 'length', 'glyph-fg': 'color', 'glyph-fg-hover': 'color', 'glyph-fg-disabled': 'color' },
-        // The glyphs rest in the placeholder colour (antd's icon tint), the eyes take the text colour while hovered (Play and the export only), and the disabled text colour when disabled.
-        tokenRoles: { glyphInset: 'glyph-inset', 'glyph-fg': 'placeholder', 'glyph-fg-hover': 'fg', 'glyph-fg-disabled': 'fg-disabled' },
+        // The glyphs rest in antd's colorIcon, the eyes take the text colour while hovered (Play and the export only), and the disabled text colour when disabled.
+        tokenRoles: { glyphInset: 'glyph-inset', 'glyph-fg': 'fg-tertiary', 'glyph-fg-hover': 'fg', 'glyph-fg-disabled': 'fg-disabled' },
         display: {
-            countArea: { fill: 'placeholder', typography: 'countTypography' },
+            countArea: { fill: 'count-fg', typography: 'countTypography' },
             // The eyes are drawn at the icon size (the icon slots' size token).
             eyeOn: { size: 'iconSize' },
             eyeOff: { size: 'iconSize' },

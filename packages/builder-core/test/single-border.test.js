@@ -107,7 +107,7 @@ test('Export Input: the host carries border and background, no ::before border',
   const m = inputMaster();
   const css = generateComponent(TEMPLATES.get('input'), imodel.binding, ivars, 'Input', m, id => (id === m.id ? [inputValue()] : [])).files['Input.css'];
   assert.doesNotMatch(css, /\.input::before\s*\{[^}]*border-width/, 'no ::before border');
-  assert.match(css, /\.input\s*\{[^}]*border-width:\s*1px;/, 'the host carries the border width');
+  assert.match(css, /\.input\s*\{[^}]*border-width:\s*var\(--input-border-top-width\)/, 'the host carries the border width of each side');
 });
 
 test('No generated stylesheet contains an inline comment', () => {

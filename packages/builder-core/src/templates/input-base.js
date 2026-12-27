@@ -7,8 +7,10 @@ const CLEAR_ICON = { show: 'allowClear', slot: 'clear', component: 'clearIcon', 
 
 // The prefix and the suffix are the Input's only side slots, as in antd. Each is on with its own switch and holds Text or an Icon: the
 // kind enum maps `icon` to the managed icon slot (and `text` to none), so the text layer shows for Text and the icon slot for Icon.
-const PREFIX_ICON = { show: 'hasPrefix', placement: 'prefixKind', slot: 'prefixIcon', component: 'prefixIcon', label: 'Prefix icon', tokens: ICON_TOKENS };
-const SUFFIX_ICON = { show: 'hasSuffix', placement: 'suffixKind', slot: 'suffixIcon', component: 'suffixIcon', label: 'Suffix icon', tokens: ICON_TOKENS };
+// A side's content takes the status colour (antd's colorErrorAffix and colorWarningAffix), the text colour otherwise.
+const AFFIX_TOKENS = { ...ICON_TOKENS, colour: 'affix-fg' };
+const PREFIX_ICON = { show: 'hasPrefix', placement: 'prefixKind', slot: 'prefixIcon', component: 'prefixIcon', label: 'Prefix icon', tokens: AFFIX_TOKENS };
+const SUFFIX_ICON = { show: 'hasSuffix', placement: 'suffixKind', slot: 'suffixIcon', component: 'suffixIcon', label: 'Suffix icon', tokens: AFFIX_TOKENS };
 /** The condition a side's content shows under: its switch is on and its kind is `kind`. */
 const sideShown = (side, kind) => ({ all: [{ prop: `has${side}`, is: true }, { prop: `${side.toLowerCase()}Kind`, is: kind }] });
 
@@ -58,7 +60,8 @@ export const INPUT_BASE = {
     rootPrimaryAlign: 'start',
     rootWidth: 343,
     props: {
-        variant: { source: 'variable', collection: 'Variant', modes: ['outlined', 'filled', 'borderless'] },
+        // antd's variant: outlined, filled (a fill that turns white with a brand border on focus, no halo), borderless (no halo; a keyboard focus ring), underlined (the bottom side alone).
+        variant: { source: 'variable', collection: 'Variant', modes: ['outlined', 'filled', 'borderless', 'underlined'], defaultMode: 'outlined' },
         status: { source: 'variable', collection: 'Status', modes: ['default', 'error', 'warning'] },
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         // `node` is the node field the prop writes (see display.js NODE_FIELDS). The value writes the canvas text layer.
@@ -85,18 +88,20 @@ export const INPUT_BASE = {
         readOnly: { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'disabled', fillEmpty: { prop: 'value', text: 'Text input' } },
     },
     tokens: {
-        fromSize: ['height', 'valueTypography', 'addonTypography', 'placeholderTypography', 'countTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'iconSize', 'clearIconSize', 'borderWidth', 'outlineWidth'],
-        fromVariant: ['bg', 'fg', 'border', 'placeholder', 'clear-hover', 'bg-hover', 'border-hover', 'border-focus', 'bg-disabled', 'fg-disabled', 'outline-color', 'outline-color-active'],
-        fromStatus: ['status-border', 'status-border-hover', 'status-border-focus', 'status-outline', ...FEEDBACK_TOKENS],
+        fromSize: ['height', 'valueTypography', 'addonTypography', 'placeholderTypography', 'countTypography', 'paddingX', 'paddingY', 'gap', 'radiusSize', 'iconSize', 'clearIconSize', 'borderWidth', 'outlineWidth'],
+        fromVariant: ['bg', 'fg', 'affix-fg', 'count-fg', 'border', 'placeholder', 'clear-hover', 'bg-hover', 'bg-focus', 'border-hover', 'border-focus', 'bg-disabled', 'fg-disabled', 'outline-color', 'outline-color-active', 'outline-color-visible',
+            'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
+        fromStatus: ['status-border', 'status-border-hover', 'status-border-focus', 'status-outline', 'status-fill', 'status-fill-hover', 'status-fg', ...FEEDBACK_TOKENS],
     },
     // The kind of value each token holds: `length` is a number in px, `ratio` a unitless number, `color` a CSS colour string.
     tokenKinds: {
         ...FEEDBACK_KINDS,
-        height: 'length', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', clearIconSize: 'length', borderWidth: 'length', outlineWidth: 'length',
+        height: 'length', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', radiusSize: 'length', iconSize: 'length', clearIconSize: 'length', borderWidth: 'length', outlineWidth: 'length',
+        borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
         valueTypography: 'typography', addonTypography: 'typography', placeholderTypography: 'typography', countTypography: 'typography',
-        bg: 'color', fg: 'color', border: 'color', placeholder: 'color', 'clear-hover': 'color', 'bg-hover': 'color', 'border-hover': 'color', 'border-focus': 'color',
-        'bg-disabled': 'color', 'fg-disabled': 'color', 'outline-color': 'color', 'outline-color-active': 'color',
-        'status-border': 'color', 'status-border-hover': 'color', 'status-border-focus': 'color', 'status-outline': 'color',
+        bg: 'color', fg: 'color', 'affix-fg': 'color', 'count-fg': 'color', border: 'color', placeholder: 'color', 'clear-hover': 'color', 'bg-hover': 'color', 'bg-focus': 'color', 'border-hover': 'color', 'border-focus': 'color',
+        'bg-disabled': 'color', 'fg-disabled': 'color', 'outline-color': 'color', 'outline-color-active': 'color', 'outline-color-visible': 'color',
+        'status-border': 'color', 'status-border-hover': 'color', 'status-border-focus': 'color', 'status-outline': 'color', 'status-fill': 'color', 'status-fill-hover': 'color', 'status-fg': 'color',
     },
     // Which base role each token fills, per dimension mode (matched case-insensitively, `default` is the fallback).
     // A value with a slash is another token variable of this template, followed through the bound collection.
@@ -113,20 +118,39 @@ export const INPUT_BASE = {
         gap: 'gap-xs',
         borderWidth: 'border-width',
         outlineWidth: 'outline-width',
-        radius: { xs: 'radius-xs', sm: 'radius-sm', md: 'radius', lg: 'radius-lg', xl: 'radius-xl', default: 'radius' },
+        radiusSize: { xs: 'radius-xs', sm: 'radius-sm', md: 'radius', lg: 'radius-lg', xl: 'radius-xl', default: 'radius' },
+        // The corner by Size; underlined has none.
+        radius: { outlined: './radiusSize', filled: './radiusSize', borderless: './radiusSize', underlined: 'radius-none', default: './radiusSize' },
+        // Every side is a line but underlined's, which keeps the bottom one (borderless and filled keep a clear one, so the box is as tall as antd's).
+        borderLeftWidth: { underlined: 'border-width-none', default: 'border-width' },
+        borderTopWidth: { underlined: 'border-width-none', default: 'border-width' },
+        borderRightWidth: { underlined: 'border-width-none', default: 'border-width' },
+        borderBottomWidth: 'border-width',
         iconSize: { xs: 'icon-xs', sm: 'icon-sm', md: 'icon-md', lg: 'icon-lg', xl: 'icon-xl', default: 'icon-md' },
         // The clear icon is the icon size minus 2 (derived in the base data, antd-sizes.json: clearIconSize*).
         clearIconSize: { xs: 'clear-icon-xs', sm: 'clear-icon-sm', md: 'clear-icon-md', lg: 'clear-icon-lg', xl: 'clear-icon-xl', default: 'clear-icon-md' },
-        bg: { outlined: 'bg', filled: 'bg-subtle', borderless: 'transparent', default: 'bg' },
-        fg: 'fg',
-        border: { outlined: './status-border', filled: 'transparent', borderless: 'transparent', default: './status-border' },
+        // antd v6: filled rests on colorFillTertiary (the status's own background), takes colorFillSecondary on hover and the container colour on focus.
+        bg: { outlined: 'bg', filled: './status-fill', borderless: 'transparent', underlined: 'bg', default: 'bg' },
+        'bg-hover': { outlined: 'bg', filled: './status-fill-hover', borderless: 'transparent', underlined: 'bg', default: 'bg' },
+        'bg-focus': { outlined: 'bg', filled: 'bg', borderless: 'transparent', underlined: 'bg', default: 'bg' },
+        // The text takes the status colour in filled and borderless (antd's colorErrorText), the sides in every variant (colorErrorAffix).
+        fg: { filled: './status-fg', borderless: './status-fg', default: 'fg' },
+        'affix-fg': './status-fg',
+        // The counter is antd's colorTextDescription.
+        'count-fg': 'fg-tertiary',
+        border: { outlined: './status-border', filled: 'transparent', borderless: 'transparent', underlined: './status-border', default: './status-border' },
         placeholder: 'placeholder',
-        // The clear icon's hover colour: placeholder to secondary text, as antd.
-        'clear-hover': 'clear-hover',
-        'bg-hover': { outlined: 'bg', filled: 'bg-subtle', borderless: 'transparent', default: 'bg' },
-        'border-hover': { outlined: './status-border-hover', filled: 'transparent', borderless: 'transparent', default: './status-border-hover' },
-        'border-focus': { outlined: './status-border-focus', filled: 'transparent', borderless: 'transparent', default: './status-border-focus' },
-        'bg-disabled': 'bg-disabled', 'fg-disabled': 'fg-disabled', 'outline-color': 'outline-transparent', 'outline-color-active': { outlined: './status-outline', filled: './status-outline', borderless: './status-outline', default: './status-outline' },
+        // The clear icon's hover colour: placeholder to antd's colorIcon.
+        'clear-hover': 'fg-tertiary',
+        'border-hover': { outlined: './status-border-hover', filled: 'transparent', borderless: 'transparent', underlined: './status-border-hover', default: './status-border-hover' },
+        'border-focus': { outlined: './status-border-focus', filled: './status-border-focus', borderless: 'transparent', underlined: './status-border-focus', default: './status-border-focus' },
+        'bg-disabled': { borderless: 'transparent', underlined: 'bg', default: 'bg-disabled' }, 'fg-disabled': 'fg-disabled', 'outline-color': 'outline-transparent',
+        // The focus halo is outlined's only (antd's activeShadow); a borderless box shows a ring for keyboard focus alone.
+        'outline-color-active': { outlined: './status-outline', default: 'outline-transparent' },
+        'outline-color-visible': { outlined: './status-outline', borderless: './status-border-focus', default: 'outline-transparent' },
+        'status-fill': { default: 'fill-tertiary', error: 'danger-bg', warning: 'warning-bg' },
+        'status-fill-hover': { default: 'fill-secondary', error: 'danger-bg-hover', warning: 'warning-bg-hover' },
+        'status-fg': { default: 'fg', error: 'error', warning: 'warning' },
         'status-border': { default: 'border', error: 'error', warning: 'warning' },
         'status-border-hover': { default: 'border-hover', error: 'error-hover', warning: 'warning-hover' },
         'status-border-focus': { default: 'border-focus', error: 'error', warning: 'warning' },
@@ -134,7 +158,7 @@ export const INPUT_BASE = {
     },
     // Persistent: stored on the instance and drawn on the canvas. `tokens` says which base token the state replaces.
     persistentStates: {
-        disabled: { prop: 'disabled', tokens: { bg: 'bg-disabled', fg: 'fg-disabled' } },
+        disabled: { prop: 'disabled', tokens: { bg: 'bg-disabled', fg: 'fg-disabled', 'affix-fg': 'fg-disabled' } },
         // Read only is non-interactive too, and draws the disabled look (the background) without the disabled attribute: its text stays the
         // text colour. It is an inert state (an attribute of the control, `[readonly]`), not the disabled state.
         readOnly: { prop: 'readOnly', as: 'disabled', inert: true, tokens: { bg: 'bg-disabled' } },
@@ -142,8 +166,8 @@ export const INPUT_BASE = {
     // Preview only: studio-side, colours only. Never written to the document.
     previewStates: {
         hover: { bg: 'bg-hover', border: 'border-hover' },
-        focus: { border: 'border-focus', 'outline-color': 'outline-color-active' },
-        'focus-visible': { 'outline-color': 'outline-color-active' },
+        focus: { bg: 'bg-focus', border: 'border-focus', 'outline-color': 'outline-color-active' },
+        'focus-visible': { 'outline-color': 'outline-color-visible' },
     },
     // The CSS pseudo-class each state is written as.
     statePseudo: { disabled: ':disabled', readOnly: '[readonly]', hover: ':hover', focus: ':focus', 'focus-visible': ':focus-visible' },
@@ -164,13 +188,13 @@ export const INPUT_BASE = {
     ],
     // Which token drives which property of which node (root, an anatomy slot or a part). Literal props write their node field (see props).
     display: {
-        root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', minHeight: 'height', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
+        root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth', radius: 'radius', minHeight: 'height', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
         value: { fill: 'fg', typography: 'valueTypography', placeholder: 'placeholder' },
-        prefixText: { fill: 'fg', typography: 'addonTypography' },
-        suffixText: { fill: 'fg', typography: 'addonTypography' },
+        prefixText: { fill: 'affix-fg', typography: 'addonTypography' },
+        suffixText: { fill: 'affix-fg', typography: 'addonTypography' },
         placeholder: { fill: 'placeholder', typography: 'placeholderTypography' },
         clear: { size: 'clearIconSize' },
-        count: { fill: 'placeholder', typography: 'countTypography' },
+        count: { fill: 'count-fg', typography: 'countTypography' },
         prefixIcon: { size: 'iconSize' },
         suffixIcon: { size: 'iconSize' },
         ...FEEDBACK_DISPLAY,

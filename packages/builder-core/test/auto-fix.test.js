@@ -114,7 +114,8 @@ const TEXT_DERIVED = ['Primitives/heading/1', 'Primitives/heading/2'];
 const EXPECTED_DERIVED = {
     // The Button's round and circle shapes read the space steps of their padding.
     button: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED, 'Semantic/space8', 'Semantic/space12', 'Semantic/space16', 'Semantic/space20', 'Semantic/space24', 'Semantic/space0'],
-    input: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED, 'Semantic/presetPrimarySolid'],
+    // Filled rests on the fill steps and the status backgrounds (antd v6); underlined has no corner and no side lines but the bottom one.
+    input: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED, 'Semantic/colorFillTertiary', 'Semantic/colorWarningBg', 'Semantic/colorFillSecondary', 'Semantic/colorWarningBgHover', 'Semantic/borderRadiusNone', 'Semantic/lineWidthNone', 'Semantic/presetPrimarySolid'],
 };
 
 for (const tid of ['button', 'input']) {
@@ -233,7 +234,8 @@ test('no JSON-based size mapping remains: aliases never point at Size collection
         for (const value of Object.values(v.values)) {
             if (!value.alias) continue;
             const t = atName(value.alias);
-            assert.ok(t.startsWith('Semantic/') || t.startsWith('Primitives/') || t.startsWith('Typography/') || t.startsWith('Icons/') || t.startsWith('Size/'), t);
+            // A Variant cell may alias the template's own Size cell (the corner by Size).
+            assert.ok(t.startsWith('Semantic/') || t.startsWith('Primitives/') || t.startsWith('Typography/') || t.startsWith('Icons/') || t.startsWith('Size/') || t.startsWith('Input Size/'), t);
         }
     }
 });

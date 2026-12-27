@@ -42,8 +42,8 @@ function controlHeight(id, size, props = {}) {
     const { host, styles } = playOf(id, props, size);
     const vars = varsAt(id, size, props);
     const root = computed(styles, host.chain);
-    const border = px(vars[cssVarOf(id, 'borderWidth')]);
-    const paddingBlock = Function(`"use strict"; return (${String(root['padding-block']).replace(/max\(/g, 'Math.max(').replace(/calc/g, '').replace(/px/g, '')});`)();
+    const border = px(vars[cssVarOf(id, 'borderTopWidth')]);
+    const paddingBlock = Function(`"use strict"; return (${String(root['padding-top']).replace(/max\(/g, 'Math.max(').replace(/calc/g, '').replace(/px/g, '')});`)();
     const line = px(vars[cssVarOf(id, 'valueTypography') + '-line-height']);
     return { height: Math.max(px(root['min-height']), line + 2 * paddingBlock + 2 * border), border, line, root };
 }
@@ -54,7 +54,7 @@ for (const size of SIZES) {
         assert.equal(a.height, b.height, `${size}: InputNumber ${a.height} against Input ${b.height}`);
         assert.equal(a.height, px(varsAt('input', size)[cssVarOf('input', 'height')]) , `${size}: and both are the Size height`);
         assert.equal(a.root['min-height'], b.root['min-height']);
-        assert.equal(a.root['padding-block'], b.root['padding-block']);
+        assert.equal(a.root['padding-top'], b.root['padding-top']);
         // The column is out of the flow, so it cannot make the control taller.
         const { at } = playOf('inputnumber', {}, size);
         assert.equal(computed(playOf('inputnumber', {}, size).styles, at('stepper').chain).position, 'absolute');

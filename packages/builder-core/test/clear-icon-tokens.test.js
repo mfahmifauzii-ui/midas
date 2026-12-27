@@ -72,7 +72,7 @@ test('the clear icon colour is the placeholder token, not the foreground, and th
     assert.ok(input.tokens.fromVariant.includes('clear-hover'));
     assert.equal(input.tokenKinds['clear-hover'], 'color');
     assert.notEqual(roles[input.tokenRoles['clear-hover']].base, roles[input.tokenRoles.placeholder].base, 'a distinct Semantic alias');
-    assert.equal(roles[input.tokenRoles['clear-hover']].base, 'Semantic/colorTextSecondary', 'placeholder to secondary text, as antd');
+    assert.equal(roles[input.tokenRoles['clear-hover']].base, 'Semantic/colorTextTertiary', 'placeholder to antd\'s colorIcon (colorTextTertiary)');
     assert.deepEqual(input.display.clear, { size: 'clearIconSize' });
     assert.deepEqual(validateTemplateSchema(input), []);
 });
@@ -87,14 +87,14 @@ test('a hover colour on an icon slot must be a token of the template, and a slot
     assert.match(validateTemplateSchema(placement).join('\n'), /has a hover colour but names no slot/);
 });
 
-test('the clear icon binds to the clear size and the placeholder colour; the prefix and suffix icons keep the icon size and the foreground', () => {
+test('the clear icon binds to the clear size and the placeholder colour; the prefix and suffix icons keep the icon size and the side colour', () => {
     assert.deepEqual(iconSlotTargets(input, 'clear'), {
         colour: { name: 'placeholder', dimension: 'variant' },
         disabledColour: { name: 'fg-disabled', dimension: 'variant' },
         size: { name: 'clearIconSize', dimension: 'size' },
     });
     assert.equal(iconSlotTargets(input, 'prefixIcon').size.name, 'iconSize');
-    assert.equal(iconSlotTargets(input, 'prefixIcon').colour.name, 'fg');
+    assert.equal(iconSlotTargets(input, 'prefixIcon').colour.name, 'affix-fg');
 });
 
 test('swapping the clear icon keeps the size on the slot and the placeholder colour on every vector of the new icon', () => {

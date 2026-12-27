@@ -45,7 +45,8 @@ test('the canvas draws no outline for focus: the border recolor only, never outl
     assert.equal(canvasColorsOf(button, model.binding, { size: 'sm', variant: 'solid', color: 'primary' }, { collections: model.collections, items: model.items }, resolveProps(button, {}), 'focus'), null);
     const imodel = inputModel({});
     const drawn = canvasColorsOf(INPUT, imodel.binding, { variant: 'outlined', status: 'default', size: 'md' }, { collections: imodel.collections, items: imodel.items }, resolveProps(INPUT, {}), 'focus');
-    assert.deepEqual(Object.keys(drawn ?? {}), ['stroke']);
+    // Focus recolours the box (filled turns white) and its border.
+    assert.deepEqual(Object.keys(drawn ?? {}), ['fill', 'stroke']);
 });
 
 test('focus sets the outline colour for keyboard focus only, and only while the Button is not disabled', () => {
@@ -102,7 +103,7 @@ test('outline-color resolves to alpha 0 in every mode of Button and Input', () =
     const btn = fixedStore('button');
     assert.deepEqual(alphasOf(btn.store, 'outline-color'), [0, 0, 0, 0, 0, 0]);
     const inp = fixedStore('input');
-    assert.deepEqual(alphasOf(inp.store, 'outline-color'), [0, 0, 0]);
+    assert.deepEqual(alphasOf(inp.store, 'outline-color'), [0, 0, 0, 0]);
 });
 
 test('outline-color aliases Semantic: never a literal, never another component variable', () => {

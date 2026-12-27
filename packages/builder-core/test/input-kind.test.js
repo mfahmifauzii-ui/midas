@@ -128,8 +128,8 @@ test('the text area value and placeholder fill the box on both axes, colour and 
 for (const size of SIZES) {
     test(`${size}: the text area top inset is the Input paddingBlock, computed from the generated CSS`, () => {
         const area = playOf({ kind: 'textarea' }, size), line = playOf({}, size);
-        const inset = ({ host, styles }) => evalLength(computed(styles, host.chain)['padding-block'], inlineOf(host.el));
-        assert.equal(inset(area), inset(line), `same padding-block as the Input at ${size}`);
+        const inset = ({ host, styles }) => evalLength(computed(styles, host.chain)['padding-top'], inlineOf(host.el));
+        assert.equal(inset(area), inset(line), `same top padding as the Input at ${size}`);
         const token = parseFloat(varsAt(size, {})[cssVarOf('input', 'paddingY')]);
         const border = parseFloat(varsAt(size, {})[cssVarOf('input', 'borderWidth')]);
         assert.equal(inset(area), Math.max(0, token - border), 'the paddingBlock token less the border drawn inside it');
@@ -144,7 +144,7 @@ test('textarea: the value fills the content box on both axes, from the computed 
         const vars = varsAt(size, props);
         const box = computed(styles, host.chain), field = computed(styles, find(el => el.tag === 'textarea').chain);
         const inline = inlineOf(host.el);
-        const padding = evalLength(box['padding-block'], inline), side = evalLength(box['padding-inline'], inline);
+        const padding = evalLength(box['padding-top'], inline), side = evalLength(box['padding-left'], inline);
         const lineHeight = parseFloat(vars[cssVarOf('input', 'valueTypography') + '-line-height']);
         // The box: the node's 343 wide, hugging a column whose field is at least `rows` lines tall; the floor is the Size height.
         const content = { w: input.rootWidth - 2 * side, h: Math.max(parseFloat(vars[cssVarOf('input', 'height')]), 3 * lineHeight + 2 * padding) - 2 * padding };
@@ -276,7 +276,7 @@ test('the resize grip sits in the bottom right corner of the border box with the
 test('the eye takes the text colour while hovered, in the stylesheet of Play and the export only, token-bound, never on a disabled control', () => {
     for (const slot of ['eyeOn', 'eyeOff']) assert.equal(input.icons.find(d => d.slot === slot).tokens.hoverColour, 'glyph-fg-hover', `${slot} hovers`);
     assert.equal(input.tokenRoles['glyph-fg-hover'], 'fg', 'the text colour');
-    assert.equal(input.tokenRoles['glyph-fg'], 'placeholder', 'idle is the muted colour');
+    assert.equal(input.tokenRoles['glyph-fg'], 'fg-tertiary', 'idle is antd\'s colorIcon');
     const css = generateComponent(input, model.binding, model.variables, 'Input', model.frame, id => model.created.filter(n => n.parentId === id)).files['Input.css'];
     for (const slot of ['eyeOn', 'eyeOff']) {
         assert.ok(css.includes(`.input:not(:has(:disabled)) .input-${slot}:hover {\n  color: var(--input-glyph-fg-hover);\n}`), `${slot}: hover recolours it, guarded against a disabled control`);

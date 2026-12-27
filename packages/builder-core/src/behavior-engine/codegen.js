@@ -1852,6 +1852,13 @@ function sideBandsOf(template, props) {
     return [`inset 0 ${v('strokeTopWidth')} 0 0 ${color}`, `inset calc(-1 * ${v('strokeRightWidth')}) 0 0 0 ${color}`, `inset 0 calc(-1 * ${v('strokeBottomWidth')}) 0 0 ${color}`, `inset ${v('strokeLeftWidth')} 0 0 0 ${color}`].join(', ');
 }
 
+/** The root's sides in CSS order (top, right, bottom, left), each with the display key of its width. */
+const ROOT_SIDES = [['top', 'strokeTopWidth'], ['right', 'strokeRightWidth'], ['bottom', 'strokeBottomWidth'], ['left', 'strokeLeftWidth']];
+/** The sides each padding token pads. */
+const PADDING_SIDES = { paddingX: ['left', 'right'], paddingY: ['top', 'bottom'], paddingStart: ['left'], paddingEnd: ['right'] };
+/** Whether the root maps a width token to each of its four sides. */
+const rootSidesOf = template => ROOT_SIDES.every(([, s]) => template.display.root?.[s] !== undefined);
+
 /** The one side a root draws its stroke on (a bar's bottom line), or undefined for a stroke on every side. */
 const rootSideOf = master => ['left', 'top', 'right', 'bottom'].includes(master.strokeSides) ? master.strokeSides : undefined;
 
@@ -1948,6 +1955,8 @@ function displayRules(template, master, childrenOf, geometry) {
             const width = `var(${cssVarOf(template.id, template.display.root.strokeWidth)})`;
             decls.push(`  border-width: 0px;\n`, `  border-style: none;\n`, `  outline: ${width} solid var(${cssVarOf(template.id, template.display.root.stroke)});\n`, `  outline-offset: calc(-1 * ${width});\n`);
         }
+        // A root that maps all four side widths (an underlined Input: the bottom side alone) draws each side at its own width token.
+        else if (rootSidesOf(template)) decls.push(`  border-style: ${lineStyleOf(master)};\n`, `  border-width: ${ROOT_SIDES.map(([, s]) => `var(${cssVarOf(template.id, template.display.root[s])})`).join(' ')};\n`);
         // A side whose width a state changes (a Menu Item's underline, 0 until the horizontal mode) reads it from its custom property.
         else if (rootSideOf(master) !== undefined && stateSwaps(template, 'root', 'strokeWidth')) decls.push('  border-style: none;\n', `  border-${rootSideOf(master)}-width: var(${cssVarOf(template.id, template.display.root.strokeWidth)});\n`, `  border-${rootSideOf(master)}-style: ${lineStyleOf(master)};\n`);
         else if (rootSideOf(master) !== undefined) decls.push('  border-style: none;\n', `  border-${rootSideOf(master)}-width: ${w}px;\n`, `  border-${rootSideOf(master)}-style: ${w === 0 ? 'none' : lineStyleOf(master)};\n`);
@@ -2006,6 +2015,11 @@ function displayRules(template, master, childrenOf, geometry) {
             if (!css || !tokens.includes(source)) continue;
             if (prop === 'gapCross' && wraps) { wrapGap = `.${template.id}[data-${kebabCase(wraps.prop)}]${boxSelector(template, key)} {\n  ${css}: var(${cssVarOf(template.id, source)});\n}\n`; continue; }
             if (perMember) { for (const name of css) decls.push(`  ${name}: var(${cssVarOf(template.id, source)}-${name});\n`); continue; }
+            // A root with a width per side takes each side's width out of that side's padding, so the box is as big as the canvas's (its stroke takes no room).
+            if (key === 'root' && rootSidesOf(template) && PADDING_SIDES[prop] !== undefined) {
+                for (const [name, side] of ROOT_SIDES.filter(([n]) => PADDING_SIDES[prop].includes(n))) decls.push(`  padding-${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, template.display.root[side])})));\n`);
+                continue;
+            }
             for (const name of [css].flat()) { if (key === 'root' && rootSideOf(master) === undefined && (prop === 'paddingX' || prop === 'paddingY' || prop === 'paddingStart' || prop === 'paddingEnd')) { const bw = rootBorderWidthOf(master); if (stateSwaps(template, 'root', 'strokeWidth')) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - var(${cssVarOf(template.id, template.display.root.strokeWidth)})));\n`); continue; } if (bw > 0) { decls.push(`  ${name}: max(0px, calc(var(${cssVarOf(template.id, source)}) - ${bw}px));\n`); continue; } } decls.push(`  ${name}: var(${cssVarOf(template.id, source)});\n`); }
             // A root stroke on one side takes its width out of that side's padding only, so the box is as big as the canvas's (its stroke takes no room).
             const sideSwaps = rootSideOf(master) !== undefined && stateSwaps(template, 'root', 'strokeWidth');
@@ -3167,7 +3181,9 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
             // blocks; only the rest colour is resolved. Schema-driven: any template declaring the token pair.
             const restVar = cssVarOf(template.id, 'outline-color');
             const activeTokens = [...(template.tokens.fromVariant ?? []), ...(template.tokens.fromColor ?? []), ...(template.tokens.fromStatus ?? []), ...(template.tokens.fromSize ?? [])];
-            if (delta[restVar] !== undefined && activeTokens.includes('outline-color-active')) delta[restVar] = `var(${cssVarOf(template.id, 'outline-color-active')})`;
+            // The ring reads the token the state names for it: focus its active colour, keyboard focus its own (a borderless Input rings for the keyboard alone).
+            const ringToken = template.previewStates[state]?.['outline-color'] ?? 'outline-color-active';
+            if (delta[restVar] !== undefined && activeTokens.includes(ringToken)) delta[restVar] = `var(${cssVarOf(template.id, ringToken)})`;
             // A preview colour a persistent state replaces (a horizontal sub menu's hover fill is none) is read from its variable, so the state's own value wins.
             if (!persistent) for (const [base, target] of Object.entries(template.previewStates[state] ?? {})) {
                 if (delta[cssVarOf(template.id, base)] !== undefined && Object.values(template.persistentStates).some(p => Object.hasOwn(p.tokens, target))) delta[cssVarOf(template.id, base)] = `var(${cssVarOf(template.id, target)})`;
@@ -3195,7 +3211,9 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
                 // A marker state is said on the root itself (no stepper, a spinner), so it matches there as well as inside.
                 : persistent?.marker === true && pseudo ? [`${selector}${pseudo}${guard}`, `${selector}:has(${pseudo})${guard}`]
                 : persistent && pseudo ? [`${selector}:has(${pseudo})${guard}`]
-                : pseudo === ':focus' || pseudo === ':focus-visible' ? [`${selector}:has(:focus-visible)${guard}`, `${selector}:focus-within${guard}`]
+                : pseudo === ':focus' ? [`${selector}:has(:focus-visible)${guard}`, `${selector}:focus-within${guard}`]
+                // Keyboard focus only: no focus-within fallback, which a pointer focus matches too.
+                : pseudo === ':focus-visible' ? [`${selector}:has(:focus-visible)${guard}`]
                 : [`${selector}${pseudo}${guard}`];
             for (const sel of sels) blocks.push(`${sel} {\n${declarations(delta)}}\n`);
     };

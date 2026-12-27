@@ -24,29 +24,29 @@ function exported(template = input, m = model) {
 }
 const blockOf = (css, name) => new RegExp(`\\.${name} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 
-test('the prefix and suffix icon follow the icon size and the foreground tokens, in the variable collections the icon slots bind', () => {
+test('the prefix and suffix icon follow the icon size and the side colour (the status colour, antd colorErrorAffix), in the variable collections the icon slots bind', () => {
     for (const slot of ['prefixIcon', 'suffixIcon']) {
         assert.deepEqual(iconSlotTargets(input, slot), {
-            colour: { name: 'fg', dimension: 'variant' },
+            colour: { name: 'affix-fg', dimension: 'variant' },
             disabledColour: { name: 'fg-disabled', dimension: 'variant' },
             size: { name: 'iconSize', dimension: 'size' },
         }, slot);
     }
 });
 
-test('the exported prefix and suffix icon are the icon size wide and high and take the foreground colour', () => {
+test('the exported prefix and suffix icon are the icon size wide and high and take the side colour', () => {
     const css = exported();
     for (const slot of ['prefixIcon', 'suffixIcon']) {
         const block = blockOf(css, `input-${slot}`);
         assert.match(block, /width: var\(--input-icon-size\);/, `${slot} width`);
         assert.match(block, /height: var\(--input-icon-size\);/, `${slot} height`);
-        assert.match(block, /color: var\(--input-fg\);/, `${slot} colour`);
+        assert.match(block, /color: var\(--input-affix-fg\);/, `${slot} colour`);
     }
 });
 
-test('the disabled state changes the foreground token the icons read, so a disabled Input\'s icons take the disabled colour', () => {
+test('the disabled state changes the side token the icons read, so a disabled Input\'s icons take the disabled colour', () => {
     const css = exported();
-    assert.match(css, /:has\(:disabled\) \{[^}]*--input-fg: #[0-9a-f]{6,8};/);
+    assert.match(css, /:has\(:disabled\) \{[^}]*--input-affix-fg: #[0-9a-f]{6,8};/);
 });
 
 test('Button\'s icons take the foreground colour in the export too: one rule for every icon slot', () => {
@@ -55,7 +55,7 @@ test('Button\'s icons take the foreground colour in the export too: one rule for
     for (const slot of ['iconStart', 'iconEnd']) assert.match(blockOf(css, `button-${slot}`), /color: var\(--button-fg\);/, slot);
 });
 
-test('Play draws the icon slot in the foreground colour, and the vector paths of the swapped icon follow it, fill and stroke', () => {
+test('Play draws the icon slot in the side colour, and the vector paths of the swapped icon follow it, fill and stroke', () => {
     const frame = { id: 'master', name: 'Input', type: 'frame', parentId: null, x: 0, y: 0, w: 200, h: 32, fills: [], layout: 'horizontal', component: true };
     const made = applyTemplateToFrame(input, { frame, children: [], binding: model.binding, variables, idOf });
     const copies = instanceOf(input, frame, made.created, { hasPrefix: true, prefixKind: 'icon', prefixIcon: 'x' }, { id: idOf });
@@ -67,7 +67,7 @@ test('Play draws the icon slot in the foreground colour, and the vector paths of
     assert.deepEqual(problems, []);
     const el = root.children.find(c => c.attrs?.class === 'input-prefixIcon');
     assert.equal(el.style.color, undefined, 'the colour comes from the class, so a hover rule can win');
-    assert.match(styles, /\.input-prefixIcon \{[^}]*color: var\(--input-fg\);/);
+    assert.match(styles, /\.input-prefixIcon \{[^}]*color: var\(--input-affix-fg\);/);
     const [filled, stroked] = el.children.map(c => c.html);
     assert.match(filled, /fill="currentColor"/, 'a bound fill follows the slot colour');
     assert.match(stroked, /stroke="currentColor"/, 'a bound stroke follows it too');
