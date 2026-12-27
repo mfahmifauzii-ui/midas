@@ -48,10 +48,10 @@ test('the snapshot holds both Semantic widths, aliasing the stroke primitives in
     assert.equal(valueOf('controlOutlineWidth'), 3);
 });
 
-test('the snapshot holds the Semantic items the templates read: 132', () => {
+test('the snapshot holds the Semantic items the templates read: 135', () => {
     const plan = planFromSnapshot(BASE_SNAPSHOT);
     const per = {};
     for (const i of plan.items) per[i.collection] = (per[i.collection] || 0) + 1;
-    assert.deepEqual(per, { Primitives: 248, Typography: 31, Semantic: 132, 'Motion Duration': 3, 'Motion Easing': 3, 'Z-index': 7 });
-    assert.equal(plan.items.length, 424);
+    assert.deepEqual(per, { Primitives: 251, Typography: 31, Semantic: 135, 'Motion Duration': 3, 'Motion Easing': 3, 'Z-index': 7 });
+    assert.equal(plan.items.length, 430);
 });

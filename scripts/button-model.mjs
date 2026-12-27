@@ -13,9 +13,9 @@ export const BUTTON_SIZES = SIZE_MODES.map(id => ({ id, name: id }));
 
 /** Hex values per colour: the accent, its tint, its solid fill, and the text on solid. */
 const PALETTE = {
-    default: { accent: '#18181b', accentHover: '#4338ca', accentActive: '#312e81', tint: '#f4f4f5', tintHover: '#e4e4e7', tintActive: '#d4d4d8', text: '#18181b', textHover: '#18181b', textActive: '#18181b', solid: '#18181b', solidHover: '#3f3f46', solidActive: '#27272a', solidText: '#ffffff', outline: '#18181b1a', ghost: '#ffffff' },
-    primary: { accent: '#4338ca', accentHover: '#3730a3', accentActive: '#312e81', tint: '#e0e7ff', tintHover: '#c7d2fe', tintActive: '#a5b4fc', text: '#4338ca', textHover: '#3730a3', textActive: '#312e81', solid: '#4338ca', solidHover: '#3730a3', solidActive: '#312e81', solidText: '#ffffff', outline: '#4338ca33', ghost: '#4338ca' },
-    danger: { accent: '#dc2626', accentHover: '#b91c1c', accentActive: '#991b1b', tint: '#fee2e2', tintHover: '#fecaca', tintActive: '#fca5a5', text: '#dc2626', textHover: '#b91c1c', textActive: '#991b1b', solid: '#dc2626', solidHover: '#b91c1c', solidActive: '#991b1b', solidText: '#ffffff', outline: '#dc262633', ghost: '#dc2626' },
+    default: { accent: '#18181b', accentHover: '#4338ca', accentActive: '#312e81', tint: '#f4f4f5', tintHover: '#e4e4e7', tintActive: '#d4d4d8', text: '#18181b', textHover: '#18181b', textActive: '#18181b', solid: '#18181b', solidHover: '#3f3f46', solidActive: '#27272a', solidText: '#ffffff', outline: '#18181b1a', ghost: '#ffffff', shadow: '#00000005' },
+    primary: { accent: '#4338ca', accentHover: '#3730a3', accentActive: '#312e81', tint: '#e0e7ff', tintHover: '#c7d2fe', tintActive: '#a5b4fc', text: '#4338ca', textHover: '#3730a3', textActive: '#312e81', solid: '#4338ca', solidHover: '#3730a3', solidActive: '#312e81', solidText: '#ffffff', outline: '#4338ca33', ghost: '#4338ca', shadow: '#4338ca1a' },
+    danger: { accent: '#dc2626', accentHover: '#b91c1c', accentActive: '#991b1b', tint: '#fee2e2', tintHover: '#fecaca', tintActive: '#fca5a5', text: '#dc2626', textHover: '#b91c1c', textActive: '#991b1b', solid: '#dc2626', solidHover: '#b91c1c', solidActive: '#991b1b', solidText: '#ffffff', outline: '#dc262633', ghost: '#dc2626', shadow: '#dc26261a' },
 };
 
 /** Colour tokens: the palette key each one holds. */
@@ -63,8 +63,13 @@ const TEXT = {
     'ghost-bg': 'transparent', 'ghost-fg': 'c:color-text', 'ghost-border': 'transparent', 'ghost-fg-hover': 'c:color-text-hover', 'ghost-fg-active': 'c:color-text-active',
 };
 const LINK = { ...TEXT };
+for (const v of [OUTLINED, SOLID, FILLED]) v['border-disabled'] = '#d4d4d8';
+for (const v of [TEXT, LINK]) v['border-disabled'] = 'transparent';
 const VARIANT_VALUES = { outlined: OUTLINED, dashed: OUTLINED, solid: SOLID, filled: FILLED, text: TEXT, link: LINK };
 const VARIANT_TOKENS = Object.keys(OUTLINED);
+/** antd's resting shadow: the Color's 2px drop for the variants that cast one. */
+const SHADOW_VARIANTS = ['outlined', 'dashed', 'solid'];
+const dropOf = hex => [{ type: 'drop', visible: true, color: hex.slice(0, 7), opacity: Math.round(parseInt(hex.slice(7), 16) / 2.55) / 100, x: 0, y: 2, blur: 0, spread: 0 }];
 const DEFAULT_SIZE_VALUES = {
     height: { xs: 16, sm: 24, md: 32, lg: 40, xl: 48 },
     paddingX: { xs: 7, sm: 7, md: 15, lg: 15, xl: 15 }, paddingY: { xs: 4, sm: 6, md: 6, lg: 8, xl: 8 },
@@ -108,6 +113,13 @@ export function buttonModel({ ids = {}, prefix = '', variantModes = BUTTON_VARIA
         for (const [token, styles] of Object.entries(typography)) {
             items.push({ id: `s-${token}`, name: token, type: 'typography', collectionId: size, values: Object.fromEntries(sizeModes.map(m => [m.id, { alias: text.ref(styles[m.id]) }])) });
         }
+        items.push({ id: `${prefix}p-shadowNone`, name: 'shadow/none', type: 'effect', collectionId: primitives, values: { base: [] } });
+        items.push({ id: `${prefix}sem-shadowNone`, name: 'boxShadowNone', type: 'effect', collectionId: semantic, values: { base: { alias: `${prefix}p-shadowNone` } } });
+        for (const c of colors) {
+            items.push({ id: `${prefix}p-shadow-${c}`, name: `shadow/button-${c}`, type: 'effect', collectionId: primitives, values: { base: dropOf(palette[c].shadow ?? '#00000005') } });
+            items.push({ id: `${prefix}sem-shadow-${c}`, name: `boxShadowButton${c}`, type: 'effect', collectionId: semantic, values: { base: { alias: `${prefix}p-shadow-${c}` } } });
+        }
+        items.push({ id: 'c-color-shadow', name: 'color-shadow', type: 'effect', collectionId: color, values: Object.fromEntries(colors.map(c => [c, { alias: `${prefix}sem-shadow-${c}` }])) });
         items.push({ id: semItem, name: 'outlineTransparent', type: 'color', collectionId: semantic, values: { base: { alias: bank.primitiveOf('#00000000') } } });
     }
     for (const token of VARIANT_TOKENS) {
@@ -120,11 +132,14 @@ export function buttonModel({ ids = {}, prefix = '', variantModes = BUTTON_VARIA
         }
         items.push({ id: `${prefix}v-${token}`, name: token, type: 'color', collectionId: variant, values });
     }
+    const noShadow = { alias: shared?.noShadow ?? `${prefix}sem-shadowNone` };
+    items.push({ id: `${prefix}v-shadow`, name: 'shadow', type: 'effect', collectionId: variant, values: Object.fromEntries(variantModes.map(m => [m, SHADOW_VARIANTS.includes(m) ? { alias: 'c-color-shadow' } : noShadow])) });
+    items.push({ id: `${prefix}v-shadow-off`, name: 'shadow-off', type: 'effect', collectionId: variant, values: Object.fromEntries(variantModes.map(m => [m, noShadow])) });
     if (!shared) {
         items.unshift(...bank.items(), ...text.items);
         const motion = motionModel();
         collections.push(...motion.collections);
         items.push(...motion.items);
     }
-    return { collections, items, ids: { variant, color, size, semantic, primitives, semanticItem: semItem }, binding: { version: 2, templateId: 'button', variables: { variant, color, size } } };
+    return { collections, items, ids: { variant, color, size, semantic, primitives, semanticItem: semItem, noShadow: noShadow.alias }, binding: { version: 2, templateId: 'button', variables: { variant, color, size } } };
 }

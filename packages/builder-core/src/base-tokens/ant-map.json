@@ -216,6 +216,42 @@
   "Effects": {
     "primitives": {
       "shadow/none": [],
+      "shadow/button-default": [
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#000000",
+          "opacity": 0.02,
+          "x": 0,
+          "y": 2,
+          "blur": 0,
+          "spread": 0
+        }
+      ],
+      "shadow/button-primary": [
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#00487a",
+          "opacity": 0.1,
+          "x": 0,
+          "y": 2,
+          "blur": 0,
+          "spread": 0
+        }
+      ],
+      "shadow/button-danger": [
+        {
+          "type": "drop",
+          "visible": true,
+          "color": "#a01713",
+          "opacity": 0.1,
+          "x": 0,
+          "y": 2,
+          "blur": 0,
+          "spread": 0
+        }
+      ],
       "shadow/handle": [
         {
           "type": "drop",
@@ -499,6 +535,21 @@
       "dropShadowPopover": {
         "primitive": "shadow/popover",
         "role": "antd v6 dropShadowPopover: a popover's and a tooltip's shadow, drawn as drop-shadow filters (no spread), so the arrow is shaded too",
+        "derived": false
+      },
+      "boxShadowButtonDefault": {
+        "primitive": "shadow/button-default",
+        "role": "antd defaultShadow: the resting 2px shadow of a default button",
+        "derived": false
+      },
+      "boxShadowButtonPrimary": {
+        "primitive": "shadow/button-primary",
+        "role": "antd primaryShadow: the resting 2px shadow of a primary button",
+        "derived": false
+      },
+      "boxShadowButtonDanger": {
+        "primitive": "shadow/button-danger",
+        "role": "antd dangerShadow: the resting 2px shadow of a danger button",
         "derived": false
       },
       "boxShadowHandle": {

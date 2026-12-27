@@ -76,8 +76,8 @@ test('each unresolved reason is reported for its token', () => {
 
 test('a token the resolver has no kind for is reported, not guessed', () => {
     const extended = structuredClone(button);
-    extended.tokens.fromVariant = [...extended.tokens.fromVariant, 'shadow'];
-    assert.equal(reasonsOf(resolveTokens(extended, binding(), modes(), variables())).shadow, 'no-kind');
+    extended.tokens.fromVariant = [...extended.tokens.fromVariant, 'mystery'];
+    assert.equal(reasonsOf(resolveTokens(extended, binding(), modes(), variables())).mystery, 'no-kind');
 });
 
 test('the same inputs give the same output, in token order: size, then variant, then colour', () => {
@@ -85,14 +85,14 @@ test('the same inputs give the same output, in token order: size, then variant, 
     const second = resolveTokens(button, binding(), modes(), variables());
     assert.deepEqual(second, first);
     const keys = Object.keys(first.vars);
-    assert.equal(keys.length, 56);
+    assert.equal(keys.length, 60);
     assert.equal(keys[0], '--button-height');
     assert.equal(keys[11], '--button-border-width');
     assert.equal(keys[12], '--button-outline-width');
     assert.equal(keys[17], '--button-bg');
     assert.equal(keys[28], '--button-outline-color');
     assert.equal(keys[29], '--button-outline-color-active');
-    assert.equal(keys[36], '--button-color');
+    assert.equal(keys[39], '--button-color');
 });
 
 test('a colour alias with its own opacity fades the aliased colour, the way the editor draws it', () => {

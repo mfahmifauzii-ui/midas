@@ -9,7 +9,7 @@ const button = TEMPLATES.get('button');
 
 test('the owned vars of Button are the fill of the root and the label, and the stroke of the spinner', () => {
     // The shapes swap the radius, the padding across and (circle) the least width; ghost and disabled the fill and the stroke.
-    assert.deepEqual(ownedVarKeys(button), ['radius', 'padH', 'minW', 'fills.0', 'stroke']);
+    assert.deepEqual(ownedVarKeys(button), ['radius', 'padH', 'minW', 'fills.0', 'stroke', 'effects']);
 });
 
 test('withoutOwnedVars drops only the owned keys', () => {

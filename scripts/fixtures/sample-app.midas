@@ -1083,7 +1083,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -1347,7 +1348,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -2893,7 +2895,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -3177,7 +3180,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -3292,7 +3296,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -4850,7 +4855,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -5356,7 +5362,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -5727,7 +5734,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -6247,7 +6255,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -6753,7 +6762,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -7122,7 +7132,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -8620,7 +8631,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -8882,7 +8894,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -9030,7 +9043,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -10507,7 +10521,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -10759,7 +10774,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -11368,7 +11384,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           }
         },
         {
@@ -12234,7 +12251,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -12349,7 +12367,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -12601,7 +12620,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -12897,7 +12917,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -13043,7 +13064,8 @@
             "padH": "s-paddingX",
             "padV": "s-paddingY",
             "gap": "s-gap",
-            "minW": "s-minWidth"
+            "minW": "s-minWidth",
+            "effects": "v-shadow"
           },
           "sourceId": "comp-button",
           "overrides": {},
@@ -14538,6 +14560,26 @@
         }
       },
       {
+        "id": "p-hd4d4d8",
+        "name": "color/literal-39",
+        "type": "color",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": "#d4d4d8"
+        }
+      },
+      {
+        "id": "sem-hd4d4d8",
+        "name": "color/literal-39",
+        "type": "color",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-hd4d4d8"
+          }
+        }
+      },
+      {
         "id": "tp-text/xs",
         "name": "text/xs",
         "type": "typography",
@@ -15637,6 +15679,102 @@
         }
       },
       {
+        "id": "p-shadowNone",
+        "name": "shadow/none",
+        "type": "effect",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": []
+        }
+      },
+      {
+        "id": "sem-shadowNone",
+        "name": "boxShadowNone",
+        "type": "effect",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-shadowNone"
+          }
+        }
+      },
+      {
+        "id": "p-shadow-primary",
+        "name": "shadow/button-primary",
+        "type": "effect",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.02,
+              "x": 0,
+              "y": 2,
+              "blur": 0,
+              "spread": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "sem-shadow-primary",
+        "name": "boxShadowButtonprimary",
+        "type": "effect",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-shadow-primary"
+          }
+        }
+      },
+      {
+        "id": "p-shadow-danger",
+        "name": "shadow/button-danger",
+        "type": "effect",
+        "collectionId": "c-primitives",
+        "values": {
+          "base": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.02,
+              "x": 0,
+              "y": 2,
+              "blur": 0,
+              "spread": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "sem-shadow-danger",
+        "name": "boxShadowButtondanger",
+        "type": "effect",
+        "collectionId": "c-semantic",
+        "values": {
+          "base": {
+            "alias": "p-shadow-danger"
+          }
+        }
+      },
+      {
+        "id": "c-color-shadow",
+        "name": "color-shadow",
+        "type": "effect",
+        "collectionId": "col-color",
+        "values": {
+          "primary": {
+            "alias": "sem-shadow-primary"
+          },
+          "danger": {
+            "alias": "sem-shadow-danger"
+          }
+        }
+      },
+      {
         "id": "sem-outlineTransparent",
         "name": "outlineTransparent",
         "type": "color",
@@ -15910,6 +16048,48 @@
           },
           "outlined": {
             "alias": "c-color-border-active"
+          }
+        }
+      },
+      {
+        "id": "v-border-disabled",
+        "name": "border-disabled",
+        "type": "color",
+        "collectionId": "col-variant",
+        "values": {
+          "solid": {
+            "alias": "sem-hd4d4d8"
+          },
+          "outlined": {
+            "alias": "sem-hd4d4d8"
+          }
+        }
+      },
+      {
+        "id": "v-shadow",
+        "name": "shadow",
+        "type": "effect",
+        "collectionId": "col-variant",
+        "values": {
+          "solid": {
+            "alias": "c-color-shadow"
+          },
+          "outlined": {
+            "alias": "c-color-shadow"
+          }
+        }
+      },
+      {
+        "id": "v-shadow-off",
+        "name": "shadow-off",
+        "type": "effect",
+        "collectionId": "col-variant",
+        "values": {
+          "solid": {
+            "alias": "sem-shadowNone"
+          },
+          "outlined": {
+            "alias": "sem-shadowNone"
           }
         }
       },

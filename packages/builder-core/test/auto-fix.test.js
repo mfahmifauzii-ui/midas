@@ -113,7 +113,10 @@ const SNAPSHOT_DERIVED = ["Primitives/transparent","Semantic/controlHeightXL","S
 const TEXT_DERIVED = ['Primitives/heading/1', 'Primitives/heading/2'];
 const EXPECTED_DERIVED = {
     // The Button's round and circle shapes read the space steps of their padding.
-    button: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED, 'Semantic/space8', 'Semantic/space12', 'Semantic/space16', 'Semantic/space20', 'Semantic/space24', 'Semantic/space0'],
+    button: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED,
+        // The default Color's neutral fills and solid hovers, and the light presses (antd v6).
+        'Semantic/colorFillTertiary', 'Semantic/colorBgSolidHover', 'Semantic/colorFillSecondary', 'Semantic/colorBgSolidActive', 'Semantic/colorFill', 'Semantic/presetPrimaryBorder', 'Semantic/presetDangerBorder',
+        'Semantic/space8', 'Semantic/space12', 'Semantic/space16', 'Semantic/space20', 'Semantic/space24', 'Semantic/space0'],
     // Filled rests on the fill steps and the status backgrounds (antd v6); underlined has no corner and no side lines but the bottom one.
     input: [...SNAPSHOT_DERIVED, ...TEXT_DERIVED, 'Semantic/colorFillTertiary', 'Semantic/colorWarningBg', 'Semantic/colorFillSecondary', 'Semantic/colorWarningBgHover', 'Semantic/borderRadiusNone', 'Semantic/lineWidthNone', 'Semantic/presetPrimarySolid'],
 };

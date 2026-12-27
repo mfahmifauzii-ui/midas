@@ -60,7 +60,8 @@
       "padH": "s-paddingX",
       "padV": "s-paddingY",
       "gap": "s-gap",
-      "minW": "s-minWidth"
+      "minW": "s-minWidth",
+      "effects": "v-shadow"
      }
     },
     {
@@ -299,7 +300,8 @@
       "padH": "s-paddingX",
       "padV": "s-paddingY",
       "gap": "s-gap",
-      "minW": "s-minWidth"
+      "minW": "s-minWidth",
+      "effects": "v-shadow"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -411,7 +413,8 @@
       "padH": "s-paddingX",
       "padV": "s-paddingY",
       "gap": "s-gap",
-      "minW": "s-minWidth"
+      "minW": "s-minWidth",
+      "effects": "v-shadow"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -523,7 +526,8 @@
       "padH": "s-paddingX",
       "padV": "s-paddingY",
       "gap": "s-gap",
-      "minW": "s-minWidth"
+      "minW": "s-minWidth",
+      "effects": "v-shadow"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -635,7 +639,8 @@
       "padH": "s-paddingX",
       "padV": "s-paddingY",
       "gap": "s-gap",
-      "minW": "s-minWidth"
+      "minW": "s-minWidth",
+      "effects": "v-shadow"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -747,7 +752,8 @@
       "padH": "s-paddingX",
       "padV": "s-paddingY",
       "gap": "s-gap",
-      "minW": "s-minWidth"
+      "minW": "s-minWidth",
+      "effects": "v-shadow"
      },
      "sourceId": "btn",
      "isInstance": true,
@@ -3649,6 +3655,136 @@
     }
    },
    {
+    "id": "p-shadowNone",
+    "name": "shadow/none",
+    "type": "effect",
+    "collectionId": "c-primitives",
+    "values": {
+     "base": []
+    }
+   },
+   {
+    "id": "sem-shadowNone",
+    "name": "boxShadowNone",
+    "type": "effect",
+    "collectionId": "c-semantic",
+    "values": {
+     "base": {
+      "alias": "p-shadowNone"
+     }
+    }
+   },
+   {
+    "id": "p-shadow-default",
+    "name": "shadow/button-default",
+    "type": "effect",
+    "collectionId": "c-primitives",
+    "values": {
+     "base": [
+      {
+       "type": "drop",
+       "visible": true,
+       "color": "#000000",
+       "opacity": 0.02,
+       "x": 0,
+       "y": 2,
+       "blur": 0,
+       "spread": 0
+      }
+     ]
+    }
+   },
+   {
+    "id": "sem-shadow-default",
+    "name": "boxShadowButtondefault",
+    "type": "effect",
+    "collectionId": "c-semantic",
+    "values": {
+     "base": {
+      "alias": "p-shadow-default"
+     }
+    }
+   },
+   {
+    "id": "p-shadow-primary",
+    "name": "shadow/button-primary",
+    "type": "effect",
+    "collectionId": "c-primitives",
+    "values": {
+     "base": [
+      {
+       "type": "drop",
+       "visible": true,
+       "color": "#4338ca",
+       "opacity": 0.1,
+       "x": 0,
+       "y": 2,
+       "blur": 0,
+       "spread": 0
+      }
+     ]
+    }
+   },
+   {
+    "id": "sem-shadow-primary",
+    "name": "boxShadowButtonprimary",
+    "type": "effect",
+    "collectionId": "c-semantic",
+    "values": {
+     "base": {
+      "alias": "p-shadow-primary"
+     }
+    }
+   },
+   {
+    "id": "p-shadow-danger",
+    "name": "shadow/button-danger",
+    "type": "effect",
+    "collectionId": "c-primitives",
+    "values": {
+     "base": [
+      {
+       "type": "drop",
+       "visible": true,
+       "color": "#dc2626",
+       "opacity": 0.1,
+       "x": 0,
+       "y": 2,
+       "blur": 0,
+       "spread": 0
+      }
+     ]
+    }
+   },
+   {
+    "id": "sem-shadow-danger",
+    "name": "boxShadowButtondanger",
+    "type": "effect",
+    "collectionId": "c-semantic",
+    "values": {
+     "base": {
+      "alias": "p-shadow-danger"
+     }
+    }
+   },
+   {
+    "id": "c-color-shadow",
+    "name": "color-shadow",
+    "type": "effect",
+    "collectionId": "c-color",
+    "values": {
+     "default": {
+      "alias": "sem-shadow-default"
+     },
+     "primary": {
+      "alias": "sem-shadow-primary"
+     },
+     "danger": {
+      "alias": "sem-shadow-danger"
+     }
+    }
+   },
+   {
     "id": "sem-outlineTransparent",
     "name": "outlineTransparent",
     "type": "color",
@@ -4150,6 +4286,84 @@
      },
      "link": {
       "alias": "c-color-text-active"
+     }
+    }
+   },
+   {
+    "id": "v-border-disabled",
+    "name": "border-disabled",
+    "type": "color",
+    "collectionId": "c-variant",
+    "values": {
+     "outlined": {
+      "alias": "sem-hd4d4d8"
+     },
+     "dashed": {
+      "alias": "sem-hd4d4d8"
+     },
+     "solid": {
+      "alias": "sem-hd4d4d8"
+     },
+     "filled": {
+      "alias": "sem-hd4d4d8"
+     },
+     "text": {
+      "alias": "sem-outlineTransparent"
+     },
+     "link": {
+      "alias": "sem-outlineTransparent"
+     }
+    }
+   },
+   {
+    "id": "v-shadow",
+    "name": "shadow",
+    "type": "effect",
+    "collectionId": "c-variant",
+    "values": {
+     "outlined": {
+      "alias": "c-color-shadow"
+     },
+     "dashed": {
+      "alias": "c-color-shadow"
+     },
+     "solid": {
+      "alias": "c-color-shadow"
+     },
+     "filled": {
+      "alias": "sem-shadowNone"
+     },
+     "text": {
+      "alias": "sem-shadowNone"
+     },
+     "link": {
+      "alias": "sem-shadowNone"
+     }
+    }
+   },
+   {
+    "id": "v-shadow-off",
+    "name": "shadow-off",
+    "type": "effect",
+    "collectionId": "c-variant",
+    "values": {
+     "outlined": {
+      "alias": "sem-shadowNone"
+     },
+     "dashed": {
+      "alias": "sem-shadowNone"
+     },
+     "solid": {
+      "alias": "sem-shadowNone"
+     },
+     "filled": {
+      "alias": "sem-shadowNone"
+     },
+     "text": {
+      "alias": "sem-shadowNone"
+     },
+     "link": {
+      "alias": "sem-shadowNone"
      }
     }
    },

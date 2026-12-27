@@ -11,6 +11,8 @@ const items = [
     item('i-bg', 'bg'), item('i-bg-disabled', 'bg-disabled'),
     item('i-fg', 'fg'), item('i-fg-disabled', 'fg-disabled'),
     item('i-border', 'border'), item('i-card', 'card/bg'),
+    // Disabled swaps the border and drops the resting shadow too.
+    item('i-border-disabled', 'border-disabled'), item('i-shadow', 'shadow'), item('i-shadow-off', 'shadow-off'),
     // Ghost swaps the same fills and stroke (off in these tests).
     item('i-ghost-bg', 'ghost-bg'), item('i-ghost-fg', 'ghost-fg'), item('i-ghost-border', 'ghost-border'),
     // The shapes swap the radius and the padding across.
@@ -21,7 +23,7 @@ const binding = { version: 2, templateId: 'button', variables: { variant: 'c-var
 
 /** A master layer pair: the root (fill bound to the base) and the label (fill bound to fg). */
 const layers = (instanceVars = { root: { 'fills.0': 'i-bg' }, label: { 'fills.0': 'i-fg' } }) => [
-    { key: 'root', instance: { id: 'i1', vars: instanceVars.root }, master: { vars: { 'fills.0': 'i-bg', stroke: 'i-border' } } },
+    { key: 'root', instance: { id: 'i1', vars: { stroke: 'i-border', effects: 'i-shadow', ...instanceVars.root } }, master: { vars: { 'fills.0': 'i-bg', stroke: 'i-border', effects: 'i-shadow' } } },
     { key: 'label', instance: { id: 'il', vars: instanceVars.label }, master: { vars: { 'fills.0': 'i-fg' } } },
 ];
 const plan = (props, instanceVars, over) => planStateBindings({ template: button, binding, props, layers: layers(instanceVars), variables: variables(over) });
@@ -40,6 +42,7 @@ test('disabled on: the root fill and the label fill move to the disabled variabl
     assert.deepEqual(ops, [
         { instanceId: 'i1', prop: 'fills.0', value: 'i-bg-disabled' },
         { instanceId: 'il', prop: 'fills.0', value: 'i-fg-disabled' },
+        { instanceId: 'i1', prop: 'stroke', value: 'i-border-disabled' }, { instanceId: 'i1', prop: 'effects', value: 'i-shadow-off' },
     ]);
     assert.deepEqual(warnings, []);
     assert.deepEqual(problems, []);
@@ -55,7 +58,7 @@ test('disabled off: the layers go back to the master\'s binding', () => {
 });
 
 test('applying the plan and planning again gives no operations (idempotent)', () => {
-    const start = { root: { 'fills.0': 'i-bg' }, label: { 'fills.0': 'i-fg' } };
+    const start = { root: { 'fills.0': 'i-bg', stroke: 'i-border', effects: 'i-shadow' }, label: { 'fills.0': 'i-fg' } };
     const once = apply(plan({ disabled: true }, start).ops, start);
     assert.deepEqual(plan({ disabled: true }, once).ops, []);
     const back = apply(plan({ disabled: false }, once).ops, once);
@@ -65,7 +68,7 @@ test('applying the plan and planning again gives no operations (idempotent)', ()
 
 test('a binding the user set by hand is never overwritten, and is reported as a warning', () => {
     const { ops, warnings } = plan({ disabled: true }, { root: { 'fills.0': 'i-card' }, label: { 'fills.0': 'i-fg' } });
-    assert.deepEqual(ops, [{ instanceId: 'il', prop: 'fills.0', value: 'i-fg-disabled' }]);
+    assert.deepEqual(ops, [{ instanceId: 'il', prop: 'fills.0', value: 'i-fg-disabled' }, { instanceId: 'i1', prop: 'stroke', value: 'i-border-disabled' }, { instanceId: 'i1', prop: 'effects', value: 'i-shadow-off' }]);
     assert.deepEqual(warnings, [{ key: 'root', prop: 'fill', state: 'disabled', reason: 'rebound-by-hand' }]);
 });
 
@@ -78,7 +81,7 @@ test('a layer the user rebound while disabled is off is left alone, with no warn
 test('a missing state variable is an error, not a fallback to the base variable', () => {
     const { ops, problems } = plan({ disabled: true }, { root: { 'fills.0': 'i-bg' }, label: { 'fills.0': 'i-fg' } }, items.filter(i => i.name !== 'bg-disabled'));
     assert.deepEqual(problems, [{ key: '*', prop: 'bg', token: 'bg-disabled', reason: 'no-variable' }]);
-    assert.deepEqual(ops, [{ instanceId: 'il', prop: 'fills.0', value: 'i-fg-disabled' }], 'the root is not changed to the base or any other variable');
+    assert.deepEqual(ops, [{ instanceId: 'il', prop: 'fills.0', value: 'i-fg-disabled' }, { instanceId: 'i1', prop: 'stroke', value: 'i-border-disabled' }, { instanceId: 'i1', prop: 'effects', value: 'i-shadow-off' }], 'the root is not changed to the base or any other variable');
 });
 
 test('a state with no bound collection for its token is an error with its reason', () => {
@@ -91,7 +94,7 @@ test('a state with no bound collection for its token is an error with its reason
 test('an unbound master layer is never given a state variable it does not already show', () => {
     const noBase = [{ key: 'root', instance: { id: 'i1', vars: {} }, master: { vars: {} } }];
     const { ops } = planStateBindings({ template: button, binding, props: { disabled: true }, layers: noBase, variables: variables() });
-    assert.deepEqual(ops, [{ instanceId: 'i1', prop: 'fills.0', value: 'i-bg-disabled' }]);
+    assert.deepEqual(ops, [{ instanceId: 'i1', prop: 'fills.0', value: 'i-bg-disabled' }, { instanceId: 'i1', prop: 'stroke', value: 'i-border-disabled' }, { instanceId: 'i1', prop: 'effects', value: 'i-shadow-off' }]);
 });
 
 test('the card group is never read for Button states', () => {

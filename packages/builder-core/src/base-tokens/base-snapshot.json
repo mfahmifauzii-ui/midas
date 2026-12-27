@@ -4485,6 +4485,69 @@
     },
     {
       "collection": "Primitives",
+      "name": "shadow/button-default",
+      "type": "effect",
+      "values": {
+        "Base": {
+          "literal": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#000000",
+              "opacity": 0.02,
+              "x": 0,
+              "y": 2,
+              "blur": 0,
+              "spread": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "shadow/button-primary",
+      "type": "effect",
+      "values": {
+        "Base": {
+          "literal": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#00487a",
+              "opacity": 0.1,
+              "x": 0,
+              "y": 2,
+              "blur": 0,
+              "spread": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "shadow/button-danger",
+      "type": "effect",
+      "values": {
+        "Base": {
+          "literal": [
+            {
+              "type": "drop",
+              "visible": true,
+              "color": "#a01713",
+              "opacity": 0.1,
+              "x": 0,
+              "y": 2,
+              "blur": 0,
+              "spread": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "shadow/handle",
       "type": "effect",
       "values": {
@@ -4885,6 +4948,63 @@
           "alias": {
             "collection": "Primitives",
             "name": "shadow/popover"
+          }
+        }
+      }
+    },
+    {
+      "collection": "Semantic",
+      "name": "boxShadowButtonDefault",
+      "type": "effect",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/button-default"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/button-default"
+          }
+        }
+      }
+    },
+    {
+      "collection": "Semantic",
+      "name": "boxShadowButtonPrimary",
+      "type": "effect",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/button-primary"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/button-primary"
+          }
+        }
+      }
+    },
+    {
+      "collection": "Semantic",
+      "name": "boxShadowButtonDanger",
+      "type": "effect",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/button-danger"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "shadow/button-danger"
           }
         }
       }
@@ -5507,6 +5627,9 @@
       "Semantic/switchInnerPadFarSM",
       "Semantic/switchInnerPadFar",
       "Primitives/shadow/none",
+      "Primitives/shadow/button-default",
+      "Primitives/shadow/button-primary",
+      "Primitives/shadow/button-danger",
       "Primitives/shadow/handle",
       "Primitives/shadow/secondary",
       "Primitives/shadow/popover",
@@ -5519,6 +5642,9 @@
       "Semantic/boxShadowNone",
       "Semantic/boxShadowSecondary",
       "Semantic/dropShadowPopover",
+      "Semantic/boxShadowButtonDefault",
+      "Semantic/boxShadowButtonPrimary",
+      "Semantic/boxShadowButtonDanger",
       "Semantic/boxShadowHandle",
       "Semantic/boxShadowCardHover",
       "Semantic/boxShadowCardBorderless",

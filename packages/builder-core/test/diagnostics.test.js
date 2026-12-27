@@ -28,14 +28,14 @@ const doc = (over = {}) => ({
             {
                 id: 'm1', name: 'Button', type: 'frame', stroke: '#000000', strokeWidth: 1, strokeAlign: 'inside',
                 behavior: { version: 2, templateId: 'button', variables: { variant: model.ids.variant, color: model.ids.color, size: sizeColl.id }, ...over.binding },
-                vars: { 'fills.0': 'v-bg', stroke: 'v-border', strokeWidth: 's-borderWidth', radius: 's-radius', padH: 's-paddingX', padV: 's-paddingY', gap: 's-gap', h: 's-height', minW: 's-minWidth' },
+                vars: { 'fills.0': 'v-bg', stroke: 'v-border', strokeWidth: 's-borderWidth', radius: 's-radius', padH: 's-paddingX', padV: 's-paddingY', gap: 's-gap', h: 's-height', minW: 's-minWidth', effects: 'v-shadow' },
             },
             { id: 'mt', name: 'Label', type: 'text', parentId: 'm1', vars: { 'fills.0': 'v-fg', typography: 's-labelTypography' } },
             // The spinner is the Button's canvas part: the generator gives every master one (a template's required layers are not optional).
             { id: 'm1-spinner', name: 'spinner', type: 'ellipse', parentId: 'm1', fills: [], behavior: { version: 2, part: 'spinner' } },
             {
                 id: 'i1', name: 'Button', type: 'frame', isInstance: true, sourceId: 'm1', parentId: null,
-                behavior: { version: 2, props: { ...over.props } }, vars: { 'fills.0': 'v-bg' }, ...over.instance,
+                behavior: { version: 2, props: { ...over.props } }, vars: { 'fills.0': 'v-bg', stroke: 'v-border', effects: 'v-shadow' }, ...over.instance,
             },
             { id: 'il', name: 'Label', type: 'text', parentId: 'i1', sourceId: 'mt', vars: { 'fills.0': 'v-fg' }, ...over.label },
         ],
@@ -111,7 +111,7 @@ test('a bound collection that does not exist is reported on the master, naming i
 });
 
 test('a layer the user rebound by hand while disabled is a warning, and the rebinding is kept', () => {
-    const found = diagnoseDocument(doc({ props: { disabled: true }, instance: { vars: { 'fills.0': 'v-fg' } } }));
+    const found = diagnoseDocument(doc({ props: { disabled: true }, instance: { vars: { 'fills.0': 'v-fg', stroke: 'v-border-disabled', effects: 'v-shadow-off' } } }));
     assert.deepEqual(found.filter(f => f.severity === 'warning' && f.code === 'rebound-by-hand'), [{
         severity: 'warning', code: 'rebound-by-hand', node: 'Button', nodeId: 'i1', layer: 'root', prop: 'fill', state: 'disabled',
         message: 'Button: root fill was set by hand, so state "disabled" does not change it.',
@@ -119,7 +119,7 @@ test('a layer the user rebound by hand while disabled is a warning, and the rebi
 });
 
 test('a layer bound to the disabled variable while disabled is not reported', () => {
-    const found = diagnoseDocument(doc({ props: { disabled: true }, instance: { vars: { 'fills.0': 'v-bg-disabled' } }, label: { vars: { 'fills.0': 'v-fg-disabled' } } }));
+    const found = diagnoseDocument(doc({ props: { disabled: true }, instance: { vars: { 'fills.0': 'v-bg-disabled', stroke: 'v-border-disabled', effects: 'v-shadow-off' } }, label: { vars: { 'fills.0': 'v-fg-disabled' } } }));
     assert.deepEqual(found, []);
 });
 
@@ -168,7 +168,7 @@ test('an unbound stroke width has no literal warning', () => {
 
 test('a master token that is not bound is a warning, naming the layer, the property and the token', () => {
     const d = doc();
-    d.pages[0].nodes[0].vars = { stroke: 'v-border', strokeWidth: 's-borderWidth', radius: 's-radius', padH: 's-paddingX', padV: 's-paddingY', gap: 's-gap', h: 's-height', minW: 's-minWidth' };
+    d.pages[0].nodes[0].vars = { stroke: 'v-border', strokeWidth: 's-borderWidth', radius: 's-radius', padH: 's-paddingX', padV: 's-paddingY', gap: 's-gap', h: 's-height', minW: 's-minWidth', effects: 'v-shadow' };
     const found = diagnoseDocument(d);
     assert.deepEqual(found.filter(f => f.code === 'unbound-token'), [{
         severity: 'warning', code: 'unbound-token', node: 'Button', nodeId: 'm1', layer: 'root', prop: 'fill', token: 'bg',

@@ -13,6 +13,11 @@ const SIZE_TOKENS = ['height', 'radius', 'iconSize', 'borderWidth', 'outlineWidt
 const pick = (object, keys) => Object.fromEntries(keys.map(key => [key, object[key]]));
 
 /** @type {TemplateSchema} */
+/** Button's resting shadow is not the Icon Button's: its shadow token follows Type (default none, float). */
+const RESTING_SHADOW = ['shadow', 'shadow-off', 'color-shadow'];
+const VARIANT_TOKENS = BUTTON.tokens.fromVariant.filter(t => !RESTING_SHADOW.includes(t));
+const COLOR_TOKENS = BUTTON.tokens.fromColor.filter(t => !RESTING_SHADOW.includes(t));
+
 export const ICON_BUTTON = {
     id: 'icon-button',
     name: 'Icon Button',
@@ -39,12 +44,12 @@ export const ICON_BUTTON = {
         fromSize: SIZE_TOKENS,
         fromShape: ['shapeRadius'],
         fromType: ['shadow'],
-        fromVariant: BUTTON.tokens.fromVariant,
-        fromColor: BUTTON.tokens.fromColor,
+        fromVariant: VARIANT_TOKENS,
+        fromColor: COLOR_TOKENS,
     },
-    tokenKinds: { ...pick(BUTTON.tokenKinds, [...SIZE_TOKENS, ...BUTTON.tokens.fromVariant, ...BUTTON.tokens.fromColor]), shapeRadius: 'length', shadow: 'effect' },
+    tokenKinds: { ...pick(BUTTON.tokenKinds, [...SIZE_TOKENS, ...VARIANT_TOKENS, ...COLOR_TOKENS]), shapeRadius: 'length', shadow: 'effect' },
     tokenRoles: {
-        ...pick(BUTTON.tokenRoles, [...SIZE_TOKENS, ...BUTTON.tokens.fromVariant, ...BUTTON.tokens.fromColor]),
+        ...pick(BUTTON.tokenRoles, [...SIZE_TOKENS, ...VARIANT_TOKENS, ...COLOR_TOKENS]),
         // The Shape picks the radius: the full radius for a circle, the Size radius for a square (followed through the Size collection).
         shapeRadius: { circle: 'radius-full', square: './radius', default: './radius' },
         shadow: { default: 'shadow-none', float: 'shadow-float' },
@@ -62,7 +67,7 @@ export const ICON_BUTTON = {
         { id: 'loading-click', reason: 'a loading Icon Button fires no click and draws no wave: a click is an interaction the canvas does not have' },
     ],
     persistentStates: {
-        disabled: { prop: 'disabled', tokens: { bg: 'bg-disabled', fg: 'fg-disabled' } },
+        disabled: { prop: 'disabled', tokens: { bg: 'bg-disabled', fg: 'fg-disabled', border: 'border-disabled' } },
     },
     previewStates: {
         hover: { bg: 'bg-hover', fg: 'fg-hover', border: 'border-hover' },
