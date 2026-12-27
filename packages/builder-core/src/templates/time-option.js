@@ -2,8 +2,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
-// Time Option (Modula WDS time picker item): one number of a Time Panel's column (an hour, a minute or a second), 00 to 23 or 00 to 59. Selected is exclusive in its column
-// (the subtle brand fill with the brand text); the Time Panel's columns label their options by place (numbered boxes). Size is the five Midas steps.
+// Time Option (antd v6 time panel cell): one number of a Time Panel's column (an hour, a minute or a second), 00 to 23 or 00 to 59: timeCellHeight high, the column's width,
+// borderRadiusSM, colorText at fontSize, controlItemBgHover on hover. Selected is exclusive in its column (controlItemBgActive under colorText); the Time Panel's columns label their options by place (numbered boxes). Size is the five Midas steps.
 
 /** @type {TemplateSchema} */
 export const TIME_OPTION = {
@@ -30,15 +30,15 @@ export const TIME_OPTION = {
     tokens: { fromSize: ['textTypography', 'height', 'paddingX', 'radius', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'] },
     tokenKinds: { textTypography: 'typography', height: 'length', paddingX: 'length', radius: 'length', bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color' },
     tokenRoles: {
-        textTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
-        height: spaceLadder([24, 32, 40, 40, 56]),
-        paddingX: spaceLadder([8, 12, 16, 20, 24]),
-        radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        textTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
+        height: spaceLadder([20, 24, 28, 32, 36]),
+        paddingX: 'space-0',
+        radius: roleLadder(['radius-xs', 'radius-xs', 'radius-sm', 'radius-sm', 'radius']),
         bg: 'transparent',
-        'bg-hover': 'brand-bg',
+        'bg-hover': 'fill-tertiary',
         'bg-selected': 'brand-bg',
         fg: 'fg',
-        'fg-selected': 'brand',
+        'fg-selected': 'fg',
         'fg-disabled': 'fg-disabled',
     },
     persistentStates: {

@@ -35,8 +35,8 @@ async function setOn(page, nodeId, name, value) {
     await setProp(page, name, value);
 }
 
-async function play(page, id, shot) {
-    await frameComponent(page, id, { fill: '#ffffff' });
+async function play(page, id, shot, { room = 0 } = {}) {
+    await frameComponent(page, id, { fill: '#ffffff', room });
     await page.evaluate(id => window.midas.select([id]), id);
     await page.locator('#play').click();
     const root = `.play-overlay [data-node-id="${id}"]`;
@@ -225,6 +225,9 @@ inStudio('Cascader: a choice opens the next column and a leaf closes the list wi
     const [a, j] = [await item('Asia').boundingBox(), await item('Japan').boundingBox()];
     assert.ok(j.x >= a.x + a.width - 1, `level 2 is in the next column (${j.x} vs ${a.x + a.width})`);
     assert.equal(await box.isVisible(), true, 'a parent keeps the list open');
+    // antd v6's expand icon: Asia and Japan have children, China has none.
+    assert.equal(await item('Asia').evaluate(n => n.hasAttribute('data-expandable')), true);
+    assert.equal(await item('Asia').locator('.antd-cascader-option-expandIcon').count(), 1);
     // antd v6's menus: a colorSplit line between the columns, the whole height of the list.
     const line = await root.locator('[data-level="2"]').first().evaluate(n => { const s = getComputedStyle(n, '::after'), b = n.parentElement.getBoundingClientRect(), r = n.getBoundingClientRect(); const gap = parseFloat(getComputedStyle(n.parentElement).columnGap); return { content: s.content, width: parseFloat(s.width), left: parseFloat(s.left), gap, boxH: n.parentElement.offsetHeight, colH: parseFloat(getComputedStyle(n.parentElement).minHeight) }; });
     assert.equal(line.content, '""');
@@ -278,7 +281,7 @@ inStudio('Cascader multiple: a parent checkbox checks its children and follows t
     assert.deepEqual(await chips(), []);
     await check('Asia').click();
     await settle(page, 4);
-    await item('Asia').locator('span').last().click();
+    await item('Asia').locator('.antd-cascader-option-label').click();
     await settle(page, 4);
     assert.equal(await on('Japan'), 'on', 'the parent checked its child');
     assert.deepEqual(await chips(), ['Asia'], 'the checked parent stands for its children (SHOW_PARENT)');
@@ -402,9 +405,9 @@ inStudio('Date Picker: days outside Min and Max cannot be picked', 'antd-date-pi
     assert.match(await written(), /-15/, 'a day inside the range is written');
 });
 
-inStudio('Time Picker use12Hours (antd): the hours are 12, 01 to 11, an AM | PM column follows, and a pick writes hh:mm:ss AM', 'antd-time-picker', [['button', 'Button'], ['antd-time-option', 'Time Option'], ['antd-time-panel', 'Time Panel']], async (page, id) => {
+inStudio('Time Picker use12Hours (antd): the hours are 12, 01 to 11, an AM | PM column follows, and a pick writes hh:mm:ss AM', 'antd-time-picker', [['button', 'Button'], ['antd-link', 'Link'], ['antd-time-option', 'Time Option'], ['antd-time-panel', 'Time Panel']], async (page, id) => {
     await setOn(page, id, 'use12Hours', true);
-    const root = await play(page, id, 'time-picker-12');
+    const root = await play(page, id, 'time-picker-12', { room: 200 });
     const trigger = root.locator('[data-press="toggle"]').first();
     await trigger.click();
     await settle(page, 4);
@@ -419,6 +422,16 @@ inStudio('Time Picker use12Hours (antd): the hours are 12, 01 to 11, an AM | PM 
     await settle(page, 4);
     assert.equal((await trigger.textContent()).trim(), '03:15:00 PM');
     await page.screenshot({ path: resolve(ARTIFACTS, 'play-time-picker-12.png') });
+    // antd v6's footer: Now is a link at the start, OK a small primary Button at the end.
+    const actions = root.locator('.antd-time-panel-actionsBox > *');
+    assert.equal(await actions.count(), 2);
+    assert.equal(await actions.first().evaluate(n => n.tagName), 'A');
+    await actions.first().click();
+    await settle(page, 4);
+    assert.match((await trigger.textContent()).trim(), /^\d\d:\d\d:\d\d (AM|PM)$/, 'Now writes the current time');
+    await actions.last().click();
+    await settle(page, 4);
+    assert.equal(await root.evaluate(n => n.hasAttribute('data-open')), false, 'OK closes the popup');
 });
 
 inStudio('Date Picker presets (antd): a preset left of the calendar writes its date, or its range, and closes the popup', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar'], ['antd-picker-preset', 'Picker Preset'], ['antd-picker-presets', 'Picker Presets']], async (page, id) => {
@@ -485,6 +498,34 @@ inStudio('Date Picker range (antd RangePicker): two days clicked are written as 
     await root.locator(`[data-cal-cell][data-value="${b}"]`).click();
     await settle(page, 4);
     assert.match(await trigger.textContent(), new RegExp(`${a}.*${b}`), 'start and end are written');
+});
+
+inStudio('Date Picker Today (antd v6 showNow): the footer under the calendar picks today and closes the popup; a range has none', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar']], async (page, id) => {
+    const root = await play(page, id, 'date-picker-today', { room: 200 });
+    const trigger = root.locator('[data-press="toggle"]').first();
+    await trigger.click();
+    await settle(page, 4);
+    const today = root.locator('[data-press-calendar="today"]');
+    assert.equal(await today.count(), 1, 'a single date picker has Today');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: resolve(ARTIFACTS, 'play-date-picker-today.png') });
+    await today.click();
+    await settle(page, 4);
+    const now = new Date(), iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    assert.equal((await trigger.textContent()).trim(), iso);
+    assert.equal(await root.evaluate(n => n.hasAttribute('data-open')), false, 'Today closes the popup');
+    await page.evaluate(() => document.querySelector('[aria-label="Close (Esc)"]').click());
+    await page.waitForSelector('.play-overlay', { state: 'detached' });
+    await setOn(page, id, 'range', true);
+    // Play again in the same frame.
+    await page.evaluate(id => window.midas.select([id]), id);
+    await page.locator('#play').click();
+    await page.waitForSelector(`.play-overlay [data-node-id="${id}"]`, { state: 'attached' });
+    await settle(page, 6);
+    const ranged = page.locator(`.play-overlay [data-node-id="${id}"]`);
+    await ranged.locator('[data-press="toggle"]').first().click();
+    await settle(page, 4);
+    assert.equal(await ranged.locator('[data-press-calendar="today"]').count(), 0, 'a range picker has no Today');
 });
 
 inStudio('Chart: every type draws marks on the canvas and in Play', 'antd-chart', [], async (page, id) => {

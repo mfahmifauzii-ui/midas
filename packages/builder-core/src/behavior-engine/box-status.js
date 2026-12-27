@@ -35,6 +35,15 @@ export function lastByIndex(count, none = false) {
 }
 
 /**
+ * The parent flag of each item of a flat list of levels (a Cascader's options): an item is a parent while the item after it sits deeper.
+ * @param {number[]} levels each item's level, in order
+ * @returns {boolean[]}
+ */
+export function parentsByLevel(levels) {
+    return levels.map((level, i) => i + 1 < levels.length && Number(levels[i + 1]) > Number(level));
+}
+
+/**
  * The first flag of each item of a box (a Steps' first step draws no line before its icon while the labels sit under the icons): on for the first item only.
  * @param {number} count how many items the box holds
  * @returns {boolean[]}

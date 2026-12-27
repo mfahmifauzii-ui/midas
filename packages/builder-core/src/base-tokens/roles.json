@@ -245,6 +245,7 @@
   "space-111": { "base": "Semantic/space111", "derive": { "from": "Primitives/size/111" } },
   "space-180": { "base": "Semantic/space180", "derive": { "from": "Primitives/size/180" } },
   "space-192": { "base": "Semantic/space192", "derive": { "from": "Primitives/size/192" } },
+  "space-224": { "base": "Semantic/space224", "derive": { "from": "Primitives/size/224" } },
   "space-240": { "base": "Semantic/space240", "derive": { "from": "Primitives/size/240" } },
   "space-288": { "base": "Semantic/space288", "derive": { "from": "Primitives/size/288" } },
   "space-336": { "base": "Semantic/space336", "derive": { "from": "Primitives/size/336" } },

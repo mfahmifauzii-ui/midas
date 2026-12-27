@@ -41,6 +41,10 @@ export const CALENDAR = {
         { id: 'weekdays', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, fill: true, shownWhen: { prop: 'type', is: 'date' } },
         ...['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].flatMap((d, i) => weekday(i, d)),
         { id: 'weeksBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
+        // antd's picker footer (a Date Picker's showNow): a colorSplit line, then Today as a link, centred.
+        { id: 'footer', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', strokeSides: 'top', fill: true, managed: true, shownWhen: { prop: 'showToday', is: true } },
+        { id: 'todayBox', kind: 'frame', parent: 'footer', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'showToday', is: true } },
+        { id: 'todayText', kind: 'text', parent: 'todayBox', optional: true, managed: true, typography: 'weekday', shownWhen: { all: [{ prop: 'showToday', is: true }, { prop: 'todayText', empty: false }] } },
     ],
     icons: [
         { slot: 'superPrev', component: 'superPrevIcon', role: 'chevronsLeft', label: 'Super previous icon', tokens: ARROW_TOKENS },
@@ -75,6 +79,10 @@ export const CALENDAR = {
         wideView: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'type', is: 'month' }, { prop: 'type', is: 'year' }] } } },
         // Set by the picker that holds it (propagate): in its popup the panel is the popup's (antd), with no card of its own: no border, corner or fill.
         embedded: { source: 'literal', type: 'boolean', default: false },
+        // Set by a Date Picker (its showNow): the footer with Today, which picks today.
+        showToday: { source: 'literal', type: 'boolean', default: false },
+        // antd's locale.today.
+        todayText: { source: 'literal', type: 'string', default: 'Today', node: { key: 'todayText', field: 'text' }, visibleIf: { prop: 'showToday', is: true } },
         superPrevIcon: { source: 'literal', type: 'iconComponent', default: null },
         prevIcon: { source: 'literal', type: 'iconComponent', default: null },
         nextIcon: { source: 'literal', type: 'iconComponent', default: null },
@@ -91,12 +99,12 @@ export const CALENDAR = {
     // The title, the cells' text and flags are written from these.
     calendar: { type: 'type', picker: 'picker', year: 'year', month: 'month', value: 'value', end: 'valueEnd', maxDays: 'maxRangeDays', range: 'range', today: 'today', min: 'minDate', max: 'maxDate', title: 'title', rows: 'rows', titleSlot: 'title', weekdaysSlot: 'weekdays' },
     // The arrows move the view (a month, or a year for the super arrows); the title switches it.
-    press: [{ slot: 'superPrevBox', calendar: 'superPrev' }, { slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'superNextBox', calendar: 'superNext' }, { slot: 'titleBox', calendar: 'view' }],
+    press: [{ slot: 'superPrevBox', calendar: 'superPrev' }, { slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'superNextBox', calendar: 'superNext' }, { slot: 'titleBox', calendar: 'view' }, { slot: 'todayBox', calendar: 'today', glyph: 'todayText', hoverFill: 'link-hover' }],
     tokens: {
-        fromSize: ['bg', 'bgEmbedded', 'borderWidthEmbedded', 'radiusEmbedded', 'radius', 'border', 'borderWidth', 'split', 'splitWidth', 'panelWidth', 'headerHeight', 'headerPadX', 'arrowBox', 'arrowSize', 'bodyPadX', 'bodyPadY', 'widePadX', 'widePadY', 'weekHeight', 'fg', 'fg-icon', 'fg-icon-hover', 'fg-weekday', 'titleTypography', 'weekdayTypography'],
+        fromSize: ['bg', 'bgEmbedded', 'borderWidthEmbedded', 'radiusEmbedded', 'radius', 'border', 'borderWidth', 'split', 'splitWidth', 'panelWidth', 'headerHeight', 'headerPadX', 'arrowBox', 'arrowSize', 'bodyPadX', 'bodyPadY', 'widePadX', 'widePadY', 'weekHeight', 'fg', 'fg-icon', 'fg-icon-hover', 'fg-weekday', 'link', 'link-hover', 'footPadY', 'titleTypography', 'weekdayTypography'],
     },
     tokenKinds: {
-        bg: 'color', bgEmbedded: 'color', border: 'color', split: 'color', fg: 'color', 'fg-icon': 'color', 'fg-icon-hover': 'color', 'fg-weekday': 'color',
+        bg: 'color', bgEmbedded: 'color', border: 'color', split: 'color', fg: 'color', 'fg-icon': 'color', 'fg-icon-hover': 'color', 'fg-weekday': 'color', link: 'color', 'link-hover': 'color', footPadY: 'length',
         borderWidthEmbedded: 'length', radiusEmbedded: 'length', radius: 'length', borderWidth: 'length', splitWidth: 'length', panelWidth: 'length', headerHeight: 'length', headerPadX: 'length', arrowBox: 'length', arrowSize: 'length',
         bodyPadX: 'length', bodyPadY: 'length', widePadX: 'length', widePadY: 'length', weekHeight: 'length',
         titleTypography: 'typography', weekdayTypography: 'typography',
@@ -115,6 +123,10 @@ export const CALENDAR = {
         'fg-icon': 'fg-tertiary',
         'fg-icon-hover': 'fg',
         'fg-weekday': 'fg',
+        link: 'link',
+        'link-hover': 'link-hover',
+        // The footer: Today's line textHeight less the line above it, 38 at md.
+        footPadY: spaceLadder([5, 6, 9, 10, 12]),
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
         borderWidth: 'border-width',
         panelWidth: spaceLadder([192, 240, 288, 336, 384]),
@@ -148,6 +160,8 @@ export const CALENDAR = {
         ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`weekday${i}`, { minHeight: 'weekHeight' }])),
         ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`weekdayText${i}`, { fill: 'fg-weekday', typography: 'weekdayTypography' }])),
         weeksBox: { paddingX: 'bodyPadX', paddingBottom: 'bodyPadY' },
+        footer: { stroke: 'split', strokeWidth: 'splitWidth', paddingY: 'footPadY' },
+        todayText: { fill: 'link', typography: 'weekdayTypography' },
     },
     events: [],
 };

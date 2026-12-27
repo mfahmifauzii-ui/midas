@@ -86,4 +86,6 @@ Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperba
 - Calendar (2026-12-27): panel v6 (lebar 288, header 40 dengan garis colorSplit, « ‹ judul › », judul `Dec 2026`, body 8 x 18), sel kotak 24 radius SM (bukan lingkaran 40), pita rentang, hover colorFillTertiary, hari ini border primary, tampilan bulan/tahun sel lebar.
 - Opsi Select dan Cascader (2026-12-27): padding 12, radius SM, hover controlItemBgHover, terpilih controlItemBgActive dengan teks colorText tebal; judul grup colorTextDescription. Kolom Cascader: lebar minimal 111, tinggi 180, garis colorSplit di antaranya (Play dan export).
 
-Belum: role `colorSplit` (dipakai `border-secondary`); Time Panel v6 (kolom 56 dengan garis pemisah, sel 28, pilihan controlItemBgActive) dan footer picker (Today / Now dan OK di bawah garis); opsi di bawah grup menjorok 24; kolom Cascader yang menggulir sendiri; blok tahun 10 (v6) bukan 12; header Calendar standalone (Select tahun dan bulan).
+- Time Panel dan footer picker (2026-12-27): kolom 56 x 224 dengan garis colorSplit, sel 28 radius SM, pilihan controlItemBgActive; footer Now (link) dan OK (Button kecil primary); Date Picker `showNow` dengan footer Today (bukan untuk range, bulan, tahun); popup picker selebar isinya. Panah expand pada opsi Cascader yang punya anak.
+
+Belum: role `colorSplit` (dipakai `border-secondary`); opsi di bawah grup menjorok 24; kolom Cascader yang menggulir sendiri; blok tahun 10 (v6) bukan 12; header Calendar standalone (Select tahun dan bulan).

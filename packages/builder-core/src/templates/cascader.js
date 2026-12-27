@@ -44,6 +44,8 @@ export const CASCADER = {
         changeOnSelect: 'changeOnSelect',
         conduct: { unless: 'single', show: 'showCheckedStrategy' },
         propagate: { multiple: 'checkable' },
+        // An option the options after it go deeper than shows antd's expand arrow.
+        parentBy: { prop: 'expandable', level: 'level' },
     })),
     // The chips: on the canvas a chip shows while its option's checkbox is checked (`checkedBy`, the option's check slot).
     ...SELECT.slots.filter(slot => slot.chipsOf !== undefined).map(slot => ({ ...slot, description: 'The checked options of a multiple Cascader', checkedBy: 'check' }))],

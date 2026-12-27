@@ -5,7 +5,7 @@ import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { generateComponent } from '../src/behavior-engine/codegen.js';
 import { validateTemplateSchema } from '../src/behavior-engine/validate-schema.js';
 import { templateDependencies } from '../src/behavior-engine/design-system.js';
-import { filledByValue, halvesByValue, listByIndex } from '../src/behavior-engine/box-status.js';
+import { filledByValue, halvesByValue, listByIndex, parentsByLevel } from '../src/behavior-engine/box-status.js';
 import { shareOf, ratioShare, ratioPx } from '../src/behavior-engine/ratio.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 import { playRootOf } from './helpers/play-root.js';
@@ -298,13 +298,39 @@ test('the super arrows move a year in the day and month views and a block of yea
     assert.deepEqual(calendarSuperStep('year', 2026, 12, 1), { year: 2038, month: 12 });
 });
 
+test("antd's Today (a Date Picker's footer, v6 useShowNow): on for a single date picker, off for a range or a month picker; in Play it picks today and closes the field", () => {
+    const dp = get('antd-date-picker'), cal = get('antd-calendar');
+    const shown = props => resolveProps(dp, props).todayShown;
+    assert.equal(shown({}), true);
+    assert.equal(shown({ range: true }), false);
+    assert.equal(shown({ picker: 'month' }), false);
+    assert.equal(shown({ showNow: false }), false);
+    assert.equal(dp.slots.find(s => s.id === 'popupContent').propagate.todayShown, 'showToday');
+    assert.equal(cal.anatomy.find(a => a.id === 'footer').shownWhen.prop, 'showToday');
+    const c = playCalendar();
+    const field = fakeEl('div', { 'data-date-field': '' });
+    c.root.parentElement = field; field.kids.push(c.root);
+    const today = fakeEl('div', { 'data-press': 'calendar', 'data-press-calendar': 'today' }, c.root);
+    assert.equal(applyCalendar(today), true);
+    const now = new Date(), iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    assert.equal(c.root.getAttribute('data-cal-value'), iso);
+    assert.equal(field.getAttribute('data-date-part'), iso);
+});
+
+test('a Cascader marks the options that have children (parentBy), and the export gives them the arrow', () => {
+    assert.deepEqual(parentsByLevel([1, 2, 3, 2, 1, 1, 2]), [true, true, false, false, false, true, false]);
+    const opts = get('antd-cascader').slots.find(s => s.cascade);
+    assert.deepEqual(opts.parentBy, { prop: 'expandable', level: 'level' });
+    assert.equal(get('antd-cascader-option').anatomy.find(a => a.id === 'expandIcon').shownWhen.prop, 'expandable');
+});
+
 test('the Calendar press says its arrows and its title, and the export reports them to the host', () => {
     const cal = get('antd-calendar');
-    assert.deepEqual(cal.press, [{ slot: 'superPrevBox', calendar: 'superPrev' }, { slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'superNextBox', calendar: 'superNext' }, { slot: 'titleBox', calendar: 'view' }]);
+    assert.deepEqual(cal.press, [{ slot: 'superPrevBox', calendar: 'superPrev' }, { slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'superNextBox', calendar: 'superNext' }, { slot: 'titleBox', calendar: 'view' }, { slot: 'todayBox', calendar: 'today', glyph: 'todayText', hoverFill: 'link-hover' }]);
     const { jsx } = exportOf(cal, 'Calendar');
     assert.doesNotMatch(jsx, /onStep|data-press/);
-    assert.match(jsx, /onCalendar\?: \(action: 'prev' \| 'next' \| 'superPrev' \| 'superNext' \| 'view'\) => void;/);
-    for (const action of ['prev', 'next', 'superPrev', 'superNext', 'view']) assert.match(jsx, new RegExp(`onClick=\\{\\(\\) => \\{ onCalendar\\?\\.\\("${action}"\\); \\}\\}`));
+    assert.match(jsx, /onCalendar\?: \(action: 'prev' \| 'next' \| 'superPrev' \| 'superNext' \| 'view' \| 'today'\) => void;/);
+    for (const action of ['prev', 'next', 'superPrev', 'superNext', 'view', 'today']) assert.match(jsx, new RegExp(`onClick=\\{\\(\\) => \\{ onCalendar\\?\\.\\("${action}"\\); \\}\\}`));
 });
 
 // ---- ranges, and a calendar in a Date Picker ----
@@ -422,7 +448,7 @@ test('the pickers are a trigger and a popup of a calendar and a time panel, and 
     const date = get('antd-date-picker'), time = get('antd-time-picker'), panel = get('antd-time-panel');
     for (const id of ['antd-time-option', 'antd-time-panel', 'antd-date-picker', 'antd-time-picker']) assert.deepEqual(validateTemplateSchema(get(id)), [], id);
     assert.deepEqual(date.press, [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }]);
-    assert.deepEqual(date.popups, [{ slot: 'popupContent', state: 'open', gap: 'popupGap' }]);
+    assert.deepEqual(date.popups, [{ slot: 'popupContent', state: 'open', gap: 'popupGap', ownWidth: true }]);
     assert.deepEqual(date.slots[0].accepts, ['antd-picker-presets', 'antd-calendar', 'antd-time-panel']);
     assert.deepEqual(time.slots[0].accepts, ['antd-time-panel']);
     assert.equal(date.icons[0].role, 'calendar');
@@ -430,7 +456,7 @@ test('the pickers are a trigger and a popup of a calendar and a time panel, and 
     assert.deepEqual(panel.slots.slice(0, 3).map(x => [x.count, x.numbered.pad, x.numbered.step]), [['hourCount', 2, 'hourStep'], ['minuteCount', 2, 'minuteStep'], ['secondCount', 2, 'secondStep']]);
     assert.deepEqual([panel.props.hours.default, panel.props.minutes.default, panel.props.seconds.default], [24, 60, 60]);
     assert.deepEqual(templateDependencies(date, [...TEMPLATES.values()]).sort(), ['antd-calendar', 'antd-picker-presets', 'antd-time-panel']);
-    assert.deepEqual(templateDependencies(panel, [...TEMPLATES.values()]).sort(), ['antd-time-option', 'button']);
+    assert.deepEqual(templateDependencies(panel, [...TEMPLATES.values()]).sort(), ['antd-link', 'antd-time-option', 'button']);
     assert.equal(panel.anatomy.find(x => x.id === 'hoursBox').clip, true);
 });
 

@@ -2,7 +2,7 @@
 // those views goes back down, unless that view is the one it picks in (`data-cal-picker`, antd's picker month or year: the month or the year is the value). The calendar's root says the date it shows (dom-tree.js `data-cal-*`); its rows and cells are marked by their templates (`data-cal-row`,
 // `data-cal-cell`). The cells' labels, values and flags are the same ones the studio writes on the canvas (calendar-grid.js). Element-like objects only.
 import { composeField, closeField } from './date-field.js';
-import { calendarCells, calendarStep, calendarSuperStep, calendarTitle, shiftFocus, VIEW_SHAPE } from '../behavior-engine/calendar-grid.js';
+import { calendarCells, calendarStep, calendarSuperStep, calendarTitle, isoOf, shiftFocus, VIEW_SHAPE } from '../behavior-engine/calendar-grid.js';
 
 const read = root => ({
     type: root.getAttribute('data-cal-type'), picker: root.getAttribute('data-cal-picker') || 'date', year: Number(root.getAttribute('data-cal-year')), month: Number(root.getAttribute('data-cal-month')),
@@ -92,6 +92,17 @@ export function applyCalendar(target) {
         const action = press.getAttribute('data-press-calendar');
         // A view of another kind has its own focus: it starts again from the date the keys reach.
         root.removeAttribute('data-cal-focus');
+        // antd's Today (a Date Picker's footer): today is the value, its month is shown, and the picker takes it.
+        if (action === 'today') {
+            const now = new Date(), iso = isoOf(now.getFullYear(), now.getMonth() + 1, now.getDate());
+            root.setAttribute('data-cal-value', iso);
+            root.setAttribute('data-cal-end', '');
+            root.setAttribute('data-cal-year', String(now.getFullYear()));
+            root.setAttribute('data-cal-month', String(now.getMonth() + 1));
+            render(root);
+            finish(root);
+            return true;
+        }
         if (action === 'view') root.setAttribute('data-cal-type', state.type === 'date' ? 'month' : 'year');
         else {
             const step = action === 'next' || action === 'superNext' ? 1 : -1;

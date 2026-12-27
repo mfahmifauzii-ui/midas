@@ -36,6 +36,9 @@ export const DATE_PICKER = {
         picker: { source: 'literal', type: 'enum', options: ['date', 'month', 'year'], labels: { date: 'Date', month: 'Month', year: 'Year' }, default: 'date' },
         // antd's RangePicker: two clicks choose the start and the end, written "start – end".
         range: { source: 'literal', type: 'boolean', default: false },
+        // antd's showNow (useShowNow): the footer's Today, on by default for a single date picker; a range or a month or year picker has none.
+        showNow: { source: 'literal', type: 'boolean', default: true },
+        todayShown: { source: 'literal', type: 'boolean', default: true, derived: { when: { all: [{ prop: 'showNow', is: true }, { prop: 'range', is: false }, { prop: 'picker', is: 'date' }] } } },
     },
     slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? {
         ...slot,
@@ -43,7 +46,7 @@ export const DATE_PICKER = {
         leading: ['antd-picker-presets'],
         propagate: {
             ...slot.propagate,
-            minDate: 'minDate', maxDate: 'maxDate', range: 'range',
+            minDate: 'minDate', maxDate: 'maxDate', range: 'range', todayShown: 'showToday',
             picker: { prop: 'type', map: VIEWS, only: ['antd-calendar'] },
             pickerView: { from: 'picker', prop: 'picker', map: VIEWS, only: ['antd-calendar'] },
         },

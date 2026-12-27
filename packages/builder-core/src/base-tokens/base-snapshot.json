@@ -4176,6 +4176,16 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/224",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 224
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/240",
       "type": "number",
       "values": {
@@ -5406,6 +5416,7 @@
       "Primitives/size/66",
       "Primitives/size/72",
       "Primitives/size/200",
+      "Primitives/size/224",
       "Primitives/size/240",
       "Semantic/switchTrackHeight",
       "Semantic/switchTrackHeightSM",

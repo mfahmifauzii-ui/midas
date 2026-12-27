@@ -495,7 +495,8 @@ function cascadeLines(template, { slot, name, check, popup }, exportName) {
     const open = popup?.state ?? 'false';
     const searched = popup?.search !== undefined;
     const change = slot.changeOnSelect ?? 'false';
-    const item = (key, level, label, active, disabled, click, path, found = false) => `<${name} key={${key}} level={${level}} label={${label}} active={${active}} disabled={${disabled}}${check?.prop ? ` ${check.prop}={many}` : ''} size={ITEM_SIZES[size ?? ""]}${found ? ' data-cascade-found=""' : ''} onClick={() => { ${click} }}>{many ? checkOf(${path}) : null}</${name}>`;
+    // An option with children shows antd's expand arrow (the slot's parentBy prop); a found path in a search is a leaf.
+    const item = (key, level, label, active, disabled, click, path, found = false, expand = 'false') => `<${name} key={${key}} level={${level}} label={${label}} active={${active}} disabled={${disabled}}${slot.parentBy ? ` ${slot.parentBy.prop}={${expand}}` : ''}${check?.prop ? ` ${check.prop}={many}` : ''} size={ITEM_SIZES[size ?? ""]}${found ? ' data-cascade-found=""' : ''} onClick={() => { ${click} }}>{many ? checkOf(${path}) : null}</${name}>`;
     return [
         '  const C = cascadeRuntime();',
         `  const many = ${many};`,
@@ -519,7 +520,7 @@ function cascadeLines(template, { slot, name, check, popup }, exportName) {
         '  const found = typed ? C.search(options ?? [], typed) : null;',
         '  const items = options === undefined ? undefined : found',
         `    ? (found.length === 0 ? <${name} level={1} label={${popup?.notFound ?? '""'}} disabled data-cascade-found="" size={ITEM_SIZES[size ?? ""]} /> : found.map((r: { path: string[]; labels: string[]; disabled: boolean }) => ${item('C.keyOf(r.path)', '1', "r.labels.join(' / ')", 'C.keyOf(r.path) === C.keyOf(path)', 'r.disabled', 'pickFound(r.path);', 'r.path', true)}))`,
-        `    : C.columns(options, path).flatMap((list: ${exportName}OptionType[], d: number) => list.map((o: ${exportName}OptionType) => ${item('C.keyOf([...path.slice(0, d), o.value])', 'd + 1', 'o.label as string', 'path[d] === o.value', '!!o.disabled', 'pick(d, o);', '[...path.slice(0, d), o.value]')}));`,
+        `    : C.columns(options, path).flatMap((list: ${exportName}OptionType[], d: number) => list.map((o: ${exportName}OptionType) => ${item('C.keyOf([...path.slice(0, d), o.value])', 'd + 1', 'o.label as string', 'path[d] === o.value', '!!o.disabled', 'pick(d, o);', '[...path.slice(0, d), o.value]', false, 'C.hasKids(o)')}));`,
     ];
 }
 
@@ -901,7 +902,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     // antd's Cascader options: a tree of { value, label, children }; the value is a path, or a list of paths while many.
     if (cascade) lines.push(`  options?: ${name}OptionType[];`, '  value?: string[] | string[][];', '  defaultValue?: string[] | string[][];', '  onChange?: (value: string[] | string[][]) => void;');
     // The calendar's arrows and title report their action to the host.
-    if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'superPrev' | 'superNext' | 'view') => void;");
+    if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'superPrev' | 'superNext' | 'view' | 'today') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
     if (statusPickOf(template)) lines.push('  onChange?: (current: number) => void;');
@@ -1020,7 +1021,7 @@ function pressHandlerJsx(template, slot) {
     if (entry.report !== undefined) return ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${entry.report}?.(); }}`;
     // A sort is Play only: the export has no sort state, so the glyph takes no handler (shortcut: export sort, when a sort state is wanted in code).
     if (entry.sort) return '';
-    // The calendar's arrows and title report their action: the export draws the date its props say, so the host moves it (onCalendar('prev' | 'next' | 'superPrev' | 'superNext' | 'view')).
+    // The calendar's arrows and title report their action: the export draws the date its props say, so the host moves it (onCalendar('prev' | 'next' | 'superPrev' | 'superNext' | 'view' | 'today')).
     // A clear empties the picker's value: the export reports it to the host (onClear), which owns the value.
     if (entry.clear) return ` onClick={() => { onClear?.(); }}`;
     if (entry.calendar !== undefined) return ` onClick={() => { onCalendar?.("${entry.calendar}"); }}`;
@@ -2541,8 +2542,8 @@ function popupRules(template) {
                 `.${template.id}[${attr}] ${box}:not([data-cascade-search]):not(:has(> [data-cascade-found])) > :not([data-level="1"]) { position: relative; }`,
                 `.${template.id}[${attr}] ${box}:not([data-cascade-search]):not(:has(> [data-cascade-found])) > :not([data-level="1"])::after { content: ''; position: absolute; top: -100vh; bottom: -100vh; left: calc(-1 * ${pad} - ${v(col.lineWidth)} / 2); width: ${v(col.lineWidth)}; background: ${v(col.line)}; pointer-events: none; }`);
         }
-        // Under its trigger (Play's measure may flip it above), its options as wide as the list, as the canvas fills them.
-        return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); top: 100%; left: 0; ${popup.matchTrigger ? 'right: 0;' : 'min-width: 100%; width: max-content;'} }`, ...(popup.matchTrigger ? [`${box} > * { align-self: stretch; }`] : []),
+        // Under its trigger (Play's measure may flip it above), its options as wide as the list, as the canvas fills them; a list at least as wide as its trigger, a panel (ownWidth: a picker's) as wide as its content.
+        return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); top: 100%; left: 0; ${popup.matchTrigger ? 'right: 0;' : popup.ownWidth ? 'width: max-content;' : 'min-width: 100%; width: max-content;'} }`, ...(popup.matchTrigger ? [`${box} > * { align-self: stretch; }`] : []),
             // It stands off its trigger by the gap token, on whichever side Play put it.
             ...(popup.gap === undefined ? [] : [`${box} { margin-top: var(${cssVarOf(template.id, popup.gap)}); }`, `${box}[data-popup-side="above"] { margin-top: 0; margin-bottom: var(${cssVarOf(template.id, popup.gap)}); }`]),
             // The side the placement names, and a list wider than its trigger.

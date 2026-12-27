@@ -44,13 +44,13 @@ const CASES = [
     { name: 'Slider vertical reverse', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { vertical: true, reverse: true, range: true, value: 70 } },
     { name: 'Slider vertical marks', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { vertical: true, marks: '0:0°C, 26:26°C, 100:100°C', value: 26 } },
     { name: 'Calendar', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row'] },
-    { name: 'Time Panel', id: 'antd-time-panel', deps: ['button', 'antd-time-option'] },
-    { name: 'Time Panel steps', id: 'antd-time-panel', deps: ['button', 'antd-time-option'], props: { minuteStep: 15, secondStep: 10 } },
-    { name: 'Time Panel 12 hours', id: 'antd-time-panel', deps: ['button', 'antd-time-option'], props: { use12Hours: true } },
-    { name: 'Date Picker filled', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04, modes: { variant: 'filled' } },
-    { name: 'Date Picker underlined', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04, modes: { variant: 'underlined' } },
-    { name: 'Date Picker', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04 },
-    { name: 'Time Picker', id: 'antd-time-picker', deps: ['button', 'antd-time-option', 'antd-time-panel'] },
+    { name: 'Time Panel', id: 'antd-time-panel', deps: ['button', 'antd-link', 'antd-time-option'] },
+    { name: 'Time Panel steps', id: 'antd-time-panel', deps: ['button', 'antd-link', 'antd-time-option'], props: { minuteStep: 15, secondStep: 10 } },
+    { name: 'Time Panel 12 hours', id: 'antd-time-panel', deps: ['button', 'antd-link', 'antd-time-option'], props: { use12Hours: true } },
+    { name: 'Date Picker filled', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-link', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04, modes: { variant: 'filled' } },
+    { name: 'Date Picker underlined', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-link', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04, modes: { variant: 'underlined' } },
+    { name: 'Date Picker', id: 'antd-date-picker', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-link', 'antd-time-option', 'antd-time-panel'], pixelShare: 0.04 },
+    { name: 'Time Picker', id: 'antd-time-picker', deps: ['button', 'antd-link', 'antd-time-option', 'antd-time-panel'] },
     { name: 'Progress', id: 'antd-progress', deps: [], props: { percent: 50 } },
     // The boxes agree; the label lands on a different sub-pixel (16 px in from a hugging root), the text rasterizer's residual.
     { name: 'Button round', id: 'button', deps: [], pixelShare: 0.04, props: { shape: 'round' } },
@@ -164,7 +164,7 @@ const CASES = [
     // Pinned columns, Fixed layout and Always show scrollbar of the Table are Play and export only (the canvas draws every column in place), so they are not compared here.
     { name: 'Input OTP', id: 'antd-input-otp', deps: ['antd-code-cell'] },
     { name: 'Input OTP separator', id: 'antd-input-otp', deps: ['antd-code-cell'], props: { value: '123', separator: '-' }, pixelShare: 0.06 },
-    { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
+    { name: 'Filter Bar', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', ...['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-link', 'antd-time-option', 'antd-time-panel', 'antd-date-picker']] },
     { name: 'Select prefix', id: 'antd-select', deps: ['antd-select-option'], props: { hasPrefix: true, prefixText: 'User' } },
     { name: 'Select prefix icon', id: 'antd-select', deps: ['antd-select-option'], props: { hasPrefix: true, prefixKind: 'icon' } },
     { name: 'Select search', id: 'antd-select', deps: ['antd-select-option'], props: { showSearch: true } },
@@ -189,7 +189,7 @@ const CASES = [
     { name: 'Statistic success', id: 'antd-statistic', deps: [], props: { status: 'success', hasPrefix: true, prefixText: '+', value: '11.28', precision: 2, hasSuffix: true, suffixText: '%' } },
     // A format of whole days only, so the text Play ticks stays the same while it is measured; a text-only component carries the text rasterizer's residual (as Text does).
     { name: 'Statistic countdown', id: 'antd-statistic', deps: [], props: { title: 'Countdown', timer: 'countdown', value: '172830', format: 'D [days]' }, pixelShare: 0.08 },
-    { name: 'Filter Bar with parts', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-time-option', 'antd-time-panel', 'antd-date-picker'], props: { description: 'Sales', withDateRange: true, withCompare: true, withRefresh: true } },
+    { name: 'Filter Bar with parts', id: 'antd-filter-bar', deps: ['antd-segment', 'antd-segmented', 'checkbox', 'icon-button', 'antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'button', 'antd-link', 'antd-time-option', 'antd-time-panel', 'antd-date-picker'], props: { description: 'Sales', withDateRange: true, withCompare: true, withRefresh: true } },
     // antd's modes and the activity feed form: an Avatar for a dot.
     ...['right', 'alternate'].map(mode => ({ name: `Timeline ${mode}`, id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08, props: { mode } })),
     { name: 'Timeline pending', id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08, props: { pending: true } },

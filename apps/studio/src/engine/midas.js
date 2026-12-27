@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11980,6 +11980,7 @@ function syncStatuses(inst, template) {
         stripeBy: (by, own) => stripedByIndex(values[by.when], own.length),
         lastBy: (by, own) => lastByIndex(own.length, by.unless ? values[by.unless] : false),
         firstBy: (by, own) => firstByIndex(own.length),
+        parentBy: (by, own, all) => parentsByLevel(all.map(p => p[by.level])),
         highlightBy: (by, own) => highlightedByIndex(values[by.count], own.length),
         numberBy: (by, own) => rowNumbersByIndex(values[by.when], own, by.start ? Number(values[by.start] ?? 0) + 1 : 1),
         charBy: (by, own) => charsByIndex(values[by.value], by.mask ? values[by.mask] : false, own.length),
@@ -11994,8 +11995,9 @@ function syncStatuses(inst, template) {
             if (!layer || !itemMaster) continue;
             const items = doc.children(layer.id).filter(c => c.sourceId === itemMaster.id);
             const { prop } = def[kind];
-            const own = items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[prop]);
-            const next = write(def[kind], own);
+            const all = items.map(item => resolveProps(templateOfInstance(item), item.behavior?.props ?? {}));
+            const own = all.map(p => p[prop]);
+            const next = write(def[kind], own, all);
             items.forEach((item, i) => {
                 if (own[i] === next[i]) return;
                 item.behavior = setInstanceValue(item, componentById(item.sourceId), prop, next[i]);
@@ -12762,7 +12764,8 @@ function setInstanceValueTo(inst, prop, value) {
         if (template) syncSeparators(inst, template);
         // A holder that says whether it holds a selected item (a SubMenu's title) follows the items this edit changed.
         const holders = [inst, ...plan.deselect.map(d => doc.get(d.id))].filter(Boolean).flatMap(n => ancestorInstancesOf(n));
-        for (const holder of new Set(holders)) { syncSelectedWithin(holder); const t = templateOfInstance(holder); if (t) syncShownBy(holder, t); }
+        // and what it writes into its items by their place or level (a Cascader's options with children, when an option's level changes).
+        for (const holder of new Set(holders)) { syncSelectedWithin(holder); const t = templateOfInstance(holder); if (t) { syncShownBy(holder, t); syncStatuses(holder, t); } }
         // Alone (not inside a larger edit), this commit changed only these instances: the sync after it need not visit the others.
         if (transactionDepth === 1)
             commitOnly = new Set([inst, ...plan.deselect.map(d => doc.get(d.id))].filter(Boolean).flatMap(n => [n.id, ...doc.descendants(n.id).map(d => d.id)]));

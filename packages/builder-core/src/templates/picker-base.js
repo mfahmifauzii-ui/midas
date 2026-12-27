@@ -126,7 +126,8 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
         // Play writes the chosen value into the trigger's text; the clear button empties it.
         dateField: { text: 'triggerText' },
         press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
-        popups: [{ slot: 'popupContent', state: 'open', gap: 'popupGap' }],
+        // antd's picker panel is as wide as its panels, not its trigger.
+        popups: [{ slot: 'popupContent', state: 'open', gap: 'popupGap', ownWidth: true }],
         events: [],
     };
 }
