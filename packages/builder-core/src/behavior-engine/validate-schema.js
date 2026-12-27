@@ -577,13 +577,16 @@ function propagateProblems(slot, props, schemas, tag) {
             const choices = owner.source === 'variable' ? owner.modes : owner.type === 'enum' ? owner.options : owner.type === 'boolean' ? ['true', 'false'] : null;
             const valueOk = v => typeof v === 'string' || (owner.type === 'boolean' && typeof v === 'boolean');
             if (!(choices && isPlainObject(target.map) && choices.every(o => valueOk(target.map[o])))) out.push(`${tag} propagate "${ownerProp}" map must give a value for every option or mode of it`);
+            // instead: { when, map }: another map while a boolean of the owner holds, with a value for every option or mode as well.
+            else if (target.instead !== undefined && !(isPlainObject(target.instead) && props[target.instead.when]?.type === 'boolean' && isPlainObject(target.instead.map) && choices.every(o => valueOk(target.instead.map[o])))) out.push(`${tag} propagate "${ownerProp}" instead must name a boolean prop of this template and give a value for every option or mode of it`);
             else {
                 // `only` names the accepted templates the entry writes; the others are left alone.
                 if (target.only !== undefined && !(Array.isArray(target.only) && target.only.every(id => (slot.accepts ?? []).includes(id)))) out.push(`${tag} propagate "${ownerProp}" only must list templates the slot accepts`);
                 const known = (slot.accepts ?? []).filter(id => target.only === undefined || target.only.includes(id)).map(id => [id, schemas?.get(id)]).filter(([, s]) => s);
                 for (const [id, schema] of known) {
                     const item = schema.props?.[target.prop];
-                    if (item && !(item.source === 'variable' ? Object.values(target.map).every(m => item.modes.includes(m)) : item.type === 'boolean' ? Object.values(target.map).every(m => typeof m === 'boolean') : item.type === 'enum' && Object.values(target.map).every(m => item.options.includes(m)))) out.push(`${tag} propagate "${ownerProp}" sets "${target.prop}" of "${id}" to a value it does not have`);
+                    const maps = [target.map, ...(target.instead ? [target.instead.map] : [])];
+                    if (item && !maps.every(map => item.source === 'variable' ? Object.values(map).every(m => item.modes.includes(m)) : item.type === 'boolean' ? Object.values(map).every(m => typeof m === 'boolean') : item.type === 'enum' && Object.values(map).every(m => item.options.includes(m)))) out.push(`${tag} propagate "${ownerProp}" sets "${target.prop}" of "${id}" to a value it does not have`);
                 }
                 if (known.length && !known.some(([, schema]) => schema.props?.[target.prop])) out.push(`${tag} propagate "${ownerProp}" names "${target.prop}", which no template the slot takes has`);
             }

@@ -54,3 +54,12 @@ test("antd's fullscreen Calendar (the default alone): no corner, the weekdays at
     assert.deepEqual(cell.persistentStates.fullSelected.tokens, { bg: 'bg-full-selected', fg: 'fg-full-selected' });
     assert.equal(cell.tokenRoles['bg-full-selected'], 'brand-bg');
 });
+
+test("a propagate map may take another map while a switch holds (instead): a fullscreen Calendar's header controls are of its Size, the mini card's a step under", async () => {
+    const { validateTemplateSchema } = await import('../src/behavior-engine/validate-schema.js');
+    const cal = TEMPLATES.get('antd-calendar'), size = cal.slots.find(s => s.id === 'yearSelect').propagate.size;
+    assert.equal(size.map.md, 'sm');
+    assert.deepEqual(size.instead, { when: 'fullView', map: { xs: 'xs', sm: 'sm', md: 'md', lg: 'lg', xl: 'xl' } });
+    const broken = { ...cal, slots: cal.slots.map(s => s.id === 'yearSelect' ? { ...s, propagate: { size: { ...size, instead: { when: 'year', map: size.instead.map } } } } : s) };
+    assert.ok(validateTemplateSchema(broken, TEMPLATES).some(p => /instead must name a boolean/.test(p)));
+});

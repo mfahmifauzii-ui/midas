@@ -12079,6 +12079,8 @@ function propagateModes(layer, def, values, modeNames = {}) {
         // A constant entry ({ prop, value }) is the map of one value.
         const source = spec.from ?? from, own = spec.value !== undefined ? 'value' : modeNames[source] ?? values[source];
         if (spec.value !== undefined) spec = { ...spec, map: { value: spec.value } };
+        // Another map while a switch of the owner holds (`instead`: a fullscreen Calendar's header controls at its own Size, a step under it otherwise).
+        if (spec.instead && values[spec.instead.when] === true) spec = { ...spec, map: spec.instead.map };
         for (const item of doc.children(layer.id).filter(c => c.isInstance)) {
             const master = componentById(item.sourceId), collectionId = master?.behavior?.variables?.[spec.prop];
             const itemTemplate = templateOfInstance(item);

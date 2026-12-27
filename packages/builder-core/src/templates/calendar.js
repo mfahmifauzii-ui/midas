@@ -30,8 +30,8 @@ const arrow = (id, dayOnly) => [
     { id, kind: 'icon', parent: `${id}Box`, managed: true, alwaysVisible: true },
 ];
 
-/** antd's header controls are small (controlHeightSM at md): a step under the Calendar's Size. */
-const CONTROL_SIZE = { prop: 'size', map: { xs: 'xs', sm: 'xs', md: 'sm', lg: 'md', xl: 'lg' } };
+/** antd's header controls are small (controlHeightSM at md) in the mini card, a step under the Calendar's Size, and of its own Size in fullscreen (antd: size undefined). */
+const CONTROL_SIZE = { prop: 'size', map: { xs: 'xs', sm: 'xs', md: 'sm', lg: 'md', xl: 'lg' }, instead: { when: 'fullView', map: { xs: 'xs', sm: 'sm', md: 'md', lg: 'lg', xl: 'xl' } } };
 
 /** @type {TemplateSchema} */
 export const CALENDAR = {
