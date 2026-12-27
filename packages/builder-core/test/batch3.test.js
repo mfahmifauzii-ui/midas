@@ -168,7 +168,7 @@ test('the Calendar reads its rows and columns from the view: six rows of seven, 
     assert.deepEqual(read('month'), [4, 3]);
     assert.deepEqual(read('year'), [4, 3]);
     const rows = cal.slots.find(s => s.id === 'rows');
-    assert.deepEqual(rows.propagate, { columns: 'columns', wideView: 'wide' });
+    assert.deepEqual(rows.propagate, { columns: 'columns', wideView: 'wide', fullView: 'full' });
     assert.equal(rows.count, 'weeks');
     assert.equal(get('antd-calendar-row').slots[0].count, 'columns');
     assert.deepEqual(templateDependencies(cal, [...TEMPLATES.values()]).sort(), ['antd-calendar-row', 'antd-radio-group', 'antd-select']);
@@ -184,7 +184,7 @@ test('the weekday labels are there in the day view only', () => {
 test('a Day Cell is exclusive in its grid, and its states mute, ring or fill it', () => {
     const cell = get('antd-day-cell');
     assert.deepEqual(cell.toggle, { prop: 'selected', once: true, exclusive: true });
-    assert.deepEqual(Object.keys(cell.persistentStates), ['wide', 'today', 'focused', 'inRange', 'rangeStart', 'rangeEnd', 'selected', 'outside', 'disabled']);
+    assert.deepEqual(Object.keys(cell.persistentStates), ['wide', 'full', 'today', 'focused', 'inRange', 'rangeStart', 'rangeEnd', 'selected', 'fullToday', 'fullSelected', 'outside', 'disabled']);
     assert.equal(cell.persistentStates.today.tokens.border, 'border-today');
     assert.equal(cell.persistentStates.selected.tokens.bg, 'bg-selected');
 });

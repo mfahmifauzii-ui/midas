@@ -4,6 +4,7 @@
 import { composeField, closeField } from './date-field.js';
 import { calendarCells, calendarStep, calendarSuperStep, calendarTitle, isoOf, shiftFocus, VIEW_SHAPE, yearChoices, monthChoices, inMonth, CALENDAR_MODES } from '../behavior-engine/calendar-grid.js';
 import { setToggleState } from './link.js';
+import { deriveStates } from './toggle.js';
 
 const read = root => ({
     type: root.getAttribute('data-cal-type'), picker: root.getAttribute('data-cal-picker') || 'date', year: Number(root.getAttribute('data-cal-year')), month: Number(root.getAttribute('data-cal-month')),
@@ -84,9 +85,10 @@ function render(root) {
             el.style.display = c < shape.columns ? '' : 'none';
             const cell = cells[r * shape.columns + c];
             if (!cell || c >= shape.columns) return;
-            // The label is the cell's slot text (`<template>-label`): the cell's first layers are its range bands.
-            const label = el.querySelector(`.${String(el.getAttribute('class') ?? '').split(' ')[0]}-label`) ?? el;
-            label.textContent = cell.label;
+            // The label is the cell's slot text (`<template>-label`, or `-fullLabel` in a fullscreen date block): the cell's first layers are its range bands.
+            const cls = String(el.getAttribute('class') ?? '').split(' ')[0];
+            const label = el.querySelector(`.${cls}-label, .${cls}-fullLabel`);
+            if (label) label.textContent = cell.label;
             el.setAttribute('data-value', cell.value);
             flag(el, 'data-selected', cell.selected);
             flag(el, 'data-today', cell.today);
@@ -98,6 +100,8 @@ function render(root) {
             flag(el, 'data-outside', cell.outside);
             flag(el, 'aria-disabled', cell.disabled);
             flag(el, 'disabled', cell.disabled);
+            // The states read from these (a fullscreen block's choice and today) follow them.
+            deriveStates(el);
         });
     });
 }

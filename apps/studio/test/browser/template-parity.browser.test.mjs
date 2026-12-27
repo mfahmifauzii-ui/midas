@@ -43,8 +43,10 @@ const CASES = [
     { name: 'Slider reverse', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { reverse: true, value: 30, marks: '0:0, 50:50, 100:100' } },
     { name: 'Slider vertical reverse', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { vertical: true, reverse: true, range: true, value: 70 } },
     { name: 'Slider vertical marks', id: 'antd-slider', deps: [], pixelShare: 0.08, props: { vertical: true, marks: '0:0°C, 26:26°C, 100:100°C', value: 26 } },
-    { name: 'Calendar', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-select-option', 'antd-select', 'radio', 'antd-radio-group'], pixelShare: 0.12 },
-    { name: 'Calendar year view', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-select-option', 'antd-select', 'radio', 'antd-radio-group'], pixelShare: 0.12, props: { type: 'month' } },
+    { name: 'Calendar', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-select-option', 'antd-select', 'radio', 'antd-radio-group'], pixelShare: 0.12, sizes: ['xs', 'sm'] },
+    { name: 'Calendar mini', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-select-option', 'antd-select', 'radio', 'antd-radio-group'], pixelShare: 0.12, props: { fullscreen: false } },
+    { name: 'Calendar year view', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-select-option', 'antd-select', 'radio', 'antd-radio-group'], pixelShare: 0.12, props: { type: 'month', fullscreen: false } },
+    { name: 'Calendar year view full', id: 'antd-calendar', deps: ['antd-day-cell', 'antd-calendar-row', 'antd-select-option', 'antd-select', 'radio', 'antd-radio-group'], pixelShare: 0.12, sizes: ['xs', 'sm'], props: { type: 'month' } },
     { name: 'Time Panel', id: 'antd-time-panel', deps: ['button', 'antd-link', 'antd-time-option'] },
     { name: 'Time Panel steps', id: 'antd-time-panel', deps: ['button', 'antd-link', 'antd-time-option'], props: { minuteStep: 15, secondStep: 10 } },
     { name: 'Time Panel 12 hours', id: 'antd-time-panel', deps: ['button', 'antd-link', 'antd-time-option'], props: { use12Hours: true } },
@@ -267,7 +269,8 @@ for (const c of CASES) {
 
         const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
         const sizeColl = master.behavior.variables.size;
-        const modes = sizeColl ? await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl) : [null];
+        // A case may measure some Sizes only (`sizes`): a fullscreen Calendar from md up is wider than the window, which makes Play scale it.
+        const modes = sizeColl ? (await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl)).filter(m => !c.sizes || c.sizes.includes(m.name)) : [null];
 
         const failures = [];
         // A popup's placement is a prop: each placement the case lists is set, then every Size is measured with it.

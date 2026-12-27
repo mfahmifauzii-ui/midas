@@ -506,6 +506,11 @@ inStudio("Calendar alone (antd's Calendar header): the year and month Selects mo
     assert.match(await year.locator('[data-mirror-to]').textContent(), /2025/);
     await pick(month, 'Mar');
     assert.equal(await firstDay(), '2025-03-01');
+    // Fullscreen (antd's default): a day picked is antd's selected date block, controlItemBgActive under a colorPrimary value.
+    const day = root.locator('[data-cal-cell][data-value="2025-03-10"]');
+    await day.click();
+    await settle(page, 4);
+    assert.ok(await day.evaluate(el => el.hasAttribute('data-full') && el.hasAttribute('data-full-selected')), 'a full block, selected');
     // The switch: Year shows the months and hides the month Select; a month picked there is shown, and the view stays.
     await root.locator('.antd-calendar-modeBox [data-toggle]').nth(1).click();
     await settle(page, 4);

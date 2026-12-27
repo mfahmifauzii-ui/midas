@@ -32,3 +32,25 @@ test('a Calendar alone has the Select header and no border; in a picker it has t
     for (const id of ['yearSelect', 'monthSelect', 'modeSwitch']) assert.deepEqual(cal.slots.find(s => s.id === id).propagate.size.map.md, 'sm', `${id} is small at md`);
     assert.equal(cal.slots.find(s => s.id === 'modeSwitch').seed[0].props.optionType, 'button');
 });
+
+test("antd's fullscreen Calendar (the default alone): no corner, the weekdays at the end, and every cell antd's date block", () => {
+    const cal = TEMPLATES.get('antd-calendar'), cell = TEMPLATES.get('antd-day-cell');
+    assert.equal(cal.props.fullscreen.default, true);
+    assert.deepEqual(resolveProps(cal, {}).fullView, true);
+    assert.equal(resolveProps(cal, { embedded: true }).fullView, false, 'a picker has the small panel');
+    assert.equal(cal.persistentStates.fullView.tokens.panelWidth, 'fullWidth');
+    assert.equal(cal.tokenRoles.fullWidth.md, 'space-840');
+    assert.equal(cal.slots.find(s => s.id === 'rows').propagate.fullView, 'full');
+    assert.equal(TEMPLATES.get('antd-calendar-row').slots[0].propagate.full, 'full');
+    // The block: a lineWidthBold colorSplit line on top, the value at the end, then dateContentHeight.
+    const block = cell.anatomy.find(a => a.id === 'fullDate');
+    assert.equal(block.strokeSides, 'top');
+    assert.equal(cell.tokenRoles.fullLine, 'split');
+    assert.equal(cell.tokenRoles.fullContentHeight.md, 'space-86');
+    assert.equal(cell.anatomy.find(a => a.id === 'fullValue').primaryAlign, 'end');
+    // Selected is itemActiveBg under a colorPrimary value, declared after the small cell's choice (same guard, so it wins).
+    const order = Object.keys(cell.persistentStates);
+    assert.ok(order.indexOf('fullSelected') > order.indexOf('selected'));
+    assert.deepEqual(cell.persistentStates.fullSelected.tokens, { bg: 'bg-full-selected', fg: 'fg-full-selected' });
+    assert.equal(cell.tokenRoles['bg-full-selected'], 'brand-bg');
+});

@@ -1271,6 +1271,16 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/86",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 86
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/96",
       "type": "number",
       "values": {
@@ -1286,6 +1296,16 @@
       "values": {
         "Base": {
           "literal": 111
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/116",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 116
         }
       }
     },
@@ -1426,6 +1446,46 @@
       "values": {
         "Base": {
           "literal": 560
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/672",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 672
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/840",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 840
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/1008",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 1008
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/1176",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 1176
         }
       }
     },
@@ -5218,8 +5278,10 @@
       "Primitives/size/56",
       "Primitives/size/60",
       "Primitives/size/80",
+      "Primitives/size/86",
       "Primitives/size/96",
       "Primitives/size/111",
+      "Primitives/size/116",
       "Primitives/size/120",
       "Primitives/size/128",
       "Primitives/size/140",
@@ -5234,6 +5296,10 @@
       "Primitives/size/400",
       "Primitives/size/480",
       "Primitives/size/560",
+      "Primitives/size/672",
+      "Primitives/size/840",
+      "Primitives/size/1008",
+      "Primitives/size/1176",
       "Primitives/size/5.5",
       "Primitives/spacing/0",
       "Primitives/spacing/2",

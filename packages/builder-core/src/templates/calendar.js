@@ -11,6 +11,8 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // That header is a picker's panel (Embedded). A Calendar alone is antd's Calendar (calendar/Header.js, fullscreen false): a header of a year Select, a month Select (the
 // days only) and a Month | Year Radio Group, at the end, over the panel's colorSplit line, the body 8 high and flush across; the studio and Play write their options
 // (yearChoices, monthChoices: antd's ten years either side, cut by Min and Max) and the switch's choice from Type, and a pick moves the view.
+// Fullscreen (antd's default, calendar/style `-full`): no corner, the header flush across, the weekdays at the end of their columns (paddingSM before the edge, paddingXXS
+// under them, weekHeight high) and every cell antd's date block (Day Cell `full`); the Calendar is fullWidth wide, where antd fills its container.
 
 /** The arrows are colorIcon and darken to colorIconHover (Play and the export only). */
 const ARROW_TOKENS = { colour: 'fg-icon', disabledColour: 'fg-icon', size: 'arrowSize', hoverColour: 'fg-icon-hover' };
@@ -95,6 +97,13 @@ export const CALENDAR = {
         // Set by the picker that holds it (propagate): in its popup the panel is the popup's (antd), with no card of its own: no border, corner or fill.
         embedded: { source: 'literal', type: 'boolean', default: false },
         alone: { source: 'literal', type: 'boolean', default: true, derived: { when: { prop: 'embedded', is: false } } },
+        // antd's fullscreen: a Calendar alone is a page of date blocks (the default), or the mini card.
+        fullscreen: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'embedded', is: false } },
+        fullView: {
+            source: 'literal', type: 'boolean', default: true, derived: { when: { all: [ALONE, { prop: 'fullscreen', is: true }] } },
+            // The weekdays sit at the end of their columns, over the date blocks' values.
+            nodes: Array.from({ length: 7 }, (_, i) => ({ key: `weekday${i}`, field: 'primaryAlign', values: { true: 'end', false: 'center' } })),
+        },
         // Set by a Date Picker (its showNow): the footer with Today, which picks today.
         showToday: { source: 'literal', type: 'boolean', default: false },
         // antd's locale.today.
@@ -122,7 +131,7 @@ export const CALENDAR = {
             id: 'rows', name: 'Row', description: 'The rows of the grid', holds: 'instance', accepts: ['antd-calendar-row'], onlyAccepts: true, min: 1, showEmpty: true,
             layout: 'vertical', box: 'weeksBox', seed: [{ template: 'antd-calendar-row', follow: { size: 'size' } }], count: 'weeks', fillCounter: true,
             // Every row takes the view's number of columns, and its cells are wide in the month and year views.
-            propagate: { columns: 'columns', wideView: 'wide' },
+            propagate: { columns: 'columns', wideView: 'wide', fullView: 'full' },
         },
     ],
     // The title, the cells' text and flags are written from these.
@@ -130,10 +139,10 @@ export const CALENDAR = {
     // The arrows move the view (a month, or a year for the super arrows); the title switches it.
     press: [{ slot: 'superPrevBox', calendar: 'superPrev' }, { slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'superNextBox', calendar: 'superNext' }, { slot: 'titleBox', calendar: 'view' }, { slot: 'todayBox', calendar: 'today', glyph: 'todayText', hoverFill: 'link-hover' }],
     tokens: {
-        fromSize: ['bg', 'bgEmbedded', 'radiusEmbedded', 'radius', 'split', 'headPadX', 'headPadY', 'headGap', 'yearWidth', 'monthWidth', 'alonePadX', 'alonePadY', 'splitWidth', 'panelWidth', 'headerHeight', 'headerPadX', 'arrowBox', 'arrowSize', 'bodyPadX', 'bodyPadY', 'widePadX', 'widePadY', 'weekHeight', 'fg', 'fg-icon', 'fg-icon-hover', 'fg-weekday', 'link', 'link-hover', 'footPadY', 'titleTypography', 'weekdayTypography'],
+        fromSize: ['bg', 'bgEmbedded', 'radiusEmbedded', 'radius', 'split', 'fullWidth', 'fullHeadPadX', 'weekPadEnd', 'weekPadBottom', 'fullWeekPadEnd', 'fullWeekPadBottom', 'fullWeekHeight', 'headPadX', 'headPadY', 'headGap', 'yearWidth', 'monthWidth', 'alonePadX', 'alonePadY', 'splitWidth', 'panelWidth', 'headerHeight', 'headerPadX', 'arrowBox', 'arrowSize', 'bodyPadX', 'bodyPadY', 'widePadX', 'widePadY', 'weekHeight', 'fg', 'fg-icon', 'fg-icon-hover', 'fg-weekday', 'link', 'link-hover', 'footPadY', 'titleTypography', 'weekdayTypography'],
     },
     tokenKinds: {
-        bg: 'color', bgEmbedded: 'color', split: 'color', headPadX: 'length', headPadY: 'length', headGap: 'length', yearWidth: 'length', monthWidth: 'length', alonePadX: 'length', alonePadY: 'length', fg: 'color', 'fg-icon': 'color', 'fg-icon-hover': 'color', 'fg-weekday': 'color', link: 'color', 'link-hover': 'color', footPadY: 'length',
+        bg: 'color', bgEmbedded: 'color', split: 'color', fullWidth: 'length', fullHeadPadX: 'length', weekPadEnd: 'length', weekPadBottom: 'length', fullWeekPadEnd: 'length', fullWeekPadBottom: 'length', fullWeekHeight: 'length', headPadX: 'length', headPadY: 'length', headGap: 'length', yearWidth: 'length', monthWidth: 'length', alonePadX: 'length', alonePadY: 'length', fg: 'color', 'fg-icon': 'color', 'fg-icon-hover': 'color', 'fg-weekday': 'color', link: 'color', 'link-hover': 'color', footPadY: 'length',
         radiusEmbedded: 'length', radius: 'length', splitWidth: 'length', panelWidth: 'length', headerHeight: 'length', headerPadX: 'length', arrowBox: 'length', arrowSize: 'length',
         bodyPadX: 'length', bodyPadY: 'length', widePadX: 'length', widePadY: 'length', weekHeight: 'length',
         titleTypography: 'typography', weekdayTypography: 'typography',
@@ -153,6 +162,15 @@ export const CALENDAR = {
         yearWidth: spaceLadder([56, 64, 80, 96, 120]),
         monthWidth: spaceLadder([48, 56, 70, 80, 96]),
         alonePadX: 'space-0',
+        // Fullscreen: seven columns of 120 at md (antd: the container's width), the header flush, a weekday paddingSM from its column's end and paddingXXS above the
+        // blocks, in a line of weekHeight (controlHeightSM x 0.75).
+        fullWidth: spaceLadder([560, 672, 840, 1008, 1176]),
+        fullHeadPadX: 'space-0',
+        weekPadEnd: 'space-0',
+        weekPadBottom: 'space-0',
+        fullWeekPadEnd: spaceLadder([6, 8, 12, 14, 16]),
+        fullWeekPadBottom: spaceLadder([2, 3, 4, 5, 6]),
+        fullWeekHeight: spaceLadder([12, 15, 18, 22, 24]),
         alonePadY: spaceLadder([4, 6, 8, 10, 12]),
         fg: 'fg',
         'fg-icon': 'fg-tertiary',
@@ -181,9 +199,10 @@ export const CALENDAR = {
         wideView: { prop: 'wideView', marker: true, tokens: { bodyPadX: 'widePadX', bodyPadY: 'widePadY' } },
         // Declared last: a calendar alone keeps antd Calendar's body padding in every view.
         alone: { prop: 'alone', marker: true, tokens: { bodyPadX: 'alonePadX', bodyPadY: 'alonePadY' } },
+        fullView: { prop: 'fullView', marker: true, tokens: { radius: 'radiusEmbedded', panelWidth: 'fullWidth', headPadX: 'fullHeadPadX', weekHeight: 'fullWeekHeight', weekPadEnd: 'fullWeekPadEnd', weekPadBottom: 'fullWeekPadBottom' } },
     },
     previewStates: {},
-    statePseudo: { embedded: '[data-embedded]', wideView: '[data-wide-view]', alone: '[data-alone]' },
+    statePseudo: { embedded: '[data-embedded]', wideView: '[data-wide-view]', alone: '[data-alone]', fullView: '[data-full-view]' },
     parts: [],
     playOnly: [],
     display: {
@@ -194,7 +213,7 @@ export const CALENDAR = {
         ...Object.fromEntries(['superPrev', 'prev', 'next', 'superNext'].map(id => [id, { size: 'arrowSize' }])),
         title: { fill: 'fg', typography: 'titleTypography' },
         weekdays: { paddingX: 'bodyPadX', paddingTop: 'bodyPadY' },
-        ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`weekday${i}`, { minHeight: 'weekHeight' }])),
+        ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`weekday${i}`, { minHeight: 'weekHeight', paddingEnd: 'weekPadEnd', paddingBottom: 'weekPadBottom' }])),
         ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`weekdayText${i}`, { fill: 'fg-weekday', typography: 'weekdayTypography' }])),
         weeksBox: { paddingX: 'bodyPadX', paddingBottom: 'bodyPadY' },
         footer: { stroke: 'split', strokeWidth: 'splitWidth', paddingY: 'footPadY' },

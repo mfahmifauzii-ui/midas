@@ -3132,8 +3132,9 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
     }
     if (template.chart) blocks.push(...chartRules(template.id, property => `var(${cssVarOf(template.id, template.chart.labelTypography)}-${property})`));
     const { disabledState } = template.element;
-    // A derived boolean (page 1 is the start) is the root's attribute, never a default: the base rule is drawn with it off, and its state rule carries what it changes.
-    const defaults = Object.fromEntries(Object.entries(resolveProps(template, {})).map(([name, value]) => [name, template.props[name]?.derived?.limit !== undefined ? false : value]));
+    // A derived boolean (page 1 is the start, a Calendar alone) is the root's attribute, never a default: the base rule is drawn with it off, and its state rule carries
+    // what it changes. One that holds at the defaults (a Calendar is alone unless a picker embeds it) would otherwise put its state into the base rule, with nothing to undo it.
+    const defaults = Object.fromEntries(Object.entries(resolveProps(template, {})).map(([name, value]) => [name, template.props[name]?.derived !== undefined && typeof value === 'boolean' ? false : value]));
     // A studio preview (studioPreviews) is the canvas's view only: Play and the export never draw it.
     const stateNames = [...Object.keys(template.persistentStates).filter(name => !template.persistentStates[name].as || template.persistentStates[name].inert === true), ...Object.keys(template.previewStates).filter(s => !(template.studioPreviews ?? []).includes(s))];
     /** The tokens a state draws with, in the modes `modesNow`. */

@@ -92,4 +92,6 @@ Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperba
 
 - Calendar standalone (2026-12-27): header Select tahun, Select bulan dan Radio Group Month | Year (kecil, satu step di bawah Size), tanpa border, body 8 x 0; pilihan di Play memindah tampilan.
 
-Belum: kolom Cascader yang menggulir sendiri (daftarnya satu grid, perlu elemen kolom per level); Calendar `fullscreen`; export membuat kontrol header sendiri (sekarang slot).
+- Calendar `fullscreen` (2026-12-27, default seperti antd): blok tanggal antd (garis atas 2px colorSplit, hari ini primary, angka di kanan, area konten 86), terpilih itemActiveBg dengan angka primary, label hari rata kanan, tanpa radius.
+
+Belum: kolom Cascader yang menggulir sendiri (daftarnya satu grid, perlu elemen kolom per level); kontrol header ukuran default antd saat fullscreen (masih satu step di bawah); export membuat kontrol header sendiri (sekarang slot).

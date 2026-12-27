@@ -23,9 +23,11 @@ export const CALENDAR_ROW = {
         columns: { source: 'literal', type: 'number', default: 7 },
         // The month and year views: the cells are wide (set by the Calendar).
         wide: { source: 'literal', type: 'boolean', default: false },
+        // A fullscreen Calendar: the cells are antd's date blocks (set by the Calendar).
+        full: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
-        { id: 'cells', name: 'Cell', description: 'The cells of the row', holds: 'instance', accepts: ['antd-day-cell'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'horizontal', box: 'cellsBox', seed: [{ template: 'antd-day-cell', fill: true, follow: { size: 'size' } }], count: 'columns', propagate: { wide: 'wide' } },
+        { id: 'cells', name: 'Cell', description: 'The cells of the row', holds: 'instance', accepts: ['antd-day-cell'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'horizontal', box: 'cellsBox', seed: [{ template: 'antd-day-cell', fill: true, follow: { size: 'size' } }], count: 'columns', propagate: { wide: 'wide', full: 'full' } },
     ],
     tokens: {},
     tokenKinds: {},
