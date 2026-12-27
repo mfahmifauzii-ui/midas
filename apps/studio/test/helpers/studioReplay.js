@@ -101,7 +101,7 @@ const FUNCTIONS = [
     // What a commit runs after an edit: the component sync (changed({ commit: true }) -> syncComponents).
     'rolledBackForBehavior', 'syncComponents', 'detachOrphans', 'syncInstanceStructure', 'syncPropagated', 'propagateModes', 'syncComposed', 'syncRowSpans', 'cpropOf', 'seedSlotPreferred', 'labelIdsOfComponents', 'ownedVarsOf', 'ownedFieldsOf', 'ownedTemplateOf', 'propControlled', 'hiddenByState', 'iconLayerOf',
     'pageTree', 'instanceTree', 'constrainInstanceLayers', 'nodeMode', 'varValue', 'varItem', 'cpropById',
-    'seedSlot', 'seedBoxes', 'syncSeparators', 'syncStatuses', 'syncChoices', 'syncSorted', 'syncShare', 'syncCalendar', 'syncChart', 'applyRatioWidths', 'matchColumns', 'syncCount', 'syncBetween', 'syncSelected', 'inManyBox', 'syncMirror', 'syncChips', 'stateHiddenTextsOf', 'syncMirrorOwner', 'boxLayerKeyOf', 'makeSeparator', 'ellipsisLayer', 'applyManagedTextBindings', 'managedTextLayersOf', 'templateMasterOf', 'templateOfInstance', 'slotLayerOf', 'writeBound', 'pictureTarget', 'fillsOfPicker', 'chooseFillImage', 'noteNaturalSize', 'recordNaturalSizes',
+    'seedSlot', 'seedBoxes', 'syncSeparators', 'syncStatuses', 'syncChoices', 'writeChoiceList', 'syncSorted', 'syncShare', 'syncCalendar', 'syncChart', 'applyRatioWidths', 'matchColumns', 'syncCount', 'syncBetween', 'syncSelected', 'inManyBox', 'syncMirror', 'syncChips', 'stateHiddenTextsOf', 'syncMirrorOwner', 'boxLayerKeyOf', 'makeSeparator', 'ellipsisLayer', 'applyManagedTextBindings', 'managedTextLayersOf', 'templateMasterOf', 'templateOfInstance', 'slotLayerOf', 'writeBound', 'pictureTarget', 'fillsOfPicker', 'chooseFillImage', 'noteNaturalSize', 'recordNaturalSizes',
     'bindType', 'exportSVG', 'needsRasterFill', 'isRichGradient', 'getEffects',
 ];
 
@@ -120,6 +120,8 @@ export function studioReplay(extra = {}) {
         // backstop checks an instance's managed layers, which this copy does not make (the studio's instantiate does).
         // The Divider's Size follow (its variable modes) is not part of the replay's place and count: a no-op here.
         setFollowedModes: () => {},
+        // A propagated mode (a Calendar's header Selects take a Size a step under its own) is not part of the place and count either.
+        writeVarMode: () => {},
         instantiate: (masterId, _at, parent) => doc.add({ id: `i-${Math.random().toString(36).slice(2)}`, name: 'Divider', type: 'frame', sourceId: masterId, parentId: parent.id, w: 100, h: 1, visible: true, fills: [], layoutSizingH: 'hug', layoutSizingV: 'hug' }),
         node: (type, props) => ({ id: `n-${Math.random().toString(36).slice(2)}`, name: type, type, x: 0, y: 0, w: 100, h: 100, rotation: 0, visible: true, locked: false, fills: [], ...props }),
         hugText: () => {}, layoutText: () => ({ height: 0 }), ensureGlobalIndexes: () => {},

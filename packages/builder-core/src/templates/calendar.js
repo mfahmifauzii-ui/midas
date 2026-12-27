@@ -8,6 +8,9 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // title, and each cell's label, ISO value and flags, from Year, Month, Value (the chosen date), Today and the Min and Max dates (calendar-grid.js). Size sets the panel; md is
 // antd's: 288 wide (7 cells of 36 and 18 on each side), a 40 high header under a colorSplit line, 8 x 18 around the days. In Play the arrows move the view (a month, or a year
 // for the super arrows) and the title switches it (date, month, year), picking a month or a year goes back down (calendar-play.js); the export draws the date its props say.
+// That header is a picker's panel (Embedded). A Calendar alone is antd's Calendar (calendar/Header.js, fullscreen false): a header of a year Select, a month Select (the
+// days only) and a Month | Year Radio Group, at the end, over the panel's colorSplit line, the body 8 high and flush across; the studio and Play write their options
+// (yearChoices, monthChoices: antd's ten years either side, cut by Min and Max) and the switch's choice from Type, and a pick moves the view.
 
 /** The arrows are colorIcon and darken to colorIconHover (Play and the export only). */
 const ARROW_TOKENS = { colour: 'fg-icon', disabledColour: 'fg-icon', size: 'arrowSize', hoverColour: 'fg-icon-hover' };
@@ -17,26 +20,38 @@ const weekday = (i, text) => [
     { id: `weekdayText${i}`, kind: 'text', parent: `weekday${i}`, typography: 'weekday', defaultText: text },
 ];
 /** An arrow of the header: an icon in a box of its own, since a press names a frame; the day view's single arrows only show there. */
+/** The picker's header (arrows and title) shows only in a picker's popup; a Calendar alone has antd's Select header. */
+const EMBEDDED = { prop: 'embedded', is: true };
+const ALONE = { prop: 'embedded', is: false };
 const arrow = (id, dayOnly) => [
-    { id: `${id}Box`, kind: 'frame', parent: 'header', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', ...(dayOnly ? { managed: true, shownWhen: { prop: 'type', is: 'date' } } : {}) },
+    { id: `${id}Box`, kind: 'frame', parent: 'header', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: dayOnly ? { all: [EMBEDDED, { prop: 'type', is: 'date' }] } : EMBEDDED },
     { id, kind: 'icon', parent: `${id}Box`, managed: true, alwaysVisible: true },
 ];
+
+/** antd's header controls are small (controlHeightSM at md): a step under the Calendar's Size. */
+const CONTROL_SIZE = { prop: 'size', map: { xs: 'xs', sm: 'xs', md: 'sm', lg: 'md', xl: 'lg' } };
 
 /** @type {TemplateSchema} */
 export const CALENDAR = {
     id: 'antd-calendar',
     name: 'Calendar',
-    primarySlot: 'title',
+    // The first weekday label: a text every view of a calendar alone or in a picker has (the title is the picker's header only, written from its own prop).
+    primarySlot: 'weekdayText0',
     sampleProps: { title: 'December 2026', value: '2026-12-13', today: '2026-12-13' },
     element: { tag: 'div', attrs: { role: 'grid' }, blockClickProps: [] },
     anatomy: [
-        { id: 'header', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', strokeSides: 'bottom', fill: true },
+        { id: 'header', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', strokeSides: 'bottom', fill: true, managed: true, shownWhen: EMBEDDED },
         ...arrow('superPrev', false),
         ...arrow('prev', true),
-        { id: 'titleBox', kind: 'frame', parent: 'header', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', fill: true },
-        { id: 'title', name: 'Title', kind: 'text', parent: 'titleBox', optional: true, managed: true, typography: 'title', shownWhen: { prop: 'title', empty: false } },
+        { id: 'titleBox', kind: 'frame', parent: 'header', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', fill: true, managed: true, shownWhen: EMBEDDED },
+        { id: 'title', name: 'Title', kind: 'text', parent: 'titleBox', optional: true, managed: true, typography: 'title', shownWhen: { all: [EMBEDDED, { prop: 'title', empty: false }] } },
         ...arrow('next', true),
         ...arrow('superNext', false),
+        // antd's Calendar header: the controls at the end, over the panel's line.
+        { id: 'selectHeader', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', strokeSides: 'bottom', fill: true, managed: true, shownWhen: ALONE },
+        { id: 'yearBox', kind: 'frame', parent: 'selectHeader', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: ALONE },
+        { id: 'monthBox', kind: 'frame', parent: 'selectHeader', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: { all: [ALONE, { prop: 'type', is: 'date' }] } },
+        { id: 'modeBox', kind: 'frame', parent: 'selectHeader', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: ALONE },
         // The weekday labels head the day view only.
         { id: 'weekdays', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, fill: true, shownWhen: { prop: 'type', is: 'date' } },
         ...['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].flatMap((d, i) => weekday(i, d)),
@@ -79,6 +94,7 @@ export const CALENDAR = {
         wideView: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'type', is: 'month' }, { prop: 'type', is: 'year' }] } } },
         // Set by the picker that holds it (propagate): in its popup the panel is the popup's (antd), with no card of its own: no border, corner or fill.
         embedded: { source: 'literal', type: 'boolean', default: false },
+        alone: { source: 'literal', type: 'boolean', default: true, derived: { when: { prop: 'embedded', is: false } } },
         // Set by a Date Picker (its showNow): the footer with Today, which picks today.
         showToday: { source: 'literal', type: 'boolean', default: false },
         // antd's locale.today.
@@ -89,6 +105,19 @@ export const CALENDAR = {
         superNextIcon: { source: 'literal', type: 'iconComponent', default: null },
     },
     slots: [
+        // antd's header controls: a small Select or Radio Group (a step under the Calendar's Size), the year Select 80 and the month Select 70 wide at md.
+        {
+            id: 'yearSelect', seedOnCreate: true, name: 'Year', description: 'The Select of the years', holds: 'instance', accepts: ['antd-select'], onlyAccepts: true, min: 1, max: 1, showEmpty: true,
+            layout: 'horizontal', parent: 'yearBox', shownWhen: ALONE, seed: [{ template: 'antd-select', width: 'yearWidth' }], propagate: { size: CONTROL_SIZE },
+        },
+        {
+            id: 'monthSelect', seedOnCreate: true, name: 'Month', description: 'The Select of the months', holds: 'instance', accepts: ['antd-select'], onlyAccepts: true, min: 1, max: 1, showEmpty: true,
+            layout: 'horizontal', parent: 'monthBox', shownWhen: { all: [ALONE, { prop: 'type', is: 'date' }] }, seed: [{ template: 'antd-select', width: 'monthWidth' }], propagate: { size: CONTROL_SIZE },
+        },
+        {
+            id: 'modeSwitch', seedOnCreate: true, name: 'Mode', description: 'The Month | Year switch', holds: 'instance', accepts: ['antd-radio-group'], onlyAccepts: true, min: 1, max: 1, showEmpty: true,
+            layout: 'horizontal', parent: 'modeBox', shownWhen: ALONE, seed: [{ template: 'antd-radio-group', props: { optionType: 'button' } }], propagate: { size: CONTROL_SIZE },
+        },
         {
             id: 'rows', name: 'Row', description: 'The rows of the grid', holds: 'instance', accepts: ['antd-calendar-row'], onlyAccepts: true, min: 1, showEmpty: true,
             layout: 'vertical', box: 'weeksBox', seed: [{ template: 'antd-calendar-row', follow: { size: 'size' } }], count: 'weeks', fillCounter: true,
@@ -97,28 +126,34 @@ export const CALENDAR = {
         },
     ],
     // The title, the cells' text and flags are written from these.
-    calendar: { type: 'type', picker: 'picker', year: 'year', month: 'month', value: 'value', end: 'valueEnd', maxDays: 'maxRangeDays', range: 'range', today: 'today', min: 'minDate', max: 'maxDate', title: 'title', rows: 'rows', titleSlot: 'title', weekdaysSlot: 'weekdays' },
+    calendar: { type: 'type', picker: 'picker', year: 'year', month: 'month', value: 'value', end: 'valueEnd', maxDays: 'maxRangeDays', range: 'range', today: 'today', min: 'minDate', max: 'maxDate', title: 'title', rows: 'rows', titleSlot: 'title', weekdaysSlot: 'weekdays', yearSelect: 'yearSelect', monthSelect: 'monthSelect', modeSwitch: 'modeSwitch' },
     // The arrows move the view (a month, or a year for the super arrows); the title switches it.
     press: [{ slot: 'superPrevBox', calendar: 'superPrev' }, { slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'superNextBox', calendar: 'superNext' }, { slot: 'titleBox', calendar: 'view' }, { slot: 'todayBox', calendar: 'today', glyph: 'todayText', hoverFill: 'link-hover' }],
     tokens: {
-        fromSize: ['bg', 'bgEmbedded', 'borderWidthEmbedded', 'radiusEmbedded', 'radius', 'border', 'borderWidth', 'split', 'splitWidth', 'panelWidth', 'headerHeight', 'headerPadX', 'arrowBox', 'arrowSize', 'bodyPadX', 'bodyPadY', 'widePadX', 'widePadY', 'weekHeight', 'fg', 'fg-icon', 'fg-icon-hover', 'fg-weekday', 'link', 'link-hover', 'footPadY', 'titleTypography', 'weekdayTypography'],
+        fromSize: ['bg', 'bgEmbedded', 'radiusEmbedded', 'radius', 'split', 'headPadX', 'headPadY', 'headGap', 'yearWidth', 'monthWidth', 'alonePadX', 'alonePadY', 'splitWidth', 'panelWidth', 'headerHeight', 'headerPadX', 'arrowBox', 'arrowSize', 'bodyPadX', 'bodyPadY', 'widePadX', 'widePadY', 'weekHeight', 'fg', 'fg-icon', 'fg-icon-hover', 'fg-weekday', 'link', 'link-hover', 'footPadY', 'titleTypography', 'weekdayTypography'],
     },
     tokenKinds: {
-        bg: 'color', bgEmbedded: 'color', border: 'color', split: 'color', fg: 'color', 'fg-icon': 'color', 'fg-icon-hover': 'color', 'fg-weekday': 'color', link: 'color', 'link-hover': 'color', footPadY: 'length',
-        borderWidthEmbedded: 'length', radiusEmbedded: 'length', radius: 'length', borderWidth: 'length', splitWidth: 'length', panelWidth: 'length', headerHeight: 'length', headerPadX: 'length', arrowBox: 'length', arrowSize: 'length',
+        bg: 'color', bgEmbedded: 'color', split: 'color', headPadX: 'length', headPadY: 'length', headGap: 'length', yearWidth: 'length', monthWidth: 'length', alonePadX: 'length', alonePadY: 'length', fg: 'color', 'fg-icon': 'color', 'fg-icon-hover': 'color', 'fg-weekday': 'color', link: 'color', 'link-hover': 'color', footPadY: 'length',
+        radiusEmbedded: 'length', radius: 'length', splitWidth: 'length', panelWidth: 'length', headerHeight: 'length', headerPadX: 'length', arrowBox: 'length', arrowSize: 'length',
         bodyPadX: 'length', bodyPadY: 'length', widePadX: 'length', widePadY: 'length', weekHeight: 'length',
         titleTypography: 'typography', weekdayTypography: 'typography',
     },
     // antd v6 at md: the panel 288 wide (cellWidth 36 x 7 and pickerDatePanelPaddingHorizontal 18 on each side), the header textHeight 40 high with paddingXS across and a
     // colorSplit line under it, the arrows colorIcon (colorIconHover on hover) about 1.6em wide, the title fontWeightStrong, the body paddingXS x 18 (0 x paddingXS in the month
-    // and year views), the weekdays colorText at fontSize in a row of cellHeight and twice pickerCellPaddingVertical; a calendar alone is a card of borderRadiusLG.
+    // and year views), the weekdays colorText at fontSize in a row of cellHeight and twice pickerCellPaddingVertical. A calendar alone (antd's mini Calendar) has no border, a
+// borderRadiusLG corner, a header paddingSM high and paddingXS across with marginXS between its controls, and its body paddingXS high and flush across.
     tokenRoles: {
         bg: 'bg',
-        bgEmbedded: 'transparent', borderWidthEmbedded: 'border-width-none', radiusEmbedded: 'radius-none',
-        border: 'border-secondary',
+        bgEmbedded: 'transparent', radiusEmbedded: 'radius-none',
         split: 'split',
-        // The header's line stays when the card's border goes (embedded in a picker).
         splitWidth: 'border-width',
+        headPadX: spaceLadder([4, 6, 8, 10, 12]),
+        headPadY: spaceLadder([6, 8, 12, 14, 16]),
+        headGap: spaceLadder([4, 6, 8, 10, 12]),
+        yearWidth: spaceLadder([56, 64, 80, 96, 120]),
+        monthWidth: spaceLadder([48, 56, 70, 80, 96]),
+        alonePadX: 'space-0',
+        alonePadY: spaceLadder([4, 6, 8, 10, 12]),
         fg: 'fg',
         'fg-icon': 'fg-tertiary',
         'fg-icon-hover': 'fg',
@@ -128,7 +163,6 @@ export const CALENDAR = {
         // The footer: Today's line textHeight less the line above it, 38 at md.
         footPadY: spaceLadder([5, 6, 9, 10, 12]),
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
-        borderWidth: 'border-width',
         panelWidth: spaceLadder([192, 240, 288, 336, 384]),
         headerHeight: spaceLadder([24, 32, 40, 48, 56]),
         headerPadX: spaceLadder([4, 6, 8, 10, 12]),
@@ -143,15 +177,18 @@ export const CALENDAR = {
         weekdayTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
     },
     persistentStates: {
-        embedded: { prop: 'embedded', marker: true, tokens: { bg: 'bgEmbedded', borderWidth: 'borderWidthEmbedded', radius: 'radiusEmbedded' } },
+        embedded: { prop: 'embedded', marker: true, tokens: { bg: 'bgEmbedded', radius: 'radiusEmbedded' } },
         wideView: { prop: 'wideView', marker: true, tokens: { bodyPadX: 'widePadX', bodyPadY: 'widePadY' } },
+        // Declared last: a calendar alone keeps antd Calendar's body padding in every view.
+        alone: { prop: 'alone', marker: true, tokens: { bodyPadX: 'alonePadX', bodyPadY: 'alonePadY' } },
     },
     previewStates: {},
-    statePseudo: { embedded: '[data-embedded]', wideView: '[data-wide-view]' },
+    statePseudo: { embedded: '[data-embedded]', wideView: '[data-wide-view]', alone: '[data-alone]' },
     parts: [],
     playOnly: [],
     display: {
-        root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', width: 'panelWidth' },
+        root: { fill: 'bg', radius: 'radius', width: 'panelWidth' },
+        selectHeader: { stroke: 'split', strokeWidth: 'splitWidth', paddingX: 'headPadX', paddingY: 'headPadY', gap: 'headGap' },
         header: { stroke: 'split', strokeWidth: 'splitWidth', paddingX: 'headerPadX', minHeight: 'headerHeight' },
         ...Object.fromEntries(['superPrevBox', 'prevBox', 'nextBox', 'superNextBox'].map(id => [id, { minWidth: 'arrowBox' }])),
         ...Object.fromEntries(['superPrev', 'prev', 'next', 'superNext'].map(id => [id, { size: 'arrowSize' }])),

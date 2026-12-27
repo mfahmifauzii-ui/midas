@@ -292,6 +292,11 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     out.push(...interactionProblems(schema));
     out.push(...motionProblems(schema, allTokens));
     out.push(...shareProblems(schema));
+    // A calendar's header controls (antd Calendar's year and month Selects and its mode switch) name content slots of the template that sit in a box.
+    for (const key of ['yearSelect', 'monthSelect', 'modeSwitch']) {
+        const id = schema.calendar?.[key];
+        if (id !== undefined && !(schema.slots ?? []).some(slot => slot.id === id && slot.parent !== undefined)) out.push(`calendar ${key} must name a content slot in a box, not "${id}"`);
+    }
     // dateField: the text a picker writes its date in; presets: a click on a `[data-date-preset]` in its popup picks that date (antd presets).
     if (schema.dateField !== undefined && !(schema.anatomy?.some(a => a.id === schema.dateField.text) && [undefined, true].includes(schema.dateField.presets) && (schema.dateField.presets === undefined || (schema.popups ?? []).length > 0))) out.push('dateField must name a text of the anatomy; presets is true, on a template with a popup');
     out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...(schema.joint?.when === undefined || STATE_ATTRIBUTE.test(String(schema.statePseudo?.[schema.joint.when] ?? '')) ? [] : ['joint when must name a persistent state with an attribute']), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema), ...percentTextProblems(schema), ...numberTextProblems(schema));

@@ -490,6 +490,37 @@ inStudio('Date Picker picker month (antd): the Calendar opens on the months and 
     assert.match(await trigger.textContent(), new RegExp(value), 'the month is written');
 });
 
+inStudio("Calendar alone (antd's Calendar header): the year and month Selects move the view, the Month | Year switch shows the days or the months", 'antd-calendar', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-select-option', 'Select Option'], ['antd-select', 'Select'], ['radio', 'Radio'], ['antd-radio-group', 'Radio Group']], async (page, id) => {
+    const root = await play(page, id, 'calendar-header', { room: 320 });
+    const year = root.locator('.antd-calendar-yearBox'), month = root.locator('.antd-calendar-monthBox');
+    const pick = async (box, text) => {
+        await box.locator('[data-press="toggle"]').first().click();
+        await settle(page, 4);
+        await box.locator('[data-toggle]').filter({ hasText: new RegExp(`^${text}$`) }).first().click();
+        await settle(page, 4);
+    };
+    const firstDay = () => root.locator('[data-cal-cell]:not([data-outside])').first().getAttribute('data-value');
+    assert.equal((await year.locator('[data-toggle]').count()), 20, "antd's twenty years");
+    await pick(year, '2025');
+    assert.equal(await firstDay(), '2025-12-01');
+    assert.match(await year.locator('[data-mirror-to]').textContent(), /2025/);
+    await pick(month, 'Mar');
+    assert.equal(await firstDay(), '2025-03-01');
+    // The switch: Year shows the months and hides the month Select; a month picked there is shown, and the view stays.
+    await root.locator('.antd-calendar-modeBox [data-toggle]').nth(1).click();
+    await settle(page, 4);
+    assert.equal(await month.isVisible(), false, 'the month Select is for the days only');
+    const june = root.locator('[data-cal-cell][data-value="2025-06"]');
+    assert.equal(await june.count(), 1, 'the months of 2025');
+    await june.click();
+    await settle(page, 4);
+    assert.equal(await root.getAttribute('data-cal-type'), 'month', 'the view stays on the months');
+    await root.locator('.antd-calendar-modeBox [data-toggle]').nth(0).click();
+    await settle(page, 4);
+    assert.equal(await firstDay(), '2025-06-01');
+    assert.match(await month.locator('[data-mirror-to]').textContent(), /Jun/);
+});
+
 inStudio('Date Picker range (antd RangePicker): two days clicked are written as the start and the end', 'antd-date-picker', [['antd-day-cell', 'Day Cell'], ['antd-calendar-row', 'Calendar Row'], ['antd-calendar', 'Calendar']], async (page, id) => {
     await setOn(page, id, 'range', true);
     const root = await play(page, id, 'date-picker-range');

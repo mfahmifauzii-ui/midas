@@ -496,6 +496,11 @@ function renderTemplate(n, template, parent, scope) {
     if (template.calendar) {
         const cal = template.calendar;
         Object.assign(attrs, { 'data-cal-type': String(props[cal.type]), ...(cal.picker ? { 'data-cal-picker': String(props[cal.picker]) } : {}), 'data-cal-year': String(props[cal.year]), 'data-cal-month': String(props[cal.month]), 'data-cal-value': String(props[cal.value] ?? ''), 'data-cal-end': String(props[cal.end] ?? ''), ...(props[cal.range] === true ? { 'data-cal-range': '' } : {}), ...(props[cal.maxDays] != null ? { 'data-cal-max-days': String(props[cal.maxDays]) } : {}), 'data-cal-today': String(props[cal.today] ?? ''), 'data-cal-min': String(props[cal.min] ?? ''), 'data-cal-max': String(props[cal.max] ?? ''), tabindex: '0', 'data-cal-title': `${template.id}-${cal.titleSlot}`, 'data-cal-weekdays': `${template.id}-${cal.weekdaysSlot}` });
+        // A calendar alone (antd's Calendar header): the boxes of its year Select, month Select and mode switch, by class, for a pick to move the view.
+        for (const [key, name] of [['yearSelect', 'data-cal-year-select'], ['monthSelect', 'data-cal-month-select'], ['modeSwitch', 'data-cal-mode']]) {
+            const box = cal[key] && (template.slots ?? []).find(s => s.id === cal[key])?.parent;
+            if (box) attrs[name] = `${template.id}-${box}`;
+        }
     }
     // A popup placed by a prop: the root says where (the stylesheet places the box; `auto` is measured by popup.js).
     const popupPlace = popupPlacementOf(template);

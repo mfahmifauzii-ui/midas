@@ -90,4 +90,6 @@ Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperba
 
 - Detail v6 (2026-12-27): role `split` (colorSplit) untuk semua garis pemisah; tampilan tahun per dekade (2020-2029, 12 sel, ujungnya di luar); opsi di bawah judul grup menjorok 24 di sisi awal; item Picker Presets (tinggi 24, radius SM, jarak 8, lebar minimal 120).
 
-Belum: kolom Cascader yang menggulir sendiri (daftarnya satu grid, perlu elemen kolom per level); header Calendar standalone (Select tahun dan bulan, switch Month/Year) dan `fullscreen`.
+- Calendar standalone (2026-12-27): header Select tahun, Select bulan dan Radio Group Month | Year (kecil, satu step di bawah Size), tanpa border, body 8 x 0; pilihan di Play memindah tampilan.
+
+Belum: kolom Cascader yang menggulir sendiri (daftarnya satu grid, perlu elemen kolom per level); Calendar `fullscreen`; export membuat kontrol header sendiri (sekarang slot).

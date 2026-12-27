@@ -167,10 +167,11 @@ test('the Calendar reads its rows and columns from the view: six rows of seven, 
     assert.deepEqual(read('date'), [6, 7]);
     assert.deepEqual(read('month'), [4, 3]);
     assert.deepEqual(read('year'), [4, 3]);
-    assert.deepEqual(cal.slots[0].propagate, { columns: 'columns', wideView: 'wide' });
-    assert.equal(cal.slots[0].count, 'weeks');
+    const rows = cal.slots.find(s => s.id === 'rows');
+    assert.deepEqual(rows.propagate, { columns: 'columns', wideView: 'wide' });
+    assert.equal(rows.count, 'weeks');
     assert.equal(get('antd-calendar-row').slots[0].count, 'columns');
-    assert.deepEqual(templateDependencies(cal, [...TEMPLATES.values()]).sort(), ['antd-calendar-row']);
+    assert.deepEqual(templateDependencies(cal, [...TEMPLATES.values()]).sort(), ['antd-calendar-row', 'antd-radio-group', 'antd-select']);
     assert.deepEqual(templateDependencies(get('antd-calendar-row'), [...TEMPLATES.values()]), ['antd-day-cell']);
 });
 

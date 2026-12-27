@@ -4156,6 +4156,16 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/70",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 70
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/72",
       "type": "number",
       "values": {
@@ -5414,6 +5424,7 @@
       "Primitives/size/22",
       "Primitives/size/64",
       "Primitives/size/66",
+      "Primitives/size/70",
       "Primitives/size/72",
       "Primitives/size/200",
       "Primitives/size/224",

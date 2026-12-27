@@ -194,7 +194,9 @@ test("antd v6's popup panel: every floating list, menu and panel is colorBgEleva
         const slot = TEMPLATES.get(id).slots.find(s => s.id === 'popupContent');
         assert.deepEqual(slot.propagate.embedded, { prop: 'embedded', value: true, only: slot.accepts.filter(a => a !== 'antd-picker-presets') });
     }
-    for (const id of ['antd-calendar', 'antd-time-panel']) assert.deepEqual(TEMPLATES.get(id).persistentStates.embedded.tokens, { bg: 'bgEmbedded', borderWidth: 'borderWidthEmbedded', radius: 'radiusEmbedded' });
+    assert.deepEqual(TEMPLATES.get('antd-time-panel').persistentStates.embedded.tokens, { bg: 'bgEmbedded', borderWidth: 'borderWidthEmbedded', radius: 'radiusEmbedded' });
+    // antd's Calendar draws no border of its own, so in a picker only its fill and corner go.
+    assert.deepEqual(TEMPLATES.get('antd-calendar').persistentStates.embedded.tokens, { bg: 'bgEmbedded', radius: 'radiusEmbedded' });
     // The Calendar's header line is not the card's border: it stays in a picker (antd's panel header has its colorSplit line).
     const cal = TEMPLATES.get('antd-calendar');
     assert.equal(cal.display.header.strokeWidth, 'splitWidth');

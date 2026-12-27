@@ -72,6 +72,52 @@ export function calendarCells(type, spec) {
 }
 
 /** The columns and rows each view lays its cells out in. */
+/**
+ * The years a standalone Calendar's year Select offers (antd calendar/Header.js YearSelect): ten before the shown year and nine after it, or, with both a Min and a
+ * Max date (antd's validRange), the years from the first to the last.
+ * @param {number} year the year shown
+ * @param {string} [min] ISO date
+ * @param {string} [max] ISO date
+ * @returns {{ values: number[], labels: string[], chosen: number }}
+ */
+export function yearChoices(year, min = '', max = '') {
+    const ranged = isIsoDate(min) && isIsoDate(max);
+    const start = ranged ? Number(min.slice(0, 4)) : year - 10, end = ranged ? Number(max.slice(0, 4)) + 1 : start + 20;
+    const values = Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
+    return { values, labels: values.map(String), chosen: values.indexOf(year) };
+}
+
+/**
+ * The months a standalone Calendar's month Select offers (antd MonthSelect): all twelve, cut at the Min and Max dates in their own years (antd's validRange).
+ * @param {number} year the year shown
+ * @param {number} month the month shown, 1 to 12
+ * @param {string} [min] ISO date
+ * @param {string} [max] ISO date
+ * @returns {{ values: number[], labels: string[], chosen: number }}
+ */
+export function monthChoices(year, month, min = '', max = '') {
+    const ranged = isIsoDate(min) && isIsoDate(max);
+    const first = ranged && Number(min.slice(0, 4)) === year ? Number(min.slice(5, 7)) : 1, last = ranged && Number(max.slice(0, 4)) === year ? Number(max.slice(5, 7)) : 12;
+    const values = Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
+    return { values, labels: values.map(m => MONTHS[m - 1]), chosen: values.indexOf(month) };
+}
+
+/**
+ * A date moved to another month, its day kept where the month has it (antd's Calendar: a month picked in the year view keeps the day); none stays none.
+ * @param {string} value ISO date, or empty
+ * @param {number} year
+ * @param {number} month 1 to 12
+ * @returns {string}
+ */
+export function inMonth(value, year, month) {
+    if (!isIsoDate(value)) return '';
+    const last = Number(isoOf(year, month + 1, 0).slice(8));
+    return isoOf(year, month, Math.min(Number(value.slice(8)), last));
+}
+
+/** The views a standalone Calendar's mode switch names (antd's mode month shows the days, year the months), in its order, with antd's labels. */
+export const CALENDAR_MODES = [{ type: 'date', label: 'Month' }, { type: 'month', label: 'Year' }];
+
 export const VIEW_SHAPE = { date: { columns: 7, rows: 6 }, month: { columns: 3, rows: 4 }, year: { columns: 3, rows: 4 } };
 
 /** The title above the cells: the month and year, the year, or the block of years. */

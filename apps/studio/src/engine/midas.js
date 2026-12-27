@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, groupedByHeading, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, groupedByHeading, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, yearChoices, monthChoices, CALENDAR_MODES, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11588,29 +11588,39 @@ function syncSelected(inst, template) {
 function syncChoices(inst, template) {
     const values = resolveProps(template, inst.behavior?.props ?? {});
     for (const def of (template.slots ?? []).filter(s => s.choices !== undefined)) {
-        const layer = slotLayerOf(inst, def.id), list = layer && doc.children(layer.id).find(c => c.isInstance);
-        const listTemplate = list && templateOfInstance(list), optionsDef = listTemplate?.slots?.find(s => s.mirror !== undefined);
-        const box = optionsDef && slotLayerOf(list, optionsDef.id), optionMaster = optionsDef && templateMasterOf(optionsDef.seed?.[0]?.template ?? optionsDef.accepts?.[0]);
-        if (!box || !optionMaster) continue;
+        const layer = slotLayerOf(inst, def.id);
+        if (!layer) continue;
         const { labels, chosen } = choicesOf(def.choices, values);
-        const options = () => doc.children(box.id).filter(c => c.sourceId === optionMaster.id);
-        const { add, remove } = countPlan(options().length, labels.length);
-        for (let k = 0; k < add; k++) seedSlot(list, box, { ...optionsDef, seed: optionsDef.seed.slice(0, 1) });
-        for (let k = 0; k < remove; k++) doc.remove([options().at(-1).id]);
-        options().forEach((option, i) => {
-            const own = resolveProps(templateOfInstance(option), option.behavior?.props ?? {});
-            let changed = false;
-            for (const [prop, value] of [['label', labels[i]], [optionsDef.selected, i === chosen]]) {
-                if (prop === undefined || own[prop] === value) continue;
-                option.behavior = setInstanceValue(option, componentById(option.sourceId), prop, value);
-                changed = true;
-            }
-            if (!changed) return;
-            doc.touch(option);
-            syncInstance(option);
-        });
-        syncMirror(list, listTemplate);
+        writeChoiceList(layer, labels, chosen);
     }
+}
+/**
+ * The options of the list a slot layer holds (a Select's options, a Radio Group's radios): as many as the labels, each with its label, the one at `chosen`
+ * selected (the item slot's `selected`, or the prop it `checks`), and the Select's trigger text after them. Runs inside the edit.
+ */
+function writeChoiceList(layer, labels, chosen) {
+    const list = doc.children(layer.id).find(c => c.isInstance);
+    const listTemplate = list && templateOfInstance(list), optionsDef = listTemplate?.slots?.find(s => s.mirror !== undefined || s.checks !== undefined);
+    const box = optionsDef && slotLayerOf(list, optionsDef.id), optionMaster = optionsDef && templateMasterOf(optionsDef.seed?.[0]?.template ?? optionsDef.accepts?.[0]);
+    if (!box || !optionMaster) return;
+    const selectedProp = optionsDef.selected ?? optionsDef.checks;
+    const options = () => doc.children(box.id).filter(c => c.sourceId === optionMaster.id);
+    const { add, remove } = countPlan(options().length, labels.length);
+    for (let k = 0; k < add; k++) seedSlot(list, box, { ...optionsDef, seed: optionsDef.seed.slice(0, 1) });
+    for (let k = 0; k < remove; k++) doc.remove([options().at(-1).id]);
+    options().forEach((option, i) => {
+        const own = resolveProps(templateOfInstance(option), option.behavior?.props ?? {});
+        let changed = false;
+        for (const [prop, value] of [['label', labels[i]], [selectedProp, i === chosen]]) {
+            if (prop === undefined || own[prop] === value) continue;
+            option.behavior = setInstanceValue(option, componentById(option.sourceId), prop, value);
+            changed = true;
+        }
+        if (!changed) return;
+        doc.touch(option);
+        syncInstance(option);
+    });
+    syncMirror(list, listTemplate);
 }
 /**
  * A box's selection written into its owner (a Select's trigger, the slot's `mirror`): the owner's text takes the label of the selected item, read from the
@@ -11752,6 +11762,11 @@ function syncCalendar(inst, template) {
     };
     const type = values[cal.type];
     write(inst, { [cal.title]: calendarTitle(type, values[cal.year], values[cal.month]) });
+    // A calendar alone (antd's Calendar header): the year and month Selects offer antd's choices around the shown date, the switch names the view.
+    const control = (slot, { labels, chosen }) => { const layer = slot && slotLayerOf(inst, slot); if (layer) writeChoiceList(layer, labels, chosen); };
+    control(cal.yearSelect, yearChoices(values[cal.year], values[cal.min], values[cal.max]));
+    control(cal.monthSelect, monthChoices(values[cal.year], values[cal.month], values[cal.min], values[cal.max]));
+    control(cal.modeSwitch, { labels: CALENDAR_MODES.map(m => m.label), chosen: CALENDAR_MODES.findIndex(m => m.type === type) });
     const cells = calendarCells(type, { year: values[cal.year], month: values[cal.month], value: values[cal.value], end: values[cal.end], maxDays: values[cal.maxDays] ?? undefined, today: values[cal.today], min: values[cal.min], max: values[cal.max] });
     let k = 0;
     for (const row of doc.children(rowsLayer.id).filter(c => c.sourceId === rowMaster.id)) {
@@ -12280,7 +12295,8 @@ function seedSlot(owner, layer, def) {
                 copies[0].vars = { ...(copies[0].vars || {}), w: width.id };
                 copies[0].w = Number(varValue(doc, width, owner)) || copies[0].w;
                 copies[0].layoutSizingH = 'fixed';
-                copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fixed', w: copies[0].w };
+                // The binding is the instance's own, as one the designer makes: kept through the syncs (an override of its vars), so the width follows the owner's Size.
+                copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fixed', vars: structuredClone(copies[0].vars) };
                 doc.touch(copies[0]);
             }
         }
