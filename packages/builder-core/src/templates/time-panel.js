@@ -64,7 +64,7 @@ export const TIME_PANEL = {
         border: 'border-secondary',
         borderWidth: 'border-width',
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
-        split: 'border-secondary',
+        split: 'split',
         splitWidth: 'border-width',
         columnHeight: spaceLadder([160, 192, 224, 240, 288]),
         columnWidth: spaceLadder([40, 48, 56, 64, 72]),

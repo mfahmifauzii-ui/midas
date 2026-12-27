@@ -88,4 +88,6 @@ Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperba
 
 - Time Panel dan footer picker (2026-12-27): kolom 56 x 224 dengan garis colorSplit, sel 28 radius SM, pilihan controlItemBgActive; footer Now (link) dan OK (Button kecil primary); Date Picker `showNow` dengan footer Today (bukan untuk range, bulan, tahun); popup picker selebar isinya. Panah expand pada opsi Cascader yang punya anak.
 
-Belum: role `colorSplit` (dipakai `border-secondary`); opsi di bawah grup menjorok 24; kolom Cascader yang menggulir sendiri; blok tahun 10 (v6) bukan 12; header Calendar standalone (Select tahun dan bulan).
+- Detail v6 (2026-12-27): role `split` (colorSplit) untuk semua garis pemisah; tampilan tahun per dekade (2020-2029, 12 sel, ujungnya di luar); opsi di bawah judul grup menjorok 24 di sisi awal; item Picker Presets (tinggi 24, radius SM, jarak 8, lebar minimal 120).
+
+Belum: kolom Cascader yang menggulir sendiri (daftarnya satu grid, perlu elemen kolom per level); header Calendar standalone (Select tahun dan bulan, switch Month/Year) dan `fullscreen`.

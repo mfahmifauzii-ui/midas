@@ -53,6 +53,6 @@ export const CASCADER = {
     // line between two columns.
     tokens: { ...SELECT.tokens, fromSize: [...SELECT.tokens.fromSize, 'columnWidth', 'columnHeight', 'split'] },
     tokenKinds: { ...SELECT.tokenKinds, columnWidth: 'length', columnHeight: 'length', split: 'color' },
-    tokenRoles: { ...SELECT.tokenRoles, columnWidth: spaceLadder([80, 96, 111, 120, 140]), columnHeight: spaceLadder([120, 140, 180, 200, 240]), split: 'border-secondary' },
+    tokenRoles: { ...SELECT.tokenRoles, columnWidth: spaceLadder([80, 96, 111, 120, 140]), columnHeight: spaceLadder([120, 140, 180, 200, 240]), split: 'split' },
     popups: SELECT.popups.map(({ tags, separators, maxCount, ...popup }) => ({ ...popup, closeOnPick: false, columns: 3, column: { width: 'columnWidth', height: 'columnHeight', line: 'split', lineWidth: 'borderWidth' } })),
 };

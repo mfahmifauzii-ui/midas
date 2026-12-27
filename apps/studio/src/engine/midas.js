@@ -20,7 +20,7 @@ import { VAR_TYPES } from './varTypes.js';
 import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
-import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
+import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, groupedByHeading, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
@@ -11981,6 +11981,7 @@ function syncStatuses(inst, template) {
         lastBy: (by, own) => lastByIndex(own.length, by.unless ? values[by.unless] : false),
         firstBy: (by, own) => firstByIndex(own.length),
         parentBy: (by, own, all) => parentsByLevel(all.map(p => p[by.level])),
+        groupedBy: (by, own, all) => groupedByHeading(all.map(p => p[by.heading])),
         highlightBy: (by, own) => highlightedByIndex(values[by.count], own.length),
         numberBy: (by, own) => rowNumbersByIndex(values[by.when], own, by.start ? Number(values[by.start] ?? 0) + 1 : 1),
         charBy: (by, own) => charsByIndex(values[by.value], by.mask ? values[by.mask] : false, own.length),

@@ -179,6 +179,11 @@ inStudio('Select groups: a heading is not chosen, and a search keeps it only ove
     await settle(page, 4);
     assert.equal(await box.locator('[data-heading][data-active]').count(), 0);
     assert.deepEqual(await options(), ['Asia', 'Tokyo']);
+    // antd v6's grouped option: an option under a heading is indented twice the padding at its start, not at its end.
+    const tokyo = box.locator('[data-grouped]');
+    assert.equal(await tokyo.count(), 1);
+    const pad = await tokyo.evaluate(n => { const s = getComputedStyle(n); return [parseFloat(s.paddingInlineStart), parseFloat(s.paddingInlineEnd)]; });
+    assert.deepEqual(pad, [24, 12]);
     await root.locator('[data-popup-query]').pressSequentially('zzz');
     await settle(page, 4);
     assert.ok(!(await options()).includes('Asia'));

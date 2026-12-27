@@ -54,15 +54,15 @@ export function monthCells(spec) {
     });
 }
 
-/** The first year of the 12-year block a year sits in. */
-export const yearBlockOf = year => year - (((year % 12) + 12) % 12);
+/** The first year of the decade a year sits in (rc-picker's YearPanel). */
+export const decadeOf = year => Math.floor(year / 10) * 10;
 
-/** The 12 cells of the year view: the block of years the year sits in. */
+/** The 12 cells of the year view (rc-picker's YearPanel): the decade a year sits in, with the year before and the year after it out of view. */
 export function yearCells(spec) {
-    const { year, value = '', min = '', max = '' } = spec, start = yearBlockOf(year);
+    const { year, value = '', min = '', max = '' } = spec, start = decadeOf(year) - 1;
     return Array.from({ length: 12 }, (_, i) => {
         const y = start + i, key = String(y);
-        return { label: key, value: key, outside: false, inRange: false, rangeStart: false, rangeEnd: false, selected: value.startsWith(key), today: String(spec.today ?? '').startsWith(key), disabled: (Boolean(min) && `${y}-12-31` < min) || (Boolean(max) && `${y}-01-01` > max) };
+        return { label: key, value: key, outside: i === 0 || i === 11, inRange: false, rangeStart: false, rangeEnd: false, selected: value.startsWith(key), today: String(spec.today ?? '').startsWith(key), disabled: (Boolean(min) && `${y}-12-31` < min) || (Boolean(max) && `${y}-01-01` > max) };
     });
 }
 
@@ -76,13 +76,14 @@ export const VIEW_SHAPE = { date: { columns: 7, rows: 6 }, month: { columns: 3, 
 
 /** The title above the cells: the month and year, the year, or the block of years. */
 export function calendarTitle(type, year, month) {
-    if (type === 'year') { const start = yearBlockOf(year); return `${start} – ${start + 11}`; }
+    // rc-picker's decade button: the first and the last year of the decade, joined by a hyphen.
+    if (type === 'year') { const start = decadeOf(year); return `${start}-${start + 9}`; }
     // antd's en_US header: the short month and the year (MMM YYYY).
     return type === 'month' ? String(year) : `${MONTHS[month - 1]} ${year}`;
 }
 
 /**
- * The year and month an arrow moves the view to: a month a month at a time in the day view, a year in the month view, a block of 12 in the year view.
+ * The year and month an arrow moves the view to: a month a month at a time in the day view, a year in the month view, a decade in the year view.
  * @param {string} type
  * @param {number} year
  * @param {number} month 1 to 12
@@ -90,14 +91,14 @@ export function calendarTitle(type, year, month) {
  * @returns {{ year: number, month: number }}
  */
 export function calendarStep(type, year, month, step) {
-    if (type === 'year') return { year: year + 12 * step, month };
+    if (type === 'year') return { year: year + 10 * step, month };
     if (type === 'month') return { year: year + step, month };
     const at = new Date(Date.UTC(year, month - 1 + step, 1));
     return { year: at.getUTCFullYear(), month: at.getUTCMonth() + 1 };
 }
 
 /**
- * The year and month a super arrow moves the view to: a year in the day and month views, a block of 12 in the year view (antd's super arrows; the month and year views have no
+ * The year and month a super arrow moves the view to: a year in the day and month views, a decade in the year view (antd's super arrows; the month and year views have no
  * single arrows).
  * @param {string} type
  * @param {number} year
@@ -151,8 +152,8 @@ export function shiftFocus(type, active, key) {
     }
     const y = Number(active);
     if (step) return String(y + step * (row ? 3 : 1));
-    if (page) return String(y + 12 * page);
-    if (key === 'Home') return String(yearBlockOf(y));
-    if (key === 'End') return String(yearBlockOf(y) + 11);
+    if (page) return String(y + 10 * page);
+    if (key === 'Home') return String(decadeOf(y));
+    if (key === 'End') return String(decadeOf(y) + 9);
     return null;
 }

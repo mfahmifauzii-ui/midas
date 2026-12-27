@@ -1,4 +1,4 @@
-import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
+import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
@@ -29,13 +29,14 @@ export const PICKER_PRESET = {
     },
     tokens: { fromSize: ['cell', 'paddingX', 'radius', 'optionTypography', 'bg', 'bg-hover', 'fg', 'fg-disabled'] },
     tokenKinds: { cell: 'length', paddingX: 'length', radius: 'length', optionTypography: 'typography', bg: 'color', 'bg-hover': 'color', fg: 'color', 'fg-disabled': 'color' },
+    // antd v6's preset (date-picker/style/index.js): cellHeight high (controlHeightSM, the text and its paddingBlock), paddingXS across, borderRadiusSM, cellHoverBg on hover.
     tokenRoles: {
-        cell: roleLadder(['height-xs', 'height-sm', 'height', 'height-lg', 'height-xl']),
-        paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
-        radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        cell: spaceLadder([16, 20, 24, 28, 32]),
+        paddingX: spaceLadder([4, 6, 8, 10, 12]),
+        radius: roleLadder(['radius-xs', 'radius-xs', 'radius-sm', 'radius-sm', 'radius']),
         optionTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         bg: 'transparent',
-        'bg-hover': 'bg-subtle',
+        'bg-hover': 'fill-tertiary',
         fg: 'fg',
         'fg-disabled': 'fg-disabled',
     },
@@ -80,14 +81,15 @@ export const PICKER_PRESETS = {
             ],
         },
     ],
-    tokens: { fromSize: ['padding', 'border', 'borderWidth'] },
-    tokenKinds: { padding: 'length', border: 'color', borderWidth: 'length' },
-    tokenRoles: { padding: roleLadder(['gap-xs', 'gap-xs', 'gap', 'gap', 'gap-lg']), border: 'border-secondary', borderWidth: 'border-width' },
+    // antd v6: the list paddingXS around, marginXS between two presets, at least presetsWidth wide, a colorSplit line at its end.
+    tokens: { fromSize: ['padding', 'gap', 'minWidth', 'border', 'borderWidth'] },
+    tokenKinds: { padding: 'length', gap: 'length', minWidth: 'length', border: 'color', borderWidth: 'length' },
+    tokenRoles: { padding: spaceLadder([4, 6, 8, 10, 12]), gap: spaceLadder([4, 6, 8, 10, 12]), minWidth: spaceLadder([80, 96, 120, 140, 160]), border: 'split', borderWidth: 'border-width' },
     persistentStates: {},
     previewStates: {},
     statePseudo: {},
     parts: [],
     playOnly: [],
-    display: { root: { stroke: 'border', strokeWidth: 'borderWidth', paddingX: 'padding', paddingY: 'padding' } },
+    display: { root: { stroke: 'border', strokeWidth: 'borderWidth', paddingX: 'padding', paddingY: 'padding', minWidth: 'minWidth' }, presetsBox: { gap: 'gap' } },
     events: [],
 };

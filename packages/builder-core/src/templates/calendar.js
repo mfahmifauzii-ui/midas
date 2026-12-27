@@ -116,7 +116,7 @@ export const CALENDAR = {
         bg: 'bg',
         bgEmbedded: 'transparent', borderWidthEmbedded: 'border-width-none', radiusEmbedded: 'radius-none',
         border: 'border-secondary',
-        split: 'border-secondary',
+        split: 'split',
         // The header's line stays when the card's border goes (embedded in a picker).
         splitWidth: 'border-width',
         fg: 'fg',

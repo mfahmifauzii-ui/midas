@@ -27,7 +27,7 @@ export const TREE_SELECT = {
         maxTagCount: { ...SELECT.props.maxTagCount, visibleIf: { prop: 'mode', is: 'multiple' } },
         maxTagTextLength: { ...SELECT.props.maxTagTextLength, visibleIf: { prop: 'mode', is: 'multiple' } },
     },
-    slots: SELECT.slots.map(({ group, ...slot }) => (slot.id === 'options' ? {
+    slots: SELECT.slots.map(({ group, groupedBy, ...slot }) => (slot.id === 'options' ? {
         ...slot,
         name: 'Node',
         description: 'The nodes of the tree, in order; a node\'s Level puts it under the one above',

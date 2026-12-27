@@ -187,6 +187,7 @@
   "text-code-padding": { "base": "Semantic/textCodePaddingX", "derive": { "from": "Primitives/padding/4" } },
   "code-bg": { "base": "Semantic/colorCodeBg", "derive": { "from": "Primitives/neutral/500", "opacity": 10 } },
   "bg-mask": { "base": "Semantic/colorBgMask", "derive": { "from": "Primitives/neutral/900", "opacity": 45 } },
+  "split": { "base": "Semantic/colorSplit", "derive": { "from": "Primitives/black", "opacity": 6 } },
   "fill-tertiary": { "base": "Semantic/colorFillTertiary", "derive": { "from": "Primitives/black", "opacity": 4 } },
   "bg-spotlight": { "base": "Semantic/colorBgSpotlight", "derive": { "from": "Primitives/black", "opacity": 85 } },
   "mark-bg": { "base": "Semantic/colorMarkBg", "derive": { "from": "Primitives/warning/200" } },

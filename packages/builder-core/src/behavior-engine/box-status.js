@@ -44,6 +44,16 @@ export function parentsByLevel(levels) {
 }
 
 /**
+ * The grouped flag of each item of a flat list with group headings (a Select's option groups): an item after a heading is in its group; a heading itself is not.
+ * @param {boolean[]} headings each item's heading flag, in order
+ * @returns {boolean[]}
+ */
+export function groupedByHeading(headings) {
+    let inGroup = false;
+    return headings.map(heading => { if (heading === true) { inGroup = true; return false; } return inGroup; });
+}
+
+/**
  * The first flag of each item of a box (a Steps' first step draws no line before its icon while the labels sit under the icons): on for the first item only.
  * @param {number} count how many items the box holds
  * @returns {boolean[]}

@@ -107,7 +107,7 @@ test('the Slider export takes the share of the rail less one thumb, or two in ra
 
 // ---- Calendar ----
 
-import { dayCells, monthCells, yearCells, calendarCells, calendarTitle, calendarStep, calendarSuperStep, isIsoDate, isoOf, yearBlockOf, VIEW_SHAPE } from '../src/behavior-engine/calendar-grid.js';
+import { dayCells, monthCells, yearCells, calendarCells, calendarTitle, calendarStep, calendarSuperStep, isIsoDate, isoOf, decadeOf, VIEW_SHAPE } from '../src/behavior-engine/calendar-grid.js';
 import { resolveProps } from '../src/behavior-engine/instance-props.js';
 
 test('the day view is six Monday-first weeks: the days of the neighbouring months are outside, and the chosen day, today and the limits are flagged', () => {
@@ -128,14 +128,15 @@ test('a month that starts on Monday has no days of the month before, and leap da
     assert.ok(!dayCells({ year: 2026, month: 2 }).some(c => c.value === '2026-02-29'));
 });
 
-test('the month and year views hold twelve cells: a month is chosen while the value is in it, and a year block starts on a multiple of twelve', () => {
+test('the month and year views hold twelve cells: a month is chosen while the value is in it, and the year view is the rc-picker decade with a year out of view at each end', () => {
     const months = monthCells({ year: 2026, value: '2026-12-13', min: '2026-03-10', max: '2026-11-20' });
     assert.deepEqual(months.map(c => c.label).slice(0, 3), ['Jan', 'Feb', 'Mar']);
     assert.deepEqual(months.filter(c => c.selected).map(c => c.value), ['2026-12']);
     assert.deepEqual(months.filter(c => c.disabled).map(c => c.label), ['Jan', 'Feb', 'Dec']);
-    assert.equal(yearBlockOf(2026), 2016);
+    assert.equal(decadeOf(2026), 2020);
     const years = yearCells({ year: 2026, value: '2026-12-13' });
-    assert.deepEqual([years[0].label, years[11].label], ['2016', '2027']);
+    assert.deepEqual([years[0].label, years[11].label], ['2019', '2030']);
+    assert.deepEqual(years.filter(c => c.outside).map(c => c.label), ['2019', '2030']);
     assert.deepEqual(years.filter(c => c.selected).map(c => c.label), ['2026']);
     assert.equal(calendarCells('month', { year: 2026 }).length, 12);
     assert.equal(calendarCells('year', { year: 2026 }).length, 12);
@@ -146,11 +147,11 @@ test('the month and year views hold twelve cells: a month is chosen while the va
 test('the title and the arrows follow the view', () => {
     assert.equal(calendarTitle('date', 2026, 12), 'Dec 2026');
     assert.equal(calendarTitle('month', 2026, 12), '2026');
-    assert.equal(calendarTitle('year', 2026, 12), '2016 – 2027');
+    assert.equal(calendarTitle('year', 2026, 12), '2020-2029');
     assert.deepEqual(calendarStep('date', 2026, 12, 1), { year: 2027, month: 1 });
     assert.deepEqual(calendarStep('date', 2026, 1, -1), { year: 2025, month: 12 });
     assert.deepEqual(calendarStep('month', 2026, 6, 1), { year: 2027, month: 6 });
-    assert.deepEqual(calendarStep('year', 2026, 6, -1), { year: 2014, month: 6 });
+    assert.deepEqual(calendarStep('year', 2026, 6, -1), { year: 2016, month: 6 });
 });
 
 test('ISO dates are checked as real days', () => {
@@ -257,18 +258,18 @@ test('a month picked in the month view goes back to its days, a year picked in t
     applyCalendar(c.view);
     applyCalendar(c.view);
     assert.equal(c.root.getAttribute('data-cal-type'), 'year');
-    assert.equal(c.title.textContent, '2016 – 2027');
+    assert.equal(c.title.textContent, '2020-2029');
     const march = c.rows[0].cells[2];
-    assert.equal(march.getAttribute('data-value'), '2018');
+    assert.equal(march.getAttribute('data-value'), '2021');
     assert.equal(applyCalendar(march.kids[0]), true);
     assert.equal(c.root.getAttribute('data-cal-type'), 'month');
-    assert.equal(c.root.getAttribute('data-cal-year'), '2018');
+    assert.equal(c.root.getAttribute('data-cal-year'), '2021');
     const mar = c.rows[0].cells[2];
-    assert.equal(mar.getAttribute('data-value'), '2018-03');
+    assert.equal(mar.getAttribute('data-value'), '2021-03');
     applyCalendar(mar.kids[0]);
     assert.equal(c.root.getAttribute('data-cal-type'), 'date');
     assert.equal(c.root.getAttribute('data-cal-month'), '3');
-    assert.equal(c.title.textContent, 'Mar 2018');
+    assert.equal(c.title.textContent, 'Mar 2021');
 });
 
 test('a day chosen becomes the calendar value, and a disabled cell or a click outside a calendar does nothing', () => {
@@ -295,7 +296,7 @@ test('the super arrows move a year in the day and month views and a block of yea
     applyCalendar(superPrev);
     applyCalendar(superPrev);
     assert.equal(c.title.textContent, 'Dec 2025');
-    assert.deepEqual(calendarSuperStep('year', 2026, 12, 1), { year: 2038, month: 12 });
+    assert.deepEqual(calendarSuperStep('year', 2026, 12, 1), { year: 2036, month: 12 });
 });
 
 test("antd's Today (a Date Picker's footer, v6 useShowNow): on for a single date picker, off for a range or a month picker; in Play it picks today and closes the field", () => {
@@ -599,8 +600,8 @@ test('the focus moves by a cell, a week or a month in the day view, and by a row
     assert.equal(shiftFocus('month', '2026-02', 'PageUp'), '2025-02');
     assert.equal(shiftFocus('month', '2026-05', 'End'), '2026-12');
     assert.equal(shiftFocus('year', '2026', 'ArrowDown'), '2029');
-    assert.equal(shiftFocus('year', '2026', 'Home'), '2016');
-    assert.equal(shiftFocus('year', '2026', 'End'), '2027');
+    assert.equal(shiftFocus('year', '2026', 'Home'), '2020');
+    assert.equal(shiftFocus('year', '2026', 'End'), '2029');
     assert.equal(shiftFocus('date', '2026-12-13', 'a'), null);
 });
 

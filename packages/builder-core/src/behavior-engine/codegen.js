@@ -577,7 +577,7 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
         ...(rich ? [grouped
             ? '  const sorted = filterSort && options ? options.map(o => (o.options ? { ...o, options: [...o.options].sort(filterSort) } : o)).sort((a, b) => (a.options || b.options ? 0 : filterSort(a, b))) : options;'
             : '  const sorted = filterSort && options ? [...options].sort(filterSort) : options;'] : []),
-        ...(grouped ? [`  const flat = ${rich ? 'sorted' : 'options'}?.flatMap(o => o.options ? [{ value: String(o.label), label: o.label, disabled: false, heading: true, members: o.options }, ...o.options.map(m => ({ ...m, heading: false, members: undefined }))] : [{ ...o, heading: false, members: undefined }]);`] : []),
+        ...(grouped ? [`  const flat = ${rich ? 'sorted' : 'options'}?.flatMap(o => o.options ? [{ value: String(o.label), label: o.label, disabled: false, heading: true, grouped: false, members: o.options }, ...o.options.map(m => ({ ...m, heading: false, grouped: true, members: undefined }))] : [{ ...o, heading: false, grouped: false, members: undefined }]);`] : []),
         // A searchable list draws the options that hold what is typed, else the "not found" line.
         ...(popup?.search === undefined ? [] : [
             `  const [query, setQuery] = useState('');`,
@@ -585,8 +585,8 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
             `  const typed = query.trim();`,
             ...(popup.tags === undefined ? [`  const all = ${given};`] : [
                 // A tag is an option: the typed text, and every chosen value no option holds.
-                `  const own = ${popup.tags} ? ((current ?? []) as string[]).filter(v => !${given}?.some(o => o.value === v)).map(v => ({ value: v, label: v as ReactNode, disabled: false${grouped ? ', heading: false, members: undefined' : ''} })) : [];`,
-                `  const offered = ${popup.tags} && typed !== "" && ![...(${given} ?? []), ...own].some(o => o.value === typed) ? [{ value: typed, label: typed as ReactNode, disabled: false${grouped ? ', heading: false, members: undefined' : ''} }] : [];`,
+                `  const own = ${popup.tags} ? ((current ?? []) as string[]).filter(v => !${given}?.some(o => o.value === v)).map(v => ({ value: v, label: v as ReactNode, disabled: false${grouped ? ', heading: false, grouped: false, members: undefined' : ''} })) : [];`,
+                `  const offered = ${popup.tags} && typed !== "" && ![...(${given} ?? []), ...own].some(o => o.value === typed) ? [{ value: typed, label: typed as ReactNode, disabled: false${grouped ? ', heading: false, grouped: false, members: undefined' : ''} }] : [];`,
                 `  const all = ${popup.tags} ? [...offered, ...(${given} ?? []), ...own] : ${given};`,
             ]),
             grouped
@@ -606,7 +606,7 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
         ]),
         ...(popup?.maxCount === undefined || many === undefined ? [] : [`  const full = ${many} && ${popup.maxCount} > 0 && ${list}.length >= ${popup.maxCount};`]),
         popup?.search === undefined ? `  const items = ${given}?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
-        `    <${name} key={o.value}${levels ? ` ${slot.tree.level}={o.depth === undefined ? undefined : ITEM_LEVELS[Math.min(o.depth, ITEM_LEVELS.length - 1)]} ${slot.tree.parent}={!!o.hasKids} collapsed={o.node ? !expanded.includes(o.value) : undefined} onCollapsedChange={o.node ? (c: boolean) => expand(o.node!, !c) : undefined}` : ''} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
+        `    <${name} key={o.value}${levels ? ` ${slot.tree.level}={o.depth === undefined ? undefined : ITEM_LEVELS[Math.min(o.depth, ITEM_LEVELS.length - 1)]} ${slot.tree.parent}={!!o.hasKids} collapsed={o.node ? !expanded.includes(o.value) : undefined} onCollapsedChange={o.node ? (c: boolean) => expand(o.node!, !c) : undefined}` : ''} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}${slot.groupedBy ? ` ${slot.groupedBy.prop}={o.grouped}` : ''}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
         `  ));`,
     ];
 }
