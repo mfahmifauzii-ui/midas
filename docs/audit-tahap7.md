@@ -4,7 +4,7 @@ Tanggal: 2026-12-25. Pembanding: API dan demo antd v5 dari dokumentasi antd. Sum
 
 Pengecualian sama dengan definisi selesai (roadmap bagian 2): `className`, `style`, `prefixCls`, `classNames`, `styles`, `rootClassName`; demo `debug`, `_semantic`, `component-token`, `style-class`. Callback antd (`onChange` dan sejenisnya) dicatat hanya bila export belum melaporkannya.
 
-Status: audit selesai, selisih di bawah belum dibangun. Urutan kerja berikutnya ada di bagian akhir.
+Status (2026-12-27): audit selesai; urutan kerja 1 sampai 12 dibangun (2026-12-26 sampai 27), lalu cek tampilan terhadap source antd v6 per komponen (bagian Outline). Selisih yang masih terbuka tertulis di kolom kanan tiap tabel.
 
 ## Form dan input
 
