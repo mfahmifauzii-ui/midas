@@ -237,7 +237,7 @@ const DIALOG_STATES = [
     { name: 'no-title', props: { title: '', closable: true, description: true, footer: true } },
 ];
 
-/** The Dialog and its footer's Button, one browser script: the footer's children are the Button the instance holds (the export takes its content as children). */
+/** The Dialog and the Button its footer composes (Cancel and OK), one browser script. */
 async function bundleDialogWithButton(dialogFile, buttonFile) {
     mkdirSync(EXPORT_DIR, { recursive: true });
     writeFileSync(resolve(EXPORT_DIR, 'Dialog.tsx'), dialogFile);
@@ -245,7 +245,7 @@ async function bundleDialogWithButton(dialogFile, buttonFile) {
     // Both stylesheets are injected by the test, so their imports are empty files here.
     writeFileSync(resolve(EXPORT_DIR, 'Dialog.css'), '');
     writeFileSync(resolve(EXPORT_DIR, 'Button.css'), '');
-    writeFileSync(resolve(EXPORT_DIR, 'entry.jsx'), `import React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { Dialog } from './Dialog.tsx';\nimport { Button } from './Button.tsx';\nwindow.renderExport = (props, host) => { createRoot(host).render(React.createElement(Dialog, props, React.createElement(Button, { label: 'OK', size: props.buttonSize, variant: props.buttonVariant, color: props.buttonColor }))); };\n`);
+    writeFileSync(resolve(EXPORT_DIR, 'entry.jsx'), `import React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { Dialog } from './Dialog.tsx';\nwindow.renderExport = (props, host) => { createRoot(host).render(React.createElement(Dialog, props)); };\n`);
     const out = await build({
         entryPoints: [resolve(EXPORT_DIR, 'entry.jsx')],
         bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.css': 'empty' },
@@ -278,14 +278,13 @@ test('the exported Dialog draws its title, close, description and footer where P
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'export-dialog.midas' }));
+    // The footer composes Buttons: the Button master comes first, so the Dialog seeds its Cancel and OK from it.
+    await templateAlone(page, 'button', { name: 'Button' });
     const id = await templateAlone(page, 'antd-dialog', { name: 'Dialog' });
     // Play clips the bottom of the frame at the dialog: the frame gets room, its overflow is written directly (the Scroll control is a frame's only).
     await page.evaluate(id => { let n = window.midas.doc.get(id); while (n.parentId) n = window.midas.doc.get(n.parentId); n.prototype = { ...n.prototype, overflow: 'vertical' }; window.midas.doc.touch(n); }, id);
     const data = await masterData(page, id);
     const template = TEMPLATES.get('antd-dialog');
-    const exported = generateComponent(template, data.binding, data.variables, 'Dialog', data.master, parent => data.nodes.filter(n => n.parentId === parent));
-    assert.equal(exported.problems.length, 0, 'the Dialog exports without problems');
-    assert.match(exported.files['Dialog.css'], /@media \(prefers-reduced-motion: reduce\)[^]*transition: none/, 'the Dialog export turns its motion off under reduced motion');
     // The footer's Button: the master of the Button in the file (the one the Dialog's footer seeds), exported the same way.
     const buttonId = await page.evaluate(() => window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.component && n.behavior?.templateId === 'button')?.id);
     assert.ok(buttonId, 'the file has a Button master for the footer');
@@ -293,10 +292,13 @@ test('the exported Dialog draws its title, close, description and footer where P
     const buttonExport = generateComponent(TEMPLATES.get('button'), button.master.behavior, button.variables, 'Button', button.master, parent => button.nodes.filter(n => n.parentId === parent));
     assert.equal(buttonExport.problems.length, 0, 'the Button exports without problems');
     assert.match(buttonExport.files['Button.css'], /@media \(prefers-reduced-motion: reduce\)[^]*transition: none/, 'the Button export turns its motion off under reduced motion');
+    // The Dialog draws its Cancel and OK itself, from the Button's binding (as the studio's Generate passes it).
+    const exported = generateComponent(template, data.binding, data.variables, 'Dialog', data.master, parent => data.nodes.filter(n => n.parentId === parent), { composed: tid => (tid === 'button' ? button.master.behavior : undefined) });
+    assert.deepEqual(exported.problems, [], 'the Dialog exports without problems');
+    assert.match(exported.files['Dialog.css'], /@media \(prefers-reduced-motion: reduce\)[^]*transition: none/, 'the Dialog export turns its motion off under reduced motion');
     await page.addStyleTag({ content: exported.files['Dialog.css'] });
     await page.addStyleTag({ content: buttonExport.files['Button.css'] });
     await page.addScriptTag({ content: await bundleDialogWithButton(exported.files['Dialog.tsx'], buttonExport.files['Button.tsx']) });
-    const buttonFirst = coll => button.variables.collections.find(c => c.id === coll)?.modes[0]?.id;
 
     const sizeColl = data.binding.variables.size;
     const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(c => c.id === sizeColl).modes, sizeColl);
@@ -305,15 +307,12 @@ test('the exported Dialog draws its title, close, description and footer where P
         await page.locator('[data-inspector-tab="design"]').click();
         await page.selectOption(`select[data-var-mode="${sizeColl}"]`, mode.id);
         await settle(page, 6);
-        // The Button the footer holds follows the Dialog's Size: its own modes are read at each one (else the collection's first).
-        const footerButton = await page.evaluate(buttonId => window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.isInstance && n.sourceId === buttonId)?.varModes ?? {}, buttonId);
-        const buttonMode = coll => footerButton[coll] ?? buttonFirst(coll);
         for (const state of DIALOG_STATES) {
             for (const [name, value] of Object.entries(state.props)) await setProp(page, name, value);
             const canvas = await canvasTree(page, id);
             const play = await playTree(page, id, `export-dialog-${mode.name.toLowerCase()}-${state.name}`, null, '#ffffff', 0, 'actual-size');
             const ids = Object.fromEntries(canvas.map(n => [n.name, n]));
-            const got = await renderDialogExport(page, { ...resolveProps(template, { ...data.instanceProps, ...state.props }), size: mode.id, buttonSize: buttonMode(button.master.behavior.variables.size), buttonVariant: buttonMode(button.master.behavior.variables.variant), buttonColor: buttonMode(button.master.behavior.variables.color) });
+            const got = await renderDialogExport(page, { ...resolveProps(template, { ...data.instanceProps, ...state.props }), size: mode.id });
             const label = `Dialog ${mode.name} ${state.name}`;
             const rootDelta = Math.max(Math.abs(got.root.w - play.rootWidth), Math.abs(got.root.h - play.rootHeight));
             if (rootDelta > TOLERANCE_PX) failures.push(`${label}: the exported root is ${rootDelta.toFixed(2)} px from Play's`);
