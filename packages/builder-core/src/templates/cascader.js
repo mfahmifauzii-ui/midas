@@ -1,3 +1,4 @@
+import { spaceLadder } from './size-modes.js';
 import { SELECT } from './select.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -46,5 +47,10 @@ export const CASCADER = {
     })),
     // The chips: on the canvas a chip shows while its option's checkbox is checked (`checkedBy`, the option's check slot).
     ...SELECT.slots.filter(slot => slot.chipsOf !== undefined).map(slot => ({ ...slot, description: 'The checked options of a multiple Cascader', checkedBy: 'check' }))],
-    popups: SELECT.popups.map(({ tags, separators, maxCount, ...popup }) => ({ ...popup, closeOnPick: false, columns: 3 })),
+    // antd v6's cascader menus (cascader/style/columns.js, index.js): each column at least controlItemWidth wide and dropdownHeight high, paddingXXS inside it, a colorSplit
+    // line between two columns.
+    tokens: { ...SELECT.tokens, fromSize: [...SELECT.tokens.fromSize, 'columnWidth', 'columnHeight', 'split'] },
+    tokenKinds: { ...SELECT.tokenKinds, columnWidth: 'length', columnHeight: 'length', split: 'color' },
+    tokenRoles: { ...SELECT.tokenRoles, columnWidth: spaceLadder([80, 96, 111, 120, 140]), columnHeight: spaceLadder([120, 140, 180, 200, 240]), split: 'border-secondary' },
+    popups: SELECT.popups.map(({ tags, separators, maxCount, ...popup }) => ({ ...popup, closeOnPick: false, columns: 3, column: { width: 'columnWidth', height: 'columnHeight', line: 'split', lineWidth: 'borderWidth' } })),
 };

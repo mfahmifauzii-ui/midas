@@ -901,7 +901,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     // antd's Cascader options: a tree of { value, label, children }; the value is a path, or a list of paths while many.
     if (cascade) lines.push(`  options?: ${name}OptionType[];`, '  value?: string[] | string[][];', '  defaultValue?: string[] | string[][];', '  onChange?: (value: string[] | string[][]) => void;');
     // The calendar's arrows and title report their action to the host.
-    if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'view') => void;");
+    if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'superPrev' | 'superNext' | 'view') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
     if (statusPickOf(template)) lines.push('  onChange?: (current: number) => void;');
@@ -1020,7 +1020,7 @@ function pressHandlerJsx(template, slot) {
     if (entry.report !== undefined) return ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${entry.report}?.(); }}`;
     // A sort is Play only: the export has no sort state, so the glyph takes no handler (shortcut: export sort, when a sort state is wanted in code).
     if (entry.sort) return '';
-    // The calendar's arrows and title report their action: the export draws the date its props say, so the host moves it (onCalendar('prev' | 'next' | 'view')).
+    // The calendar's arrows and title report their action: the export draws the date its props say, so the host moves it (onCalendar('prev' | 'next' | 'superPrev' | 'superNext' | 'view')).
     // A clear empties the picker's value: the export reports it to the host (onClear), which owns the value.
     if (entry.clear) return ` onClick={() => { onClear?.(); }}`;
     if (entry.calendar !== undefined) return ` onClick={() => { onCalendar?.("${entry.calendar}"); }}`;
@@ -2531,8 +2531,15 @@ function popupRules(template) {
         }
         // A popup of columns (a Cascader): while shown the box is a grid, an item in the column of its level (`data-level`), each column packed from the top.
         if (popup.columns !== undefined) {
-            rules.push(`.${template.id}[${attr}] ${box} { display: grid; grid-auto-flow: dense; grid-auto-columns: max-content; align-items: start; }`);
+            const col = popup.column, v = token => `var(${cssVarOf(template.id, token)})`;
+            // antd's menus: each column its least width and the box its least height, the box's padding inside every column (twice it between two), a line in the middle of that gap.
+            const pad = col && v(template.display[(template.slots ?? []).find(s => s.id === popup.slot).box].paddingX);
+            rules.push(`.${template.id}[${attr}] ${box} { display: grid; grid-auto-flow: dense; grid-auto-columns: ${col ? `minmax(calc(${v(col.width)} - 2 * ${pad}), max-content)` : 'max-content'}; align-items: start; align-content: start;${col ? ` column-gap: calc(2 * ${pad}); min-height: ${v(col.height)}; overflow: clip;` : ''} }`);
             for (let level = 1; level <= popup.columns; level++) rules.push(`.${template.id}[${attr}] ${box} > [data-level="${level}"] { grid-column: ${level}; }`);
+            // Each item past the first column draws the line before its column over the whole box (the box clips it), so a short column is divided the whole way down; a search's one column has none.
+            if (col) rules.push(
+                `.${template.id}[${attr}] ${box}:not([data-cascade-search]):not(:has(> [data-cascade-found])) > :not([data-level="1"]) { position: relative; }`,
+                `.${template.id}[${attr}] ${box}:not([data-cascade-search]):not(:has(> [data-cascade-found])) > :not([data-level="1"])::after { content: ''; position: absolute; top: -100vh; bottom: -100vh; left: calc(-1 * ${pad} - ${v(col.lineWidth)} / 2); width: ${v(col.lineWidth)}; background: ${v(col.line)}; pointer-events: none; }`);
         }
         // Under its trigger (Play's measure may flip it above), its options as wide as the list, as the canvas fills them.
         return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); top: 100%; left: 0; ${popup.matchTrigger ? 'right: 0;' : 'min-width: 100%; width: max-content;'} }`, ...(popup.matchTrigger ? [`${box} > * { align-self: stretch; }`] : []),
@@ -2986,7 +2993,7 @@ function groupRules(template, master, childrenOf) {
         // A frame that stacks its layers (layout none) is a grid of one cell: every layer takes the same cell, so they overlap.
         const layout = node.layout === 'none' ? { display: 'grid' } : flexOf(node, 0);
         const mapped = template.display[slot.id] ?? {};
-        if (['paddingX', 'paddingY', 'paddingStart', 'paddingEnd', 'paddingBottom'].some(p => mapped[p] !== undefined)) delete layout.padding;
+        if (['paddingX', 'paddingY', 'paddingStart', 'paddingEnd', 'paddingTop', 'paddingBottom'].some(p => mapped[p] !== undefined)) delete layout.padding;
         if (mapped.gap !== undefined) { delete layout.columnGap; delete layout.rowGap; }
         // A container that clips its content (a Rate Star's halves) clips it here too, as the canvas does; a time panel's column scrolls instead (timePanelRules).
         const clip = slot.clip === true && !(template.timePanel?.columns ?? []).includes(slot.id) ? { overflow: 'clip' } : {};

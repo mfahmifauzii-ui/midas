@@ -107,7 +107,7 @@ test('the Slider export takes the share of the rail less one thumb, or two in ra
 
 // ---- Calendar ----
 
-import { dayCells, monthCells, yearCells, calendarCells, calendarTitle, calendarStep, isIsoDate, isoOf, yearBlockOf, VIEW_SHAPE } from '../src/behavior-engine/calendar-grid.js';
+import { dayCells, monthCells, yearCells, calendarCells, calendarTitle, calendarStep, calendarSuperStep, isIsoDate, isoOf, yearBlockOf, VIEW_SHAPE } from '../src/behavior-engine/calendar-grid.js';
 import { resolveProps } from '../src/behavior-engine/instance-props.js';
 
 test('the day view is six Monday-first weeks: the days of the neighbouring months are outside, and the chosen day, today and the limits are flagged', () => {
@@ -144,7 +144,7 @@ test('the month and year views hold twelve cells: a month is chosen while the va
 });
 
 test('the title and the arrows follow the view', () => {
-    assert.equal(calendarTitle('date', 2026, 12), 'December 2026');
+    assert.equal(calendarTitle('date', 2026, 12), 'Dec 2026');
     assert.equal(calendarTitle('month', 2026, 12), '2026');
     assert.equal(calendarTitle('year', 2026, 12), '2016 – 2027');
     assert.deepEqual(calendarStep('date', 2026, 12, 1), { year: 2027, month: 1 });
@@ -166,7 +166,7 @@ test('the Calendar reads its rows and columns from the view: six rows of seven, 
     assert.deepEqual(read('date'), [6, 7]);
     assert.deepEqual(read('month'), [4, 3]);
     assert.deepEqual(read('year'), [4, 3]);
-    assert.deepEqual(cal.slots[0].propagate, { columns: 'columns' });
+    assert.deepEqual(cal.slots[0].propagate, { columns: 'columns', wideView: 'wide' });
     assert.equal(cal.slots[0].count, 'weeks');
     assert.equal(get('antd-calendar-row').slots[0].count, 'columns');
     assert.deepEqual(templateDependencies(cal, [...TEMPLATES.values()]).sort(), ['antd-calendar-row']);
@@ -182,7 +182,7 @@ test('the weekday labels are there in the day view only', () => {
 test('a Day Cell is exclusive in its grid, and its states mute, ring or fill it', () => {
     const cell = get('antd-day-cell');
     assert.deepEqual(cell.toggle, { prop: 'selected', once: true, exclusive: true });
-    assert.deepEqual(Object.keys(cell.persistentStates), ['today', 'focused', 'inRange', 'outside', 'selected', 'disabled']);
+    assert.deepEqual(Object.keys(cell.persistentStates), ['wide', 'today', 'focused', 'inRange', 'rangeStart', 'rangeEnd', 'selected', 'outside', 'disabled']);
     assert.equal(cell.persistentStates.today.tokens.border, 'border-today');
     assert.equal(cell.persistentStates.selected.tokens.bg, 'bg-selected');
 });
@@ -220,7 +220,7 @@ function playCalendar(extra = {}) {
     const title = fakeEl('span', {}, view, 'cal-title');
     const next = fakeEl('div', { 'data-press': 'calendar', 'data-press-calendar': 'next' }, root);
     const weekdays = fakeEl('div', {}, root, 'cal-weekdays');
-    const rows = Array.from({ length: 6 }, () => { const row = fakeEl('div', { 'data-cal-row': '' }, root); return { row, cells: Array.from({ length: 7 }, () => { const cell = fakeEl('div', { 'data-cal-cell': '' }, row); fakeEl('span', {}, cell); return cell; }) }; });
+    const rows = Array.from({ length: 6 }, () => { const row = fakeEl('div', { 'data-cal-row': '' }, root); return { row, cells: Array.from({ length: 7 }, () => { const cell = fakeEl('div', { 'data-cal-cell': '', class: 'antd-day-cell' }, row); fakeEl('div', {}, cell, 'antd-day-cell-bandStart'); fakeEl('span', {}, fakeEl('div', {}, cell, 'antd-day-cell-dayInner'), 'antd-day-cell-label'); fakeEl('div', {}, cell, 'antd-day-cell-bandEnd'); return cell; }) }; });
     return { root, prev, next, view, title, weekdays, rows };
 }
 
@@ -229,21 +229,26 @@ test('the arrows move the month and re-label the grid; the title switches the vi
     assert.equal(applyCalendar(c.next), true);
     assert.equal(c.root.getAttribute('data-cal-year'), '2027');
     assert.equal(c.root.getAttribute('data-cal-month'), '1');
-    assert.equal(c.title.textContent, 'January 2027');
+    assert.equal(c.title.textContent, 'Jan 2027');
     assert.equal(c.rows[0].cells[0].getAttribute('data-value'), '2026-12-28');
-    assert.equal(c.rows[0].cells[0].kids[0].textContent, '28');
+    assert.equal(c.rows[0].cells[0].querySelector('.antd-day-cell-label').textContent, '28', 'the label, not the band before it');
     assert.ok(c.rows[0].cells[0].hasAttribute('data-outside'));
     applyCalendar(c.prev);
-    assert.equal(c.title.textContent, 'December 2026');
+    assert.equal(c.title.textContent, 'Dec 2026');
     applyCalendar(c.view);
     assert.equal(c.root.getAttribute('data-cal-type'), 'month');
     assert.equal(c.title.textContent, '2026');
     assert.equal(c.weekdays.style.display, 'none');
+    // antd's month view has the super arrows only, and wide cells under a narrower body padding.
+    assert.equal(c.prev.style.display, 'none');
+    assert.equal(c.next.style.display, 'none');
+    assert.ok(c.root.hasAttribute('data-wide-view'));
+    assert.ok(c.rows[0].cells[0].hasAttribute('data-wide'));
     assert.equal(c.rows[3].row.style.display, '');
     assert.equal(c.rows[4].row.style.display, 'none');
     assert.equal(c.rows[0].cells[2].style.display, '');
     assert.equal(c.rows[0].cells[3].style.display, 'none');
-    assert.equal(c.rows[0].cells[0].kids[0].textContent, 'Jan');
+    assert.equal(c.rows[0].cells[0].querySelector('.antd-day-cell-label').textContent, 'Jan');
     assert.ok(c.rows[3].cells[2].hasAttribute('data-selected'), 'December holds the chosen day');
 });
 
@@ -263,7 +268,7 @@ test('a month picked in the month view goes back to its days, a year picked in t
     applyCalendar(mar.kids[0]);
     assert.equal(c.root.getAttribute('data-cal-type'), 'date');
     assert.equal(c.root.getAttribute('data-cal-month'), '3');
-    assert.equal(c.title.textContent, 'March 2018');
+    assert.equal(c.title.textContent, 'Mar 2018');
 });
 
 test('a day chosen becomes the calendar value, and a disabled cell or a click outside a calendar does nothing', () => {
@@ -279,13 +284,27 @@ test('a day chosen becomes the calendar value, and a disabled cell or a click ou
     assert.equal(applyCalendar(fakeEl('div')), false);
 });
 
+test('the super arrows move a year in the day and month views and a block of years in the year view (antd)', () => {
+    const c = playCalendar();
+    const superNext = fakeEl('div', { 'data-press': 'calendar', 'data-press-calendar': 'superNext' }, c.root);
+    const superPrev = fakeEl('div', { 'data-press': 'calendar', 'data-press-calendar': 'superPrev' }, c.root);
+    applyCalendar(superNext);
+    assert.equal(c.root.getAttribute('data-cal-year'), '2027');
+    assert.equal(c.root.getAttribute('data-cal-month'), '12');
+    assert.equal(c.title.textContent, 'Dec 2027');
+    applyCalendar(superPrev);
+    applyCalendar(superPrev);
+    assert.equal(c.title.textContent, 'Dec 2025');
+    assert.deepEqual(calendarSuperStep('year', 2026, 12, 1), { year: 2038, month: 12 });
+});
+
 test('the Calendar press says its arrows and its title, and the export reports them to the host', () => {
     const cal = get('antd-calendar');
-    assert.deepEqual(cal.press, [{ slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'titleBox', calendar: 'view' }]);
+    assert.deepEqual(cal.press, [{ slot: 'superPrevBox', calendar: 'superPrev' }, { slot: 'prevBox', calendar: 'prev' }, { slot: 'nextBox', calendar: 'next' }, { slot: 'superNextBox', calendar: 'superNext' }, { slot: 'titleBox', calendar: 'view' }]);
     const { jsx } = exportOf(cal, 'Calendar');
     assert.doesNotMatch(jsx, /onStep|data-press/);
-    assert.match(jsx, /onCalendar\?: \(action: 'prev' \| 'next' \| 'view'\) => void;/);
-    for (const action of ['prev', 'next', 'view']) assert.match(jsx, new RegExp(`onClick=\\{\\(\\) => \\{ onCalendar\\?\\.\\("${action}"\\); \\}\\}`));
+    assert.match(jsx, /onCalendar\?: \(action: 'prev' \| 'next' \| 'superPrev' \| 'superNext' \| 'view'\) => void;/);
+    for (const action of ['prev', 'next', 'superPrev', 'superNext', 'view']) assert.match(jsx, new RegExp(`onClick=\\{\\(\\) => \\{ onCalendar\\?\\.\\("${action}"\\); \\}\\}`));
 });
 
 // ---- ranges, and a calendar in a Date Picker ----
@@ -294,6 +313,9 @@ test('a range marks both ends and the days between, and a start alone limits the
     const cells = dayCells({ year: 2026, month: 12, value: '2026-12-10', end: '2026-12-14' });
     assert.deepEqual(cells.filter(c => c.selected).map(c => c.value), ['2026-12-10', '2026-12-14']);
     assert.deepEqual(cells.filter(c => c.inRange).map(c => c.value), ['2026-12-11', '2026-12-12', '2026-12-13']);
+    // antd's band runs from the middle of each end: the start and the end are marked.
+    assert.deepEqual(cells.filter(c => c.rangeStart).map(c => c.value), ['2026-12-10']);
+    assert.deepEqual(cells.filter(c => c.rangeEnd).map(c => c.value), ['2026-12-14']);
     const open = dayCells({ year: 2026, month: 12, value: '2026-12-10', maxDays: 3 });
     assert.deepEqual(open.filter(c => c.selected).map(c => c.value), ['2026-12-10']);
     assert.equal(open.find(c => c.value === '2026-12-13').disabled, false);
@@ -569,7 +591,7 @@ test('the keys move the focused cell, carry the view with it, and Enter chooses 
     for (let i = 0; i < 11; i++) calendarKey(c.root, 'ArrowRight');
     assert.equal(c.root.getAttribute('data-cal-focus'), '2027-01-01');
     assert.equal(c.root.getAttribute('data-cal-month'), '1', 'the view followed the focus');
-    assert.equal(c.title.textContent, 'January 2027');
+    assert.equal(c.title.textContent, 'Jan 2027');
     assert.equal(calendarKey(c.root, 'Enter'), true);
     assert.equal(c.root.getAttribute('data-cal-value'), '2027-01-01');
     assert.ok(cell('2027-01-01').hasAttribute('data-selected'));

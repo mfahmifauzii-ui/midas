@@ -1,4 +1,4 @@
-import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
+import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
@@ -29,29 +29,31 @@ export const SELECT_OPTION = {
         heading: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['cell', 'paddingX', 'radius', 'optionTypography', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled', 'bg-heading', 'fg-heading', 'headingTypography'],
+        fromSize: ['cell', 'paddingX', 'radius', 'optionTypography', 'selectedTypography', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled', 'bg-heading', 'fg-heading', 'headingTypography'],
     },
-    tokenKinds: { cell: 'length', paddingX: 'length', radius: 'length', optionTypography: 'typography', bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color', 'bg-heading': 'color', 'fg-heading': 'color', headingTypography: 'typography' },
+    tokenKinds: { cell: 'length', paddingX: 'length', radius: 'length', optionTypography: 'typography', selectedTypography: 'typography', bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color', 'bg-heading': 'color', 'fg-heading': 'color', headingTypography: 'typography' },
+    // antd v6's select option at md (select/style/dropdown.js, token.js): controlHeight high, controlPaddingHorizontal across, borderRadiusSM, fontSize; hover is
+    // controlItemBgHover, the selected one controlItemBgActive under colorText at fontWeightStrong; a group's title is colorTextDescription at fontSizeSM.
     tokenRoles: {
         cell: roleLadder(['height-xs', 'height-sm', 'height', 'height-lg', 'height-xl']),
-        paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
-        radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        paddingX: spaceLadder([8, 10, 12, 14, 16]),
+        radius: roleLadder(['radius-xs', 'radius-xs', 'radius-sm', 'radius-sm', 'radius']),
         optionTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
+        selectedTypography: roleLadder(['text-xs-strong', 'text-sm-strong', 'text-base-strong', 'text-base-strong', 'text-lg-strong']),
         bg: 'transparent',
-        'bg-hover': 'bg-subtle',
-        'bg-selected': 'preset-primary-subtle',
+        'bg-hover': 'fill-tertiary',
+        'bg-selected': 'brand-bg',
         fg: 'fg',
-        'fg-selected': 'preset-primary-text',
+        'fg-selected': 'fg',
         'fg-disabled': 'fg-disabled',
-        // A heading: no fill of its own, secondary text one step smaller.
         'bg-heading': 'transparent',
-        'fg-heading': 'fg-secondary',
+        'fg-heading': 'fg-tertiary',
         headingTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-sm', 'text-base']),
     },
     // The selected option: its own fill and text. Disabled dims the text and takes no click.
     persistentStates: {
         heading: { prop: 'heading', tokens: { bg: 'bg-heading', fg: 'fg-heading', optionTypography: 'headingTypography' } },
-        active: { prop: 'active', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
+        active: { prop: 'active', tokens: { bg: 'bg-selected', fg: 'fg-selected', optionTypography: 'selectedTypography' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
     previewStates: {

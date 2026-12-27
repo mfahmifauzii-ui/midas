@@ -11761,7 +11761,7 @@ function syncCalendar(inst, template) {
         if (!cellMaster || !cellsLayer) continue;
         for (const item of doc.children(cellsLayer.id).filter(c => c.sourceId === cellMaster.id)) {
             const c = cells[k++];
-            if (c) write(item, { label: c.label, value: c.value, selected: c.selected, today: c.today, outside: c.outside, disabled: c.disabled, inRange: c.inRange });
+            if (c) write(item, { label: c.label, value: c.value, selected: c.selected, today: c.today, outside: c.outside, disabled: c.disabled, inRange: c.inRange, rangeStart: c.rangeStart, rangeEnd: c.rangeEnd });
         }
     }
 }

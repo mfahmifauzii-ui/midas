@@ -2,7 +2,7 @@
 // those views goes back down, unless that view is the one it picks in (`data-cal-picker`, antd's picker month or year: the month or the year is the value). The calendar's root says the date it shows (dom-tree.js `data-cal-*`); its rows and cells are marked by their templates (`data-cal-row`,
 // `data-cal-cell`). The cells' labels, values and flags are the same ones the studio writes on the canvas (calendar-grid.js). Element-like objects only.
 import { composeField, closeField } from './date-field.js';
-import { calendarCells, calendarStep, calendarTitle, shiftFocus, VIEW_SHAPE } from '../behavior-engine/calendar-grid.js';
+import { calendarCells, calendarStep, calendarSuperStep, calendarTitle, shiftFocus, VIEW_SHAPE } from '../behavior-engine/calendar-grid.js';
 
 const read = root => ({
     type: root.getAttribute('data-cal-type'), picker: root.getAttribute('data-cal-picker') || 'date', year: Number(root.getAttribute('data-cal-year')), month: Number(root.getAttribute('data-cal-month')),
@@ -19,18 +19,25 @@ function render(root) {
     if (title) title.textContent = calendarTitle(state.type, state.year, state.month);
     const weekdays = root.querySelector(`.${root.getAttribute('data-cal-weekdays')}`);
     if (weekdays) weekdays.style.display = state.type === 'date' ? '' : 'none';
+    // The month and year views have the super arrows only, and wide cells under a narrower body padding (the Calendar's and the cells' wide markers).
+    root.querySelectorAll('[data-press-calendar="prev"], [data-press-calendar="next"]').forEach(arrow => { arrow.style.display = state.type === 'date' ? '' : 'none'; });
+    flag(root, 'data-wide-view', state.type !== 'date');
     root.querySelectorAll('[data-cal-row]').forEach((row, r) => {
         row.style.display = r < shape.rows ? '' : 'none';
         row.querySelectorAll('[data-cal-cell]').forEach((el, c) => {
             el.style.display = c < shape.columns ? '' : 'none';
             const cell = cells[r * shape.columns + c];
             if (!cell || c >= shape.columns) return;
-            const label = el.querySelector('span,div') ?? el;
+            // The label is the cell's slot text (`<template>-label`): the cell's first layers are its range bands.
+            const label = el.querySelector(`.${String(el.getAttribute('class') ?? '').split(' ')[0]}-label`) ?? el;
             label.textContent = cell.label;
             el.setAttribute('data-value', cell.value);
             flag(el, 'data-selected', cell.selected);
             flag(el, 'data-today', cell.today);
             flag(el, 'data-in-range', cell.inRange);
+            flag(el, 'data-range-start', cell.rangeStart);
+            flag(el, 'data-range-end', cell.rangeEnd);
+            flag(el, 'data-wide', state.type !== 'date');
             flag(el, 'data-focused', Boolean(focus) && cell.value === focus);
             flag(el, 'data-outside', cell.outside);
             flag(el, 'aria-disabled', cell.disabled);
@@ -87,7 +94,8 @@ export function applyCalendar(target) {
         root.removeAttribute('data-cal-focus');
         if (action === 'view') root.setAttribute('data-cal-type', state.type === 'date' ? 'month' : 'year');
         else {
-            const next = calendarStep(state.type, state.year, state.month, action === 'next' ? 1 : -1);
+            const step = action === 'next' || action === 'superNext' ? 1 : -1;
+            const next = action.startsWith('super') ? calendarSuperStep(state.type, state.year, state.month, step) : calendarStep(state.type, state.year, state.month, step);
             root.setAttribute('data-cal-year', String(next.year));
             root.setAttribute('data-cal-month', String(next.month));
         }

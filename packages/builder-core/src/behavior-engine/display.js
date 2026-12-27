@@ -21,6 +21,7 @@ export const NODE_PROPERTIES = {
         paddingY: { kind: 'length', css: 'padding-block' },
         paddingStart: { kind: 'length', css: 'padding-inline-start' },
         paddingEnd: { kind: 'length', css: 'padding-inline-end' },
+        paddingTop: { kind: 'length', css: 'padding-block-start' },
         paddingBottom: { kind: 'length', css: 'padding-block-end' },
         gap: { kind: 'length', css: 'gap' },
         // The gap between wrapped rows (the canvas's gapCross).
@@ -577,6 +578,7 @@ export const VARIABLE_KEYS = {
     paddingY: ['padV'],
     paddingStart: ['padL'],
     paddingEnd: ['padR'],
+    paddingTop: ['padT'],
     paddingBottom: ['padB'],
     gap: ['gap'],
     gapCross: ['gapCross'],

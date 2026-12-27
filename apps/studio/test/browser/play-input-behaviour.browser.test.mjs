@@ -225,6 +225,12 @@ inStudio('Cascader: a choice opens the next column and a leaf closes the list wi
     const [a, j] = [await item('Asia').boundingBox(), await item('Japan').boundingBox()];
     assert.ok(j.x >= a.x + a.width - 1, `level 2 is in the next column (${j.x} vs ${a.x + a.width})`);
     assert.equal(await box.isVisible(), true, 'a parent keeps the list open');
+    // antd v6's menus: a colorSplit line between the columns, the whole height of the list.
+    const line = await root.locator('[data-level="2"]').first().evaluate(n => { const s = getComputedStyle(n, '::after'), b = n.parentElement.getBoundingClientRect(), r = n.getBoundingClientRect(); const gap = parseFloat(getComputedStyle(n.parentElement).columnGap); return { content: s.content, width: parseFloat(s.width), left: parseFloat(s.left), gap, boxH: n.parentElement.offsetHeight, colH: parseFloat(getComputedStyle(n.parentElement).minHeight) }; });
+    assert.equal(line.content, '""');
+    assert.ok(line.width > 0 && line.gap > 0 && Math.abs(line.left + line.gap / 2 + line.width / 2) < 0.01, `the line sits in the middle of the gap before its column (${JSON.stringify(line)})`);
+    assert.ok(line.boxH >= line.colH, 'the list is at least a column high');
+    await page.screenshot({ path: resolve(ARTIFACTS, 'play-cascader-columns.png') });
     await item('Japan').click();
     await settle(page, 4);
     assert.equal(await closes(box), true, 'a leaf closes the list');

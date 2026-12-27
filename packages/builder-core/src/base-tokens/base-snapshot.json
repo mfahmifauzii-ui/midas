@@ -1251,6 +1251,16 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/60",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 60
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/80",
       "type": "number",
       "values": {
@@ -1266,6 +1276,16 @@
       "values": {
         "Base": {
           "literal": 96
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/111",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 111
         }
       }
     },
@@ -1311,6 +1331,26 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/180",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 180
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/192",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 192
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/260",
       "type": "number",
       "values": {
@@ -1321,11 +1361,41 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/288",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 288
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/320",
       "type": "number",
       "values": {
         "Base": {
           "literal": 320
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/336",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 336
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/384",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 384
         }
       }
     },
@@ -4076,6 +4146,16 @@
     },
     {
       "collection": "Primitives",
+      "name": "size/66",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 66
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
       "name": "size/72",
       "type": "number",
       "values": {
@@ -4091,6 +4171,16 @@
       "values": {
         "Base": {
           "literal": 200
+        }
+      }
+    },
+    {
+      "collection": "Primitives",
+      "name": "size/240",
+      "type": "number",
+      "values": {
+        "Base": {
+          "literal": 240
         }
       }
     },
@@ -5106,14 +5196,21 @@
       "Primitives/size/48",
       "Primitives/size/52",
       "Primitives/size/56",
+      "Primitives/size/60",
       "Primitives/size/80",
       "Primitives/size/96",
+      "Primitives/size/111",
       "Primitives/size/120",
       "Primitives/size/128",
       "Primitives/size/140",
       "Primitives/size/160",
+      "Primitives/size/180",
+      "Primitives/size/192",
       "Primitives/size/260",
+      "Primitives/size/288",
       "Primitives/size/320",
+      "Primitives/size/336",
+      "Primitives/size/384",
       "Primitives/size/400",
       "Primitives/size/480",
       "Primitives/size/560",
@@ -5306,8 +5403,10 @@
       "Semantic/controlIndicatorSize",
       "Primitives/size/22",
       "Primitives/size/64",
+      "Primitives/size/66",
       "Primitives/size/72",
       "Primitives/size/200",
+      "Primitives/size/240",
       "Semantic/switchTrackHeight",
       "Semantic/switchTrackHeightSM",
       "Semantic/switchTrackMinWidth",
