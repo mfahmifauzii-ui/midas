@@ -4,6 +4,7 @@
 
 import { setToggleState } from './link.js';
 import { applyConduct } from './conduct.js';
+import { listItemsOf, listBoxOf } from './list-items.js';
 
 /**
  * A click on a selectable item in a mirrored box (Play): copies the item's label into the owner's mirror text. Runs after the toggle took the click.
@@ -11,7 +12,7 @@ import { applyConduct } from './conduct.js';
  * @returns {boolean} whether the label was copied
  */
 export function applyMirror(root) {
-    const box = root.parentElement;
+    const box = listBoxOf(root);
     const labelClass = box?.getAttribute?.('data-mirror-label');
     if (!labelClass) return false;
     const target = box.parentElement?.querySelector('[data-mirror-to]');
@@ -22,7 +23,7 @@ export function applyMirror(root) {
     capChoices(box);
     // Several selected: the labels of every selected item, in order, or the empty text.
     if (box.hasAttribute('data-mirror-join') || box.hasAttribute('data-mirror-many')) {
-        const on = Array.from(box.children).filter(item => item.hasAttribute(item.getAttribute('data-toggle') ?? ''));
+        const on = listItemsOf(box).filter(item => item.hasAttribute(item.getAttribute('data-toggle') ?? ''));
         const labels = on.map(item => item.querySelector(`.${labelClass}`)?.textContent).filter(text => text !== undefined && text !== '');
         target.textContent = labels.length ? labels.join(box.getAttribute('data-mirror-join')) : box.getAttribute('data-mirror-empty');
         if (labels.length) box.parentElement?.removeAttribute?.('data-blank'); else box.parentElement?.setAttribute?.('data-blank', '');
@@ -41,7 +42,7 @@ export function applyMirror(root) {
 export function capChoices(box) {
     const max = Number(box.getAttribute('data-max-count'));
     if (!(max > 0)) return;
-    const items = Array.from(box.children).filter(item => !item.hasAttribute('data-heading'));
+    const items = listItemsOf(box).filter(item => !item.hasAttribute('data-heading'));
     const chosen = item => item.hasAttribute(item.getAttribute('data-toggle') ?? '');
     const full = items.filter(chosen).length >= max;
     for (const item of items) {
@@ -78,7 +79,7 @@ export function showChips(box) {
     const chips = box.parentElement?.querySelector?.('[data-chips-of]');
     if (!chips?.children) return;
     const own = optionChips(chips);
-    const items = Array.from(box.children).slice(0, own.length);
+    const items = listItemsOf(box).slice(0, own.length);
     const many = box.hasAttribute('data-mirror-many');
     const limits = { count: Number(box.getAttribute('data-max-tag-count')), length: Number(box.getAttribute('data-max-tag-length')) };
     const labelClass = box.getAttribute('data-mirror-label');
@@ -111,7 +112,7 @@ export function removeChip(target) {
     const chip = optionChips(chips).find(c => c.contains(press));
     const root = chips.closest('[data-press-root]');
     const box = root?.querySelector('[data-mirror-label]');
-    const item = box?.children[optionChips(chips).indexOf(chip)];
+    const item = box && listItemsOf(box)[optionChips(chips).indexOf(chip)];
     const attr = item?.getAttribute('data-toggle');
     if (!attr || root.hasAttribute('aria-disabled') || item.hasAttribute('disabled')) return true;
     // A box whose checkboxes carry the value (a multiple Cascader): the chip's close clears its option's checkbox, and the tree follows.

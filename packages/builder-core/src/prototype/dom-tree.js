@@ -778,6 +778,15 @@ function renderTemplate(n, template, parent, scope) {
         // A notice's progress bar: Play shrinks it over the duration (prototype/notice.js).
         if (template.notice?.progress === slot.id) popupAttrs['data-notice-progress'] = '';
         if (Object.keys(popupAttrs).length && !codeSlot) for (const child of inner) if (child.attrs?.['data-toggle'] !== undefined) child.attrs.tabindex = '-1';
+        // A box of columns (a Cascader's menus, antd's): its items go into a column per level, each scrolling on its own, and keep their place in the one list (list-items.js).
+        const columned = (template.slots ?? []).find(s => s.cascade === true && s.box === slot.id);
+        const columnPopup = columned && (template.popups ?? []).find(p => p.slot === columned.id && p.columns !== undefined);
+        if (columnPopup) {
+            inner.forEach((child, i) => { child.attrs = { ...child.attrs, 'data-list-place': String(i) }; });
+            const levelOf = child => Number(child.attrs?.['data-level']) || 1;
+            const columns = Array.from({ length: columnPopup.columns }, (_, k) => ({ tag: 'div', attrs: { class: `${template.id}-column`, 'data-list-column': String(k + 1) }, style: {}, children: inner.filter(c => c.attrs?.['data-level'] !== undefined && levelOf(c) === k + 1) }));
+            inner.splice(0, inner.length, ...columns, ...inner.filter(c => c.attrs?.['data-level'] === undefined));
+        }
         // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
         const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(template, mirrored, props) : {}), ...(chips ? { 'data-chips-of': '' } : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };

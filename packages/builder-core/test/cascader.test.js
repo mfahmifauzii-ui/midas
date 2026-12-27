@@ -19,8 +19,10 @@ test('the Cascader and its option validate; the popup is columns, the path is jo
     const out = generateComponent(t, model.binding, model.variables, componentNameOf(t), model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
     const css = out.files[Object.keys(out.files).find(n => n.endsWith('.css'))];
-    assert.match(css, /\.antd-cascader\[data-open\] [^{]+ \{ display: grid; grid-auto-flow: dense;/);
-    assert.match(css, /> \[data-level="3"\] \{ grid-column: 3; \}/);
+    // antd's menus: a row of columns, each scrolling on its own, a line before each after the first.
+    assert.match(css, /\.antd-cascader\[data-open\] [^{]+ \{ display: flex; flex-direction: row;/);
+    assert.match(css, /> \.antd-cascader-column \{ display: flex; flex-direction: column; flex: 1 0 auto; box-sizing: border-box; min-width: var\(--antd-cascader-column-width\); height: var\(--antd-cascader-column-height\); padding: [^;]+; overflow-y: auto; \}/);
+    assert.match(css, /\.antd-cascader-column \+ \.antd-cascader-column \{ border-inline-start:/);
 });
 
 function option(text, level, on = false) {

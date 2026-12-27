@@ -67,14 +67,14 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             },
         ],
         tokens: {
-            fromSize: [...PANEL_TOKENS, 'popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-disabled'],
+            fromSize: [...PANEL_TOKENS, 'popupGap', 'height', 'radiusSize', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-disabled'],
             // The look of the trigger by its variant: a fill, a radius and the sides it draws.
             fromVariant: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
             fromStatus: ['trigger-border', 'border-open', ...FEEDBACK_TOKENS],
         },
         tokenKinds: {
             ...PANEL_KINDS,
-            popupGap: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length', radius: 'length',
+            popupGap: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length', radius: 'length', height: 'length', radiusSize: 'length',
             borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
             bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-icon': 'color', 'fg-disabled': 'color', 'trigger-border': 'color', 'border-open': 'color', ...FEEDBACK_KINDS,
         },
@@ -83,7 +83,8 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             ...PANEL_ROLES,
             popupGap: 'gap-xs',
             paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
-            paddingY: roleLadder(['padding-y-xs', 'padding-y-sm', 'gap-lg', 'gap-lg', 'gap-xl']),
+            // antd's paddingBlock: what controlHeight leaves of the line, less the border (4 at md, as Input's).
+        paddingY: { xs: 'padding-y-xs', sm: 'padding-y-sm', md: 'input-padding-y-md', lg: 'input-padding-y-lg', xl: 'input-padding-y-xl', default: 'input-padding-y-md' },
             borderWidth: 'border-width',
             textTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
             iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
@@ -93,7 +94,10 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             'fg-disabled': 'fg-disabled',
             bg: { outlined: 'bg', filled: 'bg-subtle', borderless: 'transparent', underlined: 'transparent' },
             'bg-disabled': { outlined: 'bg-disabled', filled: 'bg-disabled', borderless: 'transparent', underlined: 'transparent' },
-            radius: { outlined: 'radius', filled: 'radius', borderless: 'radius', underlined: 'radius-none' },
+            // antd's selector is controlHeight high (controlHeightSM small, LG large), its corner borderRadius by size (SM, LG); underlined has none.
+        radius: { outlined: './radiusSize', filled: './radiusSize', borderless: './radiusSize', underlined: 'radius-none' },
+        height: roleLadder(['height-xs', 'height-sm', 'height', 'height-lg', 'height-xl']),
+        radiusSize: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
             borderLeftWidth: { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width-none' },
             borderTopWidth: { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width-none' },
             borderRightWidth: { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width-none' },
@@ -114,7 +118,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
             root: { gap: 'popupGap' },
             trigger: {
                 fill: 'bg', stroke: 'trigger-border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth',
-                radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap',
+                radius: 'radius', minHeight: 'height', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap',
             },
             triggerText: { fill: 'fg', typography: 'textTypography' },
             ...FEEDBACK_DISPLAY,

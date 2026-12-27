@@ -117,6 +117,7 @@ inStudio('Select search: typing keeps the matching options, none left says so, E
     await field.pressSequentially('tw');
     assert.deepEqual(await items(), ['Two']);
     await field.fill('zz');
+    await settle(page, 2);
     assert.deepEqual(await items(), ['Not Found']);
     await field.fill('two');
     await field.press('Enter');
@@ -219,25 +220,25 @@ inStudio('Cascader: a choice opens the next column and a leaf closes the list wi
     }
     const root = await play(page, id, 'cascader');
     const box = root.locator('[data-cascade]');
-    const items = () => shownTexts(box.locator(':scope > [data-level]'));
-    const item = label => box.locator(':scope > [data-level]').filter({ hasText: label });
+    const items = () => shownTexts(box.locator('[data-list-column] > [data-level]'));
+    const item = label => box.locator('[data-list-column] > [data-level]').filter({ hasText: label });
     await root.locator('[data-press="toggle"]').first().click();
     await settle(page, 4);
     assert.deepEqual(await items(), ['Asia', 'Europe']);
     await item('Asia').click();
     await settle(page, 4);
-    assert.deepEqual(await items(), ['Asia', 'Japan', 'Europe']);
+    assert.deepEqual(await items(), ['Asia', 'Europe', 'Japan'], 'Japan in the next column');
     const [a, j] = [await item('Asia').boundingBox(), await item('Japan').boundingBox()];
     assert.ok(j.x >= a.x + a.width - 1, `level 2 is in the next column (${j.x} vs ${a.x + a.width})`);
     assert.equal(await box.isVisible(), true, 'a parent keeps the list open');
     // antd v6's expand icon: Asia and Japan have children, China has none.
     assert.equal(await item('Asia').evaluate(n => n.hasAttribute('data-expandable')), true);
     assert.equal(await item('Asia').locator('.antd-cascader-option-expandIcon').count(), 1);
-    // antd v6's menus: a colorSplit line between the columns, the whole height of the list.
-    const line = await root.locator('[data-level="2"]').first().evaluate(n => { const s = getComputedStyle(n, '::after'), b = n.parentElement.getBoundingClientRect(), r = n.getBoundingClientRect(); const gap = parseFloat(getComputedStyle(n.parentElement).columnGap); return { content: s.content, width: parseFloat(s.width), left: parseFloat(s.left), gap, boxH: n.parentElement.offsetHeight, colH: parseFloat(getComputedStyle(n.parentElement).minHeight) }; });
-    assert.equal(line.content, '""');
-    assert.ok(line.width > 0 && line.gap > 0 && Math.abs(line.left + line.gap / 2 + line.width / 2) < 0.01, `the line sits in the middle of the gap before its column (${JSON.stringify(line)})`);
-    assert.ok(line.boxH >= line.colH, 'the list is at least a column high');
+    // antd v6's menus: a column per level, each its own scroll box of the column height, a colorSplit line before every column after the first; a level with nothing shown has none.
+    const cols = await box.locator(':scope > [data-list-column]').evaluateAll(els => els.map(n => { const s = getComputedStyle(n); return { shown: s.display !== 'none', overflow: s.overflowY, h: n.offsetHeight, line: parseFloat(s.borderInlineStartWidth), minW: parseFloat(s.minWidth) }; }));
+    assert.deepEqual(cols.map(c => c.shown), [true, true, false], 'the third level has nothing open');
+    assert.ok(cols.slice(0, 2).every(c => c.overflow === 'auto' && c.h === cols[0].h && c.h > 0 && c.minW > 0), `each column scrolls on its own (${JSON.stringify(cols)})`);
+    assert.deepEqual(cols.slice(0, 2).map(c => c.line > 0), [false, true]);
     await page.screenshot({ path: resolve(ARTIFACTS, 'play-cascader-columns.png') });
     await item('Japan').click();
     await settle(page, 4);
@@ -254,13 +255,16 @@ inStudio('Cascader showSearch: typing lists the matching paths in one column, pi
     }
     const root = await play(page, id, 'cascader-search');
     const box = root.locator('[data-cascade]');
-    const items = () => shownTexts(box.locator(':scope > *'));
+    // The found items and the not-found line: the columns step aside for a search's one column.
+    const items = () => shownTexts(box.locator('[data-level], [data-popup-empty]'));
     await root.locator('[data-press="toggle"]').first().click();
     const field = root.locator('[data-popup-query]');
     await field.waitFor();
     await field.pressSequentially('jap');
+    await settle(page, 2);
     assert.deepEqual(await items(), ['Asia / Japan']);
     await field.fill('zz');
+    await settle(page, 2);
     assert.deepEqual(await items(), ['Not Found']);
     await field.fill('jap');
     await field.press('Enter');
@@ -277,7 +281,7 @@ inStudio('Cascader multiple: a parent checkbox checks its children and follows t
     }
     const root = await play(page, id, 'cascader-multiple');
     const box = root.locator('[data-cascade]');
-    const item = label => box.locator(':scope > [data-level]').filter({ hasText: label });
+    const item = label => box.locator('[data-list-column] > [data-level]').filter({ hasText: label });
     const check = label => item(label).locator('[data-toggle]').first();
     const on = async label => check(label).evaluate(b => (b.hasAttribute('data-indeterminate') ? 'mixed' : b.hasAttribute('data-checked') ? 'on' : 'off'));
     const chips = () => shownTexts(root.locator('[data-chips-of] > *'));
@@ -314,7 +318,7 @@ inStudio('Cascader showCheckedStrategy child: the chips are the checked leaves',
     const box = root.locator('[data-cascade]');
     await root.locator('[data-press="toggle"]').first().click();
     await settle(page, 4);
-    await box.locator(':scope > [data-level]').filter({ hasText: 'Asia' }).locator('[data-toggle]').first().click();
+    await box.locator('[data-list-column] > [data-level]').filter({ hasText: 'Asia' }).locator('[data-toggle]').first().click();
     await settle(page, 4);
     assert.deepEqual(await shownTexts(root.locator('[data-chips-of] > *')), ['Japan', 'China']);
 });

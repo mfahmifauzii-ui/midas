@@ -58,7 +58,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
 });
 
 const shown = locator => locator.evaluateAll(list => list.filter(n => getComputedStyle(n).display !== 'none').map(n => n.textContent.trim()));
-const options = id => page.locator(`#${id} .antd-cascader-optionsBox > .antd-cascader-option`);
+const options = id => page.locator(`#${id} .antd-cascader-optionsBox > .antd-cascader-column > .antd-cascader-option`);
 const option = (id, label) => options(id).filter({ hasText: new RegExp(`^${label}$`) });
 const trigger = id => page.locator(`#${id} .antd-cascader-trigger`);
 const text = id => page.locator(`#${id} .antd-cascader-triggerText`).first();

@@ -518,9 +518,10 @@ function cascadeLines(template, { slot, name, check, popup }, exportName) {
         '  const blank = chosenPaths.length === 0;',
         `  const shown = blank ? ${slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '')} : chosenPaths.map(p => C.labelsOf(options ?? [], p).join(${JSON.stringify(slot.multiple?.separator ?? ' / ')})).join(", ");`,
         '  const found = typed ? C.search(options ?? [], typed) : null;',
+        // antd's menus: a column per level of the open path, each scrolling on its own; a search's matches are one column.
         '  const items = options === undefined ? undefined : found',
-        `    ? (found.length === 0 ? <${name} level={1} label={${popup?.notFound ?? '""'}} disabled data-cascade-found="" size={ITEM_SIZES[size ?? ""]} /> : found.map((r: { path: string[]; labels: string[]; disabled: boolean }) => ${item('C.keyOf(r.path)', '1', "r.labels.join(' / ')", 'C.keyOf(r.path) === C.keyOf(path)', 'r.disabled', 'pickFound(r.path);', 'r.path', true)}))`,
-        `    : C.columns(options, path).flatMap((list: ${exportName}OptionType[], d: number) => list.map((o: ${exportName}OptionType) => ${item('C.keyOf([...path.slice(0, d), o.value])', 'd + 1', 'o.label as string', 'path[d] === o.value', '!!o.disabled', 'pick(d, o);', '[...path.slice(0, d), o.value]', false, 'C.hasKids(o)')}));`,
+        `    ? <div className="${template.id}-column" data-list-column="1">{found.length === 0 ? <${name} level={1} label={${popup?.notFound ?? '""'}} disabled data-cascade-found="" size={ITEM_SIZES[size ?? ""]} /> : found.map((r: { path: string[]; labels: string[]; disabled: boolean }) => ${item('C.keyOf(r.path)', '1', "r.labels.join(' / ')", 'C.keyOf(r.path) === C.keyOf(path)', 'r.disabled', 'pickFound(r.path);', 'r.path', true)})}</div>`,
+        `    : C.columns(options, path).map((list: ${exportName}OptionType[], d: number) => <div key={d} className="${template.id}-column" data-list-column={d + 1}>{list.map((o: ${exportName}OptionType) => ${item('C.keyOf([...path.slice(0, d), o.value])', 'd + 1', 'o.label as string', 'path[d] === o.value', '!!o.disabled', 'pick(d, o);', '[...path.slice(0, d), o.value]', false, 'C.hasKids(o)')})}</div>);`,
     ];
 }
 
@@ -2530,17 +2531,20 @@ function popupRules(template) {
                 `.${template.id}[${attr}] [data-popup-query] { display: block !important; }`,
                 `.${template.id}[${attr}]:has([data-popup-query]) ${text}:not([data-popup-query]) { display: none; }`);
         }
-        // A popup of columns (a Cascader): while shown the box is a grid, an item in the column of its level (`data-level`), each column packed from the top.
+        // A popup of columns (a Cascader, antd's `-menus`): while shown the box is a row of its columns (`<id>-column`, one per level, Play's and the export's), each at least
+        // its width and its height, scrolling on its own, padded inside, a line before each column after the first; a column with nothing shown goes; a search is one column.
         if (popup.columns !== undefined) {
             const col = popup.column, v = token => `var(${cssVarOf(template.id, token)})`;
-            // antd's menus: each column its least width and the box its least height, the box's padding inside every column (twice it between two), a line in the middle of that gap.
             const pad = col && v(template.display[(template.slots ?? []).find(s => s.id === popup.slot).box].paddingX);
-            rules.push(`.${template.id}[${attr}] ${box} { display: grid; grid-auto-flow: dense; grid-auto-columns: ${col ? `minmax(calc(${v(col.width)} - 2 * ${pad}), max-content)` : 'max-content'}; align-items: start; align-content: start;${col ? ` column-gap: calc(2 * ${pad}); min-height: ${v(col.height)}; overflow: clip;` : ''} }`);
-            for (let level = 1; level <= popup.columns; level++) rules.push(`.${template.id}[${attr}] ${box} > [data-level="${level}"] { grid-column: ${level}; }`);
-            // Each item past the first column draws the line before its column over the whole box (the box clips it), so a short column is divided the whole way down; a search's one column has none.
-            if (col) rules.push(
-                `.${template.id}[${attr}] ${box}:not([data-cascade-search]):not(:has(> [data-cascade-found])) > :not([data-level="1"]) { position: relative; }`,
-                `.${template.id}[${attr}] ${box}:not([data-cascade-search]):not(:has(> [data-cascade-found])) > :not([data-level="1"])::after { content: ''; position: absolute; top: -100vh; bottom: -100vh; left: calc(-1 * ${pad} - ${v(col.lineWidth)} / 2); width: ${v(col.lineWidth)}; background: ${v(col.line)}; pointer-events: none; }`);
+            const shown = `.${template.id}[${attr}] ${box}`, column = `.${template.id}-column`;
+            const scroll = col ? ` height: ${v(col.height)}; padding: ${pad}; overflow-y: auto;` : '';
+            rules.push(
+                `${shown} { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start;${col ? ' padding: 0;' : ''} }`,
+                `${shown} > ${column} { display: flex; flex-direction: column; flex: 1 0 auto; box-sizing: border-box;${col ? ` min-width: ${v(col.width)};` : ''}${scroll} }`,
+                `${shown}:not([data-cascade-search]) > ${column}[data-list-empty] { display: none; }`,
+                ...(col ? [`${shown} > ${column} + ${column} { border-inline-start: ${v(col.lineWidth)} solid ${v(col.line)}; }`] : []),
+                `${shown}[data-cascade-search] { flex-direction: column; align-items: stretch;${scroll} }`,
+                `${shown}[data-cascade-search] > ${column} { display: contents; }`);
         }
         // Under its trigger (Play's measure may flip it above), its options as wide as the list, as the canvas fills them; a list at least as wide as its trigger, a panel (ownWidth: a picker's) as wide as its content.
         return [...rules, `${box} { position: absolute; z-index: var(--z-dropdown); top: 100%; left: 0; ${popup.matchTrigger ? 'right: 0;' : popup.ownWidth ? 'width: max-content;' : 'min-width: 100%; width: max-content;'} }`, ...(popup.matchTrigger ? [`${box} > * { align-self: stretch; }`] : []),
@@ -3337,7 +3341,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (cascade) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose([]); onClear?.(); }}`);
     const css = stylesheet(template, binding, variables, problems, master, childrenOf, options);
     // The paths a search found stand in one column.
-    const styled = (code ? css + codeCss(template) : css) + (cascade ? `\n.${template.id}-${cascade.slot.box}:has(> [data-cascade-found]) { grid-template-columns: 1fr; }\n` : '');
+    const styled = code ? css + codeCss(template) : css;
     if (problems.length) return { files: null, problems };
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.
     const helpers = rows.length ? { 'descriptionsRuntime.ts': `// @ts-nocheck\nexport ${typedSource('descriptionsRuntime', '')}\n` } : {};

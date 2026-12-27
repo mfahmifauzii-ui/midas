@@ -3,6 +3,7 @@
 import { showChips } from './mirror.js';
 import { composeField } from './date-field.js';
 import { clearCalendar } from './calendar-play.js';
+import { listItemsOf } from './list-items.js';
 
 /**
  * A click on a picker's clear button. A disabled or read only picker keeps its value.
@@ -27,7 +28,7 @@ export function applyClear(target) {
 
 function clearChoices(select, box) {
     if (select.hasAttribute('aria-disabled')) return false;
-    for (const item of box.children) {
+    for (const item of listItemsOf(box)) {
         const attr = item.getAttribute('data-toggle');
         if (!attr) continue;
         item.removeAttribute(attr);

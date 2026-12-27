@@ -1,6 +1,7 @@
 // The step a click takes on a toggle control (pure). The state is what the root's attributes say now; the options are the template's `toggle` (see toggleOf).
 // Play applies the result to the root's attributes; nothing here touches a DOM or a document.
 import { exclusiveRivals } from '../behavior-engine/selection.js';
+import { listItemsOf, listBoxOf } from './list-items.js';
 
 /**
  * @param {{ checked: boolean, indeterminate: boolean }} state the state before the click
@@ -41,7 +42,8 @@ export function applyToggle(root) {
     if (unlessAttr && root.hasAttribute(unlessAttr)) return false;
     const clearsAttr = root.getAttribute('data-toggle-clears');
     // In a box that takes several (a Select's mode multiple, a Tree's multiple) an option toggles on and off and leaves the others.
-    const many = root.parentElement?.hasAttribute?.('data-mirror-many') === true || root.parentElement?.hasAttribute?.('data-select-many') === true;
+    const list = listBoxOf(root);
+    const many = list?.hasAttribute?.('data-mirror-many') === true || list?.hasAttribute?.('data-select-many') === true;
     const next = nextToggle({ checked: root.hasAttribute(attr), indeterminate: clearsAttr ? root.hasAttribute(clearsAttr) : false }, { once: !many && root.hasAttribute('data-toggle-once'), clears: clearsAttr !== null });
     const write = (name, on) => (on ? root.setAttribute(name, '') : root.removeAttribute(name));
     const aria = `aria-${root.getAttribute('data-toggle-aria') ?? 'checked'}`;
@@ -55,7 +57,7 @@ export function applyToggle(root) {
         const within = root.getAttribute('data-toggle-within');
         // The nearest of the templates it names (a Menu, or a Dropdown's menu).
         const scope = within ? root.parentElement?.closest?.(within.split(' ').map(id => `.${id}`).join(', ')) : null;
-        const pool = scope ? scope.querySelectorAll('[data-toggle-group]') : root.parentElement?.children ?? [];
+        const pool = scope ? scope.querySelectorAll('[data-toggle-group]') : listItemsOf(list);
         const items = Array.from(pool, node => ({ node, group: node.getAttribute('data-toggle-group'), on: node.hasAttribute(attr) }));
         for (const { node } of exclusiveRivals({ node: root, group: root.getAttribute('data-toggle-group') }, items)) {
             node.removeAttribute(attr);

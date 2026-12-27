@@ -1,6 +1,8 @@
 // A flat list that cascades (Play). The items of a box that cascades (`data-cascade`) carry their depth (`data-level`, 1 and up) and are in order: an item's children are the items after it that are
 // deeper, down to the next item of its level or above. One item per parent is chosen (its toggle's attribute); the first level always shows and an item shows only while every ancestor is chosen.
+// The box may hold its items in a column per level (antd's menus, list-items.js): a column with nothing shown goes, and a search lays the found items out as one column.
 // Nothing here names a template. Pure over element-like objects.
+import { listItemsOf, listBoxOf, fitListColumns } from './list-items.js';
 
 const levelOf = item => Number(item.getAttribute('data-level')) || 1;
 
@@ -8,7 +10,7 @@ const levelOf = item => Number(item.getAttribute('data-level')) || 1;
 const labelOf = el => el.querySelector?.('span') ?? el;
 
 /** The items of a cascading box, in order. */
-const itemsOf = box => Array.from(box.children).filter(c => c.hasAttribute('data-level'));
+const itemsOf = box => listItemsOf(box).filter(c => c.hasAttribute('data-level'));
 
 /** The places of an item's ancestors, nearest last. */
 function ancestorsOf(items, at) {
@@ -24,10 +26,10 @@ const ownLabel = item => item.getAttribute('data-cascade-label') ?? String(label
 /** Ends a search: every label is its own again and the columns come back. */
 function endSearch(box) {
     box.removeAttribute('data-cascade-search');
-    box.style.removeProperty?.('grid-template-columns');
     for (const item of itemsOf(box)) {
         if (item.hasAttribute('data-cascade-label')) { labelOf(item).textContent = item.getAttribute('data-cascade-label'); item.removeAttribute('data-cascade-label'); }
-        item.style.removeProperty?.('grid-column');
+        // A found item keeps its place in the one column the search lays out.
+        item.style.removeProperty?.('order');
     }
 }
 
@@ -43,7 +45,6 @@ export function cascadeSearch(box, query) {
     const typed = query.trim().toLowerCase(), items = itemsOf(box);
     if (!typed) { cascadeLayout(box); return items.length; }
     box.setAttribute('data-cascade-search', '');
-    box.style.gridTemplateColumns = '1fr';
     let found = 0;
     items.forEach((item, i) => {
         const path = [...ancestorsOf(items, i).map(a => ownLabel(items[a])), ownLabel(item)].join(' / ');
@@ -53,7 +54,7 @@ export function cascadeSearch(box, query) {
         found++;
         item.setAttribute('data-cascade-label', ownLabel(item));
         labelOf(item).textContent = path;
-        item.style.gridColumn = '1';
+        item.style.order = String(i);
     });
     return found;
 }
@@ -66,7 +67,7 @@ const hasChildren = (items, i) => i + 1 < items.length && levelOf(items[i + 1]) 
  * @param {any} box the cascading box
  */
 export function cascadeLayout(box) {
-    const items = Array.from(box.children).filter(c => c.hasAttribute('data-level'));
+    const items = itemsOf(box);
     const chosen = [];
     for (const item of items) {
         const level = levelOf(item), attr = item.getAttribute('data-toggle');
@@ -75,6 +76,7 @@ export function cascadeLayout(box) {
         if (visible) item.style.removeProperty('display'); else item.style.display = 'none';
         chosen[level - 1] = visible && !!attr && item.hasAttribute(attr);
     }
+    fitListColumns(box);
 }
 
 /**
@@ -84,7 +86,7 @@ export function cascadeLayout(box) {
  * @returns {boolean} whether it was an item of a cascading box
  */
 export function cascadePick(item) {
-    const box = item.parentElement;
+    const box = listBoxOf(item);
     if (!box?.hasAttribute?.('data-cascade')) return false;
     // A match picked in a search chooses its whole path, then the search ends (the field empties, the labels are their own again).
     if (box.hasAttribute('data-cascade-search')) {

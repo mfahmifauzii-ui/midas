@@ -2,6 +2,7 @@
 // (`data-fold-level`, or `data-level` in a cascading list) and holds its checkbox (a `[data-toggle]` inside the row). A click on a row's checkbox checks or clears every row under it; then each row with rows under it is checked while all its children are,
 // mixed while some are (or one is mixed), clear while none is. Nothing here names a template: the attributes say what follows what. Pure over element-like objects.
 import { setToggleState } from './link.js';
+import { listItemsOf, listBoxOf } from './list-items.js';
 
 /** The checkbox a row holds (not the row itself, which may be a toggle of its own: a node's selection). */
 const checkOf = row => row.querySelector('[data-toggle]');
@@ -18,9 +19,9 @@ const mixedOf = toggle => { const clears = toggle.getAttribute('data-toggle-clea
  */
 export function applyConduct(toggle) {
     const row = toggle.parentElement?.closest?.(ROW);
-    const box = row?.parentElement;
+    const box = row && listBoxOf(row);
     if (!row || !box?.hasAttribute?.('data-check-conduct') || checkOf(row) !== toggle) return false;
-    const rows = Array.from(box.children).filter(isRow);
+    const rows = listItemsOf(box).filter(isRow);
     const levels = rows.map(levelOf);
     const at = rows.indexOf(row), on = onOf(toggle);
     // Down: every row under the clicked one takes its state.

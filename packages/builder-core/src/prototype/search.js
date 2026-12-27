@@ -3,6 +3,7 @@
 
 import { optionChips } from './mirror.js';
 import { cascadeSearch } from './cascade.js';
+import { listItemsOf } from './list-items.js';
 
 /** The text an option is found by: the label it shows. */
 const textOf = option => String(option.textContent ?? '');
@@ -45,11 +46,10 @@ export function filterOptions(box, query) {
     // A cascading box (a Cascader) finds whole paths, one column of them.
     if (box.hasAttribute?.('data-cascade')) {
         if (cascadeSearch(box, query) > 0) return;
-        const items = [...box.children].filter(c => c.hasAttribute('data-level'));
+        const items = listItemsOf(box).filter(c => c.hasAttribute('data-level'));
         if (!items.length) return;
         const empty = copyOption(items[0], box.getAttribute('data-popup-not-found') ?? '');
         for (const name of ['data-toggle', 'data-level', 'data-cascade-label']) empty.removeAttribute(name);
-        empty.style.gridColumn = '1';
         empty.setAttribute('data-popup-empty', '');
         empty.setAttribute('aria-disabled', 'true');
         box.append(empty);
@@ -136,7 +136,7 @@ export function splitTokens(text, separators) {
  * @param {any} input the search field
  */
 export function commitTyped(box, input) {
-    const options = [...box.children].filter(c => c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading') && c.style.display !== 'none');
+    const options = listItemsOf(box).filter(c => c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading') && c.style.display !== 'none');
     const tag = options.find(o => o.hasAttribute('data-popup-tag'));
     (tag ?? options.find(o => !o.hasAttribute('aria-disabled')))?.click();
     if (tag) { input.value = ''; filterOptions(box, ''); }
@@ -146,7 +146,7 @@ export function commitTyped(box, input) {
 function chooseToken(box, input, text) {
     input.value = text;
     filterOptions(box, text);
-    const option = [...box.children].find(c => textOf(c).toLowerCase() === text.toLowerCase() && c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading'));
+    const option = listItemsOf(box).find(c => textOf(c).toLowerCase() === text.toLowerCase() && c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading'));
     if (option && !option.hasAttribute(option.getAttribute('data-toggle'))) option.click();
 }
 

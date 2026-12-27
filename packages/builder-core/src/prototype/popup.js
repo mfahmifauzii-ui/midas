@@ -5,6 +5,7 @@
 import { capChoices } from './mirror.js';
 import { commitTyped } from './search.js';
 import { dismissRoot } from './press.js';
+import { listItemsOf, listBoxOf } from './list-items.js';
 
 /** The side a popup opens to: below when it fits, else above when there is more room above. */
 export function popupSide({ spaceBelow, spaceAbove, height }) {
@@ -54,7 +55,7 @@ function closeBox(box) {
 }
 
 /** The options of a box: its children that are toggles (the Select's options). A disabled one stays in the list and is skipped by the keys. */
-const optionsOf = box => [...box.children].filter(c => c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading') && c.style?.display !== 'none');
+const optionsOf = box => listItemsOf(box).filter(c => c.hasAttribute('data-toggle') && !c.hasAttribute('data-heading') && c.style?.display !== 'none');
 
 /**
  * Opening a box moves the focus into it: to the selected option, or the first enabled one (the ARIA listbox pattern), so the arrows work at once.
@@ -112,7 +113,7 @@ export function closeOutsidePopups(scope, target) {
  * @param {any} toggle the option the click landed on (a toggle root)
  */
 export function closeOnPick(toggle) {
-    const box = toggle.parentElement;
+    const box = listBoxOf(toggle);
     const attr = toggle.getAttribute('data-toggle');
     if (box?.getAttribute?.('data-popup-pick') === 'close' && !box.hasAttribute?.('data-mirror-many') && attr && toggle.hasAttribute(attr)) closeBox(box);
 }

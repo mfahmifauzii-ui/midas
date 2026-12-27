@@ -105,7 +105,7 @@ export const SELECT = {
         },
     ],
     tokens: {
-        fromSize: [...PANEL_TOKENS, 'popupPadding', 'popupGap', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-placeholder', 'fg-disabled'],
+        fromSize: [...PANEL_TOKENS, 'popupPadding', 'popupGap', 'height', 'radiusSize', 'paddingX', 'paddingY', 'borderWidth', 'textTypography', 'iconSize', 'gap', 'fg', 'fg-icon', 'fg-placeholder', 'fg-disabled'],
         // The trigger's look: outlined has all four sides, filled a fill and no border, borderless neither, underlined the bottom side alone.
         fromVariant: ['bg', 'bg-disabled', 'radius', 'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth'],
         fromStatus: ['trigger-border', 'border-open', ...FEEDBACK_TOKENS],
@@ -115,7 +115,7 @@ export const SELECT = {
         ...PANEL_KINDS,
         popupPadding: 'length', popupGap: 'length', 'fg-icon': 'color', 'fg-placeholder': 'color', 'bg-disabled': 'color',
         borderLeftWidth: 'length', borderTopWidth: 'length', borderRightWidth: 'length', borderBottomWidth: 'length',
-        radius: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length',
+        radius: 'length', height: 'length', radiusSize: 'length', paddingX: 'length', paddingY: 'length', borderWidth: 'length', textTypography: 'typography', iconSize: 'length', gap: 'length',
         bg: 'color', fg: 'color', 'fg-disabled': 'color', border: 'color', 'trigger-border': 'color', 'border-open': 'color',
     },
     tokenRoles: {
@@ -127,9 +127,13 @@ export const SELECT = {
         popupGap: 'gap-xs',
         'fg-icon': 'fg-secondary',
         'fg-placeholder': 'placeholder',
-        radius: { outlined: 'radius', filled: 'radius', borderless: 'radius', underlined: 'radius-none' },
+        // antd's selector is controlHeight high (controlHeightSM small, LG large), its corner borderRadius by size (SM, LG); underlined has none.
+        radius: { outlined: './radiusSize', filled: './radiusSize', borderless: './radiusSize', underlined: 'radius-none' },
+        height: roleLadder(['height-xs', 'height-sm', 'height', 'height-lg', 'height-xl']),
+        radiusSize: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
         paddingX: roleLadder(['padding-x-xs', 'padding-x-sm', 'button-padding-x-md', 'button-padding-x-lg', 'button-padding-x-xl']),
-        paddingY: roleLadder(['padding-y-xs', 'padding-y-sm', 'gap-lg', 'gap-lg', 'gap-xl']),
+        // antd's paddingBlock: what controlHeight leaves of the line, less the border (4 at md, as Input's).
+        paddingY: { xs: 'padding-y-xs', sm: 'padding-y-sm', md: 'input-padding-y-md', lg: 'input-padding-y-lg', xl: 'input-padding-y-xl', default: 'input-padding-y-md' },
         borderWidth: 'border-width',
         textTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
@@ -166,7 +170,7 @@ export const SELECT = {
         ...FEEDBACK_DISPLAY,
         root: { gap: 'popupGap' },
         chipsBox: { gap: 'gap' },
-        trigger: { fill: 'bg', stroke: 'trigger-border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
+        trigger: { fill: 'bg', stroke: 'trigger-border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth', radius: 'radius', minHeight: 'height', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
         triggerText: { fill: 'fg', typography: 'textTypography' },
         prefixText: { fill: 'fg', typography: 'textTypography' },
         prefixIcon: { size: 'iconSize' },

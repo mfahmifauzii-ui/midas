@@ -696,7 +696,8 @@ test('a picker has a clear button while Clearable is on, antd\'s variant (outlin
         assert.deepEqual(picker.props.variant.modes, ['outlined', 'filled', 'borderless', 'underlined']);
         assert.deepEqual(picker.tokenRoles.borderLeftWidth, { outlined: 'border-width', filled: 'border-width-none', borderless: 'border-width-none', underlined: 'border-width-none' });
         assert.equal(picker.tokenRoles.borderBottomWidth.underlined, 'border-width', 'the underline keeps its bottom side');
-        assert.deepEqual(picker.tokenRoles.radius, { outlined: 'radius', filled: 'radius', borderless: 'radius', underlined: 'radius-none' });
+        assert.deepEqual(picker.tokenRoles.radius, { outlined: './radiusSize', filled: './radiusSize', borderless: './radiusSize', underlined: 'radius-none' });
+        assert.equal(picker.display.trigger.minHeight, 'height', `${id} is controlHeight high`);
         assert.equal(picker.tokenRoles.bg.filled, 'bg-subtle');
     }
     const { jsx } = exportOf(get('antd-date-picker'), 'DatePicker');
