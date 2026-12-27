@@ -1,205 +1,211 @@
 // The cells of a calendar (pure): what each of the day, month and year views holds. Dates are ISO text ('yyyy-mm-dd', months 'yyyy-mm'); weeks start on Monday. The studio
 // writes these into the calendar's cells (each cell's label, its ISO value and its states), and Play reads the same data off the cells; nothing here reads a template.
+// One factory (calendarRuntime), so a Calendar's React export embeds it whole (export-sources.js) and the studio's minifier cannot rename what it reads.
 
-/** The weekday labels, Monday first. */
-export const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-/** The month labels. */
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function calendarRuntime() {
+    /** The weekday labels, Monday first. */
+    const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+    /** The month labels. */
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const pad = n => String(n).padStart(2, '0');
-/** ISO text of a date given by year, month (1 to 12) and day; JS dates roll over, so a day past the month's end is the next month's. */
-export function isoOf(year, month, day) {
-    const d = new Date(Date.UTC(year, month - 1, day));
-    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-}
-
-/** Whether text is a valid ISO date (a real day of a real month). */
-export function isIsoDate(text) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text ?? ''));
-    return m !== null && isoOf(Number(m[1]), Number(m[2]), Number(m[3])) === text;
-}
-
-/**
- * The three cells' common flags: the date is chosen (the value, or the end of a range), today, out of the allowed range (`min` and `max` are ISO texts, or empty for none), or
- * between the two ends of a range, or one of its two ends (`rangeStart`, `rangeEnd`: antd's band runs from the middle of each). `maxDays` limits a range: once only its start is chosen, a day further than that many days from it is out.
- */
-function flags(iso, { value, end = '', today, min, max, maxDays }) {
-    const apart = value && !end && Number.isFinite(maxDays) && Math.abs(Date.parse(iso) - Date.parse(value)) / 86400000 > maxDays;
-    const range = Boolean(value) && Boolean(end);
-    return { selected: iso === value || (Boolean(end) && iso === end), today: iso === today, disabled: (Boolean(min) && iso < min) || (Boolean(max) && iso > max) || Boolean(apart), inRange: range && iso > value && iso < end, rangeStart: range && iso === value && end !== value, rangeEnd: range && iso === end && end !== value };
-}
-
-/**
- * The 42 cells of the day view for a month: the weeks from the Monday on or before the 1st, six of them. A day of the previous or next month is `outside`.
- * @param {{ year: number, month: number, value?: string, end?: string, today?: string, min?: string, max?: string, maxDays?: number }} spec month is 1 to 12; `end` is the end of a range
- * @returns {{ label: string, value: string, outside: boolean, selected: boolean, today: boolean, disabled: boolean, inRange: boolean, rangeStart: boolean, rangeEnd: boolean }[]}
- */
-export function dayCells(spec) {
-    const { year, month } = spec;
-    const first = new Date(Date.UTC(year, month - 1, 1));
-    const lead = (first.getUTCDay() + 6) % 7;
-    return Array.from({ length: 42 }, (_, i) => {
-        const iso = isoOf(year, month, 1 - lead + i);
-        const m = Number(iso.slice(5, 7));
-        return { label: String(Number(iso.slice(8))), value: iso, outside: m !== month, ...flags(iso, spec) };
-    });
-}
-
-/** The 12 cells of the month view for a year: a month is chosen while the value is in it, and disabled while the whole month is out of range. */
-export function monthCells(spec) {
-    const { year, value = '', min = '', max = '' } = spec;
-    return MONTHS.map((label, i) => {
-        const key = `${year}-${pad(i + 1)}`, last = isoOf(year, i + 2, 0), first = `${key}-01`;
-        return { label, value: key, outside: false, inRange: false, rangeStart: false, rangeEnd: false, selected: value.startsWith(key), today: String(spec.today ?? '').startsWith(key), disabled: (Boolean(min) && last < min) || (Boolean(max) && first > max) };
-    });
-}
-
-/** The first year of the decade a year sits in (rc-picker's YearPanel). */
-export const decadeOf = year => Math.floor(year / 10) * 10;
-
-/** The 12 cells of the year view (rc-picker's YearPanel): the decade a year sits in, with the year before and the year after it out of view. */
-export function yearCells(spec) {
-    const { year, value = '', min = '', max = '' } = spec, start = decadeOf(year) - 1;
-    return Array.from({ length: 12 }, (_, i) => {
-        const y = start + i, key = String(y);
-        return { label: key, value: key, outside: i === 0 || i === 11, inRange: false, rangeStart: false, rangeEnd: false, selected: value.startsWith(key), today: String(spec.today ?? '').startsWith(key), disabled: (Boolean(min) && `${y}-12-31` < min) || (Boolean(max) && `${y}-01-01` > max) };
-    });
-}
-
-/** The cells of the view the calendar shows: 'date', 'month' or 'year'. */
-export function calendarCells(type, spec) {
-    return type === 'month' ? monthCells(spec) : type === 'year' ? yearCells(spec) : dayCells(spec);
-}
-
-/** The columns and rows each view lays its cells out in. */
-/**
- * The years a standalone Calendar's year Select offers (antd calendar/Header.js YearSelect): ten before the shown year and nine after it, or, with both a Min and a
- * Max date (antd's validRange), the years from the first to the last.
- * @param {number} year the year shown
- * @param {string} [min] ISO date
- * @param {string} [max] ISO date
- * @returns {{ values: number[], labels: string[], chosen: number }}
- */
-export function yearChoices(year, min = '', max = '') {
-    const ranged = isIsoDate(min) && isIsoDate(max);
-    const start = ranged ? Number(min.slice(0, 4)) : year - 10, end = ranged ? Number(max.slice(0, 4)) + 1 : start + 20;
-    const values = Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
-    return { values, labels: values.map(String), chosen: values.indexOf(year) };
-}
-
-/**
- * The months a standalone Calendar's month Select offers (antd MonthSelect): all twelve, cut at the Min and Max dates in their own years (antd's validRange).
- * @param {number} year the year shown
- * @param {number} month the month shown, 1 to 12
- * @param {string} [min] ISO date
- * @param {string} [max] ISO date
- * @returns {{ values: number[], labels: string[], chosen: number }}
- */
-export function monthChoices(year, month, min = '', max = '') {
-    const ranged = isIsoDate(min) && isIsoDate(max);
-    const first = ranged && Number(min.slice(0, 4)) === year ? Number(min.slice(5, 7)) : 1, last = ranged && Number(max.slice(0, 4)) === year ? Number(max.slice(5, 7)) : 12;
-    const values = Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
-    return { values, labels: values.map(m => MONTHS[m - 1]), chosen: values.indexOf(month) };
-}
-
-/**
- * A date moved to another month, its day kept where the month has it (antd's Calendar: a month picked in the year view keeps the day); none stays none.
- * @param {string} value ISO date, or empty
- * @param {number} year
- * @param {number} month 1 to 12
- * @returns {string}
- */
-export function inMonth(value, year, month) {
-    if (!isIsoDate(value)) return '';
-    const last = Number(isoOf(year, month + 1, 0).slice(8));
-    return isoOf(year, month, Math.min(Number(value.slice(8)), last));
-}
-
-/** The views a standalone Calendar's mode switch names (antd's mode month shows the days, year the months), in its order, with antd's labels. */
-export const CALENDAR_MODES = [{ type: 'date', label: 'Month' }, { type: 'month', label: 'Year' }];
-
-export const VIEW_SHAPE = { date: { columns: 7, rows: 6 }, month: { columns: 3, rows: 4 }, year: { columns: 3, rows: 4 } };
-
-/** The title above the cells: the month and year, the year, or the block of years. */
-export function calendarTitle(type, year, month) {
-    // rc-picker's decade button: the first and the last year of the decade, joined by a hyphen.
-    if (type === 'year') { const start = decadeOf(year); return `${start}-${start + 9}`; }
-    // antd's en_US header: the short month and the year (MMM YYYY).
-    return type === 'month' ? String(year) : `${MONTHS[month - 1]} ${year}`;
-}
-
-/**
- * The year and month an arrow moves the view to: a month a month at a time in the day view, a year in the month view, a decade in the year view.
- * @param {string} type
- * @param {number} year
- * @param {number} month 1 to 12
- * @param {1 | -1} step
- * @returns {{ year: number, month: number }}
- */
-export function calendarStep(type, year, month, step) {
-    if (type === 'year') return { year: year + 10 * step, month };
-    if (type === 'month') return { year: year + step, month };
-    const at = new Date(Date.UTC(year, month - 1 + step, 1));
-    return { year: at.getUTCFullYear(), month: at.getUTCMonth() + 1 };
-}
-
-/**
- * The year and month a super arrow moves the view to: a year in the day and month views, a decade in the year view (antd's super arrows; the month and year views have no
- * single arrows).
- * @param {string} type
- * @param {number} year
- * @param {number} month
- * @param {number} step 1 or -1
- */
-export function calendarSuperStep(type, year, month, step) {
-    return type === 'year' ? calendarStep('year', year, month, step) : { year: year + step, month };
-}
-
-/** A date given by an ISO text, moved by whole days or months (a day past the end of the new month is its last day). */
-function movedIso(iso, { days = 0, months = 0 }) {
-    const [y, m, d] = iso.split('-').map(Number);
-    if (months) {
-        const at = new Date(Date.UTC(y, m - 1 + months, 1));
-        const last = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 0)).getUTCDate();
-        return isoOf(at.getUTCFullYear(), at.getUTCMonth() + 1, Math.min(d, last));
+    const pad = n => String(n).padStart(2, '0');
+    /** ISO text of a date given by year, month (1 to 12) and day; JS dates roll over, so a day past the month's end is the next month's. */
+    function isoOf(year, month, day) {
+        const d = new Date(Date.UTC(year, month - 1, day));
+        return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
     }
-    return isoOf(y, m, d + days);
-}
 
-/**
- * Where the keyboard focus goes from a cell of the view: arrows move by a cell (a week up and down in the day view, a row in the month and year views), Page Up and Page Down by a
- * month (a year in the month and year views), Home and End to the first and last of the week (the year, in the month view; the block, in the year view). The focus is an ISO text of
- * the view's own kind ('yyyy-mm-dd', 'yyyy-mm' or 'yyyy'); null for a key that does not move it.
- * @param {string} type date, month or year
- * @param {string} active the focused cell's value
- * @param {string} key
- * @returns {string | null}
- */
-export function shiftFocus(type, active, key) {
-    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[key];
-    const row = key === 'ArrowUp' || key === 'ArrowDown';
-    const page = key === 'PageUp' ? -1 : key === 'PageDown' ? 1 : 0;
-    if (type === 'date') {
-        if (step) return movedIso(active, { days: step * (row ? 7 : 1) });
-        if (page) return movedIso(active, { months: page });
-        const weekday = (new Date(`${active}T00:00:00Z`).getUTCDay() + 6) % 7;
-        if (key === 'Home') return movedIso(active, { days: -weekday });
-        if (key === 'End') return movedIso(active, { days: 6 - weekday });
+    /** Whether text is a valid ISO date (a real day of a real month). */
+    function isIsoDate(text) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text ?? ''));
+        return m !== null && isoOf(Number(m[1]), Number(m[2]), Number(m[3])) === text;
+    }
+
+    /**
+     * The three cells' common flags: the date is chosen (the value, or the end of a range), today, out of the allowed range (`min` and `max` are ISO texts, or empty for none), or
+     * between the two ends of a range, or one of its two ends (`rangeStart`, `rangeEnd`: antd's band runs from the middle of each). `maxDays` limits a range: once only its start is chosen, a day further than that many days from it is out.
+     */
+    function flags(iso, { value, end = '', today, min, max, maxDays }) {
+        const apart = value && !end && Number.isFinite(maxDays) && Math.abs(Date.parse(iso) - Date.parse(value)) / 86400000 > maxDays;
+        const range = Boolean(value) && Boolean(end);
+        return { selected: iso === value || (Boolean(end) && iso === end), today: iso === today, disabled: (Boolean(min) && iso < min) || (Boolean(max) && iso > max) || Boolean(apart), inRange: range && iso > value && iso < end, rangeStart: range && iso === value && end !== value, rangeEnd: range && iso === end && end !== value };
+    }
+
+    /**
+     * The 42 cells of the day view for a month: the weeks from the Monday on or before the 1st, six of them. A day of the previous or next month is `outside`.
+     * @param {{ year: number, month: number, value?: string, end?: string, today?: string, min?: string, max?: string, maxDays?: number }} spec month is 1 to 12; `end` is the end of a range
+     * @returns {{ label: string, value: string, outside: boolean, selected: boolean, today: boolean, disabled: boolean, inRange: boolean, rangeStart: boolean, rangeEnd: boolean }[]}
+     */
+    function dayCells(spec) {
+        const { year, month } = spec;
+        const first = new Date(Date.UTC(year, month - 1, 1));
+        const lead = (first.getUTCDay() + 6) % 7;
+        return Array.from({ length: 42 }, (_, i) => {
+            const iso = isoOf(year, month, 1 - lead + i);
+            const m = Number(iso.slice(5, 7));
+            return { label: String(Number(iso.slice(8))), value: iso, outside: m !== month, ...flags(iso, spec) };
+        });
+    }
+
+    /** The 12 cells of the month view for a year: a month is chosen while the value is in it, and disabled while the whole month is out of range. */
+    function monthCells(spec) {
+        const { year, value = '', min = '', max = '' } = spec;
+        return MONTHS.map((label, i) => {
+            const key = `${year}-${pad(i + 1)}`, last = isoOf(year, i + 2, 0), first = `${key}-01`;
+            return { label, value: key, outside: false, inRange: false, rangeStart: false, rangeEnd: false, selected: value.startsWith(key), today: String(spec.today ?? '').startsWith(key), disabled: (Boolean(min) && last < min) || (Boolean(max) && first > max) };
+        });
+    }
+
+    /** The first year of the decade a year sits in (rc-picker's YearPanel). */
+    const decadeOf = year => Math.floor(year / 10) * 10;
+
+    /** The 12 cells of the year view (rc-picker's YearPanel): the decade a year sits in, with the year before and the year after it out of view. */
+    function yearCells(spec) {
+        const { year, value = '', min = '', max = '' } = spec, start = decadeOf(year) - 1;
+        return Array.from({ length: 12 }, (_, i) => {
+            const y = start + i, key = String(y);
+            return { label: key, value: key, outside: i === 0 || i === 11, inRange: false, rangeStart: false, rangeEnd: false, selected: value.startsWith(key), today: String(spec.today ?? '').startsWith(key), disabled: (Boolean(min) && `${y}-12-31` < min) || (Boolean(max) && `${y}-01-01` > max) };
+        });
+    }
+
+    /** The cells of the view the calendar shows: 'date', 'month' or 'year'. */
+    function calendarCells(type, spec) {
+        return type === 'month' ? monthCells(spec) : type === 'year' ? yearCells(spec) : dayCells(spec);
+    }
+
+    /**
+     * The years a standalone Calendar's year Select offers (antd calendar/Header.js YearSelect): ten before the shown year and nine after it, or, with both a Min and a
+     * Max date (antd's validRange), the years from the first to the last.
+     * @param {number} year the year shown
+     * @param {string} [min] ISO date
+     * @param {string} [max] ISO date
+     * @returns {{ values: number[], labels: string[], chosen: number }}
+     */
+    function yearChoices(year, min = '', max = '') {
+        const ranged = isIsoDate(min) && isIsoDate(max);
+        const start = ranged ? Number(min.slice(0, 4)) : year - 10, end = ranged ? Number(max.slice(0, 4)) + 1 : start + 20;
+        const values = Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
+        return { values, labels: values.map(String), chosen: values.indexOf(year) };
+    }
+
+    /**
+     * The months a standalone Calendar's month Select offers (antd MonthSelect): all twelve, cut at the Min and Max dates in their own years (antd's validRange).
+     * @param {number} year the year shown
+     * @param {number} month the month shown, 1 to 12
+     * @param {string} [min] ISO date
+     * @param {string} [max] ISO date
+     * @returns {{ values: number[], labels: string[], chosen: number }}
+     */
+    function monthChoices(year, month, min = '', max = '') {
+        const ranged = isIsoDate(min) && isIsoDate(max);
+        const first = ranged && Number(min.slice(0, 4)) === year ? Number(min.slice(5, 7)) : 1, last = ranged && Number(max.slice(0, 4)) === year ? Number(max.slice(5, 7)) : 12;
+        const values = Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
+        return { values, labels: values.map(m => MONTHS[m - 1]), chosen: values.indexOf(month) };
+    }
+
+    /**
+     * A date moved to another month, its day kept where the month has it (antd's Calendar: a month picked in the year view keeps the day); none stays none.
+     * @param {string} value ISO date, or empty
+     * @param {number} year
+     * @param {number} month 1 to 12
+     * @returns {string}
+     */
+    function inMonth(value, year, month) {
+        if (!isIsoDate(value)) return '';
+        const last = Number(isoOf(year, month + 1, 0).slice(8));
+        return isoOf(year, month, Math.min(Number(value.slice(8)), last));
+    }
+
+    /** The views a standalone Calendar's mode switch names (antd's mode month shows the days, year the months), in its order, with antd's labels. */
+    const CALENDAR_MODES = [{ type: 'date', label: 'Month' }, { type: 'month', label: 'Year' }];
+
+    /** The columns and rows each view lays its cells out in. */
+    const VIEW_SHAPE = { date: { columns: 7, rows: 6 }, month: { columns: 3, rows: 4 }, year: { columns: 3, rows: 4 } };
+
+    /** The title above the cells: the month and year, the year, or the block of years. */
+    function calendarTitle(type, year, month) {
+        // rc-picker's decade button: the first and the last year of the decade, joined by a hyphen.
+        if (type === 'year') { const start = decadeOf(year); return `${start}-${start + 9}`; }
+        // antd's en_US header: the short month and the year (MMM YYYY).
+        return type === 'month' ? String(year) : `${MONTHS[month - 1]} ${year}`;
+    }
+
+    /**
+     * The year and month an arrow moves the view to: a month a month at a time in the day view, a year in the month view, a decade in the year view.
+     * @param {string} type
+     * @param {number} year
+     * @param {number} month 1 to 12
+     * @param {1 | -1} step
+     * @returns {{ year: number, month: number }}
+     */
+    function calendarStep(type, year, month, step) {
+        if (type === 'year') return { year: year + 10 * step, month };
+        if (type === 'month') return { year: year + step, month };
+        const at = new Date(Date.UTC(year, month - 1 + step, 1));
+        return { year: at.getUTCFullYear(), month: at.getUTCMonth() + 1 };
+    }
+
+    /**
+     * The year and month a super arrow moves the view to: a year in the day and month views, a decade in the year view (antd's super arrows; the month and year views have no
+     * single arrows).
+     * @param {string} type
+     * @param {number} year
+     * @param {number} month
+     * @param {number} step 1 or -1
+     */
+    function calendarSuperStep(type, year, month, step) {
+        return type === 'year' ? calendarStep('year', year, month, step) : { year: year + step, month };
+    }
+
+    /** A date given by an ISO text, moved by whole days or months (a day past the end of the new month is its last day). */
+    function movedIso(iso, { days = 0, months = 0 }) {
+        const [y, m, d] = iso.split('-').map(Number);
+        if (months) {
+            const at = new Date(Date.UTC(y, m - 1 + months, 1));
+            const last = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 0)).getUTCDate();
+            return isoOf(at.getUTCFullYear(), at.getUTCMonth() + 1, Math.min(d, last));
+        }
+        return isoOf(y, m, d + days);
+    }
+
+    /**
+     * Where the keyboard focus goes from a cell of the view: arrows move by a cell (a week up and down in the day view, a row in the month and year views), Page Up and Page Down by a
+     * month (a year in the month and year views), Home and End to the first and last of the week (the year, in the month view; the block, in the year view). The focus is an ISO text of
+     * the view's own kind ('yyyy-mm-dd', 'yyyy-mm' or 'yyyy'); null for a key that does not move it.
+     * @param {string} type date, month or year
+     * @param {string} active the focused cell's value
+     * @param {string} key
+     * @returns {string | null}
+     */
+    function shiftFocus(type, active, key) {
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[key];
+        const row = key === 'ArrowUp' || key === 'ArrowDown';
+        const page = key === 'PageUp' ? -1 : key === 'PageDown' ? 1 : 0;
+        if (type === 'date') {
+            if (step) return movedIso(active, { days: step * (row ? 7 : 1) });
+            if (page) return movedIso(active, { months: page });
+            const weekday = (new Date(`${active}T00:00:00Z`).getUTCDay() + 6) % 7;
+            if (key === 'Home') return movedIso(active, { days: -weekday });
+            if (key === 'End') return movedIso(active, { days: 6 - weekday });
+            return null;
+        }
+        if (type === 'month') {
+            const [y, m] = active.split('-').map(Number);
+            const at = months => { const d = new Date(Date.UTC(y, m - 1 + months, 1)); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`; };
+            if (step) return at(step * (row ? 3 : 1));
+            if (page) return at(12 * page);
+            if (key === 'Home') return `${y}-01`;
+            if (key === 'End') return `${y}-12`;
+            return null;
+        }
+        const y = Number(active);
+        if (step) return String(y + step * (row ? 3 : 1));
+        if (page) return String(y + 10 * page);
+        if (key === 'Home') return String(decadeOf(y));
+        if (key === 'End') return String(decadeOf(y) + 9);
         return null;
     }
-    if (type === 'month') {
-        const [y, m] = active.split('-').map(Number);
-        const at = months => { const d = new Date(Date.UTC(y, m - 1 + months, 1)); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`; };
-        if (step) return at(step * (row ? 3 : 1));
-        if (page) return at(12 * page);
-        if (key === 'Home') return `${y}-01`;
-        if (key === 'End') return `${y}-12`;
-        return null;
-    }
-    const y = Number(active);
-    if (step) return String(y + step * (row ? 3 : 1));
-    if (page) return String(y + 10 * page);
-    if (key === 'Home') return String(decadeOf(y));
-    if (key === 'End') return String(decadeOf(y) + 9);
-    return null;
+    return { WEEKDAYS, MONTHS, isoOf, isIsoDate, dayCells, monthCells, decadeOf, yearCells, calendarCells, yearChoices, monthChoices, inMonth, CALENDAR_MODES, VIEW_SHAPE, calendarTitle, calendarStep, calendarSuperStep, shiftFocus };
 }
+
+export const { WEEKDAYS, MONTHS, isoOf, isIsoDate, dayCells, monthCells, decadeOf, yearCells, calendarCells, yearChoices, monthChoices, inMonth, CALENDAR_MODES, VIEW_SHAPE, calendarTitle, calendarStep, calendarSuperStep, shiftFocus } = calendarRuntime();

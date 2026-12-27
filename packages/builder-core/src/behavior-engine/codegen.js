@@ -6,6 +6,7 @@ import { modeNamed } from './compose.js';
 import { PREVIEW_ACTIONS, PREVIEW_NAV, PREVIEW_REST, PREVIEW_ZOOM } from '../prototype/image-preview.js';
 import { getFills, gradientCss, imageAdjustFilter, imageFillLayout, imageRotationOf, isGradientFill, patternLayout, topFillOf, videoObjectFit, videoObjectPosition } from '../geometry/fills.js';
 import { TEMPLATES, variableProps } from './registry.js';
+import { calendarExportOf, calendarExportJsx } from './calendar-export.js';
 export { gradientLayerOf, patternLayerOf } from './export-fill.js';
 import { dimensionOfGroup } from './validate-schema.js';
 import { chartBodyLines, chartEntriesJsx, chartMarksJsx, chartModuleLines, chartRules } from '../charts/chart-export.js';
@@ -269,7 +270,15 @@ function choiceOf(template, binding, variables, bindingOf) {
     // A slot whose many is a mode (`multiple.when`) takes one value or a list, decided when the component runs.
     // A tree of options (`tree`: a TreeSelect's nodes) gives each node the mode of its depth in the item's Level collection, in order.
     const levels = slot.tree ? (collectionOf(own.variables?.[slot.tree.level])?.modes ?? []).map(m => m.id) : null;
-    return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, levels, many: slot.multiple?.when, multiple: slot.multiple !== undefined || (slot.checks !== undefined && slot.single !== true) };
+    // What the owner passes on to its items (a Radio Group's optionType to its radios' button): the entries that read a literal prop of the owner and write a prop the item has.
+    const passed = Object.entries(slot.propagate ?? {}).flatMap(([key, spec]) => {
+        const from = typeof spec === 'string' ? key : spec.from ?? key, to = typeof spec === 'string' ? spec : spec.prop;
+        if (template.props[from]?.source !== 'literal' || !child.props[to] || to === 'disabled' || (typeof spec !== 'string' && (spec.map !== undefined || spec.value !== undefined))) return [];
+        return [` ${to}={${typeof spec === 'string' ? from : `${from} === ${JSON.stringify(spec.is)}`}}`];
+    }).join('');
+    // The owner's Disabled reaches its items too.
+    const heldOff = slot.propagate?.disabled === 'disabled' && template.props.disabled ? 'disabled' : null;
+    return { slot, name: componentNameOf(child), chips: chipsOf(template, slot, binding, variables, bindingOf), sizes, levels, many: slot.multiple?.when, multiple: slot.multiple !== undefined || (slot.checks !== undefined && slot.single !== true), passed, heldOff };
 }
 
 /**
@@ -526,7 +535,7 @@ function cascadeLines(template, { slot, name, check, popup }, exportName) {
 }
 
 /** The chosen value and the options drawn from it. */
-function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
+function choiceLines(template, { slot, name, multiple, many, chips, levels, passed = '', heldOff = null }) {
     const empty = slot.emptyProp ?? JSON.stringify(slot.multiple?.empty ?? '');
     const popup = (template.popups ?? []).find(p => p.slot === slot.id);
     const set = popup ? `set${popup.state[0].toUpperCase()}${popup.state.slice(1)}(false)` : '';
@@ -548,7 +557,7 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
     const clickOf = body => (grouped ? `if (!o.heading) { ${body} }` : body);
     const click = many !== undefined ? `if (${enabled}${capped}!o.disabled) { if (${many}) ${toggle} else { ${pick} }${searched ? ` if (${many} && autoClearSearchValue) setQuery('');` : clearTyped} }`
         : multiple ? `if (${enabled}!o.disabled) ${toggle}`
-            : `if (!o.disabled) { ${pick} }`;
+            : `if (${heldOff ? `!${heldOff} && ` : ''}!o.disabled) { ${pick} }`;
     const valueType = many !== undefined ? 'string | string[] | null' : multiple ? 'string[]' : 'string | null';
     // Grouped options are drawn flat: a heading, then the group's own.
     const grouped = slot.group !== undefined;
@@ -607,7 +616,7 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels }) {
         ]),
         ...(popup?.maxCount === undefined || many === undefined ? [] : [`  const full = ${many} && ${popup.maxCount} > 0 && ${list}.length >= ${popup.maxCount};`]),
         popup?.search === undefined ? `  const items = ${given}?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
-        `    <${name} key={o.value}${levels ? ` ${slot.tree.level}={o.depth === undefined ? undefined : ITEM_LEVELS[Math.min(o.depth, ITEM_LEVELS.length - 1)]} ${slot.tree.parent}={!!o.hasKids} collapsed={o.node ? !expanded.includes(o.value) : undefined} onCollapsedChange={o.node ? (c: boolean) => expand(o.node!, !c) : undefined}` : ''} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}${slot.groupedBy ? ` ${slot.groupedBy.prop}={o.grouped}` : ''}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
+        `    <${name} key={o.value}${levels ? ` ${slot.tree.level}={o.depth === undefined ? undefined : ITEM_LEVELS[Math.min(o.depth, ITEM_LEVELS.length - 1)]} ${slot.tree.parent}={!!o.hasKids} collapsed={o.node ? !expanded.includes(o.value) : undefined} onCollapsedChange={o.node ? (c: boolean) => expand(o.node!, !c) : undefined}` : ''} label={${rich ? 'optionRender && !("heading" in o && o.heading) ? (optionRender(o) as string) : ' : ''}o.label as string} ${slot.checks ?? slot.selected}={${grouped ? `!o.heading && (${on})` : on}}${grouped ? ` ${slot.group}={o.heading}${slot.groupedBy ? ` ${slot.groupedBy.prop}={o.grouped}` : ''}` : ''} disabled={${multiple && many === undefined ? disabled : many !== undefined ? disabled : heldOff ? `${heldOff} || ` : ''}${popup?.maxCount === undefined || many === undefined ? '' : `(full && !${list}.includes(o.value)) || `}o.disabled}${passed} size={ITEM_SIZES[size ?? ""]} onClick={() => { ${clickOf(click)} }} />`,
         `  ));`,
     ];
 }
@@ -3337,6 +3346,9 @@ export function generateComponent(template, binding, variables, name, master, ch
     const themed = options.themes === true && (variables.collections || []).some(c => c.name === THEME_COLLECTION && (c.modes?.length ?? 0) > 1);
     const formStatus = options.cssOnly === true ? null : formStatusOf(template, binding, variables);
     let jsx = componentSource(template, name, problems, partWidthOf(master, childrenOf), tagMapOf(template, binding, variables), imageTileBases(template, master, childrenOf), themed, chartSizesOf(template, binding, variables), composed, defaultModesOf(template, binding, variables, master), rows, choice, code, formStatus, cascade);
+    // A calendar holds its view and value and draws its grid and header itself, as antd's Calendar (calendar-export.js).
+    const calendar = options.cssOnly === true ? null : calendarExportOf(template, binding, variables, options.composed, componentNameOf);
+    if (calendar) jsx = calendarExportJsx(jsx, template, calendar);
     // The clear button of a choice slot empties its value before it tells the host.
     if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.many !== undefined ? `${choice.many} ? [] : null` : choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
     // The clear button of a Cascader drawn from data empties its value too.
@@ -3348,6 +3360,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.
     const helpers = rows.length ? { 'descriptionsRuntime.ts': `// @ts-nocheck\nexport ${typedSource('descriptionsRuntime', '')}\n` } : {};
     if (cascade) helpers['cascadeRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('cascadeRuntime', '')}\n`;
+    if (calendar) helpers['calendarRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('calendarRuntime', '')}\n`;
     if (template.dateField?.presets) helpers['datePresetRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('datePresetRuntime', '')}\n`;
     if (formStatus !== null || providesStatus(template) || template.reportsValue === true) helpers['formStatus.ts'] = FORM_STATUS_FILE;
     if (validatesOf(template)) helpers['formRules.ts'] = FORM_RULES_FILE;

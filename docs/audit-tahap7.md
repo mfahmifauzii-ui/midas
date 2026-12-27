@@ -95,5 +95,4 @@ Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperba
 - Calendar `fullscreen` (2026-12-27, default seperti antd): blok tanggal antd (garis atas 2px colorSplit, hari ini primary, angka di kanan, area konten 86), terpilih itemActiveBg dengan angka primary, label hari rata kanan, tanpa radius.
 
 - Kolom Cascader (2026-12-27): satu kolom per level yang menggulir sendiri (Play dan export), garis colorSplit di antaranya. Tinggi trigger Select dan picker = controlHeight, radius menurut Size.
-
-Belum: export Calendar membuat kontrol header sendiri (sekarang slot).
+- Export Calendar (2026-12-27): grid, header dan state sendiri seperti Calendar antd (onChange, onSelect, onPanelChange).
