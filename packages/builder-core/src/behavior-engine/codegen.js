@@ -2246,6 +2246,8 @@ function jointRules(template) {
         }
     }
     rules.push(`.${template.id}${only} > ${items} > *:hover,\n.${template.id}${only} > ${items} > *:focus-within {\n  position: relative;\n}\n`);
+    // The item that is on (antd's checked button, z-index 1) lies over its neighbours' borders: a stack of the box's own items, the box its own stacking context.
+    rules.push(`.${template.id}${only} > ${items} {\n  isolation: isolate;\n}\n`, `.${template.id}${only} > ${items} > [aria-checked="true"],\n.${template.id}${only} > ${items} > [aria-selected="true"] {\n  position: relative;\n  z-index: 1;\n}\n`);
     // The overlap runs down a stacked box, not across as the anatomy's direction writes it.
     const gap = template.display[box]?.gap;
     if (gap !== undefined && prop !== undefined) rules.push(`.${template.id}${only}[data-${prop}="vertical"] > ${items} > * + * {\n  margin-left: 0;\n  margin-top: min(0px, var(${cssVarOf(template.id, gap)}));\n}\n`);

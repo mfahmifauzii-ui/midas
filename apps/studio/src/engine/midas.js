@@ -139,7 +139,7 @@ function placeCornerBoxes(d) {
 }
 /** The boxes of a joined box's items (Space.Compact): the meeting corners are square. A box that left a joined box gets its corners back. */
 function joinItems(d, kids) {
-    const squared = new Map();
+    const squared = new Map(), onTop = new Set();
     const depth = n => { let at = 0; for (let p = d.get(n.parentId); p; p = d.get(p.parentId)) at++; return at; };
     // Outer boxes first: a joined box inside one hands the corners squared on it to its own items.
     for (const n of d.nodes.filter(n => n.joinChildren === true).sort((a, b) => depth(a) - depth(b))) {
@@ -150,12 +150,17 @@ function joinItems(d, kids) {
             const id = componentById(item.sourceId)?.behavior?.templateId;
             const box = (kids.get(item.id) || []).find(c => inner.includes(`${id}-${c.behavior?.group}`)) ?? item;
             squared.set(box, [...new Set([...outer, ...joinedCorners(i, items.length, n.layout === 'vertical')])].sort());
+            // The item that is on (a checked Radio button) lies over its neighbours' borders, as antd's checked button does.
+            const template = id && BEHAVIOR_TEMPLATES.get(id);
+            if (template?.toggle && resolveProps(template, item.behavior?.props ?? {})[template.toggle.prop] === true) onTop.add(item);
         });
     }
     for (const n of d.nodes) {
         const corners = squared.get(n);
         if (corners?.length) n.squareCorners = corners;
         else if (n.squareCorners) delete n.squareCorners;
+        if (onTop.has(n)) n.stackTop = true;
+        else if (n.stackTop) delete n.stackTop;
     }
 }
 /**
@@ -7703,7 +7708,9 @@ class DocumentModel {
                 else
                     maskFor.set(k.id, active);
             }
-            for (const n of pn?.layoutReverseZ && isAutoLayout(pn) ? [...rawKids].reverse() : rawKids) {
+            const stacked = pn?.layoutReverseZ && isAutoLayout(pn) ? [...rawKids].reverse() : rawKids;
+            // A joined box's item that is on paints last, over its neighbours (joinItems).
+            for (const n of stacked.some(k => k.stackTop) ? [...stacked.filter(k => !k.stackTop), ...stacked.filter(k => k.stackTop)] : stacked) {
                 if (visited.has(n.id))
                     continue;
                 visited.add(n.id);
