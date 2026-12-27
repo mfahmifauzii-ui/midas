@@ -20,12 +20,12 @@ test('the snapshot holds the three base collections and the two Motion collectio
     ]);
 });
 
-test('the snapshot plus the text styles: 430 variables with the known report', () => {
+test('the snapshot plus the text styles: 431 variables with the known report', () => {
     const plan = planFromSnapshot(BASE_SNAPSHOT);
     const per = {};
     for (const i of plan.items) per[i.collection] = (per[i.collection] || 0) + 1;
-    assert.deepEqual(per, { Primitives: 251, Typography: 31, Semantic: 135, 'Motion Duration': 3, 'Motion Easing': 3, 'Z-index': 7 });
-    assert.equal(plan.items.length, 430);
+    assert.deepEqual(per, { Primitives: 251, Typography: 31, Semantic: 136, 'Motion Duration': 3, 'Motion Easing': 3, 'Z-index': 7 });
+    assert.equal(plan.items.length, 431);
     assert.deepEqual(plan.report.derived.map(d => d.name), [
         'Primitives/transparent',
         'Semantic/controlHeightXL',
@@ -93,7 +93,7 @@ test('the gap and padding scales have five suffixed steps each', () => {
 
 test('Semantic holds the antd size scale as aliases, no literals', () => {
     const plan = planFromSnapshot(BASE_SNAPSHOT);
-    assert.equal(plan.items.filter(i => i.collection === 'Semantic' && i.type === 'number').length, 72, 'the size scale is present');
+    assert.equal(plan.items.filter(i => i.collection === 'Semantic' && i.type === 'number').length, 73, 'the size scale is present');
     for (const item of plan.items.filter(i => i.collection === 'Semantic')) {
         for (const value of Object.values(item.values)) {
             assert.ok(value.alias && !value.needsValue, `${item.name} aliases a base step`);
@@ -146,7 +146,7 @@ test('the snapshot plan applies and a second run is a no-op', () => {
     const store = { collections: [], items: [] };
     let n = 0;
     const first = applyBasePlan(store, planFromSnapshot(BASE_SNAPSHOT), () => `id${++n}`);
-    assert.deepEqual(first, { collections: 6, items: 430, modes: 7, aliases: 270 });
+    assert.deepEqual(first, { collections: 6, items: 431, modes: 7, aliases: 272 });
     assert.deepEqual(applyBasePlan(store, planFromSnapshot(BASE_SNAPSHOT), () => `id${++n}`), { collections: 0, items: 0, modes: 0, aliases: 0 });
 });
 

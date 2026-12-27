@@ -4185,6 +4185,25 @@
       }
     },
     {
+      "collection": "Semantic",
+      "name": "controlDotSize",
+      "type": "number",
+      "values": {
+        "Light": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "size/6"
+          }
+        },
+        "Dark": {
+          "alias": {
+            "collection": "Primitives",
+            "name": "size/6"
+          }
+        }
+      }
+    },
+    {
       "collection": "Primitives",
       "name": "size/22",
       "type": "number",
@@ -5607,6 +5626,7 @@
       "Semantic/controlOutlineWidth",
       "Semantic/controlInteractiveSize",
       "Semantic/controlIndicatorSize",
+      "Semantic/controlDotSize",
       "Primitives/size/22",
       "Primitives/size/64",
       "Primitives/size/66",

@@ -10,6 +10,9 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 /** The accent colour of a Color mode: default is the text colour, primary the brand colour, danger the error colour (Button's Color roles). */
 const ACCENT = { default: 'text', primary: 'brand', danger: 'danger' };
 
+/** The accent's hover, per Color mode. */
+const ACCENT_HOVER = { default: 'solid-hover', primary: 'brand-hover', danger: 'danger-hover' };
+
 /** @type {TemplateSchema} */
 export const CHECKBOX = {
     id: 'checkbox',
@@ -46,22 +49,22 @@ export const CHECKBOX = {
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromColor: ['box-bg', 'box-border', 'box-bg-checked', 'box-border-checked', 'box-border-hover', 'box-border-focus', 'box-bg-disabled', 'box-border-disabled', 'check-fg', 'dash-fg', 'glyph-fg-disabled', 'fg', 'fg-disabled'],
+        fromColor: ['box-bg', 'box-border', 'box-bg-checked', 'box-border-checked', 'box-bg-checked-hover', 'box-border-checked-hover', 'box-border-hover', 'box-border-focus', 'box-bg-disabled', 'box-border-disabled', 'check-fg', 'dash-fg', 'glyph-fg-disabled', 'fg', 'fg-disabled'],
         fromSize: ['boxSize', 'boxRadius', 'borderWidth', 'checkSize', 'indicatorSize', 'gap', 'labelTypography'],
     },
     tokenKinds: {
-        'box-bg': 'color', 'box-border': 'color', 'box-bg-checked': 'color', 'box-border-checked': 'color', 'box-border-hover': 'color', 'box-border-focus': 'color', 'box-bg-disabled': 'color', 'box-border-disabled': 'color',
+        'box-bg': 'color', 'box-border': 'color', 'box-bg-checked': 'color', 'box-border-checked': 'color', 'box-bg-checked-hover': 'color', 'box-border-checked-hover': 'color', 'box-border-hover': 'color', 'box-border-focus': 'color', 'box-bg-disabled': 'color', 'box-border-disabled': 'color',
         boxSize: 'length', boxRadius: 'length', borderWidth: 'length', checkSize: 'length', indicatorSize: 'length', gap: 'length', labelTypography: 'typography',
         'check-fg': 'color', 'dash-fg': 'color', 'glyph-fg-disabled': 'color', fg: 'color', 'fg-disabled': 'color',
     },
     tokenRoles: {
-        'box-bg': 'transparent', 'box-border': 'border', 'box-bg-checked': ACCENT, 'box-border-checked': ACCENT, 'box-border-hover': ACCENT, 'box-border-focus': ACCENT, 'box-bg-disabled': 'bg-disabled', 'box-border-disabled': 'border',
+        'box-bg': 'transparent', 'box-border': 'border', 'box-bg-checked': ACCENT, 'box-border-checked': ACCENT, 'box-bg-checked-hover': ACCENT_HOVER, 'box-border-checked-hover': 'transparent', 'box-border-hover': ACCENT, 'box-border-focus': ACCENT, 'box-bg-disabled': 'bg-disabled', 'box-border-disabled': 'border',
         boxSize: 'box-size', boxRadius: 'radius-sm', borderWidth: 'border-width', checkSize: 'icon-sm', indicatorSize: 'indicator-size', gap: 'gap', labelTypography: { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' },
         'check-fg': 'bg', 'dash-fg': ACCENT, 'glyph-fg-disabled': 'fg-disabled', fg: 'fg', 'fg-disabled': 'fg-disabled',
     },
     // Checked swaps the box colours; Disabled is declared last, so it wins over Checked. The glyph colours are the icon slots' own tokens.
     persistentStates: {
-        checked: { prop: 'checked', tokens: { 'box-bg': 'box-bg-checked', 'box-border': 'box-border-checked' } },
+        checked: { prop: 'checked', tokens: { 'box-bg': 'box-bg-checked', 'box-border': 'box-border-checked' }, previews: { hover: { 'box-bg': 'box-bg-checked-hover', 'box-border': 'box-border-checked-hover' } } },
         // Indeterminate swaps no token (the box keeps its colours, the square is the mark); it is a state so the root says it as an attribute.
         indeterminate: { prop: 'indeterminate', tokens: {} },
         disabled: { prop: 'disabled', tokens: { 'box-bg': 'box-bg-disabled', 'box-border': 'box-border-disabled', fg: 'fg-disabled', 'check-fg': 'glyph-fg-disabled', 'dash-fg': 'glyph-fg-disabled' } },

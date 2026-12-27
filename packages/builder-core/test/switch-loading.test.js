@@ -17,7 +17,8 @@ const button = TEMPLATES.get('button');
 
 test('the schema declares loading: a boolean that dims the root, blocks clicks, exclusive with disabled', () => {
     assert.deepEqual(validateTemplateSchema(structuredClone(sw)).filter(p => /loading|blockClick|spinner|parent/i.test(p)), []);
-    assert.deepEqual(sw.props.loading, { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'disabled', clearsPreview: true, node: { key: 'root', field: 'opacity' } });
+    assert.deepEqual(sw.props.loading, { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'disabled', clearsPreview: true });
+    assert.deepEqual(sw.props.dimmed.node, { key: 'root', field: 'opacity' }, 'the opacity is written while loading or disabled');
     assert.equal(sw.props.disabled.exclusiveWith, 'loading');
     assert.deepEqual(sw.element.blockClickProps, ['loading']);
 });

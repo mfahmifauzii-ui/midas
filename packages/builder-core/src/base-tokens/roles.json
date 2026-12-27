@@ -98,6 +98,7 @@
   "clear-hover": { "base": "Semantic/colorTextSecondary" },
   "box-size": { "base": "Semantic/controlInteractiveSize" },
   "indicator-size": { "base": "Semantic/controlIndicatorSize" },
+  "dot-size": { "base": "Semantic/controlDotSize" },
   "switch-height": { "base": "Semantic/switchTrackHeight" },
   "switch-height-sm": { "base": "Semantic/switchTrackHeightSM" },
   "switch-min-width": { "base": "Semantic/switchTrackMinWidth" },

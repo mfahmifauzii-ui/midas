@@ -2132,20 +2132,24 @@ function swapRules(template) {
 /**
  * The blocked rule of a template whose click a prop blocks (see element.blockClickProps): while blocked for a reason
  * other than its disabled state, the root draws at the loading opacity and takes no pointer, so hover, pressed and
- * focus cannot land on it either. Play and the export share it.
+ * focus cannot land on it either. A state in element.dimmedBy (a Switch's disabled) draws the same. Play and the export share it.
  * @param {import('../templates/schema.js').TemplateSchema} template
  * @returns {string[]}
  */
 function blockedRules(template) {
-    if (!(template.element.blockClickProps?.length ?? 0)) return [];
+    const blocks = (template.element.blockClickProps?.length ?? 0) > 0, dims = template.element.dimmedBy ?? [];
+    if (!blocks && !dims.length) return [];
     const enabled = DISABLEABLE.has(template.element.tag) ? ':not(:disabled)' : ':not([aria-disabled="true"])';
+    const targets = [...(blocks ? [`.${template.id}[data-blocked]${enabled}`] : []), ...dims.map(state => `.${template.id}${template.statePseudo[state]}`)];
+    const { fill = 'bg', stroke } = template.display.root;
     // The canvas dims the root layer (fill and border) and each child layer on its own. A group opacity would dim the children over the
     // page instead, so the root mixes its own colours with white and each child takes the opacity. Assumes a white page (the Play stage).
     // shortcut: mixes with #ffffff, not the page colour; upgrade when a Play stage has another background.
     // The border mixes with transparent: a transparent border (a solid Button) must stay clear over the mixed fill, and an opaque one over a white fill lands on the canvas colour.
     // shortcut: an opaque border over a non-white fill comes out slightly light; upgrade if a variant needs it.
     const mix = `${Math.round(LOADING_OPACITY * 100)}%`;
-    return [`.${template.id}[data-blocked]${enabled} {\n  background-color: color-mix(in srgb, var(${cssVarOf(template.id, 'bg')}) ${mix}, #ffffff);\n  border-color: color-mix(in srgb, var(${cssVarOf(template.id, 'border')}) ${mix}, transparent);\n  pointer-events: none;\n}\n`, `.${template.id}[data-blocked]${enabled} > * {\n  opacity: ${LOADING_OPACITY};\n}\n`];
+    const border = stroke ? `  border-color: color-mix(in srgb, var(${cssVarOf(template.id, stroke)}) ${mix}, transparent);\n` : '';
+    return [`${targets.join(', ')} {\n  background-color: color-mix(in srgb, var(${cssVarOf(template.id, fill)}) ${mix}, #ffffff);\n${border}  pointer-events: none;\n}\n`, `${targets.map(t => `${t} > *`).join(', ')} {\n  opacity: ${LOADING_OPACITY};\n}\n`];
 }
 
 /**

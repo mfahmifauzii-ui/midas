@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
 import { cssVarOf } from '../src/behavior-engine/tokens.js';
 import { previewOf } from '../src/behavior-engine/preview.js';
+import { LOADING_OPACITY } from '../src/behavior-engine/display.js';
 import { toDomTree } from '../src/prototype/dom-tree.js';
 import { modelFor, instanceFor } from './helpers/box-template.js';
 import { computed, elementsOf } from './helpers/play-compute.js';
@@ -51,7 +52,9 @@ for (const id of ['checkbox', 'radio', 'switch']) {
                 const play = computed(styles, element.chain);
                 const canvas = canvasOf(model, node === instance ? model.frame : node, shown);
                 for (const [name, want] of [['width', canvas.width], ['height', canvas.height], ['background-color', canvas.fill]]) {
-                    if (want !== undefined) assert.equal(play[name], want, `${id} ${state}: ${key} ${name}`);
+                    // A dimmed state (a disabled Switch) mixes the root's fill with the page instead of the canvas's layer opacity.
+                    const dimmed = key === 'root' && name === 'background-color' && (model.template.element.dimmedBy ?? []).some(s => props[s] === true);
+                    if (want !== undefined) assert.equal(play[name], dimmed ? `color-mix(in srgb, ${want} ${LOADING_OPACITY * 100}%, #ffffff)` : want, `${id} ${state}: ${key} ${name}`);
                 }
             }
         });

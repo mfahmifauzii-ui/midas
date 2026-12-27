@@ -4,14 +4,16 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 
 // Radio (standalone; Radio.Group belongs to a later tier): a round box and, beside it, its label. The box is a container of the anatomy (a group frame): it
 // draws the one border, the fill, the radius (the full radius, clamped to a circle) and its size, and holds the dot (checked), a managed icon slot. The label is
-// a managed text layer, made while the text is not empty and the switch is on. Checked recolours the border only (the box keeps its fill and the dot is the
-// mark, as in antd); Disabled is declared last, so it wins. Structure follows Ant Design (components/radio: checked, disabled); every value is a token.
+// a managed text layer, made while the text is not empty and the switch is on. Checked fills the box with the accent under a light dot (antd v6); Disabled is declared last, so it wins. Structure follows Ant Design (components/radio: checked, disabled); every value is a token.
 // Radio.Button (antd): `button` draws the radio as a button: no box, the root a bordered box of the control height with its label; checked recolours its border and
 // text (outline) or fills it (`solid`, antd's buttonStyle solid). A Radio Group with optionType button sets both on its radios and joins them (`joint`). `block` fills
 // the row and centres the label (a Group's block).
 
 /** The accent colour of a Color mode: default is the text colour, primary the brand colour, danger the error colour (Button's Color roles). */
 const ACCENT = { default: 'text', primary: 'brand', danger: 'danger' };
+
+/** The accent's hover, per Color mode. */
+const ACCENT_HOVER = { default: 'solid-hover', primary: 'brand-hover', danger: 'danger-hover' };
 
 /** @type {TemplateSchema} */
 export const RADIO = {
@@ -52,39 +54,42 @@ export const RADIO = {
         buttonChecked: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'button', is: true }, { prop: 'checked', is: true }] } } },
         solidChecked: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'button', is: true }, { prop: 'solid', is: true }, { prop: 'checked', is: true }] } } },
         disabled: { source: 'literal', type: 'boolean', default: false },
+        buttonDisabledChecked: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'button', is: true }, { prop: 'checked', is: true }, { prop: 'disabled', is: true }] } } },
     },
     tokens: {
-        fromColor: ['box-bg', 'box-border', 'box-border-checked', 'box-border-hover', 'box-border-focus', 'box-bg-disabled', 'box-border-disabled', 'dot-fg', 'dot-fg-disabled', 'fg', 'fg-disabled', 'root-bg', 'root-border', 'button-bg', 'button-border', 'accent', 'accent-text', 'button-bg-disabled'],
+        fromColor: ['box-bg', 'box-border', 'box-bg-checked', 'box-border-checked', 'box-bg-checked-hover', 'box-border-checked-hover', 'box-border-hover', 'box-border-focus', 'box-bg-disabled', 'box-border-disabled', 'dot-fg', 'dot-fg-disabled', 'fg', 'fg-disabled', 'root-bg', 'root-border', 'button-bg', 'button-border', 'accent', 'accent-text', 'accent-hover', 'button-bg-disabled', 'button-bg-disabled-checked'],
         fromSize: ['boxSize', 'boxRadius', 'borderWidth', 'indicatorSize', 'gap', 'labelTypography', 'rootBorderWidth', 'rootPaddingX', 'rootMinHeight', 'rootRadius', 'buttonPaddingX', 'buttonHeight', 'buttonRadius'],
     },
     tokenKinds: {
-        'box-bg': 'color', 'box-border': 'color', 'box-border-checked': 'color', 'box-border-hover': 'color', 'box-border-focus': 'color', 'box-bg-disabled': 'color', 'box-border-disabled': 'color',
+        'box-bg': 'color', 'box-border': 'color', 'box-bg-checked': 'color', 'box-border-checked': 'color', 'box-bg-checked-hover': 'color', 'box-border-checked-hover': 'color', 'box-border-hover': 'color', 'box-border-focus': 'color', 'box-bg-disabled': 'color', 'box-border-disabled': 'color',
         boxSize: 'length', boxRadius: 'length', borderWidth: 'length', indicatorSize: 'length', gap: 'length', labelTypography: 'typography',
         'dot-fg': 'color', 'dot-fg-disabled': 'color', fg: 'color', 'fg-disabled': 'color',
-        'root-bg': 'color', 'root-border': 'color', 'button-bg': 'color', 'button-border': 'color', accent: 'color', 'accent-text': 'color', 'button-bg-disabled': 'color',
+        'root-bg': 'color', 'root-border': 'color', 'button-bg': 'color', 'button-border': 'color', accent: 'color', 'accent-text': 'color', 'button-bg-disabled': 'color', 'accent-hover': 'color', 'button-bg-disabled-checked': 'color',
         rootBorderWidth: 'length', rootPaddingX: 'length', rootMinHeight: 'length', rootRadius: 'length', buttonPaddingX: 'length', buttonHeight: 'length', buttonRadius: 'length',
     },
     tokenRoles: {
-        'box-bg': 'transparent', 'box-border': 'border', 'box-border-checked': ACCENT, 'box-border-hover': ACCENT, 'box-border-focus': ACCENT, 'box-bg-disabled': 'bg-disabled', 'box-border-disabled': 'border',
-        boxSize: 'box-size', boxRadius: 'radius-full', borderWidth: 'border-width', indicatorSize: 'indicator-size', gap: 'gap',
+        'box-bg': 'transparent', 'box-border': 'border', 'box-bg-checked': ACCENT, 'box-border-checked': ACCENT, 'box-bg-checked-hover': ACCENT_HOVER, 'box-border-checked-hover': 'transparent', 'box-border-hover': ACCENT, 'box-border-focus': ACCENT, 'box-bg-disabled': 'bg-disabled', 'box-border-disabled': 'border',
+        boxSize: 'box-size', boxRadius: 'radius-full', borderWidth: 'border-width', indicatorSize: 'dot-size', gap: 'gap',
         labelTypography: { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' },
-        'dot-fg': ACCENT, 'dot-fg-disabled': 'fg-disabled', fg: 'fg', 'fg-disabled': 'fg-disabled',
+        'dot-fg': 'bg', 'dot-fg-disabled': 'fg-disabled', fg: 'fg', 'fg-disabled': 'fg-disabled',
         // The root as a plain radio: no box of its own. As a button: antd's Radio.Button, a bordered box of the control height (Button's Size roles).
-        'root-bg': 'transparent', 'root-border': 'transparent', 'button-bg': 'bg', 'button-border': 'border', accent: ACCENT, 'accent-text': 'solid-text', 'button-bg-disabled': 'bg-disabled',
+        'root-bg': 'transparent', 'root-border': 'transparent', 'button-bg': 'bg', 'button-border': 'border', accent: ACCENT, 'accent-text': 'solid-text', 'button-bg-disabled': 'bg-disabled', 'accent-hover': ACCENT_HOVER, 'button-bg-disabled-checked': 'fill',
         rootBorderWidth: 'space-0', rootPaddingX: 'space-0', rootMinHeight: 'space-0', rootRadius: 'space-0', buttonPaddingX: { xs: 'padding-x-xs', sm: 'padding-x-sm', md: 'button-padding-x-md', lg: 'button-padding-x-lg', xl: 'button-padding-x-xl', default: 'button-padding-x-md' },
         buttonHeight: { xs: 'height-xs', sm: 'height-sm', md: 'height', lg: 'height-lg', xl: 'height-xl', default: 'height' },
         buttonRadius: { xs: 'radius-xs', sm: 'radius-sm', md: 'radius', lg: 'radius-lg', xl: 'radius-xl', default: 'radius' },
     },
-    // Checked recolours the border; Disabled is declared last, so it wins over Checked. The dot colours are the icon slot's own tokens.
+    // Checked fills the box and its border (antd); Disabled is declared last, so it wins over Checked. The dot colours are the icon slot's own tokens.
     persistentStates: {
-        checked: { prop: 'checked', tokens: { 'box-border': 'box-border-checked' } },
+        checked: { prop: 'checked', tokens: { 'box-bg': 'box-bg-checked', 'box-border': 'box-border-checked' }, previews: { hover: { 'box-bg': 'box-bg-checked-hover', 'box-border': 'box-border-checked-hover' } } },
         // Radio.Button: the root is the box; hover recolours its text (antd's buttonColor hover).
         button: { prop: 'button', marker: true, tokens: { 'root-bg': 'button-bg', 'root-border': 'button-border', rootBorderWidth: 'borderWidth', rootPaddingX: 'buttonPaddingX', rootMinHeight: 'buttonHeight', rootRadius: 'buttonRadius' }, previews: { hover: { fg: 'accent' } } },
         // Checked outline: the accent border and text; solid: the accent fill and border, the light text.
-        buttonChecked: { prop: 'buttonChecked', marker: true, tokens: { 'root-border': 'accent', fg: 'accent' } },
-        solidChecked: { prop: 'solidChecked', marker: true, tokens: { 'root-bg': 'accent', 'root-border': 'accent', fg: 'accent-text' } },
+        buttonChecked: { prop: 'buttonChecked', marker: true, tokens: { 'root-border': 'accent', fg: 'accent' }, previews: { hover: { 'root-border': 'accent-hover', fg: 'accent-hover' } } },
+        solidChecked: { prop: 'solidChecked', marker: true, tokens: { 'root-bg': 'accent', 'root-border': 'accent', fg: 'accent-text' }, previews: { hover: { 'root-bg': 'accent-hover', 'root-border': 'accent-hover', fg: 'accent-text' } } },
         block: { prop: 'block', marker: true, tokens: {} },
-        disabled: { prop: 'disabled', tokens: { 'box-bg': 'box-bg-disabled', 'box-border': 'box-border-disabled', fg: 'fg-disabled', 'dot-fg': 'dot-fg-disabled', 'root-bg': 'button-bg-disabled' } },
+        disabled: { prop: 'disabled', tokens: { 'box-bg': 'box-bg-disabled', 'box-border': 'box-border-disabled', fg: 'fg-disabled', 'dot-fg': 'dot-fg-disabled', 'root-bg': 'button-bg-disabled', 'root-border': 'button-border' } },
+        // A disabled checked button (antd): the neutral fill, declared after Disabled so it wins.
+        buttonDisabledChecked: { prop: 'buttonDisabledChecked', marker: true, tokens: { 'root-bg': 'button-bg-disabled-checked' } },
     },
     // A click selects the radio; it does not unselect it.
     // Exclusive within a box slot (a Radio Group's options): one option is selected at a time; a loose Radio is independent.
@@ -106,7 +111,7 @@ export const RADIO = {
         hover: { 'box-border': 'box-border-hover' },
         focus: { 'box-border': 'box-border-focus' },
     },
-    statePseudo: { hover: ':hover', focus: ':focus-visible', checked: '[data-checked]', button: '[data-button]', buttonChecked: '[data-button-checked]', solidChecked: '[data-solid-checked]', block: '[data-block]', disabled: ':disabled' },
+    statePseudo: { hover: ':hover', focus: ':focus-visible', checked: '[data-checked]', button: '[data-button]', buttonChecked: '[data-button-checked]', solidChecked: '[data-solid-checked]', block: '[data-block]', disabled: ':disabled', buttonDisabledChecked: '[data-button-disabled-checked]' },
     parts: [],
     playOnly: [],
     display: {

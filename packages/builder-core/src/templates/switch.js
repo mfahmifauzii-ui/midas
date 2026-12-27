@@ -1,4 +1,4 @@
-import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder } from './size-modes.js';
+import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
@@ -11,11 +11,14 @@ const twoSizes = (small, big) => ({ xs: small, sm: small, md: big, lg: big, xl: 
 
 // Switch: a track and, inside it, a handle. The root is the track (fill, radius, a fixed height and width, padding); the handle is a container of the anatomy (a
 // group frame with its own fill, radius and size). Checked moves the handle to the end of the track (the root's alignment is written by the prop) and swaps the
-// track colour; Disabled is declared last, so it wins. There is no border. Size is the antd small | default. Structure follows Ant Design
+// track colour; Disabled dims it as Loading does. There is no border. Size is the antd small | default. Structure follows Ant Design
 // (components/switch: checked, disabled, size); every value is a token.
 
 /** The accent colour of a Color mode: default is the text colour, primary the brand colour, danger the error colour (Button's Color roles). */
 const ACCENT = { default: 'text', primary: 'brand', danger: 'danger' };
+
+/** The accent's hover, per Color mode. */
+const ACCENT_HOVER = { default: 'solid-hover', primary: 'brand-hover', danger: 'danger-hover' };
 
 /** @type {TemplateSchema} */
 export const SWITCH = {
@@ -26,7 +29,7 @@ export const SWITCH = {
     isControl: true,
     // Tells its FormItem its value in the export.
     reportsValue: true,
-    element: { tag: 'button', attrs: { type: 'button', role: 'switch', tabindex: '0' }, disabledState: 'disabled', blockClickProps: ['loading'] },
+    element: { tag: 'button', attrs: { type: 'button', role: 'switch', tabindex: '0' }, disabledState: 'disabled', blockClickProps: ['loading'], dimmedBy: ['disabled'] },
     anatomy: [
         { id: 'innerOn', kind: 'frame', layout: 'horizontal', managed: true, shownWhen: { all: [{ prop: 'checked', is: true }, { prop: 'checkedKind', is: 'text' }, { prop: 'checkedChildren', empty: false }] } },
         { id: 'checkedChildren', kind: 'text', optional: true, managed: true, parent: 'innerOn', typography: 'text', shownWhen: { all: [{ prop: 'checked', is: true }, { prop: 'checkedKind', is: 'text' }, { prop: 'checkedChildren', empty: false }] } },
@@ -58,8 +61,11 @@ export const SWITCH = {
         // Checked writes the root's alignment: on puts the handle at the end of the track, off at the start.
         checked: { source: 'literal', type: 'boolean', default: false, node: { key: 'root', field: 'primaryAlign' } },
         // Loading dims the root and blocks clicks (the spinner shows); exclusive with Disabled, like Button.
-        loading: { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'disabled', clearsPreview: true, node: { key: 'root', field: 'opacity' } },
+        loading: { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'disabled', clearsPreview: true },
         disabled: { source: 'literal', type: 'boolean', default: false, exclusiveWith: 'loading' },
+        // The root's opacity while loading or disabled (antd).
+        dimmed: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'loading', is: true }, { prop: 'disabled', is: true }] } }, node: { key: 'root', field: 'opacity' } },
+        checkedDisabled: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'checked', is: true }, { prop: 'disabled', is: true }] } } },
         // Children per state (antd): a Text|Icon kind (segmented, remembered) plus the text and the icon
         // (both remembered, so toggling the state or the kind loses nothing).
         checkedKind: { source: 'literal', type: 'enum', options: ['text', 'icon'], default: 'text', control: 'segmented', slots: { icon: 'checkedIcon' } },
@@ -70,12 +76,12 @@ export const SWITCH = {
         uncheckedIcon: { source: 'literal', type: 'iconComponent', default: null, remembered: true, visibleIf: { prop: 'uncheckedKind', is: 'icon' } },
     },
     tokens: {
-        fromColor: ['track-bg', 'track-bg-checked', 'track-bg-disabled', 'track-bg-hover', 'track-bg-focus', 'handle-bg', 'wave-color'],
-        fromSize: ['trackHeight', 'trackWidth', 'trackPadding', 'handleSize', 'radiusFull', 'iconSize', 'textTypography', 'innerPadNear', 'innerPadFar', 'handle-shadow'],
+        fromColor: ['track-bg', 'track-bg-checked', 'track-bg-checked-hover', 'track-bg-hover', 'track-bg-focus', 'handle-bg', 'wave-color'],
+        fromSize: ['trackHeight', 'trackWidth', 'trackPadding', 'handleSize', 'radiusFull', 'iconSize', 'textTypography', 'innerPadNear', 'innerPadFar', 'handle-shadow', 'handle-shadow-off'],
     },
     tokenKinds: {
         trackHeight: 'length', trackWidth: 'length', trackPadding: 'length', handleSize: 'length', radiusFull: 'length', iconSize: 'length', textTypography: 'typography', innerPadNear: 'length', innerPadFar: 'length',
-        'track-bg': 'color', 'track-bg-checked': 'color', 'track-bg-disabled': 'color', 'track-bg-hover': 'color', 'track-bg-focus': 'color', 'handle-bg': 'color', 'handle-shadow': 'effect', 'wave-color': 'color',
+        'track-bg': 'color', 'track-bg-checked': 'color', 'track-bg-checked-hover': 'color', 'track-bg-hover': 'color', 'track-bg-focus': 'color', 'handle-bg': 'color', 'handle-shadow': 'effect', 'handle-shadow-off': 'effect', 'wave-color': 'color',
     },
     tokenRoles: {
         trackHeight: twoSizes('switch-height-sm', 'switch-height'),
@@ -84,15 +90,17 @@ export const SWITCH = {
         handleSize: twoSizes('switch-handle-sm', 'switch-handle'),
         radiusFull: 'radius-full',
         iconSize: twoSizes('icon-sm', 'icon-md'),
-        textTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
+        textTypography: 'text-xs',
         innerPadNear: 'switch-inner-pad-near',
         innerPadFar: twoSizes('switch-inner-pad-far-sm', 'switch-inner-pad-far'),
-        'track-bg': 'track-off', 'track-bg-checked': ACCENT, 'track-bg-disabled': 'border', 'track-bg-hover': 'track-off-hover', 'track-bg-focus': 'track-off-hover', 'handle-bg': 'solid-text', 'handle-shadow': 'shadow-handle', 'wave-color': ACCENT,
+        'track-bg': 'track-off', 'track-bg-checked': ACCENT, 'track-bg-checked-hover': ACCENT_HOVER, 'track-bg-hover': 'track-off-hover', 'track-bg-focus': 'track-off-hover', 'handle-bg': 'solid-text', 'handle-shadow': 'shadow-handle', 'handle-shadow-off': 'shadow-none', 'wave-color': ACCENT,
     },
-    // Checked swaps the track colour; Disabled is declared last, so it wins over Checked.
+    // Checked swaps the track colour; Disabled keeps it (antd dims the whole switch, see `dimmed`) and drops the handle's shadow.
     persistentStates: {
-        checked: { prop: 'checked', tokens: { 'track-bg': 'track-bg-checked' } },
-        disabled: { prop: 'disabled', tokens: { 'track-bg': 'track-bg-disabled' } },
+        checked: { prop: 'checked', tokens: { 'track-bg': 'track-bg-checked' }, previews: { hover: { 'track-bg': 'track-bg-checked-hover' } } },
+        disabled: { prop: 'disabled', tokens: { 'handle-shadow': 'handle-shadow-off' } },
+        // The checked track of a disabled switch: Checked's rule stands down while disabled, so this one (declared after) keeps the colour.
+        checkedDisabled: { prop: 'checkedDisabled', marker: true, tokens: { 'track-bg': 'track-bg-checked' } },
     },
     // A click turns Checked on and off.
     toggle: { prop: 'checked' },
@@ -114,7 +122,7 @@ export const SWITCH = {
         hover: { 'track-bg': 'track-bg-hover' },
         focus: { 'track-bg': 'track-bg-focus' },
     },
-    statePseudo: { hover: ':hover', focus: ':focus-visible', checked: '[data-checked]', disabled: ':disabled' },
+    statePseudo: { hover: ':hover', focus: ':focus-visible', checked: '[data-checked]', disabled: ':disabled', checkedDisabled: '[data-checked-disabled]' },
     playOnly: [
         { id: 'spin', reason: 'the spinner turns while loading: an animation, so the canvas draws the spinner at rest' },
         { id: 'loading-click', reason: 'a loading Switch fires no click: a click is an interaction the canvas does not have' },

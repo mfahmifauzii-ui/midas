@@ -434,6 +434,7 @@ function elementProblems(schema) {
     if (!isPlainObject(el.attrs)) out.push('element attrs must be an object');
     // A template may declare no disabled state (a non-interactive one); a name it does declare must be a persistent state.
     if (el.disabledState !== undefined && (!isPlainObject(schema.persistentStates) || !(el.disabledState in schema.persistentStates))) out.push(`element disabledState "${el.disabledState}" is not a persistent state`);
+    if (el.dimmedBy !== undefined && (!Array.isArray(el.dimmedBy) || el.dimmedBy.some(name => !schema.statePseudo?.[name]))) out.push('element dimmedBy must list states that have a statePseudo');
     if (!Array.isArray(el.blockClickProps)) out.push('element blockClickProps must be a list');
     else for (const prop of el.blockClickProps) {
         const def = isPlainObject(schema.props) ? schema.props[prop] : undefined;

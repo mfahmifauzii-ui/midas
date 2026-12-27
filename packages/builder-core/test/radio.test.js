@@ -18,7 +18,7 @@ test('Radio is a registered form control whose primary slot is the label; it has
     assert.ok(radio);
     assert.equal(radio.isControl, true);
     assert.equal(radio.primarySlot, 'label');
-    assert.deepEqual(Object.keys(radio.props), ['color', 'size', 'checked', 'hasLabel', 'label', 'button', 'solid', 'block', 'buttonChecked', 'solidChecked', 'disabled']);
+    assert.deepEqual(Object.keys(radio.props), ['color', 'size', 'checked', 'hasLabel', 'label', 'button', 'solid', 'block', 'buttonChecked', 'solidChecked', 'disabled', 'buttonDisabledChecked']);
 });
 
 test('a fresh instance shows ONE text node: the label; the label is never lost on a toggle', () => {
@@ -42,9 +42,9 @@ test('the box is round, bound to its tokens, and the one border-drawing element 
     assert.deepEqual(diagnoseDocument(doc).filter(f => f.severity === 'error' || f.code === 'part-missing'), []);
 });
 
-test('checked recolours the border only; disabled wins over checked', () => {
-    assert.deepEqual(radio.persistentStates.checked.tokens, { 'box-border': 'box-border-checked' });
-    assert.deepEqual(Object.keys(radio.persistentStates), ['checked', 'button', 'buttonChecked', 'solidChecked', 'block', 'disabled']);
+test('checked fills the box and its border; disabled wins over checked', () => {
+    assert.deepEqual(radio.persistentStates.checked.tokens, { 'box-bg': 'box-bg-checked', 'box-border': 'box-border-checked' });
+    assert.deepEqual(Object.keys(radio.persistentStates), ['checked', 'button', 'buttonChecked', 'solidChecked', 'block', 'disabled', 'buttonDisabledChecked']);
 });
 
 test('Radio.Button: the root is a bordered box of the control height, no round box; checked recolours (outline) or fills (solid)', () => {

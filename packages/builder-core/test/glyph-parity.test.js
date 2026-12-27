@@ -94,7 +94,7 @@ for (const [id, slots] of Object.entries(GLYPH_SLOTS)) {
     }
 }
 
-test('checkbox/radio sizes: box 16, border 1, radius 4, dot/dash 8', () => {
+test('checkbox/radio sizes: box 16, border 1, radius 4, dash 8, dot 6', () => {
     for (const id of ['checkbox', 'radio']) {
         const model = modelFor(TEMPLATES.get(id));
         const { vars } = previewOf(model.template, model.binding, modesOf(model), model.variables, {}, 'default');
@@ -102,7 +102,7 @@ test('checkbox/radio sizes: box 16, border 1, radius 4, dot/dash 8', () => {
         assert.equal(px('boxSize'), '16px', `${id} box is 16px`);
         assert.equal(px('borderWidth'), '1px', `${id} border is 1px`);
         if (id === 'checkbox') assert.equal(px('boxRadius'), '4px', 'checkbox radius is 4px');
-        assert.equal(px('indicatorSize'), '8px', `${id} dot/dash is 8px (50% of box)`);
+        assert.equal(px('indicatorSize'), id === 'radio' ? '6px' : '8px', `${id} mark: antd's 6px dot, 8px dash`);
     }
 });
 

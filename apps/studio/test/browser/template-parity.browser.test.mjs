@@ -105,6 +105,9 @@ const CASES = [
     { name: 'Checkable Tag', id: 'antd-checkable-tag', deps: [], pixelShare: 0.08 },
     { name: 'Checkable Tag checked', id: 'antd-checkable-tag', deps: [], pixelShare: 0.08, props: { checked: true } },
     { name: 'Switch', id: 'switch', deps: [] },
+    { name: 'Checkbox checked', id: 'checkbox', deps: [], pixelShare: 0.08, props: { checked: true } },
+    { name: 'Radio checked', id: 'radio', deps: [], pixelShare: 0.08, props: { checked: true } },
+    { name: 'Switch checked disabled', id: 'switch', deps: [], props: { checked: true, disabled: true } },
     // The stepper shows on hover only (antd), so Play is measured hovered and its border takes the hover colour: a looser share for that outline.
     { name: 'Input Number', id: 'inputnumber', deps: [], open: 'hover', pixelShare: 0.3 },
     { name: 'Input Number spinner', id: 'inputnumber', deps: [], props: { mode: 'spinner', value: '12' }, pixelShare: 0.3 },
@@ -238,7 +241,7 @@ for (const c of CASES) {
             const doc = window.midas.doc; const inst = doc.get(id);
             const w = Math.max(960, Math.round(inst.w) + 600), h = Math.max(360, Math.round(inst.h) + 480);
             const fills = white ? [{ type: 'solid', color: '#ffffff', opacity: 1, visible: true }] : [];
-            const frame = doc.add({ id: `parity-frame-${id}`, type: 'frame', name: 'Parity', parentId: null, x: 0, y: 0, w, h, fills, clip: true, component: false, visible: true });
+            const frame = doc.add({ id: `parity-frame-${id}`, type: 'frame', name: 'Parity', parentId: null, x: 0, y: 0, w, h, fills, clip: true, component: false, visible: true, opacity: 1 });
             inst.parentId = frame.id; inst.x = Math.round((w - inst.w) / 2); inst.y = Math.round((h - inst.h) / 2); doc.refresh(); doc.touch(inst); // rebuilds the child index, as instantiate does
         }), [id, c.frameFill === true]);
         await settle(page, 4);
