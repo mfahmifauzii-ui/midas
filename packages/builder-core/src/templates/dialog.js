@@ -1,5 +1,6 @@
 import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-modes.js';
 import { OK_TYPES } from './popconfirm.js';
+import { NOTICE_TYPES, TYPE_ICON_ROLE, typeColour } from './notification.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
 
@@ -7,11 +8,14 @@ import { OK_TYPES } from './popconfirm.js';
 const buttonSeed = (label, variant, color) => [{ template: 'button', props: { label }, modes: { variant, color }, follow: { size: 'size' } }];
 
 // Dialog (antd Modal structure): a box of a header (the title and a close icon), a body (the description) and a footer (Cancel and OK, antd's okText, cancelText, okType and confirmLoading).
+// `type` is antd's Modal.confirm family (info, success, warning, error; none for a plain dialog): its glyph before the title, in the type's colour.
 // Size is the five Midas steps (padding, gap, icon, typography). The close and the footer are layers made while their props are on, never hidden.
 // Opening and closing it is the Prototype's (Fase 2), not this template's. Ant Design structure only.
 
 /** The close is a quiet icon that darkens on hover (Play and the export only). */
 const CLOSE_TOKENS = { colour: 'closeFg', disabledColour: 'closeFg', size: 'closeSize', hoverColour: 'fg' };
+
+const COLOUR = typeColour();
 
 /** @type {TemplateSchema} */
 export const DIALOG = {
@@ -23,6 +27,7 @@ export const DIALOG = {
     element: { tag: 'div', attrs: { role: 'dialog' }, blockClickProps: [] },
     anatomy: [
         { id: 'header', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
+        { id: 'icon', kind: 'icon', parent: 'header', optional: true, managed: true },
         { id: 'title', name: 'Title', kind: 'text', parent: 'header', optional: true, fill: true, managed: true, typography: 'title', shownWhen: { prop: 'title', empty: false } },
         // The close is an icon in a box of its own: the dismiss press takes the box out.
         { id: 'closer', kind: 'frame', parent: 'header', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'closable', is: true } },
@@ -37,6 +42,7 @@ export const DIALOG = {
         { id: 'footerBox', kind: 'frame', parent: 'footer', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center' },
     ],
     icons: [
+        { show: 'iconShown', slot: 'icon', component: 'icon', label: 'Icon', role: TYPE_ICON_ROLE, tokens: { colour: 'icon', disabledColour: 'icon', size: 'iconSize' } },
         { show: 'closable', slot: 'close', component: 'closeIcon', role: 'close', tokens: CLOSE_TOKENS },
     ],
     rootLayout: 'vertical',
@@ -46,6 +52,9 @@ export const DIALOG = {
     rootWidth: 416,
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
+        type: { source: 'literal', type: 'enum', options: NOTICE_TYPES, default: 'none' },
+        ...COLOUR.props,
+        icon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'iconShown', is: true }, remembered: true },
         title: { source: 'literal', type: 'string', default: 'Dialog title', node: { key: 'title', field: 'text' } },
         closable: { source: 'literal', type: 'boolean', default: true },
         closeIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'closable', is: true }, remembered: true },
@@ -69,9 +78,10 @@ export const DIALOG = {
         { id: 'skeleton', name: 'Skeleton', description: 'The Skeleton shown while loading', holds: 'instance', min: 0, max: 1, accepts: ['antd-skeleton'], onlyAccepts: true, fill: true, layout: 'vertical', parent: 'loadingBox', seed: [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }] },
     ],
     tokens: {
-        fromSize: ['maskBg', 'bg', 'fg', 'fgSecondary', 'closeFg', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
+        fromSize: ['maskBg', 'bg', 'fg', 'fgSecondary', 'closeFg', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography', ...COLOUR.tokens],
     },
     tokenKinds: {
+        ...COLOUR.kinds,
         maskBg: 'color',
         bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', shadow: 'effect',
         padding: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', closeSize: 'length',
@@ -79,6 +89,7 @@ export const DIALOG = {
     },
     // The metrics are the Size ladder (xs to xl): padding, gap, the close icon and the typography. Font and radius follow the same Midas steps as Card and Alert.
     tokenRoles: {
+        ...COLOUR.roles,
         maskBg: 'bg-mask',
         bg: 'bg-elevated',
         fg: 'fg',
@@ -95,9 +106,9 @@ export const DIALOG = {
         titleTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
         bodyTypography: roleLadder(['text-sm', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
     },
-    persistentStates: { loading: { prop: 'loading', tokens: {}, marker: true } },
+    persistentStates: { loading: { prop: 'loading', tokens: {}, marker: true }, ...COLOUR.states },
     previewStates: {},
-    statePseudo: { loading: '[data-loading]' },
+    statePseudo: { loading: '[data-loading]', ...COLOUR.pseudo },
     parts: [],
     playOnly: [],
     press: [{ slot: 'closer', dismiss: true }],
@@ -116,6 +127,7 @@ export const DIALOG = {
         footerBox: { gap: 'gap' },
         title: { fill: 'fg', typography: 'titleTypography' },
         description: { fill: 'fgSecondary', typography: 'bodyTypography' },
+        icon: { size: 'iconSize' },
         close: { size: 'closeSize' },
     },
     events: [],

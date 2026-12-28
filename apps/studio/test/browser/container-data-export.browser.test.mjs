@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
+const IDS = ['antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -47,6 +47,7 @@ import { Dialog, useDialog } from './Dialog.tsx';
 import { Drawer } from './Drawer.tsx';
 import { Avatar } from './Avatar.tsx';
 import { Upload } from './Upload.tsx';
+import { Layout } from './Layout.tsx';
 import { Text } from './Text.tsx';
 import { Anchor } from './Anchor.tsx';
 import { Breadcrumb } from './Breadcrumb.tsx';
@@ -54,6 +55,7 @@ import { Spin } from './Spin.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { Progress } from './Progress.tsx';
 
+window.Dialog = Dialog;
 function Asker() {
   const [modal, holder] = useDialog();
   return <>{holder}<button id="ask" onClick={() => modal.confirm({ title: 'Delete it?', content: 'For good.', onOk: () => { window.asked = 'ok'; }, onCancel: () => { window.asked = 'cancel'; } })}>ask</button><button id="tell" onClick={() => modal.info({ title: 'Done' })}>tell</button></>;
@@ -91,6 +93,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Button id="off" href="#there" disabled label="Off" />
   <Button id="cjk" label="确定" />
   <Asker />
+  <Layout id="shell" collapsible breakpoint="xs" sider={<div>side</div>} content={<div>body</div>} onCollapse={(c, type) => { (window.siderFolds ??= []).push(type + ':' + c); }} />
   <Text id="ed" label="Old words" editable={{ onChange: v => { window.edited = v; } }} />
   <Upload id="up" multiple trigger={<b>Pick</b>} defaultFileList={[{ uid: 'old', name: 'old.txt', status: 'done' }]} beforeUpload={f => f.name !== 'keep.txt'} customRequest={({ file, onSuccess, onError }) => { setTimeout(() => (file.name === 'bad.txt' ? onError() : onSuccess()), 50); }} onChange={({ file, fileList }) => { (window.uploads ??= []).push([file.name, file.status ?? 'kept', fileList.length]); }} />
   <Anchor id="anchor" items={[{ key: 'a', title: 'Alpha', href: '#a' }, { key: 'b', title: 'Beta', href: '#b' }]} onChange={k => { window.anchored = k; }} />
@@ -363,5 +366,38 @@ test('useDialog: confirm asks with two buttons and leaves on either, info has on
     assert.equal(await dialogs.locator('.antd-dialog-cancelButton').isVisible(), false);
     await page.keyboard.press('Escape');
     assert.equal(await dialogs.count(), 0);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Dialog.confirm and its types draw without a hook, each with its glyph in its own colour', async () => {
+    const dialogs = page.locator('.antd-dialog-wrap .antd-dialog');
+    const colours = [];
+    for (const type of ['info', 'success', 'error', 'warning']) {
+        await page.evaluate(type => window.Dialog[type]({ title: type }), type);
+        await dialogs.waitFor();
+        colours.push(await dialogs.locator('.antd-dialog-icon').evaluate(n => getComputedStyle(n).color));
+        assert.equal(await dialogs.locator('.antd-dialog-icon svg').count(), 1, type);
+        await dialogs.locator('.antd-dialog-okButton button').click();
+        await page.waitForFunction(() => !document.querySelector('.antd-dialog-wrap'));
+    }
+    assert.equal(new Set(colours).size, 4, colours.join());
+    await page.evaluate(() => { window.handle = window.Dialog.confirm({ title: 'Static', content: 'No hook.' }); });
+    await dialogs.waitFor();
+    assert.equal(await dialogs.locator('.antd-dialog-cancelButton').isVisible(), true);
+    await page.evaluate(() => window.handle.destroy());
+    await page.waitForFunction(() => !document.querySelector('.antd-dialog-wrap'));
+    assert.deepEqual(page.errors, []);
+});
+
+test('Layout collapsible: the trigger folds the sider to collapsedWidth and back', async () => {
+    const box = page.locator('#shell .antd-layout-siderBox');
+    const width = () => box.evaluate(n => n.getBoundingClientRect().width);
+    await page.evaluate(() => { window.siderFolds = []; });
+    await page.locator('#shell .antd-layout-trigger').click();
+    assert.equal(await box.getAttribute('data-collapsed'), 'true');
+    assert.equal(await width(), 80);
+    await page.locator('#shell .antd-layout-trigger').click();
+    assert.equal(await box.getAttribute('data-collapsed'), null);
+    assert.deepEqual(await page.evaluate(() => window.siderFolds), ['clickTrigger:true', 'clickTrigger:false']);
     assert.deepEqual(page.errors, []);
 });

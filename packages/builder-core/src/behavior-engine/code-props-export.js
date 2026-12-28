@@ -13,6 +13,7 @@ export const codeParamsOf = template => [
     ...(template.element.strokeParts ? ['strokeWidth'] : []),
     ...(template.element.ownHref ? ['href'] : []),
     ...(template.element.editable ? ['editable'] : []),
+    ...(template.element.sider ? ['collapsible', 'defaultCollapsed', 'onCollapse', 'collapsedWidth = 80', 'trigger', 'reverseArrow', 'breakpoint', 'onBreakpoint'] : []),
 ];
 
 export const codePropNamesOf = template => codeParamsOf(template).map(p => p.split(' ')[0]);
@@ -24,6 +25,11 @@ export const codePropLinesOf = template => [
     ...(template.element.nests ? ["  /** antd's indicator: drawn in place of the built-in one. */", '  indicator?: ReactNode;', "  /** The content the spinner covers while spinning. */", '  children?: ReactNode;'] : []),
     ...(template.element.lineWidths ? ['  titleWidth?: number | string;', "  /** One width is the last line's, a list is each line's. */", '  paragraphWidth?: number | string | (number | string)[];'] : []),
     ...(template.element.ownHref ? ['  href?: string;'] : []),
+    ...(template.element.sider ? [
+        "  /** antd's Layout.Sider: a trigger under the sider folds it; `collapsed` given keeps the state the host's. */", '  collapsible?: boolean;', '  defaultCollapsed?: boolean;',
+        "  onCollapse?: (collapsed: boolean, type: 'clickTrigger' | 'responsive') => void;", '  collapsedWidth?: number;', "  /** The trigger's content; null draws none. */", '  trigger?: ReactNode;',
+        '  reverseArrow?: boolean;', "  breakpoint?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';", '  onBreakpoint?: (broken: boolean) => void;',
+    ] : []),
     ...(template.element.editable ? ["  /** antd's editable: an edit button turns the text into a field; Enter or leaving it keeps the text, Escape drops it. */", '  editable?: boolean | { onStart?: () => void; onChange?: (value: string) => void; onCancel?: () => void; onEnd?: () => void; maxLength?: number };'] : []),
     ...(template.element.strokeParts ? ["  /** A line's thickness in pixels. */", '  strokeWidth?: number;'] : []),
 ];
@@ -42,7 +48,33 @@ export function codePropsJsx(template, jsx) {
             .replace('      {...rest}\n', `      role={${picture} && alt ? 'img' : undefined}\n      aria-label={${picture} ? alt : undefined}\n      {...rest}\n`);
     }
     if (extraOf(template)) out = out.replace(`        {(closable === true) && <div className="${id}-closer"`, `        {extra !== undefined && <div className="${id}-extra">{extra}</div>}\n$&`);
-    const { nests, lineWidths, strokeParts, ownHref, editable } = template.element;
+    const { nests, lineWidths, strokeParts, ownHref, editable, sider } = template.element;
+    if (sider) {
+        const state = [
+            '  const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed ?? false);',
+            '  const collapsed = collapsedProp ?? innerCollapsed;',
+            "  const collapse = (next: boolean, type: 'clickTrigger' | 'responsive') => { setInnerCollapsed(next); onCollapse?.(next, type); };",
+            '  const collapsedRef = useRef(collapsed);',
+            '  collapsedRef.current = collapsed;',
+            '  useEffect(() => {',
+            '    if (!breakpoint) return;',
+            "    const media = window.matchMedia(`(max-width: ${{ xs: 479.98, sm: 575.98, md: 767.98, lg: 991.98, xl: 1199.98, xxl: 1599.98 }[breakpoint]}px)`);",
+            "    const apply = () => { onBreakpoint?.(media.matches); if (collapsedRef.current !== media.matches) collapse(media.matches, 'responsive'); };",
+            '    apply();',
+            "    media.addEventListener('change', apply);",
+            "    return () => media.removeEventListener('change', apply);",
+            '  }, [breakpoint]);',
+        ].join('\n');
+        const button = `{collapsible && trigger !== null && <button type="button" className="${id}-trigger" aria-label="Collapse" aria-expanded={!collapsed} onClick={() => collapse(!collapsed, 'clickTrigger')}>{trigger ?? (collapsed !== !!reverseArrow ? '›' : '‹')}</button>}`;
+        out = out
+            .replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), 'useState', 'useEffect', 'useRef', 'isValidElement', 'cloneElement'])].join(', ')} } from 'react';`)
+            .replace(/^import type \{ ([^}]*) \} from 'react';/m, (_, names) => `import type { ${[...new Set([...names.split(', '), 'ReactElement'])].join(', ')} } from 'react';`)
+            .replace('collapsed = false, ', 'collapsed: collapsedProp, ')
+            .replace(/^( {2}const blocked = [^\n]*\n)/m, `$1${state}\n`)
+            .replace(`{${sider.slot}}</div>}`, () => `{collapsed && isValidElement(${sider.slot}) && typeof ${sider.slot}.type !== 'string' ? cloneElement(${sider.slot} as ReactElement<{ inlineCollapsed?: boolean }>, { inlineCollapsed: true }) : ${sider.slot}}</div>}`)
+            .replace(`<div className="${id}-${sider.box}">`, () => `<div className="${id}-${sider.box}" data-collapsed={collapsed || undefined} style={collapsed ? { width: collapsedWidth, minWidth: 0, overflow: collapsedWidth ? undefined : 'hidden' } : undefined}>`)
+            .replace(new RegExp(`(<div className="${id}-${sider.slot}">.*\\n)( +)(</div>\\})`), (_, line, pad, close) => `${line}${pad}  ${button}\n${pad}${close}`);
+    }
     if (editable) {
         const field = `<textarea className="${id}-edit" autoFocus rows={1} maxLength={edit.maxLength} value={draft ?? ''} onChange={(e) => setDraft(e.target.value)} onBlur={() => endEdit(true)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); endEdit(true); } else if (e.key === 'Escape') endEdit(false); }} />`;
         const start = `<button type="button" className="${id}-edit-start" aria-label="Edit" onClick={() => { edit.onStart?.(); setDraft(String(label ?? '')); }}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M4 16.5V20h3.5L18 9.5 14.500 6 4 16.500zM19.500 8l1.200-1.200a1 1 0 0 0 0-1.400l-2.100-2.100a1 1 0 0 0-1.400 0L16 4.500 19.500 8z" fill="currentColor" /></svg></button>`;
@@ -74,6 +106,11 @@ export function codePropRules(template, css) {
         return [css,
             `.${id}-edit {\n  font: inherit;\n  color: inherit;\n  width: 100%;\n  border: 1px solid currentColor;\n  border-radius: 4px;\n  padding: 0 4px;\n  background: transparent;\n  resize: none;\n  field-sizing: content;\n}\n`,
             `.${id}-edit-start {\n  width: var(--${id}-icon-size, 1em);\n  height: var(--${id}-icon-size, 1em);\n  padding: 0;\n  margin-inline-start: 4px;\n  border: 0;\n  background: none;\n  cursor: pointer;\n  color: var(--${id}-copy-fg, currentColor);\n  vertical-align: middle;\n}\n`].join('\n');
+    }
+    if (template.element.sider) {
+        const { box } = template.element.sider;
+        // The difference blend reads on the dark sider and on the light one.
+        return `${css}\n.${id}-${box} {\n  position: relative;\n}\n.${id}-trigger {\n  margin-top: auto;\n  height: 48px;\n  flex: none;\n  border: 0;\n  background: none;\n  cursor: pointer;\n  font: inherit;\n  color: #fff;\n  mix-blend-mode: difference;\n}\n.${id}-${box}[data-collapsed] > .${id}-logoBox {\n  overflow: hidden;\n}\n`;
     }
     if (!template.element.nests) return css;
     return [css,

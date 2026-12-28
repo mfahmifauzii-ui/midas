@@ -17,7 +17,7 @@ const part = (id, name, template, parent, extra = {}) => ({
 export const LAYOUT = {
     id: 'antd-layout',
     name: 'Layout',
-    element: { tag: 'div', attrs: {}, blockClickProps: [] },
+    element: { sider: { box: 'siderBox', slot: 'sider' }, tag: 'div', attrs: {}, blockClickProps: [] },
     anatomy: [
         container('headerBox', 'hasHeader', { fill: true }),
         { id: 'bodyBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true },

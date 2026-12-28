@@ -163,13 +163,13 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Anchor | link bersarang, `affix`, `offsetTop`, `targetOffset`, `getCurrentAnchor`, ikut posisi gulir (`items`, `onChange`, `href` selesai di export 2026-12-28) |
 | Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, DirectoryTree (`defaultExpandAll` sudah ada di export) |
 | Typography | ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd (`editable` selesai di export 2026-12-28) |
-| Dialog | ikon per tipe dan `Modal.confirm` statis (`useDialog()` dengan `confirm`/`info`/`success`/`error`/`warning` selesai di export 2026-12-28) |
+| Dialog | isi belum menjorok di bawah judul seperti `Modal.confirm` (ikon per `type`, `Dialog.confirm` statis dan `useDialog()` selesai 2026-12-28) |
 | Drawer | `loading`, `push`, `resizable` (`extra` selesai di export 2026-12-28) |
 | Spin | `percent` 'auto' (`indicator`, membungkus isi selesai di export 2026-12-28) |
 | Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |
 | Progress | `percentPosition`; `strokeWidth` baru untuk line (export 2026-12-28), circle belum |
 | Upload | `itemRender`, `progress` (tampilan), `withCredentials` (`fileList`, `onChange`, `beforeUpload`, `action`, `customRequest`, `onRemove` selesai di export 2026-12-28) |
-| Layout Sider | `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; logo belum menyempit di canvas |
+| Layout Sider | logo belum menyempit di canvas; `zeroWidthTriggerStyle` (`collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`, `onCollapse` selesai di export 2026-12-28) |
 | Contoh | demo Alert banner marquee, demo Checkbox "check all" |
 
 Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).

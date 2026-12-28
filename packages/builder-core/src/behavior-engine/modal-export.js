@@ -24,32 +24,49 @@ export function modalJsx(template, jsx) {
     return out.replace(/\n {2}return \(\n( {4}<[\s\S]*?)\n {2}\);\n\}\);/, (_, panel) => `\n  const panel = (\n${panel}\n  );\n  if (open === undefined) return panel;\n  return <div className="${id}-wrap" ${side} data-no-mask={mask === false || undefined} onClick={(e) => { if (e.target === e.currentTarget && maskClosable !== false) { ${close}; } }}>{panel}</div>;\n});`);
 }
 
-/** antd's useModal for a centred panel: `const [modal, holder] = useDialog()`, then modal.confirm(config) or info/success/error/warning (one button) from any handler. */
+/** antd's useModal and Modal.confirm for a centred panel: `const [modal, holder] = useDialog()` or `Dialog.confirm(config)`; info, success, error and warning have one button. */
 export function modalApiJsx(template, jsx) {
     if (template.modal?.place !== 'center') return jsx;
     const name = /export const (\w+) = forwardRef/.exec(jsx)?.[1];
     if (!name) return jsx;
+    const typed = template.props.type !== undefined;
     const lines = [
         `export type ${name}Config = Omit<${name}Props, 'open' | 'content'> & { content?: string };`,
-        `export function use${name}() {`,
-        `  const [list, setList] = useState<(${name}Config & { key: number; single: boolean })[]>([]);`,
-        '  const next = useRef(0);',
-        '  const api = useMemo(() => {',
-        `    const opener = (single: boolean) => (config: ${name}Config) => {`,
-        '      const key = ++next.current;',
-        '      setList(l => [...l, { ...config, key, single }]);',
-        `      return { destroy: () => setList(l => l.filter(i => i.key !== key)), update: (part: ${name}Config) => setList(l => l.map(i => (i.key === key ? { ...i, ...part } : i))) };`,
-        '    };',
-        '    return { confirm: opener(false), info: opener(true), success: opener(true), error: opener(true), warning: opener(true) };',
-        '  }, []);',
-        '  const holder = <>{list.map(({ key, single, content, onClose, ...config }, i) => (',
-        `    <${name} closable={false} maskClosable={false} descriptionText={content} {...config} key={key} open closeOnEsc={config.closeOnEsc !== false && i === list.length - 1}`,
-        "      {...(single ? { 'data-no-cancel': true } : {})} onClose={() => { onClose?.(); setList(l => l.filter(x => x.key !== key)); }} />",
-        '  ))}</>;',
-        '  return [api, holder] as const;',
+        `type ${name}Item = ${name}Config & { key: number; single: boolean };`,
+        `let ${name}Key = 0;`,
+        `function ${name}Api(change: (next: (list: ${name}Item[]) => ${name}Item[]) => void) {`,
+        `  const opener = (single: boolean${typed ? `, type: NonNullable<${name}Props['type']>` : ''}) => (config: ${name}Config) => {`,
+        `    const key = ++${name}Key;`,
+        `    change(l => [...l, { ${typed ? 'type, ' : ''}...config, key, single }]);`,
+        `    return { destroy: () => change(l => l.filter(i => i.key !== key)), update: (part: ${name}Config) => change(l => l.map(i => (i.key === key ? { ...i, ...part } : i))) };`,
+        '  };',
+        `  return { ${[['confirm', false, 'warning'], ['info', true, 'info'], ['success', true, 'success'], ['error', true, 'error'], ['warning', true, 'warning']].map(([key, single, type]) => `${key}: opener(${single}${typed ? `, '${type}'` : ''})`).join(', ')}, destroyAll: () => change(() => []) };`,
         '}',
+        `function ${name}Holder({ list, change }: { list: ${name}Item[]; change: (next: (list: ${name}Item[]) => ${name}Item[]) => void }) {`,
+        '  return <>{list.map(({ key, single, content, onClose, ...config }, i) => (',
+        `    <${name} closable={false} maskClosable={false} descriptionText={content} {...config} key={key} open closeOnEsc={config.closeOnEsc !== false && i === list.length - 1}`,
+        "      {...(single ? { 'data-no-cancel': true } : {})} onClose={() => { onClose?.(); change(l => l.filter(x => x.key !== key)); }} />",
+        '  ))}</>;',
+        '}',
+        `export function use${name}() {`,
+        `  const [list, setList] = useState<${name}Item[]>([]);`,
+        `  const api = useMemo(() => ${name}Api(setList), []);`,
+        `  return [api, <${name}Holder list={list} change={setList} />] as const;`,
+        '}',
+        // The static calls draw in a root of their own, outside the app's tree (no context reaches them, as with antd's).
+        `let ${name}List: ${name}Item[] = [];`,
+        `let ${name}Root: Root | undefined;`,
+        `function ${name}Change(next: (list: ${name}Item[]) => ${name}Item[]) {`,
+        `  ${name}List = next(${name}List);`,
+        `  ${name}Root ??= createRoot(document.body.appendChild(document.createElement('div')));`,
+        `  ${name}Root.render(<${name}Holder list={${name}List} change={${name}Change} />);`,
+        '}',
+        `export const ${name} = Object.assign(${name}Base, ${name}Api(${name}Change));`,
     ];
-    return `${jsx.replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), 'useState', 'useMemo', 'useRef'])].join(', ')} } from 'react';`).trimEnd()}\n\n${lines.join('\n')}\n`;
+    return `${jsx
+        .replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), 'useState', 'useMemo'])].join(', ')} } from 'react';\nimport { createRoot, type Root } from 'react-dom/client';`)
+        .replace(`export const ${name} = forwardRef`, () => `const ${name}Base = forwardRef`)
+        .trimEnd()}\n\n${lines.join('\n')}\n`;
 }
 
 /** The wrapper's rules, after the component's own: the mask's colour is the panel's variable, declared again on the wrapper, which holds the panel. */

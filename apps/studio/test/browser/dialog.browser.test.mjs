@@ -24,8 +24,9 @@ async function frameWithRoom(page, id, room) {
 
 // Every state names all of its props: a value set in one state stays for the next.
 const STATES = [
-    { name: 'full', props: { title: 'Dialog title', closable: true, description: true, footer: true } },
-    { name: 'no-close', props: { title: 'Dialog title', closable: false, description: true, footer: true } },
+    { name: 'full', props: { type: 'none', title: 'Dialog title', closable: true, description: true, footer: true } },
+    { name: 'typed', props: { type: 'error', title: 'Dialog title', closable: true, description: true, footer: true } },
+    { name: 'no-close', props: { type: 'none', title: 'Dialog title', closable: false, description: true, footer: true } },
     { name: 'no-description', props: { title: 'Dialog title', closable: true, description: false, footer: true } },
     { name: 'no-title', props: { title: '', closable: true, description: true, footer: true } },
 ];
