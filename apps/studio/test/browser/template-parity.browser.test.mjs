@@ -211,6 +211,7 @@ const CASES = [
     { name: 'List loading', id: 'list', deps: ['antd-list-item', 'antd-divider', 'antd-pagination-item', 'antd-pagination', 'antd-skeleton'], props: { loading: true }, pixelShare: 0.08 },
     { name: 'List load more', id: 'list', deps: ['antd-avatar', 'antd-link', 'button', 'antd-list-item', 'antd-divider', 'antd-pagination-item', 'antd-pagination', 'antd-skeleton'], props: { hasLoadMore: true }, pixelShare: 0.08, frameFill: true },
     { name: 'List Item extra', id: 'antd-list-item', deps: ['antd-avatar', 'antd-link', 'button'], props: { hasExtra: true }, pixelShare: 0.08 },
+    { name: 'Card tabs', id: 'antd-card', deps: ['button', 'antd-link', 'icon-button', 'antd-skeleton', 'antd-badge', 'antd-tab', 'antd-tab-pane', 'antd-tabs'], props: { hasTabs: true }, pixelShare: 0.08, frameFill: true },
     { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
     { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true }, frameFill: true },
 ];

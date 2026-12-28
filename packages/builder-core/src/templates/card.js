@@ -43,6 +43,8 @@ export const CARD = {
         // The head: the title fills it, so the extra sits at its end. Its bottom border divides it from what follows.
         { id: 'header', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', strokeSides: 'bottom', managed: true, fill: true, shownWhen: { prop: 'header', is: true } },
         { id: 'title', name: 'Title', kind: 'text', parent: 'header', optional: true, managed: true, fill: true, typography: 'title', shownWhen: { prop: 'title', empty: false } },
+        // antd's tabList: a Tabs under the head.
+        { id: 'tabsBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', managed: true, fill: true, shownWhen: { prop: 'hasTabs', is: true } },
         // The body is the frame that holds the children (no layer between): three lines of text to start, which the designer replaces or drops others beside.
         { id: 'belowBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', managed: true, fill: true, shownWhen: COVER_BELOW },
         { id: 'bodyBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
@@ -70,6 +72,7 @@ export const CARD = {
         header: { source: 'literal', type: 'boolean', default: true },
         title: { source: 'literal', type: 'string', default: 'Card title', node: { key: 'title', field: 'text' }, visibleIf: { prop: 'header', is: true } },
         extra: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'header', is: true } },
+        hasTabs: { source: 'literal', type: 'boolean', default: false },
         cover: { source: 'literal', type: 'boolean', default: false },
         // Where the cover sits; a Prop, not a slot. It starts below the head.
         coverPosition: { source: 'literal', type: 'enum', options: ['above', 'below'], labels: { above: 'Above header', below: 'Below header' }, default: 'below', visibleIf: { prop: 'cover', is: true } },
@@ -83,6 +86,7 @@ export const CARD = {
     // boolean props that show them). Extra starts with a Link ("More", the primary link colour), each action with an Icon Button: their own hover applies.
     slots: [
         { id: 'extraContent', name: 'Extra', description: 'A Link or Button at the end of the head', holds: 'instance', min: 0, max: 1, accepts: ['button', 'antd-link'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', parent: 'header', shownWhen: { prop: 'extra', is: true }, seed: [{ template: 'antd-link', props: { label: 'More' }, follow: { size: 'size' } }] },
+        { id: 'tabs', name: 'Tabs', description: 'The Tabs under the head (antd tabList)', holds: 'instance', min: 0, max: 1, accepts: ['antd-tabs'], onlyAccepts: true, showEmpty: true, fill: true, layout: 'vertical', parent: 'tabsBox', seed: [{ template: 'antd-tabs', follow: { size: 'size' }, fill: true }] },
         { id: 'body', name: 'Body', description: 'The content of the card: anything', holds: 'content', min: 0, showEmpty: true, fill: true, layout: 'vertical', box: 'bodyBox' },
         { id: 'skeleton', name: 'Skeleton', description: 'The Skeleton the body shows while loading', holds: 'instance', min: 0, max: 1, accepts: ['antd-skeleton'], onlyAccepts: true, fill: true, layout: 'vertical', parent: 'loadingBox', seed: [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }] },
         { id: 'coverPicture', name: 'Cover', description: 'The cover picture: above the head or below it', holds: 'image', box: ['aboveBox', 'belowBox'], showEmpty: true, fill: true, layout: 'vertical' },
