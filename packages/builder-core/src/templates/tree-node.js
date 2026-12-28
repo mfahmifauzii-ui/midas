@@ -20,9 +20,11 @@ export const TREE_NODE = {
         { id: 'chevron', kind: 'glyph', glyph: 'chevronDown', optional: true, managed: true, shownWhen: { prop: 'hasChildren', is: true } },
         // The checkbox's box, between the chevron and the label (antd's switcher, checkbox, title), there while Checkable is on.
         { id: 'checkBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'checkable', is: true } },
+        // antd's showIcon: the node's icon, before its title.
+        { id: 'nodeIcon', kind: 'icon', optional: true, managed: true },
         { id: 'label', kind: 'text', optional: true, managed: true, typography: 'text', shownWhen: { prop: 'label', empty: false } },
     ],
-    icons: [],
+    icons: [{ show: 'showIcon', slot: 'nodeIcon', component: 'nodeIcon', role: 'default', tokens: { colour: 'fg', disabledColour: 'fg-disabled', size: 'chevronSize' } }],
     slots: [
         // The node's checkbox (Tree Checkable): a label-less Checkbox in its box between the chevron and the label, put in by the sync while the prop holds. In a Tree it is its own
         // state (checking it does not select the row); in a TreeSelect with treeCheckable it is the node's pick (`link`).
@@ -41,6 +43,9 @@ export const TREE_NODE = {
         // Set by the Tree (propagate): the guide line.
         showLine: { source: 'literal', type: 'boolean', default: false },
         selected: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Tree (propagate): the node's icon.
+        showIcon: { source: 'literal', type: 'boolean', default: false },
+        nodeIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'showIcon', is: true }, remembered: true },
         // Set by a TreeSelect with treeCheckable (propagate): the checkbox is the node's pick, so checking it selects the node and a click on the node checks it (Play, link.js).
         checkSelects: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
@@ -98,6 +103,7 @@ export const TREE_NODE = {
         root: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', minHeight: 'rowMin', gap: 'gap' },
         guide: { fill: 'lineColor', width: 'lineWidth' },
         chevron: { fill: 'fg', size: 'chevronSize' },
+        nodeIcon: { size: 'chevronSize' },
         label: { fill: 'fg', typography: 'textTypography' },
     },
     events: [],

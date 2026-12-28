@@ -84,6 +84,7 @@ const CASES = [
     { name: 'Descriptions vertical bordered', id: 'antd-descriptions', deps: ['antd-descriptions-item'], props: { bordered: true, layout: 'vertical' } },
     { name: 'Tree', id: 'antd-tree', deps: ['antd-tree-node'] },
     { name: 'Tree checkable', id: 'antd-tree', deps: ['checkbox', 'antd-tree-node'], props: { checkable: true } },
+    { name: 'Tree show icon', id: 'antd-tree', deps: ['checkbox', 'antd-tree-node'], props: { showIcon: true, checkable: true }, pixelShare: 0.08 },
     { name: 'Tree show line', id: 'antd-tree', deps: ['antd-tree-node'], props: { showLine: true }, childBox: 'itemsBox', childProps: [{ hasChildren: true }, { level: 'l2', hasChildren: true }, { level: 'l3' }, { level: 'l2' }] },
     { name: 'Table', id: 'antd-table', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'] },
     { name: 'Select', id: 'antd-select', deps: ['antd-select-option'] },
