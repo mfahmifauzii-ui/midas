@@ -11,7 +11,7 @@ Status (2026-12-28): audit selesai; urutan kerja 1 sampai 12 dibangun (2026-12-2
 | Komponen (template) | Sudah ada | Selisih dari antd |
 |---|---|---|
 | Input (`input`) | variant (outlined, filled, borderless, underlined seperti v6, 2026-12-27), status, size, value, placeholder, min/maxLength, allowClear, showCount, prefix, suffix, disabled, readOnly; kind text, password, textarea (rows, autoSize, resize) | `addonBefore`/`addonAfter` lewat Space.Compact + Space Addon (antd v5 sendiri mengarahkan ke Space.Compact); `count` (strategy, max, exceedFormatter); Password `visibilityToggle` (selalu ada mata); `onPressEnter` dan `onClear` di export selesai (2026-12-28) |
-| Search Field (`antd-search`) | Input disambung tombol search seperti antd, `enterButton`, `loading`, placeholder, allowClear, disabled (selesai 2026-12-26) | `onSearch` di export; tombol berteks (ganti Icon Button dengan Button di slot) |
+| Search Field (`antd-search`) | Input disambung tombol search seperti antd, `enterButton`, `loading`, placeholder, allowClear, disabled (selesai 2026-12-26) | `onSearch` di export selesai (2026-12-28); tombol berteks (ganti Icon Button dengan Button di slot) |
 | Autocomplete (`antd-autocomplete`) | Input family, daftar Select Option yang disaring di Play | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`/`onSearch`/`onSelect` di export, isi TextArea, opsi berkelompok; export belum menyimpan state saran |
 | Checkbox (`checkbox`) | checked, indeterminate, label, disabled, Color, Size | lengkap untuk prop antd; demo "check all" (Group + indeterminate) belum ada sebagai contoh |
 | Radio (`radio`) dan Radio Group (`antd-radio-group`) | checked, label, disabled; Group: direction, disabled, options/value di export; Radio.Button `optionType`, `buttonStyle`, `block` (selesai 2026-12-26) | - |
@@ -36,11 +36,11 @@ Status (2026-12-28): audit selesai; urutan kerja 1 sampai 12 dibangun (2026-12-2
 
 | Komponen | Sudah ada | Selisih dari antd |
 |---|---|---|
-| Alert (`antd-alert`) | type, Variant, showIcon, title, description, action, closable, banner, Size | antd tidak punya Variant (tambahan Midas, tetap); `afterClose`/`onClose` di export; demo banner loop (marquee) |
+| Alert (`antd-alert`) | type, Variant, showIcon, title, description, action, closable, banner, Size | antd tidak punya Variant (tambahan Midas, tetap); `onClose` di export sudah ada; `afterClose`; demo banner loop (marquee) |
 | Dialog / Modal (`antd-dialog`) | title, closable, close icon, description, footer (slot Button), closeOnEsc, Size; buka dan tutup lewat overlay Prototype | `okText`, `cancelText`, `okType`, `confirmLoading` selesai (2026-12-26: Cancel dan OK Button asli di footer, keduanya menutup dialog); `centered`, `mask` dan `maskClosable` (masih milik aksi overlay Prototype), `loading` selesai (2026-12-28: Skeleton menggantikan body dan footer); `onOk` (export memakai onConfirm), `Modal.confirm/info/...` dan `useModal` |
 | Spin (`antd-spin`) | spinning, type (dots, arc, ring), Color, Size | `tip` selesai (2026-12-26: baris di bawah indikator, root jadi kolom); `percent` selesai (2026-12-28; `'auto'` belum); `delay`, `fullscreen`, Spin yang membungkus isi (children diredupkan) |
-| Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow`, `pointAtCenter`, `trigger`, `color` (preset) selesai (2026-12-26); latar colorBgSpotlight, padding 6 x 8, shadow seperti antd selesai (2026-12-26); `mouseEnterDelay`/`mouseLeaveDelay`, `open` terkendali di export |
-| Popover (`antd-popover`) | Button trigger, panel judul, deskripsi, isi, aksi, placement | `arrow`, `pointAtCenter`, `trigger` selesai (2026-12-26, hover bawaan seperti antd); `open`/`onOpenChange` di export |
+| Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow`, `pointAtCenter`, `trigger`, `color` (preset) selesai (2026-12-26); latar colorBgSpotlight, padding 6 x 8, shadow seperti antd selesai (2026-12-26); `mouseEnterDelay`/`mouseLeaveDelay`; `open` terkendali di export selesai (2026-12-28) |
+| Popover (`antd-popover`) | Button trigger, panel judul, deskripsi, isi, aksi, placement | `arrow`, `pointAtCenter`, `trigger` selesai (2026-12-26, hover bawaan seperti antd); `open`/`onOpenChange` di export selesai (2026-12-28) |
 | Skeleton (`antd-skeleton`) | type text, paragraph, avatar, button, input, image, node; active; shape; block | `paragraph.rows` (1 sampai 6) dan `round` selesai (2026-12-26); lebar baris, `title.width`, `loading` yang membungkus isi |
 
 ## Navigasi dan tata letak

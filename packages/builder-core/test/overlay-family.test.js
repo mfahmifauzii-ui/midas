@@ -36,7 +36,7 @@ test('the Popover opens its panel from the trigger and depends on the Button', (
         assert.deepEqual(out.problems, []);
         return out.files['Popover.tsx'] ?? out.files['Popover.tsx'];
     })();
-    assert.match(jsx, /const \[open, setOpen\] = useState\(false\);/);
+    assert.match(jsx, /const open = openProp \?\? openLocal;/);
 });
 
 test('the Drawer is 400 wide, closes on its close icon and on Escape, and slides in from the right', () => {
