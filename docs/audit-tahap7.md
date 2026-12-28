@@ -4,7 +4,7 @@ Tanggal: 2026-12-25. Pembanding: API dan demo antd v5 dari dokumentasi antd. Sum
 
 Pengecualian sama dengan definisi selesai (roadmap bagian 2): `className`, `style`, `prefixCls`, `classNames`, `styles`, `rootClassName`; demo `debug`, `_semantic`, `component-token`, `style-class`. Callback antd (`onChange` dan sejenisnya) dicatat hanya bila export belum melaporkannya.
 
-Status (2026-12-28): audit selesai; urutan kerja 1 sampai 12 dibangun (2026-12-26 sampai 27), lalu cek tampilan terhadap source antd v6 per komponen (bagian Outline), selesai untuk semua komponen 2026-12-28. Selisih yang masih terbuka tertulis di kolom kanan tiap tabel.
+Status (2026-12-28): ringkasan yang belum ada di bagian "Masih terbuka" (paling bawah). Audit selesai; urutan kerja 1 sampai 12 dibangun (2026-12-26 sampai 27), lalu cek tampilan terhadap source antd v6 per komponen (bagian Outline), selesai untuk semua komponen 2026-12-28. Selisih yang masih terbuka tertulis di kolom kanan tiap tabel.
 
 ## Form dan input
 
@@ -57,9 +57,9 @@ Status (2026-12-28): audit selesai; urutan kerja 1 sampai 12 dibangun (2026-12-2
 
 SectionHeader, Profile, Filter Bar, Chart, Leaderboard, Goal Card, CellValue, Code Cell, Table Toolbar, PageHeader dan Icon Button tidak punya padanan antd v5 (PageHeader ada di antd v4 dan ProComponents). Tidak diaudit terhadap antd; strukturnya mengikuti Modula atau keputusan user.
 
-## Urutan kerja berikutnya (usulan)
+## Urutan kerja (sudah dibangun, 2026-12-26 sampai 27)
 
-Disusun dari yang paling sering dipakai di halaman CMS:
+Catatan sejarah; yang masih terbuka ada di bagian "Masih terbuka".
 
 1. Radio.Button (`optionType`, `buttonStyle`, `block`) dan Tag status serta CheckableTag
 2. Input.Search `enterButton` dan `loading`; Input `addonBefore`/`addonAfter`
@@ -109,3 +109,31 @@ Ditutup sesudahnya (2026-12-28): progress Notification bergradasi (stop terikat 
 Timeline Item (2026-12-28): judul, deskripsi dan label mengisi kolomnya sehingga membungkus di canvas seperti di Play, rata ke rail; parity teks panjang (mode label dan right) lolos di semua Size.
 
 Selisih tampilan di bagian ini sudah tertutup. Selisih prop dan perilaku masih terbuka di kolom kanan tabel di atas.
+
+## Masih terbuka (2026-12-28)
+
+Ringkasan kolom kanan tabel di atas.
+
+| Area | Belum ada |
+|---|---|
+| Input | `count` (strategy, max, exceedFormatter); Password `visibilityToggle`; Search dengan tombol berteks |
+| Autocomplete | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`/`onSearch`/`onSelect` di export, TextArea, opsi berkelompok, state saran di export |
+| Cascader | `loadData`, `Cascader.Panel` |
+| Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `disabledDate` di export |
+| Time Picker | format selain HH:mm(:ss), `showNow`, `RangePicker`, `disabledTime` |
+| Calendar | `cellRender`, `headerRender`, `showWeek` |
+| List | `itemLayout: 'vertical'`, `grid` |
+| Tree | `blockNode`, `draggable`, garis leluhur, `defaultExpandAll`, `DirectoryTree` |
+| Card | `Card.Grid` |
+| Empty | `imageStyle` |
+| Typography | `editable`; ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd |
+| Alert | demo banner marquee |
+| Dialog | `centered`, `mask`, `maskClosable`, `confirm`/`info`, `useModal`, `onOk` |
+| Spin | `percent` 'auto'; membungkus isi |
+| Skeleton | lebar baris, `title.width` |
+| Breadcrumb | menu dropdown per item, `params`, dropdown truncated di export |
+| Anchor | link bersarang, `affix`, `offsetTop`/`targetOffset` |
+| Layout Sider | `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; logo belum menyempit di canvas |
+| Contoh | demo Checkbox "check all" |
+
+Belum diverifikasi untuk pekerjaan prop 2026-12-28: seluruh suite browser dan `code-review`. Hanya dicek unit test (belum di browser): Skeleton `loading`, Alert `afterClose`, Cascader `displayRender`; delay Tooltip/Popover di export.
