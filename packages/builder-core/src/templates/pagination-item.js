@@ -31,30 +31,34 @@ export const PAGINATION_ITEM = {
         live: { source: 'literal', type: 'boolean', default: true, derived: { when: { prop: 'muted', is: false } } },
     },
     tokens: {
-        fromSize: ['cell', 'radius', 'pageTypography', 'bg', 'bg-disabled', 'fg', 'fg-disabled', 'page-current', 'page-current-fg', 'page-hover'],
+        fromSize: ['cell', 'radius', 'pageTypography', 'bg', 'bg-disabled', 'fg', 'fg-disabled', 'page-current', 'page-current-fg', 'page-hover', 'border', 'border-current', 'borderWidth', 'activeTypography'],
     },
-    tokenKinds: { cell: 'length', radius: 'length', pageTypography: 'typography', bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-disabled': 'color', 'page-current': 'color', 'page-current-fg': 'color', 'page-hover': 'color' },
+    tokenKinds: { cell: 'length', radius: 'length', pageTypography: 'typography', bg: 'color', 'bg-disabled': 'color', fg: 'color', 'fg-disabled': 'color', 'page-current': 'color', 'page-current-fg': 'color', 'page-hover': 'color', border: 'color', 'border-current': 'color', borderWidth: 'length', activeTypography: 'typography' },
     tokenRoles: {
         cell: roleLadder(['height-xs', 'height-sm', 'height', 'height-lg', 'height-xl']),
         radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
-        pageTypography: roleLadder(['text-xs-medium', 'text-sm-medium', 'text-base-medium', 'text-base-medium', 'text-lg-medium']),
+        pageTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
+        activeTypography: roleLadder(['text-xs-strong', 'text-sm-strong', 'text-base-strong', 'text-base-strong', 'text-lg-strong']),
+        border: 'transparent',
+        'border-current': 'brand',
+        borderWidth: 'border-width',
         bg: 'transparent',
         'bg-disabled': 'bg-disabled',
         fg: 'fg',
         'fg-disabled': 'fg-disabled',
-        'page-current': 'preset-primary-solid',
-        'page-current-fg': 'bg',
-        'page-hover': 'bg-subtle',
+        'page-current': 'bg',
+        'page-current-fg': 'brand',
+        'page-hover': 'fill-secondary',
     },
     // The current page: its own fill and text, the way antd's active page number is drawn.
     persistentStates: {
-        active: { prop: 'active', tokens: { bg: 'page-current', fg: 'page-current-fg' } },
+        active: { prop: 'active', tokens: { bg: 'page-current', fg: 'page-current-fg', border: 'border-current', pageTypography: 'activeTypography' } },
         // An ellipsis: no hover and no click, the text drawn dimmed.
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
         // Declared after Active, so a muted current page is grey.
         muted: { prop: 'muted', tokens: { fg: 'fg-disabled' }, marker: true },
         // Not a marker: it carries the same guard as Active, so being declared later is what makes it win.
-        mutedActive: { prop: 'mutedActive', tokens: { bg: 'bg-disabled', fg: 'fg-disabled' } },
+        mutedActive: { prop: 'mutedActive', tokens: { bg: 'bg-disabled', fg: 'fg-disabled', border: 'border' } },
         live: { prop: 'live', tokens: {}, marker: true },
     },
     // A muted page number takes no hover.
@@ -68,7 +72,7 @@ export const PAGINATION_ITEM = {
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },
     ],
     display: {
-        root: { size: 'cell', radius: 'radius', fill: 'bg' },
+        root: { size: 'cell', radius: 'radius', fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth' },
         label: { fill: 'fg', typography: 'pageTypography' },
     },
     events: [],

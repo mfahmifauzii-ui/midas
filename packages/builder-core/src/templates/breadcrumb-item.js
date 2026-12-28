@@ -34,13 +34,13 @@ export const BREADCRUMB_ITEM = {
     tokenKinds: { textTypography: 'typography', fg: 'color', 'fg-hover': 'color', 'fg-active': 'color', 'fg-disabled': 'color', bg: 'color', 'bg-hover': 'color', paddingX: 'length', radius: 'length' },
     tokenRoles: {
         textTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
-        fg: 'fg-secondary',
+        fg: 'fg-tertiary',
         'fg-hover': 'fg',
         'fg-active': 'fg',
         'fg-disabled': 'fg-disabled',
         // antd's item hover is a background behind the text, with 4px at each side and a small radius; at rest the item has none.
         bg: 'transparent',
-        'bg-hover': 'bg-subtle',
+        'bg-hover': 'fill-secondary',
         paddingX: spaceLadder([4, 4, 4, 4, 4]),
         radius: 'radius-sm',
     },

@@ -68,3 +68,33 @@ test('Result, Skeleton and Progress take antd\'s fills and sizes', () => {
     roles('antd-skeleton', { fill: 'fill-secondary', titleHeight: 'space-16', gap: 'space-16', inputWidth: 'space-160', boxSize: 'space-96' });
     roles('antd-progress', { track: 'fill-secondary' });
 });
+
+test('Menu items are antd\'s: 8 corners, a fill hover, the selected item in the brand colour', () => {
+    for (const id of ['antd-menu-item', 'antd-submenu']) {
+        roles(id, { radius: 'radius-lg' });
+        assert.equal(T(id).tokenRoles['bg-hover'].light, 'fill-secondary', id);
+        assert.equal(T(id).tokenRoles['fg-selected'].light, 'brand', id);
+    }
+    assert.equal(T('antd-menu-item').tokenRoles['bg-selected'].light, 'brand-bg');
+    assert.equal(T('antd-menu-group').tokenRoles.fg.light, 'fg-tertiary');
+    roles('antd-menu-group', { titleTypography: 'text-base' });
+});
+
+test('Tabs, Breadcrumb and Anchor colours are antd\'s', () => {
+    roles('antd-tab', { fg: 'fg', 'fg-hover': 'brand-hover' });
+    roles('antd-breadcrumb', { 'fg-secondary': 'fg-tertiary' });
+    roles('antd-breadcrumb-item', { fg: 'fg-tertiary', 'bg-hover': 'fill-secondary' });
+    roles('antd-anchor-link', { indicator: 'split', 'fg-active': 'brand' });
+});
+
+test('the current Pagination page is outlined in the brand colour, in strong type, not filled', () => {
+    roles('antd-pagination-item', { 'page-current': 'bg', 'page-current-fg': 'brand', 'border-current': 'brand', border: 'transparent', pageTypography: 'text-base', activeTypography: 'text-base-strong', 'page-hover': 'fill-secondary' });
+    const item = T('antd-pagination-item');
+    assert.equal(item.persistentStates.active.tokens.border, 'border-current');
+    assert.equal(item.display.root.stroke, 'border');
+});
+
+test('Steps are antd\'s filled steps: the current error filled red, rails in the disabled colour, a 16 title', () => {
+    roles('antd-step', { 'ind-bg': 'fill-tertiary', 'ind-bg-error': 'preset-danger-solid', 'ind-fg-error': 'bg', 'ind-bg-ring': 'bg', 'tail-bg': 'fg-disabled', titleTypography: 'text-lg', fgTitleWait: 'fg-tertiary', fgText: 'fg-tertiary' });
+    assert.equal(T('antd-step').persistentStates.showPercent.tokens['ind-bg'], 'ind-bg-ring');
+});

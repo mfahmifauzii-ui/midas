@@ -37,8 +37,8 @@ test('a Menu Item takes the brand text and fill while selected, is exclusive in 
     assert.deepEqual(item.toggle, { prop: 'selected', once: true, exclusive: true, within: ['antd-menu', 'antd-dropdown-menu'], unless: 'unselectable', aria: 'selected' });
     // antd's themes: light is the quiet row, dark the brand panel (white text, brand fill on hover and when selected).
     assert.deepEqual(item.props.menuTheme.modes, ['light', 'dark']);
-    assert.equal(item.tokenRoles['fg-selected'].light, 'preset-primary-text');
-    assert.equal(item.tokenRoles['bg-selected'].light, 'preset-primary-subtle');
+    assert.equal(item.tokenRoles['fg-selected'].light, 'brand');
+    assert.equal(item.tokenRoles['bg-selected'].light, 'brand-bg');
     assert.equal(item.tokenRoles['fg-selected'].dark, 'solid-text');
     assert.equal(item.tokenRoles['bg-selected'].dark, 'brand');
     assert.equal(item.tokenRoles['fg-danger'].light, 'preset-danger-text');

@@ -49,7 +49,7 @@ export const BREADCRUMB = {
     tokenRoles: {
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         textTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
-        'fg-secondary': 'fg-secondary',
+        'fg-secondary': 'fg-tertiary',
         // The separator icon is as tall and as wide as the item's line height, per Size (the text style's line height, the same step as textTypography).
         separatorSize: roleLadder(['line-height-12', 'line-height-16', 'line-height-20', 'line-height-20', 'line-height-24']),
     },

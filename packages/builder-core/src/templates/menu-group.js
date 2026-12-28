@@ -48,8 +48,8 @@ export const MENU_GROUP = {
     tokenRoles: {
         paddingX: spaceLadder([8, 12, 16, 16, 24]),
         paddingY: spaceLadder([4, 6, 8, 10, 12]),
-        titleTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-sm', 'text-base']),
-        fg: { light: 'fg-secondary', dark: 'solid-text', default: 'fg-secondary' },
+        titleTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
+        fg: { light: 'fg-tertiary', dark: 'solid-text', default: 'fg-tertiary' },
     },
     persistentStates: {},
     previewStates: {},

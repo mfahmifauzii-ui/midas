@@ -41,9 +41,9 @@ export const ANCHOR_LINK = {
         lineWidth: 'tab-indicator-height',
         labelTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         fg: 'fg',
-        'fg-active': presetRole('primary', 'text'),
+        'fg-active': 'brand',
         'fg-disabled': 'fg-disabled',
-        indicator: 'border-secondary',
+        indicator: 'split',
         'indicator-active': presetRole('primary', 'solid'),
     },
     // Active takes the brand text and ink line; disabled is declared last, so it wins.

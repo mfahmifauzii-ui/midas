@@ -115,14 +115,14 @@ export const SUBMENU = {
         paddingY: spaceLadder([4, 8, 8, 12, 12]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
-        radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
         labelTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         itemsGap: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-sm', 'gap-sm']),
         bg: 'transparent',
-        'bg-hover': { light: 'bg-subtle', dark: 'brand', default: 'bg-subtle' },
+        'bg-hover': { light: 'fill-secondary', dark: 'brand', default: 'fill-secondary' },
         fg: { light: 'fg', dark: 'solid-text', default: 'fg' },
         // antd colours the title of the sub menu that holds the selected item (no fill: the item has it).
-        'fg-selected': { light: 'preset-primary-text', dark: 'solid-text', default: 'preset-primary-text' },
+        'fg-selected': { light: 'brand', dark: 'solid-text', default: 'brand' },
         'fg-disabled': 'fg-disabled',
         // The floating panel (antd's sub menu popup): the menu's fill, raised; in place it has no panel of its own.
         popupPadding: 'space-0',

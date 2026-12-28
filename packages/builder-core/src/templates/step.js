@@ -106,12 +106,12 @@ export const STEP = {
     },
     tokens: {
         fromSize: ['indicatorSize', 'dotSize', 'glyphSize', 'gap', 'titleGap', 'textGap', 'tailMin', 'tailThickness', 'contentPad', 'padNone', 'titleRowMin', 'rootPadY', 'navPadY', 'navLineWidth', 'navLineWidthOn', 'numberTypography', 'titleTypography', 'descriptionTypography', 'borderWidth', 'borderNone'],
-        fromColor: ['ind-bg', 'ind-bg-process', 'ind-bg-finish', 'ind-bg-error', 'ind-bg-dot', 'ind-border', 'ind-border-error', 'ind-fg', 'ind-fg-process', 'ind-fg-finish', 'ind-fg-error', 'tail-bg', 'tail-bg-finish', 'lead-bg', 'line-none', 'ring-bg', 'nav-line', 'fgTitle', 'fgTitleWait', 'fgTitleError', 'fgText', 'fg-disabled'],
+        fromColor: ['ind-bg', 'ind-bg-ring', 'ind-bg-process', 'ind-bg-finish', 'ind-bg-error', 'ind-bg-dot', 'ind-border', 'ind-border-error', 'ind-fg', 'ind-fg-process', 'ind-fg-finish', 'ind-fg-error', 'tail-bg', 'tail-bg-finish', 'lead-bg', 'line-none', 'ring-bg', 'nav-line', 'fgTitle', 'fgTitleWait', 'fgTitleError', 'fgText', 'fg-disabled'],
     },
     tokenKinds: {
         indicatorSize: 'length', dotSize: 'length', glyphSize: 'length', gap: 'length', titleGap: 'length', textGap: 'length', tailMin: 'length', tailThickness: 'length', contentPad: 'length', padNone: 'length', titleRowMin: 'length', rootPadY: 'length', navPadY: 'length', navLineWidth: 'length', navLineWidthOn: 'length', borderWidth: 'length', borderNone: 'length',
         numberTypography: 'typography', titleTypography: 'typography', descriptionTypography: 'typography',
-        'ind-bg': 'color', 'ind-bg-process': 'color', 'ind-bg-finish': 'color', 'ind-bg-error': 'color', 'ind-bg-dot': 'color', 'ind-border': 'color', 'ind-border-error': 'color',
+        'ind-bg': 'color', 'ind-bg-ring': 'color', 'ind-bg-process': 'color', 'ind-bg-finish': 'color', 'ind-bg-error': 'color', 'ind-bg-dot': 'color', 'ind-border': 'color', 'ind-border-error': 'color',
         'ind-fg': 'color', 'ind-fg-process': 'color', 'ind-fg-finish': 'color', 'ind-fg-error': 'color', 'tail-bg': 'color', 'tail-bg-finish': 'color', 'lead-bg': 'color', 'line-none': 'color', 'ring-bg': 'color', 'nav-line': 'color',
         fgTitle: 'color', fgTitleWait: 'color', fgTitleError: 'color', fgText: 'color', 'fg-disabled': 'color',
     },
@@ -136,13 +136,13 @@ export const STEP = {
         borderWidth: 'border-width',
         borderNone: 'border-width-none',
         numberTypography: roleLadder(['text-xs', 'text-xs', 'text-base', 'text-lg', 'text-xl']),
-        titleTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
-        descriptionTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-base', 'text-lg']),
-        'ind-bg': 'bg-subtle', 'ind-bg-process': 'brand', 'ind-bg-finish': 'preset-primary-subtle', 'ind-bg-error': 'bg', 'ind-bg-dot': 'border',
+        titleTypography: roleLadder(['text-sm', 'text-base', 'text-lg', 'text-xl', 'text-xl']),
+        descriptionTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
+        'ind-bg': 'fill-tertiary', 'ind-bg-ring': 'bg', 'ind-bg-process': 'brand', 'ind-bg-finish': 'preset-primary-subtle', 'ind-bg-error': 'preset-danger-solid', 'ind-bg-dot': 'border',
         'ind-border': 'transparent', 'ind-border-error': 'preset-danger-solid',
-        'ind-fg': 'fg-secondary', 'ind-fg-process': 'bg', 'ind-fg-finish': 'brand', 'ind-fg-error': 'preset-danger-solid',
-        'tail-bg': 'border-secondary', 'tail-bg-finish': 'brand', 'lead-bg': 'border-secondary', 'line-none': 'transparent', 'ring-bg': 'brand', 'nav-line': 'brand',
-        fgTitle: 'fg', fgTitleWait: 'fg-secondary', fgTitleError: 'preset-danger-solid', fgText: 'fg-secondary', 'fg-disabled': 'fg-disabled',
+        'ind-fg': 'fg-secondary', 'ind-fg-process': 'bg', 'ind-fg-finish': 'brand', 'ind-fg-error': 'bg',
+        'tail-bg': 'fg-disabled', 'tail-bg-finish': 'brand', 'lead-bg': 'fg-disabled', 'line-none': 'transparent', 'ring-bg': 'brand', 'nav-line': 'brand',
+        fgTitle: 'fg', fgTitleWait: 'fg-tertiary', fgTitleError: 'preset-danger-solid', fgText: 'fg-tertiary', 'fg-disabled': 'fg-disabled',
     },
     // The status swaps the icon's fill, border and mark, the title's colour and a finished step's tail; a dot is the small solid icon; disabled is declared last, so it wins.
     persistentStates: {
@@ -157,7 +157,7 @@ export const STEP = {
         dotActive: { prop: 'dotActive', tokens: { 'ind-bg': 'ind-bg-process', 'ind-border': 'ind-bg-process' }, marker: true },
         dotError: { prop: 'dotError', tokens: { 'ind-bg': 'ind-border-error', 'ind-border': 'ind-border-error' }, marker: true },
         // antd's percent: the process icon is outlined and the ring round it is the primary colour.
-        showPercent: { prop: 'showPercent', tokens: { 'ind-bg': 'ind-bg-error', 'ind-border': 'tail-bg', 'ind-fg': 'ind-fg-finish' }, marker: true },
+        showPercent: { prop: 'showPercent', tokens: { 'ind-bg': 'ind-bg-ring', 'ind-border': 'tail-bg', 'ind-fg': 'ind-fg-finish' }, marker: true },
         // No line before the first step, none after the last.
         first: { prop: 'first', tokens: { 'lead-bg': 'line-none' }, marker: true },
         last: { prop: 'last', tokens: { 'tail-bg': 'line-none' }, marker: true },
