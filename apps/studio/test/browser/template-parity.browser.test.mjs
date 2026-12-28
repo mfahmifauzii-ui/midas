@@ -190,6 +190,7 @@ const CASES = [
     { name: 'Cascader multiple', id: 'antd-cascader', deps: ['checkbox', 'antd-tag', 'antd-cascader-option'], props: { multiple: true } },
     { name: 'Cascader Option checkable', id: 'antd-cascader-option', deps: ['checkbox'], props: { checkable: true } },
     { name: 'Anchor', id: 'antd-anchor', deps: ['antd-anchor-link'], frameFill: true },
+    { name: 'Anchor horizontal', id: 'antd-anchor', deps: ['antd-anchor-link'], props: { direction: 'horizontal' }, frameFill: true, pixelShare: 0.08 },
     { name: 'Leaderboard', id: 'antd-leaderboard', deps: ['antd-avatar', 'antd-leaderboard-entry'] },
     { name: 'Goal Card', id: 'antd-goal-card', deps: ['antd-tag', 'antd-progress'] },
     { name: 'Chart column', id: 'antd-chart', pixelShare: 0.04, deps: [] },

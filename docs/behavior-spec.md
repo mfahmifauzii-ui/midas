@@ -95,7 +95,7 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
-2026-12-28 (antd prop gaps, group 1, in progress): Spin `percent`, List `loading` and `loadMore`, List Item `extra`; the exported Input has `onPressEnter` and `onClear`; Card `tabList`, Dialog `loading`, Layout fixed header (`stickyHeader`); exports report Search `onSearch` (schema `search`) and hold Tooltip and Popover `open`/`onOpenChange`; Time Picker `format` HH:mm (no seconds column); the exported Calendar takes `disabledDate`; Tree `showIcon`; Spin `delay` (export, schema `delay`); Cascader `expandTrigger` hover (slot `expandTrigger`). `template-parity` passes for these; the whole browser suite and `code-review` not run.
+2026-12-28 (antd prop gaps, group 1, in progress): Spin `percent`, List `loading` and `loadMore`, List Item `extra`; the exported Input has `onPressEnter` and `onClear`; Card `tabList`, Dialog `loading`, Layout fixed header (`stickyHeader`); exports report Search `onSearch` (schema `search`) and hold Tooltip and Popover `open`/`onOpenChange`; Time Picker `format` HH:mm (no seconds column); the exported Calendar takes `disabledDate`; Tree `showIcon`; Spin `delay` (export, schema `delay`); Cascader `expandTrigger` hover (slot `expandTrigger`); Anchor `direction` horizontal. `template-parity` passes for these; the whole browser suite and `code-review` not run.
 
 2026-12-28 (Timeline Item text): title, description and label fill their half, so they wrap on the canvas as in Play, aligned to the rail (a `textAlign` node writer). `template-parity` passes (Timeline, with long texts); the whole browser suite and `code-review` not run.
 

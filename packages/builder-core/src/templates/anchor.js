@@ -18,11 +18,13 @@ export const ANCHOR = {
     rootWidth: 200,
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
+        // antd's direction: a column of links with the ink on their left, or a row with the ink along their bottom.
+        direction: { source: 'literal', type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical', nodes: [{ key: 'linksBox', field: 'layout' }] },
     },
     slots: [
         {
             id: 'links', name: 'Link', description: 'The links of the anchor', holds: 'instance', accepts: ['antd-anchor-link'], onlyAccepts: true, min: 1, start: 3, showEmpty: true,
-            layout: 'vertical', box: 'linksBox', seed: [{ template: 'antd-anchor-link', props: { label: 'Section' }, follow: { size: 'size' } }], selected: 'active',
+            layout: 'vertical', box: 'linksBox', seed: [{ template: 'antd-anchor-link', props: { label: 'Section' }, follow: { size: 'size' } }], selected: 'active', propagate: { direction: 'direction' }, fillCounter: true,
         },
     ],
     tokens: {},

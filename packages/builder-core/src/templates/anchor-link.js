@@ -21,24 +21,27 @@ export const ANCHOR_LINK = {
     rootLayout: 'horizontal',
     rootAlign: 'center',
     rootPrimaryAlign: 'start',
-    rootStrokeSides: 'left',
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         label: { source: 'literal', type: 'string', default: 'Section', node: { key: 'label', field: 'text' } },
         active: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
+        // Set by the Anchor (propagate): its direction.
+        direction: { source: 'literal', type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical' },
+        isHorizontal: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'direction', is: 'horizontal' } } },
     },
     tokens: {
-        fromSize: ['paddingX', 'paddingY', 'lineWidth', 'labelTypography', 'fg', 'fg-active', 'fg-disabled', 'indicator', 'indicator-active'],
+        fromSize: ['paddingX', 'paddingY', 'lineWidth', 'noWidth', 'leftWidth', 'topWidth', 'rightWidth', 'bottomWidth', 'labelTypography', 'fg', 'fg-active', 'fg-disabled', 'indicator', 'indicator-active'],
     },
     tokenKinds: {
-        paddingX: 'length', paddingY: 'length', lineWidth: 'length', labelTypography: 'typography',
+        paddingX: 'length', paddingY: 'length', lineWidth: 'length', noWidth: 'length', leftWidth: 'length', topWidth: 'length', rightWidth: 'length', bottomWidth: 'length', labelTypography: 'typography',
         fg: 'color', 'fg-active': 'color', 'fg-disabled': 'color', indicator: 'color', 'indicator-active': 'color',
     },
     tokenRoles: {
         paddingX: spaceLadder([8, 12, 16, 16, 24]),
         paddingY: spaceLadder([2, 4, 4, 6, 8]),
         lineWidth: 'tab-indicator-height',
+        noWidth: 'border-width-none', leftWidth: 'tab-indicator-height', topWidth: 'border-width-none', rightWidth: 'border-width-none', bottomWidth: 'border-width-none',
         labelTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         fg: 'fg',
         'fg-active': 'brand',
@@ -50,15 +53,17 @@ export const ANCHOR_LINK = {
     persistentStates: {
         active: { prop: 'active', tokens: { fg: 'fg-active', indicator: 'indicator-active' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
+        // antd's horizontal anchor: the ink is the link's bottom side.
+        horizontal: { prop: 'isHorizontal', tokens: { leftWidth: 'noWidth', bottomWidth: 'lineWidth' } },
     },
     previewStates: {},
-    statePseudo: { active: '[data-active]', disabled: ':disabled' },
+    statePseudo: { horizontal: '[data-is-horizontal]', active: '[data-active]', disabled: ':disabled' },
     toggle: { prop: 'active', once: true, exclusive: true, aria: 'selected' },
     cursor: [{ value: 'pointer' }],
     parts: [],
     playOnly: [],
     display: {
-        root: { stroke: 'indicator', strokeWidth: 'lineWidth', paddingX: 'paddingX', paddingY: 'paddingY' },
+        root: { stroke: 'indicator', strokeWidth: 'lineWidth', strokeLeftWidth: 'leftWidth', strokeTopWidth: 'topWidth', strokeRightWidth: 'rightWidth', strokeBottomWidth: 'bottomWidth', paddingX: 'paddingX', paddingY: 'paddingY' },
         label: { fill: 'fg', typography: 'labelTypography' },
     },
     events: [],
