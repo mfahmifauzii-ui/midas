@@ -4,7 +4,7 @@
 // Each slot takes its own template (PageHeader, Menu, Content, Footer) and starts with one; the header, the sider and the footer are shown by a switch (a hidden one has
 // no layer). The sider is antd's Layout.Sider: its Sider Theme (light | dark, antd's default dark) is its fill and the Menu's Theme, and its logo slot (Show logo) holds the
 // app's logo or name above the Menu (the side navigation; it replaces the SideNavbar). Every other look is its parts'. `collapsed` is antd Sider's: its Menu folds to its
-// icons (the Menu's inlineCollapsed). Not built: the trigger bar under the sider and collapsing it in Play.
+// icons (the Menu's inlineCollapsed). `stickyHeader` is antd's fixed header. Not built: the trigger bar under the sider and collapsing it in Play.
 
 /** A part of the shell: a container that exists while its switch is on. */
 const container = (id, prop, extra = {}) => ({ id, kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', managed: true, shownWhen: { prop, is: true }, ...extra });
@@ -36,6 +36,7 @@ export const LAYOUT = {
         hasHeader: { source: 'literal', type: 'boolean', default: true },
         // antd's Layout.Header is dark: the header takes the Semantic collection's Dark mode, so its title, breadcrumb and actions follow (light leaves it to inherit).
         headerTheme: { source: 'literal', type: 'enum', options: ['light', 'dark'], labels: { light: 'Light', dark: 'Dark' }, default: 'dark', control: 'segmented', visibleIf: { prop: 'hasHeader', is: true } },
+        stickyHeader: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'hasHeader', is: true } },
         hasSider: { source: 'literal', type: 'boolean', default: true },
         siderTheme: { source: 'variable', collection: 'Sider Theme', modes: ['light', 'dark'], defaultMode: 'dark' },
         hasLogo: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'hasSider', is: true } },
@@ -54,11 +55,13 @@ export const LAYOUT = {
     tokenKinds: { siderBg: 'color', logoPadding: 'length', logoHeight: 'length', logoRadius: 'length', logoPlaceholder: 'color' },
     // antd's Layout.Sider: its dark fill is the dark Menu's, so the logo and the menu read as one panel.
     tokenRoles: { siderBg: { light: 'bg', dark: 'brand-active', default: 'brand-active' }, logoPadding: 'space-16', logoHeight: 'space-32', logoRadius: 'radius', logoPlaceholder: { light: 'bg-subtle', dark: 'brand', default: 'brand' } },
-    persistentStates: {},
+    persistentStates: { stickyHeader: { prop: 'stickyHeader', tokens: {}, marker: true } },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { stickyHeader: '[data-sticky-header]' },
+    // antd's fixed header: the Layout scrolls on its own (it needs a height) and the header sticks to its top.
+    sticky: { box: 'headerBox', when: 'stickyHeader' },
     parts: [],
-    playOnly: [],
+    playOnly: [{ id: 'stickyHeader', reason: 'scrolling: the canvas draws the whole page, so the header is where it is' }],
     display: {
         siderBox: { fill: 'siderBg' },
         logoBox: { paddingX: 'logoPadding', paddingY: 'logoPadding' },
