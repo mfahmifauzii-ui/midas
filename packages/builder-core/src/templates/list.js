@@ -16,7 +16,11 @@ export const LIST = {
     anatomy: [
         { id: 'header', name: 'Header', kind: 'text', optional: true, managed: true, fill: true, typography: 'text', shownWhen: { prop: 'header', empty: false } },
         // The items frame: the List Item instances sit in it; the Separator's Dividers sit between them.
-        { id: 'listBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
+        { id: 'listBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, hideWhen: 'loading' },
+        // antd's loading: a Skeleton in place of the items.
+        { id: 'loadingBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, managed: true, shownWhen: { prop: 'loading', is: true } },
+        // antd's loadMore: a box under the items, its Button centred.
+        { id: 'moreBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'hasLoadMore', is: true } },
         { id: 'footer', name: 'Footer', kind: 'text', optional: true, managed: true, fill: true, typography: 'text', shownWhen: { prop: 'footer', empty: false } },
     ],
     icons: [],
@@ -32,6 +36,8 @@ export const LIST = {
         bordered: { source: 'literal', type: 'boolean', default: false },
         // antd's pagination: a Pagination under the items, at the end as antd puts it (its total and page size are its own props).
         hasPagination: { source: 'literal', type: 'boolean', default: false },
+        loading: { source: 'literal', type: 'boolean', default: false },
+        hasLoadMore: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
@@ -43,6 +49,8 @@ export const LIST = {
             // The Divider the Separator prop puts between two items: one per pair, kept in step with the items.
             separator: { template: 'antd-divider', prop: 'separator', follow: { size: 'size' } },
         },
+        { id: 'skeleton', name: 'Skeleton', description: 'The Skeleton shown while loading', holds: 'instance', min: 0, max: 1, accepts: ['antd-skeleton'], onlyAccepts: true, fill: true, layout: 'vertical', parent: 'loadingBox', seed: [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }] },
+        { id: 'loadMore', name: 'Load more', description: 'The load more button under the items', holds: 'instance', min: 0, max: 1, accepts: ['button'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', parent: 'moreBox', shownWhen: { prop: 'hasLoadMore', is: true }, seed: [{ template: 'button', props: { label: 'loading more' }, follow: { size: 'size' } }] },
         { id: 'pagination', name: 'Pagination', description: 'The page bar under the list', holds: 'instance', accepts: ['antd-pagination'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'vertical', fill: true, fillCounter: true, shownWhen: { prop: 'hasPagination', is: true }, seed: [{ template: 'antd-pagination', props: { align: 'end' }, follow: { size: 'size' } }] },
     ],
     tokens: { fromSize: ['fg', 'textTypography', 'gap', 'border', 'borderWidth', 'borderWidthOn', 'radius', 'radiusOn', 'paddingX', 'paddingXOn', 'paddingY', 'paddingYOn'] },
@@ -60,9 +68,10 @@ export const LIST = {
     persistentStates: {
         bordered: { prop: 'bordered', marker: true, tokens: { borderWidth: 'borderWidthOn', radius: 'radiusOn', paddingX: 'paddingXOn', paddingY: 'paddingYOn' } },
         disabled: { prop: 'disabled', tokens: {} },
+        loading: { prop: 'loading', tokens: {}, marker: true },
     },
     previewStates: {},
-    statePseudo: { bordered: '[data-bordered]', disabled: ':disabled' },
+    statePseudo: { bordered: '[data-bordered]', disabled: ':disabled', loading: '[data-loading]' },
     parts: [],
     playOnly: [],
     display: {

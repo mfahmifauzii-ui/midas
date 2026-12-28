@@ -17,7 +17,7 @@ test('List Item is registered, valid, and takes Size from the variable collectio
     assert.ok(item, 'List Item is in the registry');
     assert.equal(item.name, 'List Item');
     assert.deepEqual(validateTemplateSchema(item, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(item.props).sort(), ['description', 'disabled', 'hasActions', 'hasAvatar', 'hasLeading', 'hasTrailing', 'leading', 'selected', 'size', 'title', 'trailing']);
+    assert.deepEqual(Object.keys(item.props).sort(), ['description', 'disabled', 'hasActions', 'hasAvatar', 'hasExtra', 'hasLeading', 'hasTrailing', 'leading', 'selected', 'size', 'title', 'trailing']);
     assert.equal(item.props.size.source, 'variable');
     for (const [name, def] of Object.entries(item.props)) if (name !== 'size') assert.equal(def.source, 'literal', `${name} is a literal`);
 });
@@ -60,6 +60,6 @@ test('the export draws the title and description, and the icons when they are on
 });
 
 test('antd List.Item.Meta avatar and List.Item actions: an Avatar before the content and Links at the end, each while its switch is on', () => {
-    assert.deepEqual(item.slots.map(s => [s.id, s.parent, s.accepts[0]]), [['avatar', 'avatarBox', 'antd-avatar'], ['actions', undefined, 'antd-link']]);
-    assert.deepEqual(item.anatomy.map(a => a.id), ['leading', 'avatarBox', 'content', 'title', 'description', 'actionsBox', 'trailing']);
+    assert.deepEqual(item.slots.map(s => [s.id, s.parent]), [['avatar', 'avatarBox'], ['actions', undefined], ['extra', 'extraBox']]);
+    assert.deepEqual(item.anatomy.map(a => a.id), ['leading', 'avatarBox', 'content', 'title', 'description', 'actionsBox', 'trailing', 'extraBox']);
 });

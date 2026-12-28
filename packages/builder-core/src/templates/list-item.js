@@ -23,10 +23,13 @@ export const LIST_ITEM = {
         { id: 'description', kind: 'text', parent: 'content', optional: true, managed: true, typography: 'description', shownWhen: { prop: 'description', empty: false } },
         { id: 'actionsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasActions', is: true } },
         { id: 'trailing', kind: 'icon', optional: true, managed: true },
+        { id: 'extraBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasExtra', is: true } },
     ],
     slots: [
         { id: 'avatar', name: 'Avatar', description: 'The Avatar before the title (List.Item.Meta)', holds: 'instance', accepts: ['antd-avatar'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'avatarBox', seed: [{ template: 'antd-avatar', follow: { size: 'size' } }] },
         { id: 'actions', name: 'Actions', description: 'The actions at the end of the row', holds: 'instance', accepts: ['antd-link', 'button'], onlyAccepts: true, min: 0, max: 3, showEmpty: true, layout: 'horizontal', box: 'actionsBox', seed: [{ template: 'antd-link', props: { label: 'edit' }, follow: { size: 'size' } }, { template: 'antd-link', props: { label: 'more' }, follow: { size: 'size' } }] },
+        // antd's List.Item extra: anything at the end of the row.
+        { id: 'extra', name: 'Extra', description: 'Content at the end of the row: anything', holds: 'content', min: 0, showEmpty: true, layout: 'horizontal', parent: 'extraBox', shownWhen: { prop: 'hasExtra', is: true } },
     ],
     icons: [
         { show: 'hasLeading', slot: 'leading', component: 'leading', label: 'Leading icon', tokens: { colour: 'fg-secondary', disabledColour: 'fg-disabled', size: 'iconSize' } },
@@ -45,6 +48,7 @@ export const LIST_ITEM = {
         hasActions: { source: 'literal', type: 'boolean', default: false },
         hasTrailing: { source: 'literal', type: 'boolean', default: false },
         trailing: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasTrailing', is: true }, remembered: true },
+        hasExtra: { source: 'literal', type: 'boolean', default: false },
         selected: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },

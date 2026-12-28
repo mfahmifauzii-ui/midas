@@ -61,7 +61,7 @@ test('a box that holds instances must restrict them (accepts and onlyAccepts)', 
 test('header, footer and bordered (antd List): texts over and under the items, and the list border, radius and side padding', async () => {
     const { TEMPLATES } = await import('../src/behavior-engine/registry.js');
     const list = TEMPLATES.get('list');
-    assert.deepEqual(list.anatomy.map(a => a.id), ['header', 'listBox', 'footer']);
+    assert.deepEqual(list.anatomy.map(a => a.id), ['header', 'listBox', 'loadingBox', 'moreBox', 'footer']);
     assert.deepEqual(list.persistentStates.bordered.tokens, { borderWidth: 'borderWidthOn', radius: 'radiusOn', paddingX: 'paddingXOn', paddingY: 'paddingYOn' });
     assert.deepEqual([list.tokenRoles.borderWidth, list.tokenRoles.borderWidthOn], ['border-width-none', 'border-width']);
 });
