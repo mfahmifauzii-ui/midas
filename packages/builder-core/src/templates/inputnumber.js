@@ -67,13 +67,16 @@ export const INPUTNUMBER = inputFamily({
             // True while the value has reached a limit: it recolours the arrow and mutes its half, and is read from the value, never stored.
             atMin: { source: 'literal', type: 'boolean', default: false, derived: { value: 'value', limit: 'min', cmp: 'lte' } },
             atMax: { source: 'literal', type: 'boolean', default: false, derived: { value: 'value', limit: 'max', cmp: 'gte' } },
+            // Past a limit (typed by hand): antd's out-of-range, the text in the error colour.
+            underMin: { source: 'literal', type: 'boolean', default: false, derived: { value: 'value', limit: 'min', cmp: 'lt' } },
+            overMax: { source: 'literal', type: 'boolean', default: false, derived: { value: 'value', limit: 'max', cmp: 'gt' } },
         },
         // The chevrons are small (one clear-icon step below the Size), the column is a small control wide, the dividers a border thick. The arrows rest in the secondary text colour (antd
         // tertiary is not a base role) so the disabled arrow colour reads as different; a hovered half takes the brand colour, a pressed one its active colour.
-        tokens: { fromSize: ['paddingEnd', 'paddingEndSide', 'stepIconSize', 'stepWidth', 'noPadding', 'sideSize'], fromVariant: ['step-up-fg', 'step-down-fg', 'step-fg-disabled', 'step-hover-fg', 'step-active-fg', 'step-border', 'step-bg'] },
+        tokens: { fromSize: ['paddingEnd', 'paddingEndSide', 'stepIconSize', 'stepWidth', 'noPadding', 'sideSize'], fromVariant: ['fg-out', 'step-up-fg', 'step-down-fg', 'step-fg-disabled', 'step-hover-fg', 'step-active-fg', 'step-border', 'step-bg'] },
         tokenKinds: {
             paddingEnd: 'length', paddingEndSide: 'length', stepIconSize: 'length', stepWidth: 'length', noPadding: 'length', sideSize: 'length',
-            'step-up-fg': 'color', 'step-down-fg': 'color', 'step-fg-disabled': 'color', 'step-hover-fg': 'color', 'step-active-fg': 'color', 'step-border': 'color', 'step-bg': 'color',
+            'fg-out': 'color', 'step-up-fg': 'color', 'step-down-fg': 'color', 'step-fg-disabled': 'color', 'step-hover-fg': 'color', 'step-active-fg': 'color', 'step-border': 'color', 'step-bg': 'color',
         },
         tokenRoles: {
             stepIconSize: { xs: 'gap-sm', sm: 'clear-icon-xs', md: 'clear-icon-sm', lg: 'clear-icon-md', xl: 'clear-icon-lg', default: 'clear-icon-sm' },
@@ -85,7 +88,7 @@ export const INPUTNUMBER = inputFamily({
             // The spinner's buttons sit on the edges: the inset is the border's own, so canvas and CSS (which takes the border out of the padding) agree. A button is as wide as the control is tall and as tall as it fills.
             noPadding: 'border-width',
             sideSize: INPUT.tokenRoles.height,
-            'step-up-fg': 'clear-hover', 'step-down-fg': 'clear-hover', 'step-fg-disabled': 'fg-disabled', 'step-hover-fg': 'brand', 'step-active-fg': 'brand-active', 'step-border': 'border', 'step-bg': 'transparent',
+            'fg-out': 'danger', 'step-up-fg': 'clear-hover', 'step-down-fg': 'clear-hover', 'step-fg-disabled': 'fg-disabled', 'step-hover-fg': 'brand', 'step-active-fg': 'brand-active', 'step-border': 'border', 'step-bg': 'transparent',
         },
         display: {
             root: { paddingStart: 'paddingX', paddingEnd: 'paddingEnd' },
@@ -104,15 +107,17 @@ export const INPUTNUMBER = inputFamily({
             isSpinner: { prop: 'isSpinner', tokens: { paddingX: 'noPadding', paddingY: 'noPadding', paddingEnd: 'noPadding' }, marker: true },
             atMin: { prop: 'atMin', tokens: { 'step-down-fg': 'step-fg-disabled' } },
             atMax: { prop: 'atMax', tokens: { 'step-up-fg': 'step-fg-disabled' } },
+            underMin: { prop: 'underMin', tokens: { fg: 'fg-out' } },
+            overMax: { prop: 'overMax', tokens: { fg: 'fg-out' } },
             disabled: { prop: 'disabled', tokens: { ...INPUT.persistentStates.disabled.tokens, 'step-up-fg': 'step-fg-disabled', 'step-down-fg': 'step-fg-disabled' } },
             readOnly: { ...INPUT.persistentStates.readOnly, tokens: { ...INPUT.persistentStates.readOnly.tokens, 'step-up-fg': 'step-fg-disabled', 'step-down-fg': 'step-fg-disabled' } },
         },
-        statePseudo: { noStepper: '[data-no-stepper]', isSpinner: '[data-is-spinner]', atMin: '[data-at-min]', atMax: '[data-at-max]' },
+        statePseudo: { noStepper: '[data-no-stepper]', isSpinner: '[data-is-spinner]', atMin: '[data-at-min]', atMax: '[data-at-max]', underMin: '[data-under-min]', overMax: '[data-over-max]' },
         control: { ...Object.fromEntries(Object.entries(INPUT.control).filter(([k]) => !['count', 'maxlength', 'minlength'].includes(k))), number: { min: 'min', max: 'max', step: 'step', precision: 'precision' } },
         // A click on a half steps; the half is muted and takes no click at its limit, and colours its chevron on hover and press.
         press: [
-            { slot: 'stepUpBox', step: 1, glyph: 'stepUp', hoverFill: 'step-hover-fg', activeFill: 'step-active-fg', blockedBy: 'atMax' },
-            { slot: 'stepDownBox', step: -1, glyph: 'stepDown', hoverFill: 'step-hover-fg', activeFill: 'step-active-fg', blockedBy: 'atMin' },
+            { slot: 'stepUpBox', step: 1, glyph: 'stepUp', grow: 1.5, hoverFill: 'step-hover-fg', activeFill: 'step-active-fg', blockedBy: 'atMax' },
+            { slot: 'stepDownBox', step: -1, glyph: 'stepDown', grow: 1.5, hoverFill: 'step-hover-fg', activeFill: 'step-active-fg', blockedBy: 'atMin' },
             { slot: 'minusBox', step: -1, glyph: 'minus', hoverFill: 'step-hover-fg', activeFill: 'step-active-fg', blockedBy: 'atMin' },
             { slot: 'plusBox', step: 1, glyph: 'plus', hoverFill: 'step-hover-fg', activeFill: 'step-active-fg', blockedBy: 'atMax' },
         ],

@@ -51,7 +51,7 @@ function propProblems(name, def, props) {
             }
             else if (def.type === 'boolean' && isPlainObject(d) && d.when !== undefined) out.push(...conditionProblems(d.when, props, `prop "${name}" derived when`));
             // The limit is a number prop, or a literal number (a count that holds at zero).
-            else if (def.type !== 'boolean' || !isPlainObject(d) || !readable(d.value) || !(typeof d.limit === 'number' || props[d.limit]?.type === 'number') || !['gte', 'lte'].includes(d.cmp)) out.push(`prop "${name}" derived must be { when } or { value, limit, cmp: gte | lte } on a boolean prop (the second over a text or number prop and a number prop or a literal number)`);
+            else if (def.type !== 'boolean' || !isPlainObject(d) || !readable(d.value) || !(typeof d.limit === 'number' || props[d.limit]?.type === 'number') || !['gte', 'lte', 'gt', 'lt'].includes(d.cmp)) out.push(`prop "${name}" derived must be { when } or { value, limit, cmp: gte | lte } on a boolean prop (the second over a text or number prop and a number prop or a literal number)`);
         }
         if (def.dataAttr !== undefined && (def.dataAttr !== true || def.source !== 'literal' || def.type === 'boolean')) out.push(`prop "${name}" dataAttr must be true on a text or number prop`);
         if (def.defaultMode !== undefined && !(Array.isArray(def.modes) && def.modes.includes(def.defaultMode))) out.push(`prop "${name}" defaultMode "${def.defaultMode}" is not one of its modes`);
@@ -1508,6 +1508,11 @@ function motionProblems(schema, allTokens) {
         if (!isPlainObject(by) || def?.source !== 'literal' || def.type !== 'enum' || def.dataAttr !== true) { out.push(`motion ${what} by must name a literal enum prop with dataAttr`); return; }
         if (!isPlainObject(by[key]) || !Object.entries(by[key]).every(([option, d]) => def.options.includes(option) && isPlainObject(d) && Object.keys(d).length && Object.entries(d).every(([p, v]) => CSS_PROP.test(p) && typeof v === 'string' && v !== ''))) out.push(`motion ${what} by ${key} must map options of "${by.prop}" to CSS declarations`);
     };
+    if (motion.hover !== undefined) {
+        const h = motion.hover;
+        if (!isPlainObject(h) || !(typeof h.scale === 'number' && h.scale > 0) || typeof h.off !== 'string') out.push('motion hover must be { scale, off, duration, timing }');
+        else { time('hover duration', h.duration); ease('hover timing', h.timing); }
+    }
     for (const t of motion.transitions ?? []) {
         const where = `motion transition "${t?.key ?? '?'}"`;
         if (!isPlainObject(t)) { out.push('motion transitions must be objects'); continue; }

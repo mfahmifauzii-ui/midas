@@ -162,7 +162,20 @@ export function applyPress(target) {
     input.setAttribute('data-committed', next);
     write(AT_MIN_ATTR, min !== null && Number(next) <= min);
     write(AT_MAX_ATTR, max !== null && Number(next) >= max);
+    markRange(input);
     return true;
+}
+
+/**
+ * Typing in a number input (Play): the root says while the typed number is past a limit (antd's out-of-range).
+ * @param {any} input the number input; it carries its limits (data-num-*)
+ */
+export function markRange(input) {
+    const root = input.closest?.('[data-press-root]');
+    const min = numberOf(input.getAttribute('data-num-min')), max = numberOf(input.getAttribute('data-num-max')), typed = numberOf(String(input.value ?? ''));
+    const write = (name, on) => (on ? root?.setAttribute(name, '') : root?.removeAttribute(name));
+    write('data-under-min', typed !== null && min !== null && typed < min);
+    write('data-over-max', typed !== null && max !== null && typed > max);
 }
 
 /**
@@ -180,6 +193,7 @@ export function blurNumber(input) {
     const write = (name, on) => (on ? root?.setAttribute(name, '') : root?.removeAttribute(name));
     write(AT_MIN_ATTR, next !== '' && min !== null && Number(next) <= min);
     write(AT_MAX_ATTR, next !== '' && max !== null && Number(next) >= max);
+    markRange(input);
     return next;
 }
 

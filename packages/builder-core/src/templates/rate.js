@@ -54,9 +54,10 @@ export const RATE = {
     tokens: { fromSize: ['gap'] },
     tokenKinds: { gap: 'length' },
     tokenRoles: { gap: 'gap' },
-    persistentStates: {},
     previewStates: {},
-    statePseudo: {},
+    // The root says it is disabled, so its stars do not grow under the pointer.
+    persistentStates: { disabled: { prop: 'disabled', tokens: {}, marker: true } },
+    statePseudo: { disabled: '[data-disabled]' },
     parts: [],
     playOnly: [],
     display: { starsBox: { gap: 'gap' } },

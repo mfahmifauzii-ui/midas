@@ -50,7 +50,7 @@ export function resolveProps(template, stored = {}) {
         // The pages the items fill at a size each, one at least (a Pagination's page count).
         if (rule.pages !== undefined) { out[name] = pagesOf(out[rule.pages.total], out[rule.pages.size]); continue; }
         const value = out[rule.value] === '' || out[rule.value] == null ? NaN : Number(out[rule.value]), limit = typeof rule.limit === 'number' ? rule.limit : out[rule.limit];
-        out[name] = limit != null && Number.isFinite(value) && (rule.cmp === 'gte' ? value >= limit : value <= limit);
+        out[name] = limit != null && Number.isFinite(value) && ({ gte: value >= limit, lte: value <= limit, gt: value > limit, lt: value < limit })[rule.cmp];
     }
     return out;
 }

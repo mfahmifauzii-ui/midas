@@ -1326,7 +1326,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     // A `when` rule holds as its condition does; a limit rule reads its value against the limit.
     const flagged = (choice ?? cascade)?.slot.emptyFlag;
     const derivedLines = [...Object.keys(template.props).filter(p => template.props[p].internal && p !== flagged).map(p => `  const ${p} = false;`), // A derived value read from the choice's own flag is for the stylesheet alone (hideWhen): the component computes that flag later.
-        ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined && !(flagged !== undefined && JSON.stringify(def.derived).includes(`"${flagged}"`))).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : derived.pages !== undefined ? `  const ${prop} = Math.max(1, Math.ceil(Number(${derived.pages.total}) / Math.max(1, Number(${derived.pages.size}) || 1)) || 1);` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${derived.cmp === 'gte' ? '>=' : '<='} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
+        ...Object.entries(template.props).filter(([, def]) => def.derived !== undefined && !(flagged !== undefined && JSON.stringify(def.derived).includes(`"${flagged}"`))).map(([prop, { derived }]) => derived.when !== undefined ? `  const ${prop} = ${shownJsx(derived.when)};` : derived.map !== undefined ? `  const ${prop} = (${JSON.stringify(derived.map.values)} as Record<string, number>)[String(${derived.map.prop})];` : derived.pages !== undefined ? `  const ${prop} = Math.max(1, Math.ceil(Number(${derived.pages.total}) / Math.max(1, Number(${derived.pages.size}) || 1)) || 1);` : `  const ${prop} = ${derived.limit} != null && Number(${derived.value}) ${{ gte: '>=', lte: '<=', gt: '>', lt: '<' }[derived.cmp]} ${derived.limit} && String(${derived.value} ?? "") !== "";`)];
     // A control that is a textarea for one kind and an input for the others is one element chosen by the props.
     // A dismiss press keeps the element in local state: it is drawn until the click, then not at all (the export has no exit motion).
     const dismisses = (template.press ?? []).some(p => p.dismiss) || dismissKeyOf(template) !== null;
@@ -2441,6 +2441,11 @@ function motionRules(template) {
         const roots = a.states.map(s => `.${template.id}[${stateAttributesOf(template).find(x => x.state === s)?.attr}]${notDis} .${template.id}-${a.key}`);
         out.push(`${roots.join(', ')} {\n  animation: ${name} ${a.duration} ${a.timing}${a.delay ? ` ${a.delay}` : ''} backwards;\n}\n`);
     }
+    // The root grows under the pointer (a Rate's star); `off` is a holder where it does not.
+    if (motion.hover) {
+        const { scale, off, duration, timing } = motion.hover;
+        out.push(`.${template.id} {\n  transition: scale ${duration} ${timing};\n}\n`, `.${template.id}:hover {\n  scale: ${scale};\n}\n`, `${off} .${template.id}:hover {\n  scale: none;\n}\n`);
+    }
     if (motion.press) {
         const { key, token, prop, growRatio } = motion.press;
         const free = template.element.blockClickProps?.length ? ':not([data-blocked])' : '';
@@ -2466,6 +2471,8 @@ function pressRules(template) {
         const prop = entry.glyph === undefined ? 'background-color' : 'color';
         if (entry.hoverFill) out.push(`.${id}${free}${dead} ${box}:hover${inner} {\n  ${prop}: var(${cssVarOf(id, entry.hoverFill)});\n}\n`);
         if (entry.activeFill) out.push(`.${id}${free}${dead} ${box}:active${inner} {\n  ${prop}: var(${cssVarOf(id, entry.activeFill)});\n}\n`);
+        // antd's handler: the half under the pointer takes 60% of the column.
+        if (entry.grow) out.push(`${box} {\n  transition: flex-grow var(--motion-duration-base) var(--motion-easing-out);\n}\n`, `.${id}${free}${dead} ${box}:hover {\n  flex-grow: ${entry.grow};\n}\n`);
         if (entry.blockedBy) out.push(`.${id}[${stateAttributesOf(template).find(a => a.prop === entry.blockedBy).attr}] ${box} {\n  cursor: not-allowed;\n  pointer-events: none;\n}\n`);
     }
     return out;
@@ -2756,6 +2763,15 @@ function sliderReverseRules(template) {
     if (!sl?.reverse) return [];
     const attr = `[data-${kebabCase(sl.reverse)}]`;
     return [`.${template.id}${attr} .${template.id}-${sl.rail} {\n  flex-direction: row-reverse;\n}\n`, ...(sl.railV ? [`.${template.id}${attr} .${template.id}-${sl.railV} {\n  flex-direction: column-reverse;\n}\n`] : [])];
+}
+function sliderHoldRules(template) {
+    const hold = template.slider?.hold;
+    if (!hold) return [];
+    const v = token => `var(${cssVarOf(template.id, token)})`;
+    const thumbs = [template.slider.parts, template.slider.partsV ?? []].flatMap(p => [p[1], p[3]]).filter(Boolean).map(id => `.${template.id}-${id}`);
+    const held = thumbs.flatMap(sel => [`${sel}:hover`, `.${template.id}:focus-visible ${sel}`, `.${template.id}[data-slider-dragging] ${sel}`]);
+    // Larger inside the same footprint: the margins take the growth back, so the rail's ratio does not move.
+    return [`${held.join(',\n')} {\n  width: ${v(hold.size)};\n  height: ${v(hold.size)};\n  margin: calc((${v('thumbSize')} - ${v(hold.size)}) / 2);\n  outline: ${v(hold.haloWidth)} solid ${v(hold.halo)};\n}\n`];
 }
 function sliderTipRules(template) {
     const t = template.slider?.tip;
@@ -3220,7 +3236,8 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
             const sels = !wrapperTarget ? [`${selector}${gate}${pseudo}${replaced}${guard}`]
                 : state === disabledState ? [`${selector}:has(:disabled)`]
                 // A marker state is said on the root itself (no stepper, a spinner), so it matches there as well as inside.
-                : persistent?.marker === true && pseudo ? [`${selector}${pseudo}${guard}`, `${selector}:has(${pseudo})${guard}`]
+                // A state the root says as a data attribute (a number past its limit) is on the root itself, which `:has` never matches.
+                : persistent && pseudo?.startsWith('[data-') && (persistent.marker === true || stateAttributesOf(template).some(a => a.state === state)) ? [`${selector}${pseudo}${guard}`, `${selector}:has(${pseudo})${guard}`]
                 : persistent && pseudo ? [`${selector}:has(${pseudo})${guard}`]
                 : pseudo === ':focus' ? [`${selector}:has(:focus-visible)${guard}`, `${selector}:focus-within${guard}`]
                 // Keyboard focus only: no focus-within fallback, which a pointer focus matches too.
@@ -3275,7 +3292,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         if (part.loop.when === undefined) blocks.push(`.${template.id}-${part.id} {\n  animation: ${loopAnimation(template.id, part.id, part.loop)};\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

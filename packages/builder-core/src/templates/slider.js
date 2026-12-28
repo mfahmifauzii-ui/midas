@@ -81,7 +81,7 @@ export const SLIDER = {
     // Play: the scale and the layers a drag and the keys move (slider-play.js; the parts are lead, first thumb, fill, thumb, in that order).
     slider: {
         min: 'min', max: 'max', step: 'step', value: 'value', start: 'start', range: 'range', vertical: 'vertical', reverse: 'reverse', rail: 'rail', railV: 'railV',
-        parts: ['lead', 'thumbStart', 'fill', 'thumb'], partsV: ['leadV', 'thumbStartV', 'fillV', 'thumbV'],
+        parts: ['lead', 'thumbStart', 'fill', 'thumb'], hold: { size: 'thumbHoldSize', halo: 'thumb-halo', haloWidth: 'thumbHaloWidth' }, partsV: ['leadV', 'thumbStartV', 'fillV', 'thumbV'],
         tip: { when: 'tooltip', format: 'tooltipFormat', placement: 'tooltipPlacement', bg: 'tip-bg', fg: 'tip-fg', paddingX: 'tipPaddingX', paddingY: 'tipPaddingY', radius: 'tipRadius', gap: 'tipGap', typography: 'tipTypography', shadow: 'tip-shadow' },
         marks: { prop: 'marks', box: 'marksBox', boxV: 'marksBoxV', typography: 'markTypography', fg: 'markFg', included: 'included', dot: { size: 'dotSize', width: 'dotBorderWidth', bg: 'dot-bg', border: 'dot-border', borderActive: 'dot-border-active' } },
     },
@@ -90,10 +90,10 @@ export const SLIDER = {
         vertical: { when: 'vertical', rail: 'railV', thumb: 'thumbV', layers: [{ layer: 'leadV', to: 'start' }, { layer: 'fillV', to: 'value', from: 'start', fromIf: 'range' }] },
     },
     tokens: {
-        fromSize: ['trackHeight', 'thumbSize', 'thumbBorderWidth', 'track-hover', 'tip-shadow', 'gap', 'markHeight', 'markWidth', 'markTypography', 'dotSize', 'dotBorderWidth', 'dot-bg', 'dot-border', 'dot-border-active', 'tip-bg', 'tip-fg', 'tipPaddingX', 'tipPaddingY', 'tipRadius', 'tipGap', 'tipTypography', 'track', 'fill', 'fill-active', 'fill-disabled', 'thumb-bg', 'thumb-border', 'thumb-border-active', 'thumb-border-disabled', 'track-disabled', 'markFg'],
+        fromSize: ['trackHeight', 'thumbSize', 'thumbHoldSize', 'thumb-halo', 'thumbHaloWidth', 'thumbBorderWidth', 'track-hover', 'tip-shadow', 'gap', 'markHeight', 'markWidth', 'markTypography', 'dotSize', 'dotBorderWidth', 'dot-bg', 'dot-border', 'dot-border-active', 'tip-bg', 'tip-fg', 'tipPaddingX', 'tipPaddingY', 'tipRadius', 'tipGap', 'tipTypography', 'track', 'fill', 'fill-active', 'fill-disabled', 'thumb-bg', 'thumb-border', 'thumb-border-active', 'thumb-border-disabled', 'track-disabled', 'markFg'],
     },
     tokenKinds: {
-        trackHeight: 'length', thumbSize: 'length', thumbBorderWidth: 'length', 'track-hover': 'color', 'tip-shadow': 'dropShadow', gap: 'length', markHeight: 'length', markWidth: 'length', markTypography: 'typography',
+        trackHeight: 'length', thumbSize: 'length', thumbHoldSize: 'length', 'thumb-halo': 'color', thumbHaloWidth: 'length', thumbBorderWidth: 'length', 'track-hover': 'color', 'tip-shadow': 'dropShadow', gap: 'length', markHeight: 'length', markWidth: 'length', markTypography: 'typography',
         'tip-bg': 'color', 'tip-fg': 'color', tipPaddingX: 'length', tipPaddingY: 'length', tipRadius: 'length', tipGap: 'length', tipTypography: 'typography',
         dotSize: 'length', dotBorderWidth: 'length', 'dot-bg': 'color', 'dot-border': 'color', 'dot-border-active': 'color',
         track: 'color', fill: 'color', 'fill-active': 'color', 'fill-disabled': 'color', 'thumb-bg': 'color', 'thumb-border': 'color', 'thumb-border-active': 'color', 'thumb-border-disabled': 'color', 'track-disabled': 'color', markFg: 'color',
@@ -102,6 +102,10 @@ export const SLIDER = {
     tokenRoles: {
         trackHeight: spaceLadder([4, 4, 4, 6, 6]),
         thumbSize: spaceLadder([12, 12, 14, 16, 18]),
+        // antd: a held handle is 2px larger (handleSizeHover) with a 6px halo of the primary at 20%.
+        thumbHoldSize: spaceLadder([14, 14, 16, 18, 20]),
+        'thumb-halo': 'outline',
+        thumbHaloWidth: 'space-6',
         thumbBorderWidth: 'space-2',
         gap: spaceLadder([4, 6, 8, 8, 10]),
         // The marks' frames: a line of their text along the rail; beside a standing rail, room for a label.

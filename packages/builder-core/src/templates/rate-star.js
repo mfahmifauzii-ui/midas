@@ -100,4 +100,6 @@ export const RATE_STAR = {
     slots: [{ id: 'tipContent', name: 'Tooltip', description: 'The hint shown while the pointer is over the star', holds: 'content', min: 0, layout: 'horizontal', box: 'tipBox' }],
     popups: [{ slot: 'tipContent', state: 'tipOpen', openOn: 'hover', placement: 'tooltipPlacement', layer: 'tooltip' }],
     events: [],
+    // antd's starHoverScale over motionDurationMid; a disabled Rate's stars stay.
+    motion: { hover: { scale: 1.1, off: '.antd-rate[data-disabled]', duration: 'var(--motion-duration-base)', timing: 'var(--motion-easing-out)' } },
 };

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { modelFor } from './helpers/box-template.js';
-import { TEMPLATES, generateComponent, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
+import { TEMPLATES, generateComponent, componentNameOf, resolveProps, markRange, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
 
 const T = id => TEMPLATES.get(id);
 const at = (id, token, mode = 'md') => { const role = T(id).tokenRoles[token]; return typeof role === 'string' ? role : role[mode]; };
@@ -185,4 +185,44 @@ test('a Notification\'s progress bar is antd\'s gradient, from the primary borde
     const { files } = generateComponent(m.template, m.binding, m.variables, 'Notification', m.frame, id => m.created.filter(n => n.parentId === id), { composed: id => modelFor(T(id)).binding });
     const css = Object.entries(files).find(([name]) => name.endsWith('.css'))[1];
     assert.match(css, /\.antd-notification-progressBar \{[^}]*background-image: linear-gradient\(90deg, var\(--antd-notification-progress-from\), var\(--antd-notification-progress\)\);/);
+});
+
+const cssOfTemplate = template => {
+    const m = modelFor(template);
+    const { files } = generateComponent(m.template, m.binding, m.variables, componentNameOf(template), m.frame, id => m.created.filter(n => n.parentId === id), { composed: id => modelFor(T(id)).binding });
+    return Object.entries(files).find(([name]) => name.endsWith('.css'))[1];
+};
+
+test('a held Slider handle grows 2px (antd handleSizeHover) inside the same footprint, with a 6px halo of the primary at 20%', () => {
+    const slider = T('antd-slider');
+    assert.deepEqual(slider.slider.hold, { size: 'thumbHoldSize', halo: 'thumb-halo', haloWidth: 'thumbHaloWidth' });
+    roles('antd-slider', { 'thumb-halo': 'outline', thumbHaloWidth: 'space-6' });
+    const css = cssOfTemplate(slider);
+    assert.match(css, /\.antd-slider-thumb:hover,[^{]*\{\n  width: var\(--antd-slider-thumb-hold-size\);\n  height: var\(--antd-slider-thumb-hold-size\);\n  margin: calc\(\(var\(--antd-slider-thumb-size\) - var\(--antd-slider-thumb-hold-size\)\) \/ 2\);\n  outline: var\(--antd-slider-thumb-halo-width\) solid var\(--antd-slider-thumb-halo\);/);
+});
+
+test('a Rate star scales 1.1 under the pointer (antd starHoverScale), not on a disabled Rate', () => {
+    const css = cssOfTemplate(T('antd-rate-star'));
+    assert.match(css, /\.antd-rate-star:hover \{\n  scale: 1\.1;/);
+    assert.match(css, /\.antd-rate\[data-disabled\] \.antd-rate-star:hover \{\n  scale: none;/);
+    assert.equal(T('antd-rate').statePseudo.disabled, '[data-disabled]');
+});
+
+test('InputNumber: a hovered handler takes 60% of the column, and a value outside min and max is red', () => {
+    const num = T('inputnumber');
+    assert.deepEqual(num.press.filter(p => p.grow !== undefined).map(p => [p.slot, p.grow]), [['stepUpBox', 1.5], ['stepDownBox', 1.5]]);
+    roles('inputnumber', { 'fg-out': 'danger' });
+    const out = v => resolveProps(num, { value: v, min: 0, max: 10 });
+    assert.deepEqual([out('5').overMax, out('10').overMax, out('11').overMax, out('0').underMin, out('-1').underMin], [false, false, true, false, true]);
+    const css = cssOfTemplate(num);
+    assert.match(css, /\.inputnumber-stepUpBox:hover \{\n  flex-grow: 1\.5;/);
+    assert.match(css, /\.inputnumber[^\n]*:has\(\[data-over-max\]\)/);
+});
+
+test('a state the root says as an attribute recolours from the root itself, and typing past a limit says it', () => {
+    assert.match(cssOfTemplate(T('inputnumber')), /\.inputnumber[^\n,]*\[data-at-max\]:not\(:has\(:disabled\)\)/);
+    const attrs = new Set(), root = { setAttribute: n => attrs.add(n), removeAttribute: n => attrs.delete(n) };
+    const input = value => ({ value, closest: () => root, getAttribute: n => ({ 'data-num-min': '0', 'data-num-max': '10' })[n] ?? null });
+    markRange(input('12')); assert.deepEqual([...attrs], ['data-over-max']);
+    markRange(input('5')); assert.deepEqual([...attrs], []);
 });
