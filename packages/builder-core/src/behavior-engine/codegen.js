@@ -640,6 +640,7 @@ function cascadeLines(template, { slot, name, check, popup }, exportName) {
     const item = (key, level, label, active, disabled, click, path, found = false, expand = 'false') => `<${name} key={${key}} level={${level}} label={${label}} active={${active}} disabled={${disabled}}${slot.parentBy ? ` ${slot.parentBy.prop}={${expand}}` : ''}${check?.prop ? ` ${check.prop}={many}` : ''} size={ITEM_SIZES[size ?? ""]}${found ? ' data-cascade-found=""' : ''}${!found && slot.expandTrigger && expand !== 'false' ? ` onMouseEnter={${slot.expandTrigger} === "hover" && !(${disabled}) && ${expand} ? () => setPath(${path}) : undefined}` : ''} onClick={() => { ${click} }}>{many ? checkOf(${path}) : null}</${name}>`;
     return [
         '  const C = cascadeRuntime();',
+        `  const options = (fieldNames ? (function rename(list: any[] | undefined): any[] | undefined { const { value: v = 'value', label: l = 'label', children: c = 'children' } = fieldNames; return list?.map(o => ({ ...o, value: o[v], label: o[l], children: rename(o[c]) })); })(optionsProp as any[] | undefined) : optionsProp) as ${exportName}OptionType[] | undefined;`,
         `  const many = ${many};`,
         `  const [innerValue, setInnerValue] = useState<string[] | string[][]>(defaultValue ?? []);`,
         '  const current = value !== undefined ? value : innerValue;',
@@ -653,7 +654,7 @@ function cascadeLines(template, { slot, name, check, popup }, exportName) {
         `  const toggleCheck = (p: string[]) => choose(C.valueOf(options ?? [], C.toggle(options ?? [], p, checked), ${strategy}));`,
         `  const checkOf = (p: string[]) => { const state = C.stateOf(options ?? [], p, checked); return <${check?.name ?? 'span'}${check ? ` hasLabel={false} checked={state === "on"} indeterminate={state === "mixed"} size={CHECK_SIZES[size ?? ""]}` : ''} onClick={(e: { stopPropagation(): void }) => { e.stopPropagation(); toggleCheck(p); }} />; };`,
         // A choice opens its children; a leaf (or any choice with changeOnSelect) is the value of a single list and closes it.
-        `  const pick = (d: number, o: ${exportName}OptionType) => { if (o.disabled) return; const p = [...path.slice(0, d), o.value]; setPath(p); if (many) return; if (!C.hasKids(o)) { choose(p); ${close}; } else if (${change}) choose(p); };`,
+        `  const pick = (d: number, o: ${exportName}OptionType) => { if (o.disabled) return; const p = [...path.slice(0, d), o.value]; setPath(p); if (many) return; if (!C.hasKids(o)) { if (o.isLeaf === false) { loadData?.(p); return; } choose(p); ${close}; } else if (${change}) choose(p); };`,
         `  const pickFound = (p: string[]) => { if (many) { toggleCheck(p); return; } choose(p); setPath(p);${searched ? " setQuery('');" : ''} ${close}; };`,
         '  const chosenPaths = (many ? current : (current as string[]).length ? [current] : []) as string[][];',
         '  const blank = chosenPaths.length === 0;',
@@ -662,7 +663,7 @@ function cascadeLines(template, { slot, name, check, popup }, exportName) {
         // antd's menus: a column per level of the open path, each scrolling on its own; a search's matches are one column.
         '  const items = options === undefined ? undefined : found',
         `    ? <div className="${template.id}-column" data-list-column="1">{found.length === 0 ? <${name} level={1} label={${popup?.notFound ?? '""'}} disabled data-cascade-found="" size={ITEM_SIZES[size ?? ""]} /> : found.map((r: { path: string[]; labels: string[]; disabled: boolean }) => ${item('C.keyOf(r.path)', '1', "r.labels.join(' / ')", 'C.keyOf(r.path) === C.keyOf(path)', 'r.disabled', 'pickFound(r.path);', 'r.path', true)})}</div>`,
-        `    : C.columns(options, path).map((list: ${exportName}OptionType[], d: number) => <div key={d} className="${template.id}-column" data-list-column={d + 1}>{list.map((o: ${exportName}OptionType) => ${item('C.keyOf([...path.slice(0, d), o.value])', 'd + 1', 'o.label as string', 'path[d] === o.value', '!!o.disabled', 'pick(d, o);', '[...path.slice(0, d), o.value]', false, 'C.hasKids(o)')})}</div>);`,
+        `    : C.columns(options, path).map((list: ${exportName}OptionType[], d: number) => <div key={d} className="${template.id}-column" data-list-column={d + 1}>{list.map((o: ${exportName}OptionType) => ${item('C.keyOf([...path.slice(0, d), o.value])', 'd + 1', 'o.label as string', 'path[d] === o.value', '!!o.disabled', 'pick(d, o);', '[...path.slice(0, d), o.value]', false, 'C.hasKids(o) || o.isLeaf === false')})}</div>);`,
     ];
 }
 
@@ -1103,7 +1104,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         if (searchedPopupOf(template, choice)) lines.push(`  filterOption?: boolean | ((input: string, option: ${name}Item) => boolean);`, '  onSearch?: (value: string) => void;');
     }
     // antd's Cascader options: a tree of { value, label, children }; the value is a path, or a list of paths while many.
-    if (cascade) lines.push(`  options?: ${name}OptionType[];`, '  value?: string[] | string[][];', '  defaultValue?: string[] | string[][];', '  onChange?: (value: string[] | string[][]) => void;', "  /** The trigger's text of the chosen path (antd displayRender), while one is chosen. */", '  displayRender?: (labels: string[]) => ReactNode;');
+    if (cascade) lines.push(`  options?: ${name}OptionType[] | Record<string, unknown>[];`, '  fieldNames?: { value?: string; label?: string; children?: string };', "  /** An option that is no leaf and has no children yet asks for them (antd loadData), by its path. */", '  loadData?: (path: string[]) => void;', '  value?: string[] | string[][];', '  defaultValue?: string[] | string[][];', '  onChange?: (value: string[] | string[][]) => void;', "  /** The trigger's text of the chosen path (antd displayRender), while one is chosen. */", '  displayRender?: (labels: string[]) => ReactNode;');
     // The calendar's arrows and title report their action to the host.
     if ((template.press ?? []).some(p => p.calendar !== undefined)) lines.push("  onCalendar?: (action: 'prev' | 'next' | 'superPrev' | 'superNext' | 'view' | 'today') => void;");
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
@@ -1184,7 +1185,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
             ...(cascade.chips ? [`import { ${cascade.chips.name} } from './${cascade.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(cascade.chips.sizes)};`] : []),
             "import { cascadeRuntime } from './cascadeRuntime';",
             `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(cascade.sizes)};`,
-            `export type ${name}OptionType = { value: string; label: ReactNode; disabled?: boolean; children?: ${name}OptionType[] };`, ''] : []),
+            `export type ${name}OptionType = { value: string; label: ReactNode; disabled?: boolean; isLeaf?: boolean; children?: ${name}OptionType[] };`, ''] : []),
         ...(template.dateField?.presets ? ["import { datePresetRuntime } from './datePresetRuntime';", ''] : []),
         ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`}${choice.levels ? `; depth?: number; hasKids?: boolean; node?: ${name}TreeItem` : ''} };`,
             ...(choice.levels ? [`export type ${name}TreeItem = { value: string; title: ReactNode; disabled?: boolean; isLeaf?: boolean; children?: ${name}TreeItem[] };`, `const ITEM_LEVELS: string[] = ${JSON.stringify(choice.levels)};`] : []), ''] : []),
@@ -1506,7 +1507,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const reportLines = reportLinesOf(template, choice, code);
     if (shownValueOf(template, cascade)) params.push('value');
     if (template.dateField?.presets) params.push('onChange');
-    if (cascade) params.push('options', 'value', 'defaultValue', 'onChange', 'displayRender');
+    if (cascade) params.push('options: optionsProp', 'value', 'defaultValue', 'onChange', 'displayRender', 'fieldNames', 'loadData');
     if (keyed) {
         params.push(...keyedProps(keyed));
     }

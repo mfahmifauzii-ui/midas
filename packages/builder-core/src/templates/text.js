@@ -17,7 +17,7 @@ export const TEXT = withEllipsisCopy({
     primarySlot: 'label',
     sampleProps: { label: 'Text' },
     // A non-interactive span: it has no disabled attribute, so disabled is aria-disabled.
-    element: { tag: 'span', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
+    element: { tag: 'span', attrs: {}, disabledState: 'disabled', blockClickProps: [], editable: 'label' },
     anatomy: [base.anatomy.label],
     icons: [],
     rootLayout: 'horizontal',

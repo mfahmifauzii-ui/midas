@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
+const IDS = ['antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -47,6 +47,7 @@ import { Dialog } from './Dialog.tsx';
 import { Drawer } from './Drawer.tsx';
 import { Avatar } from './Avatar.tsx';
 import { Upload } from './Upload.tsx';
+import { Text } from './Text.tsx';
 import { Anchor } from './Anchor.tsx';
 import { Breadcrumb } from './Breadcrumb.tsx';
 import { Spin } from './Spin.tsx';
@@ -85,6 +86,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
   <Button id="off" href="#there" disabled label="Off" />
   <Button id="cjk" label="确定" />
+  <Text id="ed" label="Old words" editable={{ onChange: v => { window.edited = v; } }} />
   <Upload id="up" multiple trigger={<b>Pick</b>} defaultFileList={[{ uid: 'old', name: 'old.txt', status: 'done' }]} beforeUpload={f => f.name !== 'keep.txt'} customRequest={({ file, onSuccess, onError }) => { setTimeout(() => (file.name === 'bad.txt' ? onError() : onSuccess()), 50); }} onChange={({ file, fileList }) => { (window.uploads ??= []).push([file.name, file.status ?? 'kept', fileList.length]); }} />
   <Anchor id="anchor" items={[{ key: 'a', title: 'Alpha', href: '#a' }, { key: 'b', title: 'Beta', href: '#b' }]} onChange={k => { window.anchored = k; }} />
   <Breadcrumb id="crumbs" items={[{ key: 'h', title: 'Home', href: '#home' }, { key: 'p', title: 'Page' }]} />
@@ -323,5 +325,19 @@ test('Upload holds its list: a picked file is sent, refused ones are kept, the b
     await items.first().locator('.antd-upload-item-removeBox').click();
     assert.equal(await items.count(), 3);
     assert.deepEqual((await page.evaluate(() => window.uploads)).at(-1), ['old.txt', 'removed', 3]);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Typography editable: the button opens a field, Enter keeps the text and Escape drops it', async () => {
+    await page.locator('#ed .antd-text-edit-start').click();
+    const field = page.locator('#ed textarea');
+    await field.fill('New words');
+    await field.press('Enter');
+    assert.equal((await page.locator('#ed .antd-text-label').textContent()).trim(), 'New words');
+    assert.equal(await page.evaluate(() => window.edited), 'New words');
+    await page.locator('#ed .antd-text-edit-start').click();
+    await page.locator('#ed textarea').fill('Dropped');
+    await page.locator('#ed textarea').press('Escape');
+    assert.equal((await page.locator('#ed .antd-text-label').textContent()).trim(), 'New words');
     assert.deepEqual(page.errors, []);
 });

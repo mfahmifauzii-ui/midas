@@ -17,7 +17,7 @@ export const PARAGRAPH = withEllipsisCopy({
     name: 'Paragraph',
     primarySlot: 'label',
     sampleProps: { label: 'Ant Design, a design language for background applications, is refined by Ant UED Team.' },
-    element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
+    element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [], editable: 'label' },
     anatomy: [{ ...base.anatomy.label, fill: true }],
     icons: [],
     rootLayout: 'horizontal',

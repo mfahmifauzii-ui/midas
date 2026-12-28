@@ -151,7 +151,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | InputNumber | `stringMode`, ikon stepper (`formatter`, `parser`, `decimalSeparator`, `changeOnBlur`, `changeOnWheel` selesai di export 2026-12-28) |
 | Autocomplete | TextArea, opsi berkelompok (`options`, `filterOption`, `onSearch`, `onSelect`, `notFoundContent`, `defaultActiveFirstOption`, `backfill`, buka/tutup dan keyboard selesai di export 2026-12-28) |
 | Select | `popupRender` (`defaultOpen`, `fieldNames`, `labelInValue`, `labelRender`, `optionLabelProp` selesai di export 2026-12-28) |
-| Cascader | `loadData`, `Cascader.Panel`, `expandIcon`, `fieldNames`, `popupRender` |
+| Cascader | `Cascader.Panel`, `expandIcon`, `popupRender` (`fieldNames`, `loadData` selesai di export 2026-12-28) |
 | Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
 | Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` |
 | Calendar | `cellRender`, `headerRender`, `showWeek` (`validRange` selesai di export 2026-12-28, `disabledDate` sudah ada) |
@@ -162,7 +162,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Breadcrumb | `itemRender`, `params`, menu per item, dropdown truncated di export (`items` selesai di export 2026-12-28) |
 | Anchor | link bersarang, `affix`, `offsetTop`, `targetOffset`, `getCurrentAnchor`, ikut posisi gulir (`items`, `onChange`, `href` selesai di export 2026-12-28) |
 | Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, DirectoryTree (`defaultExpandAll` sudah ada di export) |
-| Typography | `editable`; ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd |
+| Typography | ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd (`editable` selesai di export 2026-12-28) |
 | Dialog | `confirm`/`info`, `useModal` |
 | Drawer | `loading`, `push`, `resizable` (`extra` selesai di export 2026-12-28) |
 | Spin | `percent` 'auto' (`indicator`, membungkus isi selesai di export 2026-12-28) |

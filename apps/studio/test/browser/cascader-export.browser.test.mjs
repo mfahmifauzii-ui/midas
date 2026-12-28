@@ -40,6 +40,7 @@ const options = [
 window.changes = [];
 const log = v => window.changes.push(JSON.stringify(v));
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'flex', gap: 40, flexDirection: 'column', width: 600 }}>
+  <Cascader id="named" fieldNames={{ value: 'id', label: 'name', children: 'items' }} options={[{ id: 'z', name: 'Zone', items: [{ id: 'z1', name: 'First' }] }, { id: 'lazy', name: 'Lazy', isLeaf: false }]} onChange={log} loadData={p => window.changes.push('load ' + p.join('/'))} />
   <Cascader id="single" options={options} onChange={log} />
   <Cascader id="hover" options={options} expandTrigger="hover" onChange={log} />
   <Cascader id="search" options={options} showSearch onChange={log} />
@@ -132,4 +133,16 @@ test("expandTrigger hover (antd): the pointer on a parent opens its children and
     await option('hover', 'Asia').hover();
     assert.deepEqual(await shown(options('hover')), ['Asia', 'Europe', 'China', 'Japan']);
     assert.deepEqual(await changes(), []);
+});
+
+test('fieldNames reads the host\'s own keys; an option that is no leaf asks for its children', async () => {
+    await changes();
+    await page.locator('#named .antd-cascader-trigger').click();
+    const option = text => page.locator('#named .antd-cascader-option').filter({ hasText: text });
+    await option('Lazy').click();
+    assert.deepEqual(await changes(), ['load lazy']);
+    await option('Zone').click();
+    await option('First').click();
+    assert.deepEqual(await changes(), ['["z","z1"]']);
+    assert.deepEqual(page.errors, []);
 });

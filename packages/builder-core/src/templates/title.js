@@ -15,7 +15,7 @@ export const TITLE = withEllipsisCopy({
     primarySlot: 'label',
     sampleProps: { label: 'Title' },
     // The tag is the level's own heading element; a heading has no disabled attribute, so disabled is aria-disabled.
-    element: { tag: 'h1', tagBy: { prop: 'level', tags: Object.fromEntries(TITLE_LEVELS.map(level => [level, level])) }, attrs: {}, disabledState: 'disabled', blockClickProps: [] },
+    element: { tag: 'h1', tagBy: { prop: 'level', tags: Object.fromEntries(TITLE_LEVELS.map(level => [level, level])) }, attrs: {}, disabledState: 'disabled', blockClickProps: [], editable: 'label' },
     anatomy: [base.anatomy.label],
     icons: [],
     rootLayout: 'horizontal',

@@ -1,7 +1,7 @@
 // antd props only the export takes, each asked for by the template: `element.autoSpace` names the label antd's autoInsertSpace spaces (two Chinese characters),
 // `element.picture` the image prop that gets alt and onError, a side panel (`modal.place`) takes `extra` at the end of its header, `element.nests` wraps content the
 // root overlays while its `spinning` holds (with its own `indicator`), `element.lineWidths` names the text lines antd's title.width and paragraph.width size, and
-// `element.strokeParts` the parts a line's strokeWidth sizes.
+// `element.strokeParts` the parts a line's strokeWidth sizes, `element.editable` the text label antd's editable turns into a field.
 const extraOf = template => template.modal?.place === 'side';
 
 export const codeParamsOf = template => [
@@ -12,6 +12,7 @@ export const codeParamsOf = template => [
     ...(template.element.lineWidths ? ['titleWidth', 'paragraphWidth'] : []),
     ...(template.element.strokeParts ? ['strokeWidth'] : []),
     ...(template.element.ownHref ? ['href'] : []),
+    ...(template.element.editable ? ['editable'] : []),
 ];
 
 export const codePropNamesOf = template => codeParamsOf(template).map(p => p.split(' ')[0]);
@@ -23,6 +24,7 @@ export const codePropLinesOf = template => [
     ...(template.element.nests ? ["  /** antd's indicator: drawn in place of the built-in one. */", '  indicator?: ReactNode;', "  /** The content the spinner covers while spinning. */", '  children?: ReactNode;'] : []),
     ...(template.element.lineWidths ? ['  titleWidth?: number | string;', "  /** One width is the last line's, a list is each line's. */", '  paragraphWidth?: number | string | (number | string)[];'] : []),
     ...(template.element.ownHref ? ['  href?: string;'] : []),
+    ...(template.element.editable ? ["  /** antd's editable: an edit button turns the text into a field; Enter or leaving it keeps the text, Escape drops it. */", '  editable?: boolean | { onStart?: () => void; onChange?: (value: string) => void; onCancel?: () => void; onEnd?: () => void; maxLength?: number };'] : []),
     ...(template.element.strokeParts ? ["  /** A line's thickness in pixels. */", '  strokeWidth?: number;'] : []),
 ];
 
@@ -40,7 +42,16 @@ export function codePropsJsx(template, jsx) {
             .replace('      {...rest}\n', `      role={${picture} && alt ? 'img' : undefined}\n      aria-label={${picture} ? alt : undefined}\n      {...rest}\n`);
     }
     if (extraOf(template)) out = out.replace(`        {(closable === true) && <div className="${id}-closer"`, `        {extra !== undefined && <div className="${id}-extra">{extra}</div>}\n$&`);
-    const { nests, lineWidths, strokeParts, ownHref } = template.element;
+    const { nests, lineWidths, strokeParts, ownHref, editable } = template.element;
+    if (editable) {
+        const field = `<textarea className="${id}-edit" autoFocus rows={1} maxLength={edit.maxLength} value={draft ?? ''} onChange={(e) => setDraft(e.target.value)} onBlur={() => endEdit(true)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); endEdit(true); } else if (e.key === 'Escape') endEdit(false); }} />`;
+        const start = `<button type="button" className="${id}-edit-start" aria-label="Edit" onClick={() => { edit.onStart?.(); setDraft(String(label ?? '')); }}><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M4 16.5V20h3.5L18 9.5 14.500 6 4 16.500zM19.500 8l1.200-1.200a1 1 0 0 0 0-1.400l-2.100-2.100a1 1 0 0 0-1.400 0L16 4.500 19.500 8z" fill="currentColor" /></svg></button>`;
+        out = out
+            .replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), 'useState', 'useEffect'])].join(', ')} } from 'react';`)
+            .replace(new RegExp(`(^|[{,] )${editable} = `, 'm'), `$1${editable}: ${editable}Prop = `)
+            .replace(/^( {2}const blocked = [^\n]*\n)/m, `$1  const [edited, setEdited] = useState<string | null>(null);\n  useEffect(() => { setEdited(null); }, [${editable}Prop]);\n  const ${editable} = edited ?? ${editable}Prop;\n  const [draft, setDraft] = useState<string | null>(null);\n  const edit = typeof editable === 'object' ? editable : {};\n  const endEdit = (save: boolean) => { if (draft === null) return; setDraft(null); if (!save) { edit.onCancel?.(); return; } const next = draft.trim(); setEdited(next); edit.onChange?.(next); edit.onEnd?.(); };\n`)
+            .replace(new RegExp(`^( +)(.*<span className="${id}-${editable}">.*)$`, 'm'), (_, pad, line) => `${pad}{draft !== null ? ${field} : <>\n${pad}${line}\n${pad}{editable && !disabled && ${start}}\n${pad}</>}`);
+    }
     if (ownHref) out = out.replace('      {...rest}\n', '      href={href}\n      {...rest}\n');
     if (lineWidths) {
         out = out.replace(`<div className="${id}-${lineWidths.title}">`, `<div className="${id}-${lineWidths.title}" style={{ width: titleWidth }}>`)
@@ -58,8 +69,13 @@ export function codePropsJsx(template, jsx) {
 
 /** The rules those props need beside the component's own. */
 export function codePropRules(template, css) {
-    if (!template.element.nests) return css;
     const id = template.id;
+    if (template.element.editable) {
+        return [css,
+            `.${id}-edit {\n  font: inherit;\n  color: inherit;\n  width: 100%;\n  border: 1px solid currentColor;\n  border-radius: 4px;\n  padding: 0 4px;\n  background: transparent;\n  resize: none;\n  field-sizing: content;\n}\n`,
+            `.${id}-edit-start {\n  width: var(--${id}-icon-size, 1em);\n  height: var(--${id}-icon-size, 1em);\n  padding: 0;\n  margin-inline-start: 4px;\n  border: 0;\n  background: none;\n  cursor: pointer;\n  color: var(--${id}-copy-fg, currentColor);\n  vertical-align: middle;\n}\n`].join('\n');
+    }
+    if (!template.element.nests) return css;
     return [css,
         `.${id}-nested {\n  position: relative;\n}\n`,
         `.${id}-nested > .${id} {\n  position: absolute;\n  inset: 0;\n  z-index: 1;\n  margin: auto;\n  width: max-content;\n  height: max-content;\n}\n`,
