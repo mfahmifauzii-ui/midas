@@ -89,6 +89,7 @@ export const SPIN = {
         { id: 'tip', kind: 'text', optional: true, managed: true, typography: 'tip', shownWhen: { all: [SHOWN, { prop: 'tip', empty: false }] } },
     ],
     primarySlot: 'tip',
+    delay: { prop: 'delay', holds: 'spinning' },
     icons: [],
     // A column: the indicator, then its tip.
     rootLayout: 'vertical',
@@ -101,6 +102,8 @@ export const SPIN = {
         // antd's percent (0 to 100); empty shows the Type indicator.
         percent: { source: 'literal', type: 'number', default: null },
         tip: { source: 'literal', type: 'string', default: '', node: { key: 'tip', field: 'text' } },
+        // antd's delay (ms): the export waits that long before it shows the spinner, so a short load does not flash it.
+        delay: { source: 'literal', type: 'number', default: 0 },
         type: {
             source: 'literal', type: 'enum', default: 'dots',
             options: ['dots', 'arc', 'ring', 'ringTwo', 'ringDot', 'ringGap', 'ringScale', 'ringScaleTwo', 'squares', 'dotSlide', 'orbit', 'bars', 'bounce', 'bounceAlt'],

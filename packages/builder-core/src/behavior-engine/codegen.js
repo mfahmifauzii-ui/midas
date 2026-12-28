@@ -630,6 +630,23 @@ function searchHandlers(template) {
     ];
 }
 
+/** A boolean the export holds back (antd Spin's delay): it turns on only after the prop's milliseconds, and off at once. */
+function delayExportJsx(jsx, { prop, holds }) {
+    const set = `set${holds[0].toUpperCase()}${holds.slice(1)}`;
+    const lines = [
+        `  const [${holds}, ${set}] = useState(${prop} ? false : ${holds}Prop);`,
+        '  useEffect(() => {',
+        `    if (!${holds}Prop || !${prop}) { ${set}(${holds}Prop); return undefined; }`,
+        `    const timer = setTimeout(() => ${set}(true), ${prop});`,
+        '    return () => clearTimeout(timer);',
+        `  }, [${holds}Prop, ${prop}]);`,
+    ];
+    return jsx
+        .replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), 'useState', 'useEffect'])].join(', ')} } from 'react';`)
+        .replace(new RegExp(`(forwardRef<[^\\n]*?\\(\\{[^\\n]*?)(, |\\{ )${holds} = `), `$1$2${holds}: ${holds}Prop = `)
+        .replace(/^( {2}const blocked = [^\n]*\n)/m, `$1${lines.join('\n')}\n`);
+}
+
 /**
  * How each composed slot draws its component: the component's name, the mode ids of its variable props per mode of the host's prop (`sizes`, `looks`).
  * `bindingOf(templateId)` gives the composed template's binding, whose modes are found by name.
@@ -3420,6 +3437,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     // A calendar holds its view and value and draws its grid and header itself, as antd's Calendar (calendar-export.js).
     const calendar = options.cssOnly === true ? null : calendarExportOf(template, binding, variables, options.composed, componentNameOf);
     if (calendar) jsx = calendarExportJsx(jsx, template, calendar);
+    if (template.delay) jsx = delayExportJsx(jsx, template.delay);
     // The clear button of a choice slot empties its value before it tells the host.
     if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.many !== undefined ? `${choice.many} ? [] : null` : choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
     // The clear button of a Cascader drawn from data empties its value too.
