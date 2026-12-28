@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button'];
+const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -38,6 +38,7 @@ import { Pagination } from './Pagination.tsx';
 import { DatePicker } from './DatePicker.tsx';
 import { TimePicker } from './TimePicker.tsx';
 import { Table } from './Table.tsx';
+import { Tree } from './Tree.tsx';
 const people = Array.from({ length: 12 }, (_, i) => ({ key: 'p' + i, name: 'Name ' + String(i).padStart(2, '0'), age: (i * 7) % 12 }));
 window.log = [];
 const say = (...a) => window.log.push(a);
@@ -50,11 +51,12 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <DatePicker id="date" defaultValue="2026-03-10" onChange={v => say('date', v)} />
   <TimePicker id="time" onChange={v => say('time', v)} />
   <Table id="table" dataSource={people} columns={[{ title: 'Name', dataIndex: 'name' }, { title: 'Age', dataIndex: 'age', sorter: (a, b) => a.age - b.age, render: v => <b>{v} years</b> }]} rowSelection={{ onChange: keys => say('keys', keys) }} onChange={(p, f, sorter) => say('table', p.current, sorter.order ?? '')} />
+  <Tree id="tree" checkable defaultExpandedKeys={['root']} treeData={[{ key: 'root', title: 'Root', children: [{ key: 'one', title: 'One' }, { key: 'two', title: 'Two', children: [{ key: 'deep', title: 'Deep' }] }] }]} onSelect={k => say('select', k)} onCheck={k => say('check', k)} onExpand={k => say('expand', k)} />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
     browser = await launchBrowser();
-    page = await browser.newPage({ viewport: { width: 500, height: 2200 } });
+    page = await browser.newPage({ viewport: { width: 500, height: 2600 } });
     page.errors = [];
     page.on('pageerror', e => page.errors.push(e.message));
     await page.setContent('<!doctype html><html><body style="margin:0;font-family:Inter,sans-serif"><div id="app"></div></body></html>');
@@ -167,5 +169,22 @@ test('Table from columns and dataSource: pages, sorts and selects', async () => 
     const said = await log();
     assert.deepEqual(said.map(x => x[0]), ['table', 'table', 'keys', 'table']);
     assert.equal(said[2][1].length, 1);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Tree from treeData: opens, selects and checks as antd', async () => {
+    await log();
+    const rows = page.locator('#tree .antd-tree-node');
+    const row = text => rows.filter({ hasText: text });
+    assert.equal(await rows.count(), 3);
+    await row('Two').locator('.antd-tree-node-chevron').click();
+    assert.equal(await rows.count(), 4);
+    await row('Two').locator('.antd-tree-node-label').click();
+    assert.equal(await row('Two').getAttribute('data-selected'), 'true');
+    await row('Root').locator('.checkbox').click();
+    assert.equal(await row('Deep').locator('.checkbox').getAttribute('aria-checked'), 'true');
+    await row('Deep').locator('.checkbox').click();
+    assert.equal(await row('Root').locator('.checkbox').getAttribute('aria-checked'), 'mixed');
+    assert.deepEqual(await log(), [['expand', ['root', 'two']], ['select', ['two']], ['check', ['root', 'one', 'two', 'deep']], ['check', ['one']]]);
     assert.deepEqual(page.errors, []);
 });

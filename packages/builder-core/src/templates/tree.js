@@ -8,6 +8,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 /** @type {TemplateSchema} */
 export const TREE = {
     id: 'antd-tree',
+    treeData: { slot: 'items', level: 'level', parent: 'hasChildren' },
     name: 'Tree',
     element: { tag: 'ul', attrs: { role: 'tree' }, blockClickProps: [] },
     anatomy: [

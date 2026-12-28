@@ -106,3 +106,15 @@ test('antd Table draws its rows from columns and dataSource', () => {
     for (const prop of ['columns?: CColumn[]', 'dataSource?: any[]', 'rowSelection?:', 'loading?: boolean']) assert.ok(tsx.includes(prop), prop);
     assert.match(tsx, /const rows = rowsProp \?\? \(data \? shown\.map/);
 });
+
+test('antd Tree draws its nodes from treeData', () => {
+    const ids = ['antd-tree-node', 'antd-tree', 'checkbox'];
+    const models = Object.fromEntries(ids.map(id => [id, modelFor(TEMPLATES.get(id))]));
+    const variables = { collections: ids.flatMap(id => models[id].variables.collections), items: ids.flatMap(id => models[id].variables.items) };
+    const m = models['antd-tree'];
+    const out = generateComponent(m.template, m.binding, variables, 'C', m.frame, x => m.created.filter(n => n.parentId === x), { composed: id => models[id]?.binding });
+    assert.deepEqual(out.problems, []);
+    const tsx = out.files['C.tsx'];
+    for (const prop of ['treeData?: CNode[]', 'checkedKeys?: string[]', 'defaultExpandAll?: boolean']) assert.ok(tsx.includes(prop), prop);
+    assert.match(tsx, /<TreeNode key=\{node\.key\} level=/);
+});
