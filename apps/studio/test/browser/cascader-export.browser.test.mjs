@@ -41,6 +41,7 @@ window.changes = [];
 const log = v => window.changes.push(JSON.stringify(v));
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'flex', gap: 40, flexDirection: 'column', width: 600 }}>
   <Cascader id="single" options={options} onChange={log} />
+  <Cascader id="hover" options={options} expandTrigger="hover" onChange={log} />
   <Cascader id="search" options={options} showSearch onChange={log} />
   <Cascader id="many" options={options} multiple onChange={log} />
   <Cascader id="child" options={options} multiple showCheckedStrategy="child" onChange={log} />
@@ -117,4 +118,12 @@ test('multiple: a checkbox checks the options under it, the chips show what is c
     await option('child', 'Asia').locator('.checkbox').first().click();
     assert.deepEqual(await chips('child'), ['China', 'Tokyo', 'Osaka']);
     assert.deepEqual(page.errors, [], 'page errors');
+});
+
+test("expandTrigger hover (antd): the pointer on a parent opens its children and picks nothing", async () => {
+    await changes();
+    await trigger('hover').click();
+    await option('hover', 'Asia').hover();
+    assert.deepEqual(await shown(options('hover')), ['Asia', 'Europe', 'China', 'Japan']);
+    assert.deepEqual(await changes(), []);
 });

@@ -80,6 +80,18 @@ export function cascadeLayout(box) {
 }
 
 /**
+ * antd's expandTrigger hover: the pointer on a parent opens its children, as a click does; a leaf is picked by a click alone.
+ * @param {any} target the hovered element
+ */
+export function cascadeHover(target) {
+    const item = target.closest?.('[data-toggle]'), box = item && listBoxOf(item);
+    if (!box?.hasAttribute?.('data-cascade-hover') || box.hasAttribute('data-cascade-search')) return false;
+    if (item.hasAttribute(item.getAttribute('data-toggle')) || item.getAttribute('aria-disabled') === 'true') return false;
+    const items = itemsOf(box);
+    return hasChildren(items, items.indexOf(item)) ? cascadePick(item) : false;
+}
+
+/**
  * An item of a cascading box was clicked (after its toggle flipped): it stays chosen, the other items of its parent and everything under them are cleared, the columns follow, and a choice with
  * no children closes the popup.
  * @param {any} item the item that was clicked

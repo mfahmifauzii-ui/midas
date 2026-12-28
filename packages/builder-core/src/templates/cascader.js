@@ -25,6 +25,8 @@ export const CASCADER = {
         showCheckedStrategy: { source: 'literal', type: 'enum', options: ['parent', 'child'], labels: { parent: 'Show parent', child: 'Show child' }, default: 'parent', visibleIf: { prop: 'multiple', is: true } },
         // antd's changeOnSelect: each choice, a parent too, is the value; off, only a choice with no children is.
         changeOnSelect: { source: 'literal', type: 'boolean', default: false },
+        // antd's expandTrigger: a parent opens its children on a click, or on hover too (Play and the export).
+        expandTrigger: { source: 'literal', type: 'enum', options: ['click', 'hover'], default: 'click' },
         // antd's multiple: every option holds a checkbox, which is its pick; a parent's checks the options under it and follows them (Play, conduct.js), and the trigger lists what is checked.
         multiple: { source: 'literal', type: 'boolean', default: false },
         single: { source: 'literal', type: 'boolean', default: true, derived: { when: { prop: 'multiple', is: false } } },
@@ -42,6 +44,7 @@ export const CASCADER = {
         multiple: { separator: ' / ', empty: 'Select' },
         cascade: true,
         changeOnSelect: 'changeOnSelect',
+        expandTrigger: 'expandTrigger',
         conduct: { unless: 'single', show: 'showCheckedStrategy' },
         propagate: { multiple: 'checkable' },
         // An option the options after it go deeper than shows antd's expand arrow.

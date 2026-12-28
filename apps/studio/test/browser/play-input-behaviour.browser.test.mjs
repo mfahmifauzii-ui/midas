@@ -644,3 +644,22 @@ inStudio('Time Picker format HH:mm (antd): no seconds column, and a pick writes 
     await settle(page, 4);
     assert.equal((await trigger.textContent()).trim(), '03:15');
 });
+
+inStudio('Cascader expandTrigger hover (antd): the pointer on a parent opens the next column and writes nothing', 'antd-cascader', [['antd-cascader-option', 'Cascader Option']], async (page, id) => {
+    const options = await partsOf(page, id, 'antd-cascader-option');
+    for (const [i, [label, level]] of [['Asia', 1], ['Japan', 2], ['Europe', 1]].entries()) {
+        await setOn(page, options[i], 'label', label);
+        await setOn(page, options[i], 'level', level);
+    }
+    await setOn(page, id, 'expandTrigger', 'hover');
+    const root = await play(page, id, 'cascader-hover');
+    const box = root.locator('[data-cascade]');
+    const items = () => shownTexts(box.locator('[data-list-column] > [data-level]'));
+    await root.locator('[data-press="toggle"]').first().click();
+    await settle(page, 4);
+    const before = await root.locator('[data-mirror-to]').textContent();
+    await box.locator('[data-list-column] > [data-level]').filter({ hasText: 'Asia' }).hover();
+    await settle(page, 4);
+    assert.deepEqual(await items(), ['Asia', 'Europe', 'Japan']);
+    assert.equal(await root.locator('[data-mirror-to]').textContent(), before);
+});

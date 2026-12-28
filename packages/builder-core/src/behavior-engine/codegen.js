@@ -505,7 +505,7 @@ function cascadeLines(template, { slot, name, check, popup }, exportName) {
     const searched = popup?.search !== undefined;
     const change = slot.changeOnSelect ?? 'false';
     // An option with children shows antd's expand arrow (the slot's parentBy prop); a found path in a search is a leaf.
-    const item = (key, level, label, active, disabled, click, path, found = false, expand = 'false') => `<${name} key={${key}} level={${level}} label={${label}} active={${active}} disabled={${disabled}}${slot.parentBy ? ` ${slot.parentBy.prop}={${expand}}` : ''}${check?.prop ? ` ${check.prop}={many}` : ''} size={ITEM_SIZES[size ?? ""]}${found ? ' data-cascade-found=""' : ''} onClick={() => { ${click} }}>{many ? checkOf(${path}) : null}</${name}>`;
+    const item = (key, level, label, active, disabled, click, path, found = false, expand = 'false') => `<${name} key={${key}} level={${level}} label={${label}} active={${active}} disabled={${disabled}}${slot.parentBy ? ` ${slot.parentBy.prop}={${expand}}` : ''}${check?.prop ? ` ${check.prop}={many}` : ''} size={ITEM_SIZES[size ?? ""]}${found ? ' data-cascade-found=""' : ''}${!found && slot.expandTrigger && expand !== 'false' ? ` onMouseEnter={${slot.expandTrigger} === "hover" && !(${disabled}) && ${expand} ? () => setPath(${path}) : undefined}` : ''} onClick={() => { ${click} }}>{many ? checkOf(${path}) : null}</${name}>`;
     return [
         '  const C = cascadeRuntime();',
         `  const many = ${many};`,
