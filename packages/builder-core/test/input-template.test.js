@@ -69,10 +69,10 @@ test('codegen writes a span root with data modes, an input with its props, and a
     assert.match(jsx, /data-variant=\{variant\}/);
     assert.match(jsx, /data-status=\{status\}/);
     assert.match(jsx, /data-size=\{size\}/);
-    assert.match(jsx, /<Control className="input-value" value=\{value\} placeholder=\{String\(value \?\? ""\) === "" && readOnly !== true \? placeholder : undefined\} readOnly=\{readOnly\} maxLength=\{maxLength \?\? undefined\} minLength=\{minLength \?\? undefined\} type=\{\(kind === "password"\) && !revealed \? "password" : undefined\} rows=\{\(kind === "textarea"\) \? rows : undefined\} disabled=\{disabled\} \/>/);
+    assert.match(jsx, /<Control className="input-value" value=\{value\} placeholder=\{String\(value \?\? ""\) === "" && readOnly !== true \? placeholder : undefined\} readOnly=\{readOnly\} maxLength=\{maxLength \?\? undefined\} minLength=\{minLength \?\? undefined\} type=\{\(kind === "password"\) && !revealed \? "password" : undefined\} rows=\{\(kind === "textarea"\) \? rows : undefined\} disabled=\{disabled\} onKeyDown=\{\(e\) => \{ if \(e\.key === "Enter"\) onPressEnter\?\.\(e as never\); \}\} \/>/);
     assert.ok(jsx.includes('{((hasPrefix === true) && (prefixKind === "text") && (String(prefixText ?? "") !== "")) && <span className="input-prefixText">{prefixText}</span>}'), 'the prefix text is shown with its switch, the Text kind and a non-empty text');
     assert.ok(jsx.includes('{((hasSuffix === true) && (suffixKind === "text") && (String(suffixText ?? "") !== "")) && <span className="input-suffixText">{suffixText}</span>}'), 'the suffix text is shown with its switch, the Text kind and a non-empty text');
-    assert.match(jsx, /\{allowClear && value !== '' && <span className="input-clear">\{clearIcon\}<\/span>\}/);
+    assert.match(jsx, /\{allowClear && value !== '' && <span className="input-clear" onClick=\{\(\) => \{ onClear\?\.\(\); \}\}>\{clearIcon\}<\/span>\}/);
     assert.match(jsx, /\{\(\(showCount === true\) && \(kind === "text"\)\) && <span className="input-count">\{value\.length\}\{maxLength != null \? ` \/ \$\{maxLength\}` : ''\}<\/span>\}/);
 });
 
