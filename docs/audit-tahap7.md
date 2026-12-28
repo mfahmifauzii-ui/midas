@@ -108,4 +108,4 @@ Ditutup sesudahnya (2026-12-28): progress Notification bergradasi (stop terikat 
 
 Timeline Item (2026-12-28): judul, deskripsi dan label mengisi kolomnya sehingga membungkus di canvas seperti di Play, rata ke rail; parity teks panjang (mode label dan right) lolos di semua Size.
 
-Tidak ada selisih tercatat yang tersisa.
+Selisih tampilan di bagian ini sudah tertutup. Selisih prop dan perilaku masih terbuka di kolom kanan tabel di atas.
