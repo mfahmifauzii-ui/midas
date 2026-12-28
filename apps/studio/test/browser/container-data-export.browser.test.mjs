@@ -74,6 +74,8 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
     <FormItem name="city" label="City" rules={[{ required: true, message: 'Say where' }]}><Input id="city" /></FormItem>
   </Form>
   <Modals />
+  <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
+  <Button id="off" href="#there" disabled label="Off" />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
@@ -244,5 +246,15 @@ test('Dialog and Drawer follow open: mask, centre, edge, close by mask and Escap
     await page.keyboard.press('Escape');
     await page.locator('#side').waitFor({ state: 'detached' });
     assert.deepEqual((await log()).map(x => x[0]), ['closed', 'ok', 'closed', 'drawerClosed']);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Button with href is a link, block fills its holder, disabled stays a button', async () => {
+    const go = page.locator('#go');
+    assert.equal(await go.evaluate(el => el.tagName), 'A');
+    assert.equal(await go.getAttribute('rel'), 'noopener noreferrer');
+    const width = await go.evaluate(el => el.getBoundingClientRect().width);
+    assert.ok(Math.abs(width - 300) < 2, `block ${width}`);
+    assert.equal(await page.locator('#off').evaluate(el => el.tagName), 'BUTTON');
     assert.deepEqual(page.errors, []);
 });

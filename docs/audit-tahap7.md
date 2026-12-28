@@ -146,7 +146,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 
 | Komponen | Belum ada |
 |---|---|
-| Button | `href`, `block`, `autoInsertSpace` |
+| Button | `autoInsertSpace` (`href`, `target`, `block` selesai di export 2026-12-28) |
 | Input / Search | `count`, Search dengan tombol berteks. Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
 | InputNumber | `formatter`, `parser`, `decimalSeparator`, `stringMode`, `changeOnBlur`, `changeOnWheel`, ikon stepper |
 | Autocomplete | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`, `onSearch`, `onSelect`, TextArea, opsi berkelompok |

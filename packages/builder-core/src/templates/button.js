@@ -10,7 +10,7 @@ export const BUTTON = {
     // The primary text part: the label is what a fresh Button shows and what its label prop edits.
     primarySlot: 'label',
     // The element the component is written as. `disabledState` is the persistent state that disables it; `blockClickProps` stop onClick.
-    element: { tag: 'button', attrs: { type: 'button' }, disabledState: 'disabled', blockClickProps: ['disabled', 'loading'], typeProp: 'htmlType' },
+    element: { tag: 'button', attrs: { type: 'button' }, disabledState: 'disabled', blockClickProps: ['disabled', 'loading'], typeProp: 'htmlType', link: true },
     anatomy: [
         ICON_START,
         { id: 'label', kind: 'text', typography: 'label' },

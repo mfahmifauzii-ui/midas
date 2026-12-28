@@ -1111,6 +1111,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     for (const key of fillSurfaceKeys(template)) lines.push(`  ${key}Pattern?: ${PATTERN_STRUCT};`);
     // antd's code-only layout props: the element to draw, and the root's own flex in its parent.
     if (template.element.codeProps) lines.push('  component?: ElementType;', "  flex?: CSSProperties['flex'];");
+    // antd's href, target and block (export only): with an href the element is a link, and block fills its holder.
+    if (template.element.link) lines.push('  href?: string;', '  target?: string;', '  block?: boolean;');
     // A placeholder around content (antd Skeleton's loading): off, the content is drawn in its place.
     if (template.element.wraps) lines.push('  loading?: boolean;', '  children?: ReactNode;');
     if (shownValueOf(template, cascade)) lines.push(`  value?: ${shownValueOf(template, cascade).type};`);
@@ -1841,7 +1843,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (template.preview) children.push(previewJsx(template));
     const { attrs: tagAttrs, blockClickProps } = template.element;
     // An element whose tag follows a mode (a Title's level) is a local `Tag` read from the mode's id; any other has its fixed tag.
-    const tag = tagMap || template.element.codeProps ? 'Tag' : template.element.tag;
+    const tag = tagMap || template.element.codeProps || template.element.link ? 'Tag' : template.element.tag;
     const fixedTag = template.element.tag;
     const dims = variableProps(template).map(([prop]) => prop);
     const attrs = [
@@ -1851,6 +1853,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A popup measures the root through its own ref, so both refs are set.
         (template.popups ?? []).some(popupRef) ? 'ref={(el: HTMLElement | null) => { rootRef.current = el; if (typeof ref === "function") ref(el as never); else if (ref) ref.current = el as never; }}' : 'ref={ref}',
         template.element.codeProps ? `style={{ ${varsExpr ? `...${varsExpr}, ` : ''}flex, ...style } as CSSProperties}` : varsExpr ? `style={{ ...${varsExpr}, ...style } as CSSProperties}` : 'style={style}',
+        ...(template.element.link ? [`{...(href${disabledProp ? ` && !(${disabledProp})` : ''} ? { href, target, rel: target === "_blank" ? "noopener noreferrer" : undefined } : undefined)}`, 'data-block={block || undefined}'] : []),
         // A link has no href while it is disabled.
         ...(template.element.hrefProp ? [`href={${disabledProp ? `${disabledProp} ? undefined : ` : ''}${template.element.hrefUnless ? `${template.element.hrefUnless} ? undefined : ` : ''}${template.element.hrefProp} || undefined}`] : []),
         // Where the link opens: written only while it has an href, and a new tab never gets the opener.
@@ -1908,7 +1911,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...fieldWritersOf(template).filter(w => w.field === 'counterAlign').map(w => `data-${w.prop}-cross={${alignExprOf(w)}}`),
         ...fieldWritersOf(template).filter(w => w.field === 'textAlign').map(w => `data-${w.prop}-text={${alignExprOf(w)}}`),
         // Only some elements have a `disabled` attribute; any other root says it with aria-disabled (and the schema's state pseudo selects on it).
-        ...(ctl || !disabledAttr ? [] : [DISABLEABLE.has(tag) ? `disabled={${disabledAttr}}` : `aria-disabled={${disabledAttr} || undefined}`]),
+        ...(ctl || !disabledAttr ? [] : [DISABLEABLE.has(template.element.link ? fixedTag : tag) ? `disabled={${disabledAttr}}` : `aria-disabled={${disabledAttr} || undefined}`]),
         // A root whose click a prop blocks says so, so the loading rule (see dimRules) matches in Play and in the export alike.
         ...(blockClickProps.length ? ['data-blocked={blocked || undefined}'] : []),
         ...template.events.map(event => `${DOM_EVENT[event.name]}={${event.name === 'onClick' && heldToggleOf(template) ? `blocked ? undefined : (e) => { flip(e); onClick?.(e);${template.interaction?.wave ? ' waveDown(e.currentTarget);' : ''} }` : event.name === 'onClick' ? (template.interaction?.wave ? 'blocked ? undefined : (e) => { if (onClick) onClick(e); waveDown(e.currentTarget); }' : 'blocked ? undefined : onClick') : event.name}}`),
@@ -1921,7 +1924,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const indent = (/** @type {string} */ text, /** @type {number} */ n) => text.split('\n').map(line => ' '.repeat(n) + line).join('\n');
     const [attrType, elementType] = ELEMENT_TYPES[fixedTag] ?? ['HTMLAttributes', `HTMLElementTagNameMap['${fixedTag}']`];
     const renamed = new Set([...(keyed ? keyedRenames(keyed) : []), ...(counted ? [counted.prop] : []), ...(picker ? picker.renamed : []), ...(table ? tableRenamed(table) : []), ...(tree ? treeRenamed(tree) : []), ...(template.formField ? [template.formField.children] : [])]);
-    const allParams = [...params, ...slotPropsOf(template).map(s => (renamed.has(s.prop) ? `${s.prop}: ${s.prop}Prop` : s.prop)), ...(template.element.codeProps ? ['component', 'flex'] : []), ...(template.element.wraps ? ['loading = true', 'children'] : []), 'className', 'style', '...rest'];
+    const allParams = [...params, ...slotPropsOf(template).map(s => (renamed.has(s.prop) ? `${s.prop}: ${s.prop}Prop` : s.prop)), ...(template.element.codeProps ? ['component', 'flex'] : []), ...(template.element.link ? ['href', 'target', 'block'] : []), ...(template.element.wraps ? ['loading = true', 'children'] : []), 'className', 'style', '...rest'];
     const needsFilled = (template.slots ?? []).some(slot => slot.showEmpty !== true);
     // A template with sub-components is exported as the component with them on it, which needs the plain one under its own name first.
     const local = template.subcomponents?.length ? `${name}Base` : null;
@@ -1934,6 +1937,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         `  const blocked = ${blockClickProps.join(' || ') || 'false'};`,
         ...(tagMap ? [`  const Tag = (TAGS[${template.element.tagBy.prop} ?? ""] ?? ${JSON.stringify(fixedTag)}) as '${fixedTag}';`] : []),
         ...(template.element.codeProps ? [`  const Tag = (component ?? '${fixedTag}') as '${fixedTag}';`] : []),
+        ...(template.element.link ? [`  const Tag = (href && !${disabledAttrOf(template) || 'false'} ? 'a' : '${fixedTag}') as '${fixedTag}';`] : []),
         ...statusLines,
         ...heldLines,
         ...ruleLines,
@@ -2162,7 +2166,7 @@ function displayRules(template, master, childrenOf, geometry) {
         // A root with no focus ring of its own (Checkbox, Radio, Switch draw focus on the box border) must not show the browser's default one.
         if (key === 'root' && !template.outline) decls.push('  outline: none;\n');
         // An anchor has no underline of its own (the browser draws one): the underline prop draws it on the label.
-        if (key === 'root' && template.element.hrefProp) decls.push('  text-decoration: none;\n');
+        if (key === 'root' && (template.element.hrefProp || template.element.link)) decls.push('  text-decoration: none;\n');
         // A root that draws no border of its own (Switch is a button) must not show the browser's default button border.
         if (key === 'root' && !('stroke' in (template.display.root ?? {}))) decls.push('  border: 0;\n');
         // The root draws its own border, so the children sit inside the compensated padding.
@@ -3523,6 +3527,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         if (part.loop.when === undefined) blocks.push(`.${template.id}-${part.id} {\n  animation: ${loopAnimation(template.id, part.id, part.loop)};\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
+    if (template.element.link) blocks.push(`.${template.id}[data-block] {\n  width: 100%;\n}\n`);
     blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...fullscreenRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...gradientDisplayRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
