@@ -85,22 +85,22 @@ export const SKELETON = {
     },
     tokenRoles: {
         // The subtle neutral of a placeholder (neutral 200): the page's background layer is too pale to show a block.
-        fill: 'bg-disabled',
+        fill: 'fill-secondary',
         iconColour: 'fg-secondary',
         // Approximate antd steps (its avatar is 24 small, 32 default, 40 large); each Size keeps its own role.
         avatarSize: roleLadder(['space-24', 'space-24', 'space-32', 'space-40', 'space-40']),
-        titleHeight: roleLadder(['space-16', 'space-16', 'space-24', 'space-32', 'space-32']),
+        titleHeight: roleLadder(['space-12', 'space-14', 'space-16', 'space-20', 'space-24']),
         rowHeight: roleLadder(['space-12', 'space-12', 'space-16', 'space-16', 'space-20']),
-        gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
+        gap: roleLadder(['space-8', 'space-12', 'space-16', 'space-16', 'space-20']),
         radiusSmall: 'radius-sm',
         // The title and the lines: the small radius, the full one while round.
         lineRadius: 'radius-sm', lineRadiusRound: 'radius-full',
         // antd's small, default and large buttons are 24, 32 and 40 high, 56 to 72 wide; an input is 200 wide (antd's default).
         buttonHeight: roleLadder(['space-24', 'space-24', 'space-32', 'space-40', 'space-40']),
         buttonWidth: roleLadder(['space-56', 'space-56', 'space-64', 'space-72', 'space-72']),
-        inputWidth: 'space-200',
+        inputWidth: 'space-160',
         // The picture and node boxes step with the Size, from 56 to 96.
-        boxSize: roleLadder(['space-56', 'space-64', 'space-72', 'space-96', 'space-96']),
+        boxSize: roleLadder(['space-56', 'space-72', 'space-96', 'space-120', 'space-140']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         // The Button's corner: the small radius, none for square, the full radius for round and circle.
         shapeRadius: { default: 'radius-sm', square: 'radius-none', round: 'radius-full', circle: 'radius-full' },

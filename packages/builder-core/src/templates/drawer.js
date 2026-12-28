@@ -79,7 +79,7 @@ export const DRAWER = {
     },
     // Modula: header padding 20, section gap 8 at md (the gap grows with Size). Square corners: the panel sits against the window edge.
     tokenRoles: {
-        bg: 'bg',
+        bg: 'bg-elevated',
         fg: 'fg',
         fgSecondary: 'fg-secondary',
         border: 'border-secondary',
@@ -89,10 +89,10 @@ export const DRAWER = {
         shadowLeft: 'shadow-drawer-left',
         shadowTop: 'shadow-drawer-up',
         shadowBottom: 'shadow-drawer-down',
-        padding: spaceLadder([16, 20, 20, 24, 28]),
+        padding: spaceLadder([12, 16, 24, 28, 32]),
         gap: spaceLadder([4, 6, 8, 10, 10]),
-        closeSize: roleLadder(['icon-sm', 'icon-md', 'icon-md', 'icon-lg', 'icon-xl']),
-        titleTypography: roleLadder(['text-sm-strong', 'text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong']),
+        closeSize: roleLadder(['icon-md', 'icon-md', 'icon-lg', 'icon-xl', 'icon-xl']),
+        titleTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
     },
     persistentStates: {
         atLeft: { prop: 'atLeft', tokens: { shadow: 'shadowLeft' }, marker: true },

@@ -79,7 +79,7 @@ export const RESULT = {
         icon: presetRole('info', 'solid'),
         ...Object.fromEntries(MARKED.map(s => [`icon-${s}`, presetRole(ICON_STATUSES[s], 'solid')])),
         fg: 'fg',
-        'fg-secondary': 'fg-secondary',
+        'fg-secondary': 'fg-tertiary',
         'content-bg': 'bg-subtle',
     },
     // The status's colour: a marker per status, none a state the instance is in.

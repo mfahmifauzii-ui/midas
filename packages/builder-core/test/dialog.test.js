@@ -46,7 +46,7 @@ test('the size ladder holds the paddings and the title and body typography of ea
     const px = role => Number(/space-(\d+)/.exec(role)?.[1]);
     const row = token => ['xs', 'sm', 'md', 'lg', 'xl'].map(mode => px(dialog.tokenRoles[token][mode]));
     assert.deepEqual(row('padding'), [16, 20, 24, 28, 32]);
-    assert.equal(dialog.tokenRoles.titleTypography.md, 'text-base-strong');
+    assert.equal(dialog.tokenRoles.titleTypography.md, 'text-lg-strong');
 });
 
 test('the footer starts with Cancel and OK, Button instances at the dialog size', () => {
@@ -77,9 +77,9 @@ test('Escape dismisses the dialog while closeOnEsc is on: the export listens for
 
 test('the close icon is the title font size at each Size step', () => {
     const fontPx = role => ({ 'icon-sm': 12, 'icon-md': 14, 'icon-lg': 16, 'icon-xl': 20 })[role];
-    const titleFontPx = { xs: 12, sm: 14, md: 14, lg: 16, xl: 20 };
+    const titleFontPx = { xs: 14, sm: 14, md: 16, lg: 20, xl: 20 };
     for (const mode of ['xs', 'sm', 'md', 'lg', 'xl']) assert.equal(fontPx(dialog.tokenRoles.closeSize[mode]), titleFontPx[mode], mode);
-    assert.equal(dialog.tokenRoles.titleTypography.md, 'text-base-strong', 'the md title is 14px');
+    assert.equal(dialog.tokenRoles.titleTypography.md, 'text-lg-strong', 'the md title is 16px, antd fontSizeHeading5');
 });
 
 test('the dialog fades and scales in over the Motion tokens, and out when dismissed; reduced motion shows it at once (P0)', () => {

@@ -65,27 +65,28 @@ export const DIALOG = {
         { id: 'okButton', name: 'OK button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'footerBox', shownWhen: { prop: 'footer', is: true }, seedOnCreate: true, seed: buttonSeed('OK', 'solid', 'primary'), compose: { props: { label: 'okText', loading: 'confirmLoading' }, modes: { prop: 'okType', map: OK_TYPES }, press: 'confirm' } },
     ],
     tokens: {
-        fromSize: ['bg', 'fg', 'fgSecondary', 'shadow', 'padding', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
+        fromSize: ['bg', 'fg', 'fgSecondary', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
     },
     tokenKinds: {
         bg: 'color', fg: 'color', fgSecondary: 'color', shadow: 'effect',
-        padding: 'length', gap: 'length', radius: 'length', iconSize: 'length', closeSize: 'length',
+        padding: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', closeSize: 'length',
         titleTypography: 'typography', bodyTypography: 'typography',
     },
     // The metrics are the Size ladder (xs to xl): padding, gap, the close icon and the typography. Font and radius follow the same Midas steps as Card and Alert.
     tokenRoles: {
-        bg: 'bg',
+        bg: 'bg-elevated',
         fg: 'fg',
-        fgSecondary: 'fg-secondary',
+        fgSecondary: 'fg',
         shadow: 'shadow-float',
         padding: spaceLadder([16, 20, 24, 28, 32]),
+        paddingY: spaceLadder([12, 16, 20, 24, 28]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
-        radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         // The close is as big as the title's font size at each step (title: 12, 14, 14, 16, 20), so it reads as part of the title line.
-        closeSize: roleLadder(['icon-sm', 'icon-md', 'icon-md', 'icon-lg', 'icon-xl']),
-        titleTypography: roleLadder(['text-sm-strong', 'text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong']),
-        bodyTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
+        closeSize: roleLadder(['icon-md', 'icon-md', 'icon-lg', 'icon-xl', 'icon-xl']),
+        titleTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
+        bodyTypography: roleLadder(['text-sm', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
     },
     persistentStates: {},
     previewStates: {},
@@ -99,7 +100,7 @@ export const DIALOG = {
     },
     dismissKey: { key: 'Escape', prop: 'closeOnEsc' },
     display: {
-        root: { fill: 'bg', radius: 'radius', shadow: 'shadow', paddingX: 'padding', paddingY: 'padding', gap: 'gap' },
+        root: { fill: 'bg', radius: 'radius', shadow: 'shadow', paddingX: 'padding', paddingY: 'paddingY', gap: 'gap' },
         header: { gap: 'gap' },
         // The gap between the footer's buttons is the Size step, as the header's is.
         footerBox: { gap: 'gap' },

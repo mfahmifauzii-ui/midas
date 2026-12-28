@@ -111,7 +111,7 @@ export const PROGRESS = {
         circleTypography: roleLadder(['text-sm', 'text-lg', 'text-xl', 'text-xl', 'text-xl']),
         lineGlyph: spaceLadder([12, 12, 14, 16, 16]),
         circleGlyph: spaceLadder([12, 16, 20, 20, 20]),
-        track: 'border-secondary', fill: 'brand', shine: 'bg', 'fill-success': 'preset-success-solid', 'fill-exception': 'preset-danger-solid', fg: 'fg',
+        track: 'fill-secondary', fill: 'brand', shine: 'bg', 'fill-success': 'preset-success-solid', 'fill-exception': 'preset-danger-solid', fg: 'fg',
     },
     // The status's colour: the fill and the icons take the success or the error colour.
     persistentStates: {

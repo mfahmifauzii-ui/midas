@@ -54,3 +54,17 @@ test('Card, Statistic and Empty follow antd: corners of 8, description colours, 
     assert.deepEqual(T('antd-statistic').tokenRoles.affixTypography, T('antd-statistic').tokenRoles.valueTypography);
     roles('antd-empty', { 'fg-secondary': 'fg-tertiary' });
 });
+
+test('Alert, Message, Notification, Dialog and Drawer are antd\'s: 8 corners, elevated floats, text in the text colour', () => {
+    roles('antd-alert', { radius: 'radius-lg', fgSecondary: 'fg' });
+    roles('antd-message', { bg: 'bg-elevated', iconSize: 'icon-lg' });
+    roles('antd-notification', { bg: 'bg-elevated', fgSecondary: 'fg' });
+    roles('antd-dialog', { bg: 'bg-elevated', radius: 'radius-lg', paddingY: 'space-20', padding: 'space-24', titleTypography: 'text-lg-strong', bodyTypography: 'text-base', fgSecondary: 'fg' });
+    roles('antd-drawer', { bg: 'bg-elevated', padding: 'space-24', titleTypography: 'text-lg-strong' });
+});
+
+test('Result, Skeleton and Progress take antd\'s fills and sizes', () => {
+    roles('antd-result', { 'fg-secondary': 'fg-tertiary' });
+    roles('antd-skeleton', { fill: 'fill-secondary', titleHeight: 'space-16', gap: 'space-16', inputWidth: 'space-160', boxSize: 'space-96' });
+    roles('antd-progress', { track: 'fill-secondary' });
+});
