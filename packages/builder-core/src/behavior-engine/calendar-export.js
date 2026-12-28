@@ -96,7 +96,7 @@ function stateLines(plan) {
 function rowLines(plan) {
     const { row, cell } = plan;
     return [
-        '  const cells: Cell[] = C.calendarCells(type, { year, month, value, end: valueEnd, today, min: minDate, max: maxDate, maxDays: maxRangeDays ?? undefined });',
+        '  const cells: Cell[] = C.calendarCells(type, { year, month, value, end: valueEnd, today, min: minDate, max: maxDate, maxDays: maxRangeDays ?? undefined }).map((c: Cell) => (disabledDate?.(c.value) ? { ...c, disabled: true } : c));',
         '  const shape = C.VIEW_SHAPE[type];',
         '  const calendarRows = Array.from({ length: shape.rows }, (_, r) => (',
         `    <${row.name} key={r} columns={shape.columns} wide={type !== 'date'} full={fullView} size={ROW_SIZES[size ?? ""]}${row.style}>`,
@@ -143,6 +143,7 @@ export function calendarExportJsx(jsx, template, plan) {
     // antd's events in place of the arrows' report.
     out = out.replace("  onCalendar?: (action: 'prev' | 'next' | 'superPrev' | 'superNext' | 'view' | 'today') => void;", [
         '  defaultValue?: string;',
+        '  disabledDate?: (date: string) => boolean;',
         '  onChange?: (value: string, end?: string) => void;',
         "  onSelect?: (value: string, info: { source: 'year' | 'month' | 'date' }) => void;",
         "  onPanelChange?: (view: { year: number; month: number }, mode: 'date' | 'month' | 'year') => void;",
@@ -152,7 +153,7 @@ export function calendarExportJsx(jsx, template, plan) {
     out = out.replace(signature, (_, open, params, close) => {
         let list = params;
         for (const prop of [...HELD, 'title']) list = list.replace(new RegExp(`(^|, )${prop} = `), `$1${prop}: ${prop}Prop = `);
-        list = list.replace(/(^|, )onCalendar(?=,|$)/, '$1defaultValue, onChange, onSelect, onPanelChange');
+        list = list.replace(/(^|, )onCalendar(?=,|$)/, '$1defaultValue, disabledDate, onChange, onSelect, onPanelChange');
         return `${open}${list}${close}`;
     });
     out = out.replace(/^( {2}const blocked = [^\n]*\n)/m, `$1${stateLines(plan).join('\n')}\n`);

@@ -36,7 +36,7 @@ import { Calendar } from './Calendar.tsx';
 window.events = [];
 const log = (kind) => (...args) => window.events.push(JSON.stringify([kind, ...args]));
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'flex', gap: 40, flexDirection: 'column' }}>
-  <Calendar id="mini" fullscreen={false} year={2026} month={12} defaultValue="2026-12-13" onChange={log('change')} onSelect={log('select')} onPanelChange={log('panel')} />
+  <Calendar id="mini" fullscreen={false} year={2026} month={12} defaultValue="2026-12-13" onChange={log('change')} onSelect={log('select')} onPanelChange={log('panel')} disabledDate={d => d === '2025-03-21'} />
   <Calendar id="panel" embedded year={2026} month={12} onPanelChange={log('panel')} onChange={log('change')} />
 </div>);
 `);
@@ -74,6 +74,11 @@ test("a Calendar alone draws its grid and antd's header; a year or a month picke
     await events();
     await cells('mini').filter({ hasText: /^20$/ }).first().click();
     assert.deepEqual(await events(), [['change', '2025-03-20'], ['select', '2025-03-20', { source: 'date' }]]);
+    // antd's disabledDate: that day is disabled and takes no pick.
+    const off = page.locator('#mini .antd-day-cell[data-value="2025-03-21"]');
+    assert.equal(await off.getAttribute('aria-disabled'), 'true');
+    await off.click({ force: true });
+    assert.deepEqual(await events(), []);
     assert.equal(page.errors.length, 0, page.errors.join('\n'));
 });
 
