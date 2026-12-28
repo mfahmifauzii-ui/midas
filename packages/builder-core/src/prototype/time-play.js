@@ -6,7 +6,8 @@ import { composeField, closeField } from './date-field.js';
 const pad = n => String(n).padStart(2, '0');
 
 /** The three column elements of a panel, hours first. */
-const columnsOf = panel => String(panel.getAttribute('data-time-cols') ?? '').split(',').filter(Boolean).map(cls => panel.querySelector(`.${cls}`));
+// A panel without seconds (the picker's HH:mm format) has no third column.
+const columnsOf = panel => String(panel.getAttribute('data-time-cols') ?? '').split(',').filter(Boolean).map(cls => panel.querySelector(`.${cls}`)).filter(Boolean);
 
 /** The time the panel's selected options say, or empty while a column has none. */
 /** The AM | PM column of a 12-hour panel, while it has one. */
@@ -16,7 +17,7 @@ const textOf = o => o.getAttribute('data-value') ?? o.textContent;
 
 function timeOf(panel) {
     const parts = columnsOf(panel).map(chosenOf);
-    if (parts.length !== 3 || !parts.every(Boolean)) return '';
+    if (parts.length < 2 || !parts.every(Boolean)) return '';
     const meridiem = meridiemOf(panel);
     if (!meridiem) return parts.map(textOf).join(':');
     const half = chosenOf(meridiem);

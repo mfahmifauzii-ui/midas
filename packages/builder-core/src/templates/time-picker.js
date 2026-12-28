@@ -24,10 +24,12 @@ export const TIME_PICKER = {
     ...BASE,
     props: {
         ...BASE.props,
+        // antd's format: HH:mm drops the seconds column and the seconds of the text.
+        format: { source: 'literal', type: 'enum', options: ['HH:mm:ss', 'HH:mm'], default: 'HH:mm:ss' },
         hourStep: { source: 'literal', type: 'number', default: 1 },
         minuteStep: { source: 'literal', type: 'number', default: 1 },
         secondStep: { source: 'literal', type: 'number', default: 1 },
         use12Hours: { source: 'literal', type: 'boolean', default: false },
     },
-    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? { ...slot, propagate: { ...slot.propagate, hourStep: 'hourStep', minuteStep: 'minuteStep', secondStep: 'secondStep', use12Hours: 'use12Hours' } } : slot)),
+    slots: BASE.slots.map(slot => (slot.id === 'popupContent' ? { ...slot, propagate: { ...slot.propagate, hourStep: 'hourStep', minuteStep: 'minuteStep', secondStep: 'secondStep', use12Hours: 'use12Hours', format: { prop: 'showSecond', is: 'HH:mm:ss' } } } : slot)),
 };

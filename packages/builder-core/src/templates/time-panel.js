@@ -17,7 +17,7 @@ export const TIME_PANEL = {
         { id: 'columns', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start' },
         { id: 'hoursBox', kind: 'frame', parent: 'columns', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', clip: true },
         { id: 'minutesBox', kind: 'frame', parent: 'columns', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', clip: true, strokeSides: 'left' },
-        { id: 'secondsBox', kind: 'frame', parent: 'columns', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', clip: true, strokeSides: 'left' },
+        { id: 'secondsBox', kind: 'frame', parent: 'columns', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', clip: true, strokeSides: 'left', managed: true, shownWhen: { prop: 'showSecond', is: true } },
         // antd's use12Hours: an AM | PM column after the seconds.
         { id: 'meridiemBox', kind: 'frame', parent: 'columns', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', strokeSides: 'left', managed: true, shownWhen: { prop: 'use12Hours', is: true } },
         { id: 'actionsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', fill: true, strokeSides: 'top' },
@@ -32,6 +32,8 @@ export const TIME_PANEL = {
         // Set by the picker that holds it (propagate): in its popup the panel is the popup's (antd), with no card of its own: no border, corner or fill.
         embedded: { source: 'literal', type: 'boolean', default: false },
         use12Hours: { source: 'literal', type: 'boolean', default: false },
+        // Set by the picker's `format`: HH:mm has no seconds column.
+        showSecond: { source: 'literal', type: 'boolean', default: true },
         hours: { source: 'literal', type: 'number', default: 24, derived: { map: { prop: 'use12Hours', values: { true: 12, false: 24 } } } },
         minutes: { source: 'literal', type: 'number', default: 60 },
         seconds: { source: 'literal', type: 'number', default: 60 },

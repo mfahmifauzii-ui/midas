@@ -630,3 +630,17 @@ inStudio('Input OTP: typing fills the cells and moves on, Backspace clears, a pa
     await settle(page, 4);
     await page.screenshot({ path: resolve(ARTIFACTS, 'play-otp.png') });
 });
+
+inStudio('Time Picker format HH:mm (antd): no seconds column, and a pick writes hh:mm', 'antd-time-picker', [['button', 'Button'], ['antd-link', 'Link'], ['antd-time-option', 'Time Option'], ['antd-time-panel', 'Time Panel']], async (page, id) => {
+    await setOn(page, id, 'format', 'HH:mm');
+    const root = await play(page, id, 'time-picker-hm', { room: 200 });
+    const trigger = root.locator('[data-press="toggle"]').first();
+    await trigger.click();
+    await settle(page, 4);
+    const column = cls => root.locator(`.antd-time-panel-${cls} > [data-time-option]`);
+    assert.equal(await column('secondsBox').count(), 0);
+    await column('hoursBox').nth(3).click();
+    await column('minutesBox').nth(15).click();
+    await settle(page, 4);
+    assert.equal((await trigger.textContent()).trim(), '03:15');
+});
