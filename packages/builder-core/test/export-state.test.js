@@ -82,3 +82,18 @@ test('antd Rate and Pagination draw their own items and hold the value and the p
     assert.match(tsxOf('antd-rate'), /\n  defaultValue\?: number;\n  onHoverChange\?: \(value: number \| undefined\) => void;/);
     assert.match(tsxOf('antd-pagination'), /\n  current\?: number;\n  defaultCurrent\?: number;\n  onChange\?: \(page: number, pageSize: number\) => void;/);
 });
+
+test('antd DatePicker and TimePicker hold their value and draw their own popup', () => {
+    const ids = ['antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker'];
+    const models = Object.fromEntries(ids.map(id => [id, modelFor(TEMPLATES.get(id))]));
+    const variables = { collections: ids.flatMap(id => models[id].variables.collections), items: ids.flatMap(id => models[id].variables.items) };
+    const tsxOf = id => {
+        const m = models[id];
+        const out = generateComponent(m.template, m.binding, variables, 'C', m.frame, x => m.created.filter(n => n.parentId === x), { composed: other => models[other]?.binding });
+        assert.deepEqual(out.problems, []);
+        return out.files['C.tsx'];
+    };
+    assert.match(tsxOf('antd-date-picker'), /childrenProp \?\? <Calendar /);
+    assert.match(tsxOf('antd-time-picker'), /childrenProp \?\? <TimePanel /);
+    assert.match(tsxOf('antd-time-panel'), /\n  defaultValue\?: string;/);
+});

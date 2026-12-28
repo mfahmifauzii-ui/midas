@@ -148,6 +148,8 @@ export function calendarExportJsx(jsx, template, plan) {
         "  onSelect?: (value: string, info: { source: 'year' | 'month' | 'date' }) => void;",
         "  onPanelChange?: (view: { year: number; month: number }, mode: 'date' | 'month' | 'year') => void;",
     ].join('\n'));
+    // The host's type drops the DOM's own events the calendar replaces.
+    out = out.replace(/(Omit<HTMLAttributes<\w+(?:\['\w+'\])?>, )/, "$1'defaultValue' | 'onChange' | 'onSelect' | ");
     // The view props start states of their own names; the title follows the view.
     const signature = new RegExp(`(function ${name}\\(\\{)([^\\n]*)(\\}, ref\\) \\{)`);
     out = out.replace(signature, (_, open, params, close) => {

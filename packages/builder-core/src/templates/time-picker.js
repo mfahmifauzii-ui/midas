@@ -22,6 +22,7 @@ const BASE = pickerSchema({
 // antd's hourStep, minuteStep, secondStep and use12Hours: the Time Panel in the popup takes them.
 export const TIME_PICKER = {
     ...BASE,
+    dateField: { ...BASE.dateField, default: 'antd-time-panel' },
     props: {
         ...BASE.props,
         // antd's format: HH:mm drops the seconds column and the seconds of the text.

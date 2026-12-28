@@ -27,7 +27,7 @@ const BASE = pickerSchema({
 export const DATE_PICKER = {
     ...BASE,
     // A click on a preset in the popup (Picker Presets, antd presets) writes its date: Play by date-preset.js, the export through onChange.
-    dateField: { ...BASE.dateField, presets: true },
+    dateField: { ...BASE.dateField, presets: true, default: 'antd-calendar' },
     props: {
         ...BASE.props,
         minDate: { source: 'literal', type: 'string', default: '' },

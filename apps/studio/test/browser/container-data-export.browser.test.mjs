@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination'];
+const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -35,6 +35,8 @@ import { Collapse } from './Collapse.tsx';
 import { Menu } from './Menu.tsx';
 import { Rate } from './Rate.tsx';
 import { Pagination } from './Pagination.tsx';
+import { DatePicker } from './DatePicker.tsx';
+import { TimePicker } from './TimePicker.tsx';
 window.log = [];
 const say = (...a) => window.log.push(a);
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'grid', gap: 12, width: 400 }}>
@@ -43,11 +45,13 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Menu id="menu" items={[{ key: 'm1', label: 'Alpha' }, { key: 'm2', label: 'Beta' }, { key: 's', label: 'More', children: [{ key: 'm3', label: 'Gamma' }] }]} onClick={i => say('click', i.key)} onSelect={i => say('select', i.selectedKeys)} />
   <Rate id="rate" defaultValue={1} count={5} onChange={v => say('rate', v)} />
   <Pagination id="pager" total={200} defaultCurrent={2} onChange={(p, size) => say('page', p, size)} />
+  <DatePicker id="date" defaultValue="2026-03-10" onChange={v => say('date', v)} />
+  <TimePicker id="time" onChange={v => say('time', v)} />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
     browser = await launchBrowser();
-    page = await browser.newPage({ viewport: { width: 500, height: 1000 } });
+    page = await browser.newPage({ viewport: { width: 500, height: 1400 } });
     page.errors = [];
     page.on('pageerror', e => page.errors.push(e.message));
     await page.setContent('<!doctype html><html><body style="margin:0;font-family:Inter,sans-serif"><div id="app"></div></body></html>');
@@ -116,5 +120,28 @@ test('Pagination draws its pages and moves by a number and the arrows', async ()
     await page.locator('#pager .antd-pagination-btnNext').click();
     assert.equal(await item(4).getAttribute('data-active'), 'true');
     assert.deepEqual(await log(), [['page', 3, 10], ['page', 4, 10]]);
+    assert.deepEqual(page.errors, []);
+});
+
+test('DatePicker holds its value and draws a Calendar in its popup', async () => {
+    await log();
+    const text = page.locator('#date .antd-date-picker-trigger');
+    assert.match(await text.innerText(), /2026-03-10/);
+    await text.click();
+    await page.locator('#date .antd-day-cell', { hasText: /^18$/ }).click();
+    assert.match(await text.innerText(), /2026-03-18/);
+    assert.deepEqual(await log(), [['date', '2026-03-18']]);
+    await page.locator('#date .antd-day-cell').first().waitFor({ state: 'hidden', timeout: 5000 });
+    assert.deepEqual(page.errors, []);
+});
+
+test('TimePicker holds its time and draws a Time Panel in its popup', async () => {
+    const text = page.locator('#time .antd-time-picker-trigger');
+    await text.click();
+    const column = n => page.locator(`#time .antd-time-panel-${['hoursBox', 'minutesBox', 'secondsBox'][n]} .antd-time-option`);
+    await column(0).nth(5).click();
+    await column(1).nth(7).click();
+    assert.match(await text.innerText(), /05:07:00/);
+    assert.deepEqual(await log(), [['time', '05:00:00'], ['time', '05:07:00']]);
     assert.deepEqual(page.errors, []);
 });

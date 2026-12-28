@@ -36,7 +36,7 @@ export function keyedOf(template, binding, variables, bindingOf, { registry, com
  */
 export function itemPartOf(template, binding, variables, bindingOf, { registry, componentNameOf, modeNamed }, slotId, def = {}) {
     const collectionOf = id => variables.collections.find(c => c.id === id);
-    const slot = template.slots.find(s => s.id === slotId), child = registry.get(slot.accepts[0]), own = bindingOf?.(child.id);
+    const slot = template.slots.find(s => s.id === slotId), child = registry.get(def.child ?? slot.accepts[0]), own = bindingOf?.(child.id);
     if (!own) return null;
     const passed = [];
     const maps = {};
@@ -48,6 +48,7 @@ export function itemPartOf(template, binding, variables, bindingOf, { registry, 
     };
     for (const [to, from] of Object.entries(slot.seed?.[0]?.follow ?? {})) follow(to, from);
     for (const [key, spec] of Object.entries(slot.propagate ?? {})) {
+        if (spec.only && !spec.only.includes(child.id)) continue;
         const from = typeof spec === 'string' ? key : spec.from ?? key, to = typeof spec === 'string' ? spec : spec.prop;
         const source = template.props[from];
         if (!source || !child.props[to] || to in maps || (def.icon && to === 'hasIcon')) continue;

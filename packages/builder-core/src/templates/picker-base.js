@@ -131,7 +131,7 @@ export function pickerSchema({ id, name, placeholder, iconRole, iconLabel, accep
         dateField: { text: 'triggerText' },
         press: [{ slot: 'trigger', toggleState: 'open' }, { slot: 'clearBox', clear: true }],
         // antd's picker panel is as wide as its panels, not its trigger.
-        popups: [{ slot: 'popupContent', state: 'open', gap: 'popupGap', ownWidth: true }],
+        popups: [{ slot: 'popupContent', state: 'open', gap: 'popupGap', ownWidth: true, controlled: true }],
         events: [],
     };
 }
