@@ -110,30 +110,65 @@ Timeline Item (2026-12-28): judul, deskripsi dan label mengisi kolomnya sehingga
 
 Selisih tampilan di bagian ini sudah tertutup. Selisih prop dan perilaku masih terbuka di kolom kanan tabel di atas.
 
-## Masih terbuka (2026-12-28)
+## Masih terbuka (2026-12-28, dicek ke kode)
 
-Ringkasan kolom kanan tabel di atas.
+Cara cek: prop antd 6.7.5 (dibaca TypeScript) dibandingkan dengan props template dan `Props` hasil export tiap komponen. Prop antd yang deprecated, event DOM (lewat `...rest`), dan prop infrastruktur popup (`getPopupContainer`, `motion`, `virtual`, dsb.) tidak dihitung.
 
-| Area | Belum ada |
+### 1. State dan event di export (belum pernah tercatat sebagai satu kelompok)
+
+Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tanpa host mengurus semuanya sendiri.
+
+| Komponen | Belum ada |
 |---|---|
-| Input | `count` (strategy, max, exceedFormatter); Password `visibilityToggle`; Search dengan tombol berteks |
-| Autocomplete | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`/`onSearch`/`onSelect` di export, TextArea, opsi berkelompok, state saran di export |
-| Cascader | `loadData`, `Cascader.Panel` |
-| Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `disabledDate` di export |
-| Time Picker | format selain HH:mm(:ss), `showNow`, `RangePicker`, `disabledTime` |
-| Calendar | `cellRender`, `headerRender`, `showWeek` |
+| Input, AutoComplete, InputNumber | `onChange`, `defaultValue`: input export tidak bisa diketik |
+| Checkbox, Radio, Switch | `onChange`, `defaultChecked` (hanya `onClick`); Checkbox dan Radio tanpa `<input>` native (`name`, `required`) |
+| Segmented | `options`, `value`, `defaultValue`, `onChange` |
+| Slider | `onChange`, `onChangeComplete`, `defaultValue`; tidak bisa digeser |
+| Rate | `defaultValue`, `onHoverChange` |
+| Tabs | `activeKey`, `defaultActiveKey`, `onChange`, `onEdit` |
+| Collapse | `activeKey`, `defaultActiveKey`, `onChange` |
+| Menu | `selectedKeys`, `openKeys`, `onClick`, `onSelect`, `onOpenChange` |
+| Tree | `treeData`, `selectedKeys`, `checkedKeys`, `expandedKeys`, `onSelect`, `onCheck`, `onExpand`, `loadData` |
+| Table | `columns`, `dataSource`, `rowSelection`, `onChange` (export hanya menerima baris jadi) |
+| Pagination | `onChange(page, pageSize)`, `onShowSizeChange`, `defaultCurrent` (hanya `onStep`) |
+| Time Picker | `onChange` |
+| Date Picker, Select, Cascader | `onFocus`/`onBlur`, Date Picker `open`/`onOpenChange` |
+
+### 2. Komponen antd yang belum ada
+
+- `Form` (hanya ada FormItem): instance, `onFinish`, `initialValues`, `layout`, `requiredMark`.
+- Tahap 8 (memang belum dijadwalkan di Tahap 7): ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry.
+
+### 3. Prop yang belum ada
+
+| Komponen | Belum ada |
+|---|---|
+| Button | `href`, `block`, `autoInsertSpace` |
+| Input / Search | `count`, Search dengan tombol berteks. Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
+| InputNumber | `formatter`, `parser`, `decimalSeparator`, `stringMode`, `changeOnBlur`, `changeOnWheel`, ikon stepper |
+| Autocomplete | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`, `onSearch`, `onSelect`, TextArea, opsi berkelompok |
+| Select | `labelRender`, `optionRender`, `popupRender`, `optionLabelProp`, `labelInValue`, `fieldNames`, `defaultOpen`, `onSelect`, `onDeselect` |
+| Cascader | `loadData`, `Cascader.Panel`, `expandIcon`, `fieldNames`, `optionRender`, `popupRender` |
+| Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `disabledDate`, `placeholder`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
+| Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime`, `placeholder` |
+| Calendar | `cellRender`, `headerRender`, `showWeek`, `disabledDate`, `validRange` |
+| FormItem | `name`, `dependencies`, `noStyle`, `hidden`, `labelCol`/`wrapperCol`, `valuePropName`, `normalize` |
+| Avatar | `alt`, `gap`, `srcSet`, `onError`, `crossOrigin`, `draggable` |
 | List | `itemLayout: 'vertical'`, `grid` |
-| Tree | `blockNode`, `draggable`, garis leluhur, `defaultExpandAll`, `DirectoryTree` |
-| Card | `Card.Grid` |
-| Empty | `imageStyle` |
+| Card | `Card.Grid`, `tabList` sebagai data |
+| Breadcrumb | `items`, `itemRender`, `params`, menu per item, dropdown truncated di export |
+| Anchor | link bersarang, `affix`, `offsetTop`, `targetOffset`, `items`, `getCurrentAnchor`, `onChange` |
+| Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, `defaultExpandAll`, DirectoryTree |
 | Typography | `editable`; ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd |
-| Alert | demo banner marquee |
-| Dialog | `centered`, `mask`, `maskClosable`, `confirm`/`info`, `useModal`, `onOk` |
-| Spin | `percent` 'auto'; membungkus isi |
+| Dialog | `open`, `centered`, `mask`, `maskClosable`, `confirm`/`info`, `useModal`, `onOk` (bernama `onConfirm`) |
+| Drawer | `open`, `mask`, `extra`, `loading`, `push`, `resizable` |
+| Spin | `percent` 'auto', `indicator`, membungkus isi |
 | Skeleton | lebar baris, `title.width` |
-| Breadcrumb | menu dropdown per item, `params`, dropdown truncated di export |
-| Anchor | link bersarang, `affix`, `offsetTop`/`targetOffset` |
+| Progress | `percentPosition`, `strokeWidth` |
+| Upload | `action`, `beforeUpload`, `customRequest`, `onChange`, `itemRender`, `headers`, `data`, `method`, `progress` |
 | Layout Sider | `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; logo belum menyempit di canvas |
-| Contoh | demo Checkbox "check all" |
+| Contoh | demo Alert banner marquee, demo Checkbox "check all" |
+
+Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
 Belum diverifikasi untuk pekerjaan prop 2026-12-28: seluruh suite browser dan `code-review`. Hanya dicek unit test (belum di browser): Skeleton `loading`, Alert `afterClose`, Cascader `displayRender`; delay Tooltip/Popover di export.
