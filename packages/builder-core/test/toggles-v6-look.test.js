@@ -59,3 +59,36 @@ test('a disabled Switch is dimmed on the canvas, a loading one too', () => {
     assert.deepEqual(sw.props.dimmed.node, { key: 'root', field: 'opacity' });
     assert.equal(sw.props.loading.node, undefined);
 });
+
+test('an unchecked Checkbox and Radio box is filled with the container colour', () => {
+    assert.equal(checkbox.tokenRoles['box-bg'], 'bg');
+    assert.equal(radio.tokenRoles['box-bg'], 'bg');
+});
+
+test('the Switch spinner is the secondary text off and the accent on', () => {
+    assert.equal(sw.tokenRoles['spin-fg'], 'fg-secondary');
+    assert.equal(sw.persistentStates.checked.tokens['spin-fg'], 'spin-fg-checked');
+    assert.equal(sw.display.spinner.stroke, 'spin-fg');
+});
+
+test('a toggle takes the pointer, not-allowed while disabled or loading', () => {
+    for (const [template, name] of [[checkbox, 'Checkbox'], [radio, 'Radio'], [sw, 'Switch']]) {
+        const css = cssOf(template, name);
+        const root = `\\.${template.id}`;
+        assert.match(css, new RegExp(`${root} \\{\\n {2}cursor: pointer;`));
+        const off = template.element.tag === 'button' ? ':disabled' : '\\[aria-disabled="true"\\]';
+        assert.match(css, new RegExp(`${root}${off} \\{\\n {2}cursor: not-allowed;`));
+    }
+    assert.match(cssOf(sw, 'Switch'), /\.switch\[data-blocked\] \{\n {2}cursor: not-allowed;/);
+});
+
+test('a Button and an Icon Button take the pointer, and an Icon Button casts Button\'s resting shadow', () => {
+    for (const id of ['button', 'icon-button']) {
+        assert.deepEqual(TEMPLATES.get(id).cursor, [{ value: 'pointer' }, { when: 'disabled', value: 'not-allowed' }, { when: 'loading', value: 'default' }]);
+    }
+    const icon = TEMPLATES.get('icon-button');
+    assert.equal(icon.display.root.shadow, 'elevation');
+    assert.deepEqual(icon.tokenRoles.elevation, { default: './shadow', float: 'shadow-float' });
+    assert.equal(icon.persistentStates.disabled.tokens.elevation, 'elevation-off');
+    assert.deepEqual(icon.tokenRoles.shadow, TEMPLATES.get('button').tokenRoles.shadow);
+});

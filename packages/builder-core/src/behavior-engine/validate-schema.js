@@ -358,13 +358,15 @@ function stateProblems(schema, allTokens, props) {
     const preview = isPlainObject(schema.previewStates) ? schema.previewStates : null;
     if (!persistent) out.push('persistentStates must be an object');
     if (!preview) out.push('previewStates must be an object');
-    // A cursor rule names a boolean prop that is an attribute state of the root (`when`, or `unless` for while it is off), or has neither: then it holds while the root is hovered.
+    // A cursor rule names a boolean prop that is an attribute state of the root (`when`, or `unless` for while it is off), or has neither: then it always holds.
     for (const entry of Array.isArray(schema.cursor) ? schema.cursor : []) {
         if (entry?.when === undefined && entry?.unless === undefined) {
             if (!isName(entry?.value)) out.push('cursor rule needs a cursor value');
             continue;
         }
         const prop = entry.unless ?? entry.when;
+        // `when` may also name the disabled state or a prop that blocks the click.
+        if (entry.unless === undefined && isName(entry.value) && (prop === schema.element?.disabledState || schema.element?.blockClickProps?.includes(prop))) continue;
         const owner = Object.entries(persistent || {}).find(([, def]) => isPlainObject(def) && def.prop === prop);
         if (!owner || !STATE_ATTRIBUTE.test(String(schema.statePseudo?.[owner[0]] ?? '')) || !isName(entry.value)) out.push(`cursor rule "${prop}" needs an attribute state of that prop and a cursor value`);
     }

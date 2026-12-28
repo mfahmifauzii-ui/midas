@@ -20,7 +20,7 @@ const FULL_RADIUS = 9999;
 const titled = id => ({ id, name: id[0].toUpperCase() + id.slice(1) });
 
 /**
- * The Icon Button collections and variables. Item ids: Button's (`v-`, `c-`, `s-`) for Variant, Color and Size, `t-shadow` (Type) and `sh-shape-radius` (Shape).
+ * The Icon Button collections and variables. Item ids: Button's (`v-`, `c-`, `s-`) for Variant, Color and Size, `t-shadow` and `t-shadow-off` (Type) and `sh-shape-radius` (Shape).
  * @param {Parameters<typeof buttonModel>[0] & { ids?: { type?: string, shape?: string } }} [options]
  */
 export function iconButtonModel({ ids = {}, ...button } = {}) {
@@ -41,7 +41,8 @@ export function iconButtonModel({ ids = {}, ...button } = {}) {
         { id: 'p-shadow-secondary', name: 'shadow/secondary', type: 'effect', collectionId: primitives, values: { base: structuredClone(FLOAT_SHADOW) } },
         { id: 'sem-boxShadowNone', name: 'boxShadowNone', type: 'effect', collectionId: semantic, values: { base: { alias: 'p-shadow-none' } } },
         { id: 'sem-boxShadowSecondary', name: 'boxShadowSecondary', type: 'effect', collectionId: semantic, values: { base: { alias: 'p-shadow-secondary' } } },
-        { id: 't-shadow', name: 'shadow', type: 'effect', collectionId: type, values: { default: { alias: 'sem-boxShadowNone' }, float: { alias: 'sem-boxShadowSecondary' } } },
+        { id: 't-shadow', name: 'elevation', type: 'effect', collectionId: type, values: { default: { alias: base.items.find(i => i.collectionId === variant && i.name === 'shadow').id }, float: { alias: 'sem-boxShadowSecondary' } } },
+        { id: 't-shadow-off', name: 'elevation-off', type: 'effect', collectionId: type, values: { default: { alias: 'sem-boxShadowNone' }, float: { alias: 'sem-boxShadowNone' } } },
         { id: 'sh-shape-radius', name: 'shapeRadius', type: 'number', collectionId: shape, values: { square: { alias: 's-radius' }, circle: { alias: bank.ref(FULL_RADIUS) } } },
     ];
     // The full radius is a Primitive the bank makes on demand: keep the bank's items that the first call did not hold.

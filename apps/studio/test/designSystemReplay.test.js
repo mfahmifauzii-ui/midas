@@ -171,7 +171,7 @@ function fillOf(template, binding, variables, node, modes) {
     return (node.fills ?? []).find(f => f.visible !== false)?.color;
 }
 
-test('the generated masters and demo instances of Checkbox, Radio, Switch and FormItem have no white fill on the root, the wrapper, the label or the box', () => {
+test('the generated masters and demo instances of Checkbox, Radio, Switch and FormItem have no white fill on the root, the wrapper or the label', () => {
     const { doc, page } = generate();
     const variables = doc.data.variables;
     for (const id of ['checkbox', 'radio', 'switch', 'formitem']) {
@@ -183,8 +183,8 @@ test('the generated masters and demo instances of Checkbox, Radio, Switch and Fo
             return [prop, (collection.modes.find(m => m.id === wanted || m.name === wanted) ?? collection.modes[0]).id];
         }));
         const demo = page.nodes.find(n => n.isInstance && n.sourceId === master.id);
-        // The Switch handle is white on purpose (the handle token), and the glyphs are the checked mark: neither is a fill of the component itself.
-        const layers = [master, demo, ...doc.descendants(master.id), ...doc.descendants(demo.id)].filter(n => n.name !== 'handle' && n.type !== 'path');
+        // The Switch handle and the Checkbox and Radio box are white on purpose (antd's colorBgContainer), and the glyphs are the checked mark.
+        const layers = [master, demo, ...doc.descendants(master.id), ...doc.descendants(demo.id)].filter(n => n.name !== 'handle' && n.name !== 'box' && n.type !== 'path');
         for (const node of layers) assert.ok(!isWhite(fillOf(template, binding, variables, node, modes)), `${id}: ${node.name} is white (${fillOf(template, binding, variables, node, modes)})`);
     }
 });

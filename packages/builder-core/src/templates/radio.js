@@ -68,7 +68,7 @@ export const RADIO = {
         rootBorderWidth: 'length', rootPaddingX: 'length', rootMinHeight: 'length', rootRadius: 'length', buttonPaddingX: 'length', buttonHeight: 'length', buttonRadius: 'length',
     },
     tokenRoles: {
-        'box-bg': 'transparent', 'box-border': 'border', 'box-bg-checked': ACCENT, 'box-border-checked': ACCENT, 'box-bg-checked-hover': ACCENT_HOVER, 'box-border-checked-hover': 'transparent', 'box-border-hover': ACCENT, 'box-border-focus': ACCENT, 'box-bg-disabled': 'bg-disabled', 'box-border-disabled': 'border',
+        'box-bg': 'bg', 'box-border': 'border', 'box-bg-checked': ACCENT, 'box-border-checked': ACCENT, 'box-bg-checked-hover': ACCENT_HOVER, 'box-border-checked-hover': 'transparent', 'box-border-hover': ACCENT, 'box-border-focus': ACCENT, 'box-bg-disabled': 'bg-disabled', 'box-border-disabled': 'border',
         boxSize: 'box-size', boxRadius: 'radius-full', borderWidth: 'border-width', indicatorSize: 'dot-size', gap: 'gap',
         labelTypography: { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' },
         'dot-fg': 'bg', 'dot-fg-disabled': 'fg-disabled', fg: 'fg', 'fg-disabled': 'fg-disabled',
@@ -114,6 +114,7 @@ export const RADIO = {
     statePseudo: { hover: ':hover', focus: ':focus-visible', checked: '[data-checked]', button: '[data-button]', buttonChecked: '[data-button-checked]', solidChecked: '[data-solid-checked]', block: '[data-block]', disabled: ':disabled', buttonDisabledChecked: '[data-button-disabled-checked]' },
     parts: [],
     playOnly: [],
+    cursor: [{ value: 'pointer' }, { when: 'disabled', value: 'not-allowed' }],
     display: {
         root: { gap: 'gap', fill: 'root-bg', stroke: 'root-border', strokeWidth: 'rootBorderWidth', paddingX: 'rootPaddingX', minHeight: 'rootMinHeight', radius: 'rootRadius' },
         box: { fill: 'box-bg', stroke: 'box-border', strokeWidth: 'borderWidth', radius: 'boxRadius', size: 'boxSize' },

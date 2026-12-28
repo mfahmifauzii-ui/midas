@@ -36,8 +36,8 @@ test('the spinner reuses the Button spinner mechanism: an arc part with spin ins
         'same LoadingOutlined arc geometry as Button',
     );
     assert.deepEqual(spinner.shownWhen, { prop: 'loading', is: true });
-    assert.deepEqual(spinner.tokens, { size: 'iconSize', colour: 'track-bg', disabledColour: 'track-bg' });
-    assert.deepEqual(sw.display.spinner, { stroke: 'track-bg', size: 'iconSize' });
+    assert.deepEqual(spinner.tokens, { size: 'iconSize', colour: 'spin-fg', disabledColour: 'spin-fg' });
+    assert.deepEqual(sw.display.spinner, { stroke: 'spin-fg', size: 'iconSize' });
     assert.equal(sw.tokenKinds.iconSize, 'length');
 });
 
@@ -52,7 +52,7 @@ test('the export draws the spinner inside the handle and dims plus blocks clicks
     const out = generateComponent(sw, model.binding, model.variables, 'Switch', model.frame, id => model.created.filter(n => n.parentId === id));
     assert.deepEqual(out.problems, []);
     const css = out.files['Switch.css'];
-    assert.match(css, /\.switch-spinner \{\s*[^}]*color: var\(--switch-track-bg\);\s*[^}]*width: var\(--switch-icon-size\);\s*[^}]*height: var\(--switch-icon-size\);/s);
+    assert.match(css, /\.switch-spinner \{\s*[^}]*color: var\(--switch-spin-fg\);\s*[^}]*width: var\(--switch-icon-size\);\s*[^}]*height: var\(--switch-icon-size\);/s);
     assert.match(css, new RegExp(`\\.switch\\[data-blocked\\][^{]*\\{[^}]*pointer-events: none;`));
     assert.match(css, new RegExp(`\\.switch\\[data-blocked\\][^{]*> \\* \\{\\n  opacity: ${LOADING_OPACITY};`));
     const jsx = out.files['Switch.tsx'];
@@ -77,9 +77,9 @@ test('Play shows the spinner and treats loading as disabling the click', () => {
     assert.equal(spinner.el.style.animation, 'midas-spin 1s linear infinite', 'Play spins the arc (the export draws it at rest)');
     assert.equal(spinner.el.attrs.class, 'switch-spinner', 'the part carries the template part class, like the export');
     const css = styles;
-    // The loading root mixes its track with white (codegen blockedRules); the spinner keeps the track colour itself.
-    const track = /--switch-track-bg: ([^;]+);/.exec(css)[1];
+    // antd's loading icon is dark on an unchecked handle: its own token, not the track.
+    const spin = /--switch-spin-fg: ([^;]+);/.exec(css)[1];
     const colour = computed(css, spinner.chain).color;
-    assert.equal(colour, track, 'the spinner paints in the track colour, not the root text white');
+    assert.equal(colour, spin, 'the spinner paints in its own colour, not the root text white');
     assert.ok(isDisabledTarget({ attrs: swEl.el.attrs }, []), 'a loading root is a disabled click target');
 });

@@ -126,6 +126,8 @@ export const BUTTON = {
         { id: 'spinner', kind: 'frame', tokens: ICON_TOKENS, shownWhen: { prop: 'loading', is: true }, spin: true, side: 'iconPlacement', arc: { size: 14, start: -90, sweep: 25, ratio: 75, width: 1.5 } },
     ],
     // What Play draws without a node, and why. The static end state of each is on the canvas through the props and states above.
+    // antd: the pointer, not-allowed while disabled, the default while loading.
+    cursor: [{ value: 'pointer' }, { when: 'disabled', value: 'not-allowed' }, { when: 'loading', value: 'default' }],
     playOnly: [
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },
         { id: 'active', reason: 'pointer press; the canvas shows the rest state and the Preview panel shows active' },

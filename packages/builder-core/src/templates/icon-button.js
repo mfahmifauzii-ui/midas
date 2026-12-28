@@ -5,7 +5,7 @@ import { BUTTON } from './button.js';
 
 // The button that holds one icon and no text. Its box is a square (the Size height on both axes); its radius comes from the Shape (a circle is the full radius,
 // a square the Size radius). Variant, Color and Size are Button's own (same modes, same tokens and roles), so the panel and the variables are Button's. Type is
-// visual only: Float adds an elevation shadow and nothing else, never a position.
+// visual only: Float takes an elevation shadow in place of the Variant's resting one, never a position.
 
 /** The Size tokens an Icon Button reads: Button's own (the box is the Size height on both axes, the square radius is the Size radius). */
 const SIZE_TOKENS = ['height', 'radius', 'iconSize', 'borderWidth', 'outlineWidth'];
@@ -13,11 +13,6 @@ const SIZE_TOKENS = ['height', 'radius', 'iconSize', 'borderWidth', 'outlineWidt
 const pick = (object, keys) => Object.fromEntries(keys.map(key => [key, object[key]]));
 
 /** @type {TemplateSchema} */
-/** Button's resting shadow is not the Icon Button's: its shadow token follows Type (default none, float). */
-const RESTING_SHADOW = ['shadow', 'shadow-off', 'color-shadow'];
-const VARIANT_TOKENS = BUTTON.tokens.fromVariant.filter(t => !RESTING_SHADOW.includes(t));
-const COLOR_TOKENS = BUTTON.tokens.fromColor.filter(t => !RESTING_SHADOW.includes(t));
-
 export const ICON_BUTTON = {
     id: 'icon-button',
     name: 'Icon Button',
@@ -43,21 +38,25 @@ export const ICON_BUTTON = {
     tokens: {
         fromSize: SIZE_TOKENS,
         fromShape: ['shapeRadius'],
-        fromType: ['shadow'],
-        fromVariant: VARIANT_TOKENS,
-        fromColor: COLOR_TOKENS,
+        fromType: ['elevation', 'elevation-off'],
+        fromVariant: BUTTON.tokens.fromVariant,
+        fromColor: BUTTON.tokens.fromColor,
     },
-    tokenKinds: { ...pick(BUTTON.tokenKinds, [...SIZE_TOKENS, ...VARIANT_TOKENS, ...COLOR_TOKENS]), shapeRadius: 'length', shadow: 'effect' },
+    tokenKinds: { ...pick(BUTTON.tokenKinds, [...SIZE_TOKENS, ...BUTTON.tokens.fromVariant, ...BUTTON.tokens.fromColor]), shapeRadius: 'length', elevation: 'effect', 'elevation-off': 'effect' },
     tokenRoles: {
-        ...pick(BUTTON.tokenRoles, [...SIZE_TOKENS, ...VARIANT_TOKENS, ...COLOR_TOKENS]),
+        ...pick(BUTTON.tokenRoles, [...SIZE_TOKENS, ...BUTTON.tokens.fromVariant, ...BUTTON.tokens.fromColor]),
         // The Shape picks the radius: the full radius for a circle, the Size radius for a square (followed through the Size collection).
         shapeRadius: { circle: 'radius-full', square: './radius', default: './radius' },
-        shadow: { default: 'shadow-none', float: 'shadow-float' },
+        // Default casts its Variant's resting shadow, as a Button does (antd's icon-only Button); Float the elevation.
+        elevation: { default: './shadow', float: 'shadow-float' },
+        'elevation-off': 'shadow-none',
     },
     // The spinner takes the icon's place while loading, drawn in the icon's colour and size (the same part as Button's, with no side to put it on).
     parts: [
         { id: 'spinner', kind: 'frame', tokens: ICON_TOKENS, shownWhen: { prop: 'loading', is: true }, spin: true, replaces: 'icon', arc: { size: 14, start: -90, sweep: 25, ratio: 75, width: 1.5 } },
     ],
+    // antd: the pointer, not-allowed while disabled, the default while loading.
+    cursor: [{ value: 'pointer' }, { when: 'disabled', value: 'not-allowed' }, { when: 'loading', value: 'default' }],
     playOnly: [
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },
         { id: 'active', reason: 'pointer press; the canvas shows the rest state and the Preview panel shows pressed' },
@@ -67,7 +66,7 @@ export const ICON_BUTTON = {
         { id: 'loading-click', reason: 'a loading Icon Button fires no click and draws no wave: a click is an interaction the canvas does not have' },
     ],
     persistentStates: {
-        disabled: { prop: 'disabled', tokens: { bg: 'bg-disabled', fg: 'fg-disabled', border: 'border-disabled' } },
+        disabled: { prop: 'disabled', tokens: { bg: 'bg-disabled', fg: 'fg-disabled', border: 'border-disabled', elevation: 'elevation-off' } },
     },
     previewStates: {
         hover: { bg: 'bg-hover', fg: 'fg-hover', border: 'border-hover' },
@@ -79,7 +78,7 @@ export const ICON_BUTTON = {
     rootAlign: 'center',
     rootPrimaryAlign: 'center',
     display: {
-        root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'shapeRadius', size: 'height', shadow: 'shadow' },
+        root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'shapeRadius', size: 'height', shadow: 'elevation' },
         icon: { size: ICON_TOKENS.size },
         spinner: ICON_PART_DISPLAY,
     },

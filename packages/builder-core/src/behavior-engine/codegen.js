@@ -2182,7 +2182,7 @@ function waveRules(template) {
  */
 /**
  * The cursor a root takes: `cursor: [{ when, value }]` while a boolean prop holds (Card's Hoverable: a pointer), `[{ unless, value }]` while it does not
- * (a Breadcrumb's inactive item), each with the prop an attribute state of the root; with neither, while the root is hovered.
+ * (a Breadcrumb's inactive item), each with the prop an attribute state of the root; with neither, always.
  * @param {any} template
  */
 function listResetRules(template) {
@@ -2395,12 +2395,12 @@ function cursorRules(template) {
             const attr = attrOf(unless);
             return attr ? [`.${template.id}:hover:not([${attr}]) {\n  cursor: ${value};\n}\n`] : [];
         }
-        if (when === undefined) return [`.${template.id}:hover {\n  cursor: ${value};\n}\n`];
+        if (when === undefined) return [`.${template.id} {\n  cursor: ${value};\n}\n`];
+        // The disabled state and a prop that blocks the click have no state attribute of their own.
+        if (when === template.element.disabledState) return [`.${template.id}${disabledPseudoOf(template)} {\n  cursor: ${value};\n}\n`];
+        if (template.element.blockClickProps?.includes(when)) return [`.${template.id}[data-blocked] {\n  cursor: ${value};\n}\n`];
         const attr = attrOf(when);
-        return attr ? [`.${template.id}[${attr}] {
-  cursor: ${value};
-}
-`] : [];
+        return attr ? [`.${template.id}[${attr}] {\n  cursor: ${value};\n}\n`] : [];
     });
 }
 

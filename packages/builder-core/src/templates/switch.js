@@ -48,7 +48,7 @@ export const SWITCH = {
     ],
     // The parts the canvas draws: the spinner is an arc node inside the handle, shown while `loading` is set.
     parts: [
-        { id: 'spinner', kind: 'frame', parent: 'handle', tokens: { size: 'iconSize', colour: 'track-bg', disabledColour: 'track-bg' }, shownWhen: { prop: 'loading', is: true }, spin: true, arc: { size: 12, start: -90, sweep: 25, ratio: 75, width: 1.5 } },
+        { id: 'spinner', kind: 'frame', parent: 'handle', tokens: { size: 'iconSize', colour: 'spin-fg', disabledColour: 'spin-fg' }, shownWhen: { prop: 'loading', is: true }, spin: true, arc: { size: 12, start: -90, sweep: 25, ratio: 75, width: 1.5 } },
     ],
     // The handle sits at the start of the track and is centred across it; checked moves it to the end.
     rootAlign: 'center',
@@ -76,12 +76,12 @@ export const SWITCH = {
         uncheckedIcon: { source: 'literal', type: 'iconComponent', default: null, remembered: true, visibleIf: { prop: 'uncheckedKind', is: 'icon' } },
     },
     tokens: {
-        fromColor: ['track-bg', 'track-bg-checked', 'track-bg-checked-hover', 'track-bg-hover', 'track-bg-focus', 'handle-bg', 'wave-color'],
+        fromColor: ['track-bg', 'track-bg-checked', 'track-bg-checked-hover', 'track-bg-hover', 'track-bg-focus', 'handle-bg', 'wave-color', 'spin-fg', 'spin-fg-checked'],
         fromSize: ['trackHeight', 'trackWidth', 'trackPadding', 'handleSize', 'radiusFull', 'iconSize', 'textTypography', 'innerPadNear', 'innerPadFar', 'handle-shadow', 'handle-shadow-off'],
     },
     tokenKinds: {
         trackHeight: 'length', trackWidth: 'length', trackPadding: 'length', handleSize: 'length', radiusFull: 'length', iconSize: 'length', textTypography: 'typography', innerPadNear: 'length', innerPadFar: 'length',
-        'track-bg': 'color', 'track-bg-checked': 'color', 'track-bg-checked-hover': 'color', 'track-bg-hover': 'color', 'track-bg-focus': 'color', 'handle-bg': 'color', 'handle-shadow': 'effect', 'handle-shadow-off': 'effect', 'wave-color': 'color',
+        'track-bg': 'color', 'track-bg-checked': 'color', 'track-bg-checked-hover': 'color', 'track-bg-hover': 'color', 'track-bg-focus': 'color', 'handle-bg': 'color', 'handle-shadow': 'effect', 'handle-shadow-off': 'effect', 'wave-color': 'color', 'spin-fg': 'color', 'spin-fg-checked': 'color',
     },
     tokenRoles: {
         trackHeight: twoSizes('switch-height-sm', 'switch-height'),
@@ -94,10 +94,12 @@ export const SWITCH = {
         innerPadNear: 'switch-inner-pad-near',
         innerPadFar: twoSizes('switch-inner-pad-far-sm', 'switch-inner-pad-far'),
         'track-bg': 'track-off', 'track-bg-checked': ACCENT, 'track-bg-checked-hover': ACCENT_HOVER, 'track-bg-hover': 'track-off-hover', 'track-bg-focus': 'track-off-hover', 'handle-bg': 'solid-text', 'handle-shadow': 'shadow-handle', 'handle-shadow-off': 'shadow-none', 'wave-color': ACCENT,
+        // antd's loading icon: dark on an unchecked handle (the switch dims it), the accent on a checked one.
+        'spin-fg': 'fg-secondary', 'spin-fg-checked': ACCENT,
     },
     // Checked swaps the track colour; Disabled keeps it (antd dims the whole switch, see `dimmed`) and drops the handle's shadow.
     persistentStates: {
-        checked: { prop: 'checked', tokens: { 'track-bg': 'track-bg-checked' }, previews: { hover: { 'track-bg': 'track-bg-checked-hover' } } },
+        checked: { prop: 'checked', tokens: { 'track-bg': 'track-bg-checked', 'spin-fg': 'spin-fg-checked' }, previews: { hover: { 'track-bg': 'track-bg-checked-hover' } } },
         disabled: { prop: 'disabled', tokens: { 'handle-shadow': 'handle-shadow-off' } },
         // The checked track of a disabled switch: Checked's rule stands down while disabled, so this one (declared after) keeps the colour.
         checkedDisabled: { prop: 'checkedDisabled', marker: true, tokens: { 'track-bg': 'track-bg-checked' } },
@@ -123,6 +125,7 @@ export const SWITCH = {
         focus: { 'track-bg': 'track-bg-focus' },
     },
     statePseudo: { hover: ':hover', focus: ':focus-visible', checked: '[data-checked]', disabled: ':disabled', checkedDisabled: '[data-checked-disabled]' },
+    cursor: [{ value: 'pointer' }, { when: 'disabled', value: 'not-allowed' }, { when: 'loading', value: 'not-allowed' }],
     playOnly: [
         { id: 'spin', reason: 'the spinner turns while loading: an animation, so the canvas draws the spinner at rest' },
         { id: 'loading-click', reason: 'a loading Switch fires no click: a click is an interaction the canvas does not have' },
@@ -133,7 +136,7 @@ export const SWITCH = {
         innerOn: { paddingStart: 'innerPadFar', paddingEnd: 'innerPadNear' },
         innerOff: { paddingStart: 'innerPadNear', paddingEnd: 'innerPadFar' },
         handle: { fill: 'handle-bg', radius: 'radiusFull', size: 'handleSize', shadow: 'handle-shadow' },
-        spinner: { stroke: 'track-bg', size: 'iconSize' },
+        spinner: { stroke: 'spin-fg', size: 'iconSize' },
         checkedChildren: { fill: 'handle-bg', typography: 'textTypography' },
         checkedIcon: { size: 'iconSize' },
         uncheckedChildren: { fill: 'handle-bg', typography: 'textTypography' },

@@ -94,12 +94,13 @@ test('the box is the Size height on both axes, from the same token as Button', (
     assert.equal(template.display.root.size, 'height');
 });
 
-test('Type is visual only: float adds the elevation and nothing else; the shadow is a token in both', () => {
+test('Type is visual only: default casts the Button resting shadow, float the elevation, and nothing else changes', () => {
     const tokens = v => resolveTokens(template, model.binding, picked(v, 'square', 'md'), variables).vars;
-    assert.equal(tokens('default')['--icon-button-shadow'], 'none');
+    assert.equal(tokens('default')['--icon-button-elevation'], tokens('default')['--icon-button-shadow']);
+    assert.match(tokens('default')['--icon-button-elevation'], /^0px 2px 0px 0px /);
     assert.equal(tokens('float')['--icon-button-border'], tokens('default')['--icon-button-border'], 'the border follows the Variant and the Color, not the Type');
     assert.equal(tokens('float')['--icon-button-bg'], tokens('default')['--icon-button-bg']);
-    assert.equal(tokens('float')['--icon-button-shadow'], '0px 6px 16px 0px #00000014, 0px 3px 6px -4px #0000001f, 0px 9px 28px 8px #0000000d');
+    assert.equal(tokens('float')['--icon-button-elevation'], '0px 6px 16px 0px #00000014, 0px 3px 6px -4px #0000001f, 0px 9px 28px 8px #0000000d');
     assert.equal(template.display.root.strokeWidth, 'borderWidth', 'the border width is the Semantic/lineWidth token for both');
 });
 
@@ -137,7 +138,7 @@ test('the ring: the outline starts at the border, drawn inside it with no gap, f
 test('the export: a fixed square host that draws its own border, radius and shadow, with no positioning, no text and no icon switch', () => {
     const files = exported(master());
     const root = /\.icon-button \{[^}]*\}/s.exec(files['IconButton.css'])[0];
-    for (const rule of ['width: var(--icon-button-height);', 'height: var(--icon-button-height);', 'border-radius: var(--icon-button-shape-radius);', 'box-shadow: var(--icon-button-shadow);', 'border-color: var(--icon-button-border);', 'border-width: 1px;', 'background-color: var(--icon-button-bg);']) assert.ok(root.includes(rule), rule);
+    for (const rule of ['width: var(--icon-button-height);', 'height: var(--icon-button-height);', 'border-radius: var(--icon-button-shape-radius);', 'box-shadow: var(--icon-button-elevation);', 'border-color: var(--icon-button-border);', 'border-width: 1px;', 'background-color: var(--icon-button-bg);']) assert.ok(root.includes(rule), rule);
     assert.ok(!/position:\s*(fixed|absolute|sticky)/.test(root), 'float is visual only');
     assert.ok(!/padding-(inline|block)|padding:/.test(root), 'no padding: the icon is centred');
     assert.match(files['IconButton.tsx'], /\{loading !== true && <span className="icon-button-icon">\{icon\}<\/span>\}/);
