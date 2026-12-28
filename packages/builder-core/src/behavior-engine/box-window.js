@@ -33,6 +33,6 @@ export function pageWindowOf(count, page) {
 }
 
 /** A page count as a whole number of 0 or more (anything else is 0). */
-function countOfPages(count) {
+export function countOfPages(count) {
     return Number.isFinite(count) && count >= 1 ? Math.floor(count) : 0;
 }

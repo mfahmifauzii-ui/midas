@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu'];
+const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -33,17 +33,21 @@ import { createRoot } from 'react-dom/client';
 import { Tabs } from './Tabs.tsx';
 import { Collapse } from './Collapse.tsx';
 import { Menu } from './Menu.tsx';
+import { Rate } from './Rate.tsx';
+import { Pagination } from './Pagination.tsx';
 window.log = [];
 const say = (...a) => window.log.push(a);
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'grid', gap: 12, width: 400 }}>
   <Tabs id="tabs" items={[{ key: 'a', label: 'One', children: 'first pane' }, { key: 'b', label: 'Two', children: 'second pane' }, { key: 'c', label: 'Off', disabled: true, children: 'never' }]} onChange={k => say('tabs', k)} />
   <Collapse id="folds" defaultActiveKey="x" items={[{ key: 'x', label: 'Head X', children: 'body X' }, { key: 'y', label: 'Head Y', children: 'body Y' }]} onChange={k => say('folds', k)} />
   <Menu id="menu" items={[{ key: 'm1', label: 'Alpha' }, { key: 'm2', label: 'Beta' }, { key: 's', label: 'More', children: [{ key: 'm3', label: 'Gamma' }] }]} onClick={i => say('click', i.key)} onSelect={i => say('select', i.selectedKeys)} />
+  <Rate id="rate" defaultValue={1} count={5} onChange={v => say('rate', v)} />
+  <Pagination id="pager" total={200} defaultCurrent={2} onChange={(p, size) => say('page', p, size)} />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
     browser = await launchBrowser();
-    page = await browser.newPage({ viewport: { width: 500, height: 700 } });
+    page = await browser.newPage({ viewport: { width: 500, height: 1000 } });
     page.errors = [];
     page.on('pageerror', e => page.errors.push(e.message));
     await page.setContent('<!doctype html><html><body style="margin:0;font-family:Inter,sans-serif"><div id="app"></div></body></html>');
@@ -91,5 +95,26 @@ test('Menu from items: a click selects one item, a child list is a sub menu', as
     await item('Gamma').click();
     assert.equal(await item('Gamma').getAttribute('aria-selected'), 'true');
     assert.deepEqual(await log(), [['click', 'm3'], ['select', ['m3']]]);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Rate draws its stars and holds the value; a second click clears it', async () => {
+    await log();
+    const stars = page.locator('#rate [class*="antd-rate-star "], #rate .antd-rate-star');
+    assert.equal(await stars.count(), 5);
+    const box = await stars.nth(3).boundingBox();
+    await page.mouse.click(box.x + box.width * 0.8, box.y + box.height / 2);
+    await page.mouse.click(box.x + box.width * 0.8, box.y + box.height / 2);
+    assert.deepEqual(await log(), [['rate', 4], ['rate', 0]]);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Pagination draws its pages and moves by a number and the arrows', async () => {
+    const item = label => page.locator('#pager .antd-pagination-item', { hasText: new RegExp(`^${label}$`) });
+    assert.equal(await item(2).getAttribute('data-active'), 'true');
+    await item(3).click();
+    await page.locator('#pager .antd-pagination-btnNext').click();
+    assert.equal(await item(4).getAttribute('data-active'), 'true');
+    assert.deepEqual(await log(), [['page', 3, 10], ['page', 4, 10]]);
     assert.deepEqual(page.errors, []);
 });

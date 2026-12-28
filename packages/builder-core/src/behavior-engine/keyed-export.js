@@ -15,35 +15,7 @@ const VALUE_TYPES = { one: 'string', list: 'string[]', either: 'string | string[
 export function keyedOf(template, binding, variables, bindingOf, { registry, componentNameOf, modeNamed, slotPropsOf }) {
     const def = template.keyed;
     if (!def) return null;
-    const slotOf = id => template.slots.find(s => s.id === id);
-    const collectionOf = id => variables.collections.find(c => c.id === id);
-    const partOf = slotId => {
-        const slot = slotOf(slotId), child = registry.get(slot.accepts[0]), own = bindingOf?.(child.id);
-        if (!own) return null;
-        const passed = [];
-        const maps = {};
-        const follow = (to, from) => {
-            const mine = collectionOf(binding.variables?.[from]), theirs = collectionOf(own.variables?.[to]);
-            if (!mine || !theirs) return;
-            maps[to] = Object.fromEntries(mine.modes.map(m => [m.id, modeNamed(theirs, m.name)?.id]));
-            passed.push(` ${to}={FOLLOW_${slotId}.${to}[${from} ?? ""]}`);
-        };
-        for (const [to, from] of Object.entries(slot.seed?.[0]?.follow ?? {})) follow(to, from);
-        for (const [key, spec] of Object.entries(slot.propagate ?? {})) {
-            const from = typeof spec === 'string' ? key : spec.from ?? key, to = typeof spec === 'string' ? spec : spec.prop;
-            const source = template.props[from];
-            if (!source || !child.props[to] || to in maps || (def.icon && to === 'hasIcon')) continue;
-            if (source.source === 'variable') {
-                if (typeof spec === 'string') follow(to, from);
-                else if (spec.is !== undefined) { const mode = modeNamed(collectionOf(binding.variables?.[from]), spec.is); if (mode) passed.push(` ${to}={${from} === ${JSON.stringify(mode.id)}}`); }
-                continue;
-            }
-            if (typeof spec === 'string') passed.push(` ${to}={${from}}`);
-            else if (spec.is !== undefined) passed.push(` ${to}={${from} === ${JSON.stringify(spec.is)}}`);
-            else if (spec.map !== undefined) passed.push(` ${to}={(${JSON.stringify(spec.map)} as Record<string, ${child.props[to].type === 'boolean' ? 'boolean' : child.props[to].options ? child.props[to].options.map(o => `'${o}'`).join(' | ') : 'string'}>)[String(${from})]}`);
-        }
-        return { id: slotId, name: componentNameOf(child), passed: passed.join(''), maps };
-    };
+    const partOf = slotId => itemPartOf(template, binding, variables, bindingOf, { registry, componentNameOf, modeNamed }, slotId, def);
     const items = partOf(def.slot);
     if (!items) return null;
     const panes = def.panes ? partOf(def.panes.slot) : null;
@@ -57,6 +29,42 @@ export function keyedOf(template, binding, variables, bindingOf, { registry, com
     const propOf = id => slotPropsOf(template).find(s => s.slot.id === id).prop;
     return { def, items, panes, nested, prop: propOf(def.slot), panesProp: def.panes ? propOf(def.panes.slot) : null };
 }
+
+/**
+ * The item component of a slot and what its owner passes on to it: the literal props the slot propagates, and each variable prop it follows as the owner's mode id mapped to
+ * the item's by name. Null without the item's binding.
+ */
+export function itemPartOf(template, binding, variables, bindingOf, { registry, componentNameOf, modeNamed }, slotId, def = {}) {
+    const collectionOf = id => variables.collections.find(c => c.id === id);
+    const slot = template.slots.find(s => s.id === slotId), child = registry.get(slot.accepts[0]), own = bindingOf?.(child.id);
+    if (!own) return null;
+    const passed = [];
+    const maps = {};
+    const follow = (to, from) => {
+        const mine = collectionOf(binding.variables?.[from]), theirs = collectionOf(own.variables?.[to]);
+        if (!mine || !theirs) return;
+        maps[to] = Object.fromEntries(mine.modes.map(m => [m.id, modeNamed(theirs, m.name)?.id]));
+        passed.push(` ${to}={FOLLOW_${slotId}.${to}[${from} ?? ""]}`);
+    };
+    for (const [to, from] of Object.entries(slot.seed?.[0]?.follow ?? {})) follow(to, from);
+    for (const [key, spec] of Object.entries(slot.propagate ?? {})) {
+        const from = typeof spec === 'string' ? key : spec.from ?? key, to = typeof spec === 'string' ? spec : spec.prop;
+        const source = template.props[from];
+        if (!source || !child.props[to] || to in maps || (def.icon && to === 'hasIcon')) continue;
+        if (source.source === 'variable') {
+            if (typeof spec === 'string') follow(to, from);
+            else if (spec.is !== undefined) { const mode = modeNamed(collectionOf(binding.variables?.[from]), spec.is); if (mode) passed.push(` ${to}={${from} === ${JSON.stringify(mode.id)}}`); }
+            continue;
+        }
+        if (typeof spec === 'string') passed.push(` ${to}={${from}}`);
+        else if (spec.is !== undefined) passed.push(` ${to}={${from} === ${JSON.stringify(spec.is)}}`);
+        else if (spec.map !== undefined) passed.push(` ${to}={(${JSON.stringify(spec.map)} as Record<string, ${child.props[to].type === 'boolean' ? 'boolean' : child.props[to].options ? child.props[to].options.map(o => `'${o}'`).join(' | ') : 'string'}>)[String(${from})]}`);
+    }
+    return { id: slotId, name: componentNameOf(child), passed: passed.join(''), maps };
+}
+
+/** The mode maps of the item parts, as module constants. */
+export const followLines = parts => parts.filter(p => p && Object.keys(p.maps).length).map(p => `const FOLLOW_${p.id}: Record<string, Record<string, string | undefined>> = ${JSON.stringify(p.maps)};`);
 
 export const keyedImports = keyed => [keyed.items, keyed.panes, keyed.nested].filter(Boolean).map(p => `import { ${p.name} } from './${p.name}';`);
 
@@ -123,7 +131,7 @@ export function keyedLines(keyed, name) {
 /** The module-level lines: the mode maps and how data is told from elements. */
 export function keyedModuleLines(keyed) {
     return [
-        ...[keyed.items, keyed.panes].filter(p => p && Object.keys(p.maps).length).map(p => `const FOLLOW_${p.id}: Record<string, Record<string, string | undefined>> = ${JSON.stringify(p.maps)};`),
+        ...followLines([keyed.items, keyed.panes]),
         '',
         'function dataOf<T>(x: unknown): T[] | undefined {',
         "  return Array.isArray(x) && x.length > 0 && x.every(o => o !== null && typeof o === 'object' && !isValidElement(o) && 'key' in o) ? (x as T[]) : undefined;",

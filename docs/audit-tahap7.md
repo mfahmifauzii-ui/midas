@@ -124,13 +124,13 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Checkbox, Radio, Switch | `onChange`, `defaultChecked` selesai (2026-12-28). Belum: `<input>` native di Checkbox dan Radio (`name`, `required`) |
 | Segmented | selesai (2026-12-28): `options`, `value`, `defaultValue`, `onChange` |
 | Slider | selesai (2026-12-28): `value`, `defaultValue`, `onChange`, `onChangeComplete`, geser dan keyboard |
-| Rate | `defaultValue`, `onHoverChange` |
+| Rate | selesai (2026-12-28): `value`, `defaultValue`, `onChange`, `onHoverChange`, bintang digambar sendiri |
 | Tabs | `items`, `activeKey`, `defaultActiveKey`, `onChange` selesai (2026-12-28). Belum: `onEdit` |
 | Collapse | selesai (2026-12-28): `items`, `activeKey`, `defaultActiveKey`, `onChange` |
 | Menu | `items`, `selectedKeys`, `onClick`, `onSelect` selesai (2026-12-28). Belum: `openKeys`, `onOpenChange` |
 | Tree | `treeData`, `selectedKeys`, `checkedKeys`, `expandedKeys`, `onSelect`, `onCheck`, `onExpand`, `loadData` |
 | Table | `columns`, `dataSource`, `rowSelection`, `onChange` (export hanya menerima baris jadi) |
-| Pagination | `onChange(page, pageSize)`, `onShowSizeChange`, `defaultCurrent` (hanya `onStep`) |
+| Pagination | `current`, `defaultCurrent`, `onChange(page, pageSize)`, nomor halaman selesai (2026-12-28). Belum: `onShowSizeChange`, size changer masih slot |
 | Time Picker | `onChange` |
 | Date Picker | `open`/`onOpenChange` |
 
