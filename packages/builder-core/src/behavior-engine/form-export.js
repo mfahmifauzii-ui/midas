@@ -9,8 +9,8 @@ export const FormContext = createContext<{ initial?: FormValues; layout?: 'verti
 `;
 
 export const formImports = template => (template.form ? ["import { FormContext, type FormValues } from './formContext';"] : template.formField ? ["import { FormContext } from './formContext';"] : []);
-export const formProps = template => (template.form ? ['initialValues', 'onFinish', 'onFinishFailed', 'onValuesChange'] : []);
-export const formPropLines = template => (template.form ? ['  initialValues?: FormValues;', '  onFinish?: (values: FormValues) => void;', '  onFinishFailed?: (info: { values: FormValues }) => void;', '  onValuesChange?: (changed: FormValues, values: FormValues) => void;'] : []);
+export const formProps = template => (template.form ? ['initialValues', 'onFinish', 'onFinishFailed', 'onValuesChange'] : template.formField ? ['normalize', 'valuePropName'] : []);
+export const formPropLines = template => (template.formField ? ['  normalize?: (value: unknown) => unknown;', "  valuePropName?: string;"] : template.form ? ['  initialValues?: FormValues;', '  onFinish?: (values: FormValues) => void;', '  onFinishFailed?: (info: { values: FormValues }) => void;', '  onValuesChange?: (changed: FormValues, values: FormValues) => void;'] : []);
 
 /** The lines the component starts with; a Form's also takes its props out of the rest. */
 export function formStateLines(template, params) {
@@ -23,6 +23,7 @@ export function formStateLines(template, params) {
     }
     if (!template.formField) return [];
     const { name, children } = template.formField;
+    params.push(...formProps(template));
     for (const prop of ['layout', 'labelAlign']) {
         const at = params.findIndex(x => x.startsWith(`${prop} = `));
         if (at >= 0) params[at] = `${prop}: ${prop}Prop`;
@@ -32,14 +33,14 @@ export function formStateLines(template, params) {
         `  const layout = layoutProp ?? form?.layout ?? 'vertical';`,
         `  const labelAlign = labelAlignProp ?? form?.labelAlign ?? 'left';`,
         `  const initial = ${name} ? form?.initial?.[${name}] : undefined;`,
-        `  const ${children} = initial !== undefined && isValidElement(${children}Prop) ? cloneElement(${children}Prop as ReactElement<Record<string, unknown>>, typeof initial === 'boolean' ? { defaultChecked: initial } : { defaultValue: initial }) : ${children}Prop;`,
+        `  const ${children} = initial !== undefined && isValidElement(${children}Prop) ? cloneElement(${children}Prop as ReactElement<Record<string, unknown>>, { ['default' + String(valuePropName ?? (typeof initial === 'boolean' ? 'checked' : 'value')).replace(/^./, c => c.toUpperCase())]: initial }) : ${children}Prop;`,
     ];
 }
 
 /** The lines that follow a Form Item's report: the value goes to the form under the item's name. */
 export function formReport(template, lines) {
     if (!template.formField) return lines;
-    return lines.map(line => line.replace('const report = (value: unknown) => { ', `const report = (value: unknown) => { if (${template.formField.name}) form?.set(${template.formField.name}, value); `));
+    return lines.map(line => line.replace('const report = (value: unknown) => { ', `const report = (value: unknown) => { if (${template.formField.name}) form?.set(${template.formField.name}, normalize ? normalize(value) : value); `));
 }
 
 /** The <form>'s own handlers and the context around its items. */

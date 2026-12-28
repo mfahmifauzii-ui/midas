@@ -71,7 +71,8 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Tree id="tree" checkable defaultExpandedKeys={['root']} treeData={[{ key: 'root', title: 'Root', children: [{ key: 'one', title: 'One' }, { key: 'two', title: 'Two', children: [{ key: 'deep', title: 'Deep' }] }] }]} onSelect={k => say('select', k)} onCheck={k => say('check', k)} onExpand={k => say('expand', k)} />
   <Form id="form" initialValues={{ user: 'ann' }} onFinish={v => say('finish', v)} onFinishFailed={i => say('failed', i.values)} onValuesChange={c => say('change', c)} actions={<Button id="send" htmlType="submit" label="Send" />}>
     <FormItem name="user" label="User" rules={[{ required: true, message: 'Say who' }]}><Input id="user" /></FormItem>
-    <FormItem name="city" label="City" rules={[{ required: true, message: 'Say where' }]}><Input id="city" /></FormItem>
+    <FormItem name="city" normalize={v => String(v).toUpperCase()} label="City" rules={[{ required: true, message: 'Say where' }]}><Input id="city" /></FormItem>
+    <FormItem id="hid" hidden label="Secret"><Input /></FormItem>
   </Form>
   <Modals />
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
@@ -216,13 +217,14 @@ test('Tree from treeData: opens, selects and checks as antd', async () => {
 test('Form collects its items\' values: initialValues, rules, onFinish', async () => {
     await log();
     assert.equal(await page.locator('#form input').first().inputValue(), 'ann');
+    assert.equal(await page.locator('#hid').isVisible(), false);
     await page.locator('#send').click();
     assert.equal(await shown('Say where'), true);
     assert.deepEqual((await log()).map(x => x[0]), ['failed']);
     await page.locator('#form input').nth(1).fill('Bandung');
     await page.locator('#send').click();
     const said = await log();
-    assert.deepEqual(said.at(-1), ['finish', { user: 'ann', city: 'Bandung' }]);
+    assert.deepEqual(said.at(-1), ['finish', { user: 'ann', city: 'BANDUNG' }]);
     assert.ok(said.some(x => x[0] === 'change'));
     assert.deepEqual(page.errors, []);
 });

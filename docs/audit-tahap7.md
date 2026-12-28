@@ -155,7 +155,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
 | Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` |
 | Calendar | `cellRender`, `headerRender`, `showWeek`, `disabledDate`, `validRange` |
-| FormItem | `dependencies`, `noStyle`, `hidden`, `labelCol`/`wrapperCol`, `valuePropName`, `normalize` |
+| FormItem | `dependencies`, `noStyle`, `labelCol`/`wrapperCol` (`hidden`, `valuePropName`, `normalize` selesai di export 2026-12-28) |
 | Avatar | `alt`, `gap`, `srcSet`, `onError`, `crossOrigin`, `draggable` |
 | List | `itemLayout: 'vertical'`, `grid` |
 | Card | `Card.Grid`, `tabList` sebagai data |
