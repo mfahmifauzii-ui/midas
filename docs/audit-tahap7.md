@@ -139,7 +139,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 
 ### 2. Komponen antd yang belum ada
 
-- `Form` (hanya ada FormItem): instance, `onFinish`, `initialValues`, `layout`, `requiredMark`.
+- `Form` sudah ada (2026-12-28); selisihnya di bagian Form di atas.
 - Tahap 8 (memang belum dijadwalkan di Tahap 7): ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry.
 
 ### 3. Prop yang belum ada
@@ -148,12 +148,12 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 |---|---|
 | Button | `autoInsertSpace` (`href`, `target`, `block` selesai di export 2026-12-28) |
 | Input / Search | `count`, Search dengan tombol berteks. Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
-| InputNumber | `formatter`, `parser`, `decimalSeparator`, `stringMode`, `changeOnBlur`, `changeOnWheel`, ikon stepper |
+| InputNumber | `stringMode`, ikon stepper (`formatter`, `parser`, `decimalSeparator`, `changeOnBlur`, `changeOnWheel` selesai di export 2026-12-28) |
 | Autocomplete | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`, `onSearch`, `onSelect`, TextArea, opsi berkelompok |
 | Select | `labelRender`, `popupRender`, `optionLabelProp`, `labelInValue`, `fieldNames`, `defaultOpen` |
 | Cascader | `loadData`, `Cascader.Panel`, `expandIcon`, `fieldNames`, `popupRender` |
-| Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `disabledDate`, `placeholder`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
-| Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime`, `placeholder` |
+| Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
+| Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` |
 | Calendar | `cellRender`, `headerRender`, `showWeek`, `disabledDate`, `validRange` |
 | FormItem | `dependencies`, `noStyle`, `hidden`, `labelCol`/`wrapperCol`, `valuePropName`, `normalize` |
 | Avatar | `alt`, `gap`, `srcSet`, `onError`, `crossOrigin`, `draggable` |

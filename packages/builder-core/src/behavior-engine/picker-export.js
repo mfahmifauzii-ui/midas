@@ -8,18 +8,20 @@ export function pickerExportOf(template, binding, variables, bindingOf, deps) {
     const item = itemPartOf(template, binding, variables, bindingOf, deps, slot.id, { child: template.dateField?.default });
     if (!item) return null;
     const named = id => deps.slotPropsOf(template).find(s => s.slot.id === id)?.prop;
-    if (template.dateField) return { kind: 'field', item, renamed: [named(slot.id)], prop: named(slot.id) };
+    const calendar = template.dateField?.default === 'antd-calendar';
+    const placeholder = template.dateField && template.anatomy.find(a => a.id === template.dateField.text)?.defaultText;
+    if (template.dateField) return { kind: 'field', calendar, placeholder, item, renamed: [named(slot.id)], prop: named(slot.id) };
     const columns = template.slots.filter(s => s.numbered).map(s => ({ slot: s, prop: named(s.id) }));
     const half = template.slots.find(s => s.box === template.timePanel.meridiem);
     return { kind: 'time', item, columns, half: half && { slot: half, prop: named(half.id) }, renamed: [...columns.map(c => c.prop), ...(half ? [named(half.id)] : [])] };
 }
 
 export const pickerImports = plan => [`import { ${plan.item.name} } from './${plan.item.name}';`];
-export const pickerProps = () => ['value', 'defaultValue', 'onChange'];
+export const pickerProps = plan => ['value', 'defaultValue', 'onChange', ...(plan.kind === 'field' ? ['placeholder', ...(plan.calendar ? ['disabledDate'] : [])] : [])];
 /** The props of the type the picker adds that no other part of the export writes. */
 export function pickerPropLines(plan, lines) {
     const has = start => lines.some(l => l.includes(start));
-    return [...(has('  value?:') ? [] : ['  value?: string;']), '  defaultValue?: string;', ...(has('  onChange?:') ? [] : ['  onChange?: (value: string) => void;'])];
+    return [...(has('  value?:') ? [] : ['  value?: string;']), '  defaultValue?: string;', ...(plan.kind === 'field' ? ['  placeholder?: string;', ...(plan.calendar ? ['  disabledDate?: (date: string) => boolean;'] : [])] : []), ...(has('  onChange?:') ? [] : ['  onChange?: (value: string) => void;'])];
 }
 
 export function pickerStateLines(plan, params) {
@@ -27,6 +29,8 @@ export function pickerStateLines(plan, params) {
     if (at >= 0) params[at] = 'value: valueProp';
     else params.push('value: valueProp');
     for (const name of ['defaultValue', 'onChange']) if (!params.includes(name)) params.push(name);
+    if (plan.placeholder !== undefined) params.push(`placeholder = ${JSON.stringify(plan.placeholder)}`);
+    if (plan.calendar) params.push('disabledDate');
     return [
         "  const [innerValue, setInnerValue] = useState<string>(defaultValue ?? '');",
         '  const value = valueProp ?? innerValue;',
@@ -40,7 +44,7 @@ export function pickerItemLines(template, plan) {
         const calendar = template.dateField.default === 'antd-calendar';
         const range = template.props.range ? 'range' : 'false';
         const picked = calendar
-            ? `value={value.split(' – ')[0]} valueEnd={value.split(' – ')[1] ?? ''} year={Number(value.slice(0, 4)) || undefined} month={Number(value.slice(5, 7)) || undefined}${item.passed} onChange={(v: string, end?: string) => { commit(end ? \`\${v} – \${end}\` : v); if (!${range} || end) setOpen(false); }}`
+            ? `value={value.split(' – ')[0]} valueEnd={value.split(' – ')[1] ?? ''} year={Number(value.slice(0, 4)) || undefined} month={Number(value.slice(5, 7)) || undefined}${item.passed} disabledDate={disabledDate} onChange={(v: string, end?: string) => { commit(end ? \`\${v} – \${end}\` : v); if (!${range} || end) setOpen(false); }}`
             : `value={value}${item.passed} onChange={commit}`;
         return [`  const ${plan.prop} = ${plan.prop}Prop ?? <${item.name} ${picked} />;`];
     }

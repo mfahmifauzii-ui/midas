@@ -26,7 +26,8 @@ for (const id of ['input', 'antd-autocomplete', 'antd-cascader', 'inputnumber', 
 test('a picker takes the chosen value and shows it in its trigger', () => {
     const code = source('antd-date-picker');
     assert.match(code, /value\?: string;/);
-    assert.match(code, /\{value \|\| "[^"]+"\}/);
+    assert.match(code, /placeholder = "[^"]+"/);
+    assert.match(code, /\{value \|\| placeholder\}/);
 });
 
 test('a Radio Group takes options, holds the one chosen value and reports it', () => {
