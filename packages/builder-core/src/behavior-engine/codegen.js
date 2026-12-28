@@ -701,12 +701,14 @@ function triggerByAttrs(template) {
         const kinds = template.props[by].options;
         const when = kind => kinds.includes(kind) ? `${by} === '${kind}'${off ? ` && !${off}` : ''}${popup.flowWhen ? ` && !${popup.flowWhen}` : ''}` : 'false';
         const either = (a, b) => [when(a), when(b)].filter(w => w !== 'false').join(' || ') || 'false';
+        // The pointer's own delays (`popupAfter`); the focus acts at once and drops what the pointer was waiting for.
+        const later = (kind, on) => popup.delays ? `popupAfter(${kind === 'hover' ? popup.delays[on ? 'enter' : 'leave'] : 0}, () => ${set}(${on}))` : `${set}(${on})`;
         return [
             `data-popup-trigger={${by}}`,
-            ...(when('hover') === 'false' ? [] : [`onMouseEnter={${when('hover')} ? () => ${set}(true) : undefined}`,
-            `onMouseLeave={${when('hover')} ? () => ${set}(false) : undefined}`]),
-            ...(either('hover', 'focus') === 'false' ? [] : [`onFocus={${either('hover', 'focus')} ? () => ${set}(true) : undefined}`,
-            `onBlur={${either('hover', 'focus')} ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${set}(false); } : undefined}`]),
+            ...(when('hover') === 'false' ? [] : [`onMouseEnter={${when('hover')} ? () => ${later('hover', true)} : undefined}`,
+            `onMouseLeave={${when('hover')} ? () => ${later('hover', false)} : undefined}`]),
+            ...(either('hover', 'focus') === 'false' ? [] : [`onFocus={${either('hover', 'focus')} ? () => ${later('focus', true)} : undefined}`,
+            `onBlur={${either('hover', 'focus')} ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ${later('focus', false)}; } : undefined}`]),
             ...(when('contextMenu') === 'false' ? [] : [`onContextMenu={${when('contextMenu')} ? (e) => { e.preventDefault(); ${set}(true); } : undefined}`]),
         ];
     });
@@ -747,6 +749,7 @@ function reactHooksOf(template) {
     if ((template.press ?? []).some(p => p.dismiss || p.toggleState) || toggleStatesOf(template).length || dismissKeyOf(template)) hooks.push('useState');
     if (dismissKeyOf(template) || (template.popups ?? []).some(p => !p.flow && p.openOn !== 'input')) hooks.push('useEffect');
     if ((template.popups ?? []).some(popupRef)) hooks.push('useRef');
+    if ((template.popups ?? []).some(p => p.delays)) hooks.push('useRef', 'useEffect');
     // An image preview keeps whether it is open, its zoom and turn, and listens for Escape.
     if (template.preview || template.loading) hooks.push('useState', 'useEffect');
     // A timer ticks in state.
@@ -808,6 +811,16 @@ function popupLinesOf(template) {
     const popups = template.popups ?? [];
     if (!popups.length) return [];
     const lines = popups.some(popupRef) ? ['  const rootRef = useRef<HTMLElement | null>(null);'] : [];
+    // The pointer's wait before a popup opens or closes: one pending change, the newest in place of it.
+    if (popups.some(p => p.delays)) lines.push(
+        '  const popupTimer = useRef<ReturnType<typeof setTimeout>>(undefined);',
+        '  useEffect(() => () => clearTimeout(popupTimer.current), []);',
+        '  const popupAfter = (seconds: number | null | undefined, run: () => void) => {',
+        '    clearTimeout(popupTimer.current);',
+        '    if (!(Number(seconds) > 0)) return run();',
+        '    popupTimer.current = setTimeout(run, Number(seconds) * 1000);',
+        '  };',
+    );
     for (const popup of popups) {
         if (popup.flow || popup.openOn === 'input') continue;
         const state = popup.state;

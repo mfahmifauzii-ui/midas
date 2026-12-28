@@ -32,6 +32,9 @@ export const POPOVER = {
         arrow: { source: 'literal', type: 'boolean', default: true },
         pointAtCenter: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'arrow', is: true }, remembered: true },
         trigger: { source: 'literal', type: 'enum', options: ['hover', 'focus', 'click', 'contextMenu'], default: 'hover' },
+        // antd's mouseEnterDelay and mouseLeaveDelay, in seconds (Play and the export, while the pointer is what opens it).
+        mouseEnterDelay: { source: 'literal', type: 'number', decimal: true, default: 0.1 },
+        mouseLeaveDelay: { source: 'literal', type: 'number', decimal: true, default: 0.1 },
         title: { source: 'literal', type: 'string', default: 'Popover title', node: { key: 'title', field: 'text' } },
         description: { source: 'literal', type: 'string', default: 'Supporting text for this popover.', node: { key: 'description', field: 'text' } },
     },
@@ -80,6 +83,6 @@ export const POPOVER = {
     },
     // The trigger's press flips the local `open` state; the panel box is the popup it shows. Its layer is `z-popover`.
     press: [{ slot: 'trigger', toggleState: 'open' }],
-    popups: [{ slot: 'body', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger' }],
+    popups: [{ slot: 'body', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger', delays: { enter: 'mouseEnterDelay', leave: 'mouseLeaveDelay' } }],
     events: [],
 };

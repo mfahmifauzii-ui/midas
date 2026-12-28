@@ -129,3 +129,19 @@ inStudio('Anchor: a click makes its link the only active one', 'antd-anchor', [[
     assert.equal(after[1].line, before[0].line, 'the ink line moves');
     assert.equal(after[1].colour, before[0].colour, 'and the brand text');
 });
+
+inStudio('Tooltip: hover waits mouseEnterDelay and mouseLeaveDelay', 'antd-tooltip', [['button', 'Button']], async (page, id) => {
+    await setOn(page, id, 'mouseEnterDelay', 1);
+    await setOn(page, id, 'mouseLeaveDelay', 1);
+    await settle(page, 4);
+    const root = await play(page, id, 'tooltip-delay');
+    const bubble = root.locator('.antd-tooltip-bubble');
+    await root.locator('.antd-tooltip-trigger').hover();
+    await page.waitForTimeout(300);
+    assert.equal(await bubble.isVisible(), false, 'not yet');
+    await bubble.waitFor({ state: 'visible', timeout: 3000 });
+    await page.mouse.move(1, 400);
+    await page.waitForTimeout(300);
+    assert.equal(await bubble.isVisible(), true, 'still there');
+    await bubble.waitFor({ state: 'hidden', timeout: 3000 });
+});

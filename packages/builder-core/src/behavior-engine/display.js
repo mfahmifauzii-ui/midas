@@ -270,7 +270,9 @@ export function popupAttrsOf(template, box, props = {}) {
         ...(popup.maxCount !== undefined && props[(template.slots ?? []).find(s => s.box === box)?.multiple?.when] === true && Number(props[popup.maxCount]) > 0 ? { 'data-max-count': String(props[popup.maxCount]) } : {}),
         ...(popup.heightProp !== undefined && Number(props[popup.heightProp]) > 0 ? { 'data-popup-height': String(props[popup.heightProp]) } : {}),
     };
-    return { ...limits, ...search, ...(opens ? { [opens]: '' } : {}), 'data-popup': localAttrOf(popup.state), ...(popup.closeOnPick ? { 'data-popup-pick': 'close' } : {}), ...(popup.openOn === 'hover' ? { 'data-popup-hover': '' } : {}), ...(popup.openOn === 'input' ? { 'data-popup-input': '' } : {}), ...(popup.cover ? { 'data-popup-cover': '' } : {}), ...(popup.flow || (popup.flowWhen !== undefined && props[popup.flowWhen] === true) ? { 'data-popup-flow': '' } : {}) };
+    // The pointer waits (`delays`: enter, leave, in seconds) before it opens or closes.
+    const delay = opens === 'data-popup-hover' && popup.delays !== undefined ? { 'data-popup-delay': `${Number(props[popup.delays.enter]) || 0},${Number(props[popup.delays.leave]) || 0}` } : {};
+    return { ...limits, ...search, ...delay, ...(opens ? { [opens]: '' } : {}), 'data-popup': localAttrOf(popup.state), ...(popup.closeOnPick ? { 'data-popup-pick': 'close' } : {}), ...(popup.openOn === 'hover' ? { 'data-popup-hover': '' } : {}), ...(popup.openOn === 'input' ? { 'data-popup-input': '' } : {}), ...(popup.cover ? { 'data-popup-cover': '' } : {}), ...(popup.flow || (popup.flowWhen !== undefined && props[popup.flowWhen] === true) ? { 'data-popup-flow': '' } : {}) };
 }
 
 /** The popup that is placed by an enum prop (`placement`): the prop's name and its options, or null. The root carries the value as `data-popup-placement`; the stylesheet and Play place the box from it. */

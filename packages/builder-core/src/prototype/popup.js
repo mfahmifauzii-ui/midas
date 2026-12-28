@@ -197,6 +197,19 @@ function clampPopup(box, win) {
     if (dx || dy) box.style.translate = `${dx}px ${dy}px`;
 }
 
+/** The one pending open or close of each popup box. */
+const pending = new WeakMap();
+
+/** Runs after the delay, in place of what the box was waiting for; a repeat of the same direction keeps the first wait. */
+function after(box, on, seconds, run) {
+    const waiting = pending.get(box);
+    if (waiting?.on === on) return;
+    clearTimeout(waiting?.id);
+    pending.delete(box);
+    if (!(seconds > 0)) return run();
+    pending.set(box, { on, id: setTimeout(() => { pending.delete(box); run(); }, seconds * 1000) });
+}
+
 /**
  * A hover popup (a Tooltip's bubble) opens while the pointer or the focus is inside its root and closes when it leaves. Every press root from the target upward is asked, so a
  * tooltip around a control that has its own root still opens.
@@ -209,8 +222,11 @@ export function hoverPopup(target, related, on, focus = false) {
         for (const box of root.querySelectorAll(focus ? '[data-popup-hover], [data-popup-focus]' : '[data-popup-hover]')) {
             if (rootOf(box) !== root) continue;
             const attr = box.getAttribute('data-popup');
-            if (on && !root.hasAttribute(attr)) { root.setAttribute(attr, ''); placePopup(root, box); }
-            else if (!on && !root.contains(related)) root.removeAttribute(attr);
+            // The pointer's own delays (`data-popup-delay`: enter, leave, in seconds); the focus opens and closes at once.
+            const [enter, leave] = focus ? [] : (box.getAttribute('data-popup-delay') ?? '').split(',').map(Number);
+            const open = root.hasAttribute(attr);
+            if (on) after(box, true, open ? 0 : enter, () => { if (!root.hasAttribute(attr)) { root.setAttribute(attr, ''); placePopup(root, box); } });
+            else if (!root.contains(related)) after(box, false, open ? leave : 0, () => root.removeAttribute(attr));
         }
     }
 }

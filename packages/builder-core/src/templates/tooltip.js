@@ -37,6 +37,9 @@ export const TOOLTIP = {
         arrow: { source: 'literal', type: 'boolean', default: true },
         pointAtCenter: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'arrow', is: true }, remembered: true },
         trigger: { source: 'literal', type: 'enum', options: ['hover', 'focus', 'click', 'contextMenu'], default: 'hover' },
+        // antd's mouseEnterDelay and mouseLeaveDelay, in seconds (Play and the export, while the pointer is what opens it).
+        mouseEnterDelay: { source: 'literal', type: 'number', decimal: true, default: 0.1 },
+        mouseLeaveDelay: { source: 'literal', type: 'number', decimal: true, default: 0.1 },
         // antd's color: the bubble's fill, colorBgSpotlight by default or one of the colour presets (its solid step).
         color: { source: 'variable', collection: 'Color', modes: ['default', ...COLOR_PRESETS], defaultMode: 'default' },
         label: { source: 'literal', type: 'string', default: 'Helpful contextual information.', node: { key: 'label', field: 'text' } },
@@ -87,6 +90,6 @@ export const TOOLTIP = {
     },
     // The bubble shows as the trigger prop says (antd's trigger: hover by default, focus, click, right click); the trigger's press flips `open` for a click.
     press: [{ slot: 'trigger', toggleState: 'open' }],
-    popups: [{ slot: 'bubbleBox', state: 'open', placement: 'placement', layer: 'tooltip', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger' }],
+    popups: [{ slot: 'bubbleBox', state: 'open', placement: 'placement', layer: 'tooltip', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger', delays: { enter: 'mouseEnterDelay', leave: 'mouseLeaveDelay' } }],
     events: [],
 };
