@@ -43,6 +43,6 @@ test('Play draws the trigger text a chosen multiple Select hides, so the search 
 });
 
 test('a chip cuts only a text label, and one the host keeps comes back after its close', () => {
-    assert.match(code(), /typeof o\.label === "string" && o\.label\.length > maxTagTextLength/);
+    assert.match(code(), /typeof labelOf\(o\) === "string" && \(labelOf\(o\) as string\)\.length > maxTagTextLength/);
     assert.match(code(), /key=\{`\$\{o\.value\}-\$\{closes\}`\}/);
 });

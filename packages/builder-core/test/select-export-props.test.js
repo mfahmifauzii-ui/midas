@@ -35,3 +35,9 @@ test('the options may use other keys (fieldNames), and the value may carry its l
     assert.match(code, /const value = bare\(valueProp\)/);
     assert.match(code, /labelInValue && next !== null \?/);
 });
+
+test('the chosen option is drawn by optionLabelProp and labelRender', () => {
+    assert.match(code, /optionLabelProp\?: string;/);
+    assert.match(code, /labelRender\?: \(option: \{ value: string; label: ReactNode \}\) => ReactNode;/);
+    assert.match(code, /labelRender \? labelRender\(\{ value: o\.value, label: labelOf\(o\) \}\) : labelOf\(o\)/);
+});

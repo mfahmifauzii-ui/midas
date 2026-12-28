@@ -564,7 +564,7 @@ function choiceExtrasOf(template, choice, name) {
     if (listPopupOf(template, choice) === undefined) return [];
     const item = `${name}Item`, searched = searchedPopupOf(template, choice) !== undefined;
     return [
-        ...(renamesOf(template, choice) ? [['labelInValue', 'boolean'], ['fieldNames', '{ value?: string; label?: string; options?: string }']] : []),
+        ...(renamesOf(template, choice) ? [['labelInValue', 'boolean'], ['fieldNames', '{ value?: string; label?: string; options?: string }'], ['labelRender', '(option: { value: string; label: ReactNode }) => ReactNode'], ['optionLabelProp', 'string']] : []),
         ['onSelect', `(value: string, option: ${item}) => void`],
         ['onDeselect', `(value: string) => void`],
         ['filterSort', `(a: ${item}, b: ${item}) => number`],
@@ -749,7 +749,9 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels, pass
             `  const drop = (v: string) => { setCloses(n => n + 1); choose(((current ?? []) as string[]).filter(x => x !== v));${rich ? ' onDeselect?.(v);' : ''} };`,
         ] : []),
             `  const blank = chosen.length === 0;`,
-            `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}{o.label}</Fragment>);`,
+            // antd's optionLabelProp names the option's key shown once chosen, labelRender draws it.
+            ...(renamesOf(template, { slot, levels }) ? [`  const labelOf = (o: ${componentNameOf(template)}Item): ReactNode => (optionLabelProp ? (o as any)[optionLabelProp] : o.label);`] : []),
+            `  const shown = blank ? ${empty} : chosen.map((o, i) => <Fragment key={o.value}>{i > 0 && ${JSON.stringify(slot.multiple?.separator ?? '')}}${renamesOf(template, { slot, levels }) ? '{labelRender ? labelRender({ value: o.value, label: labelOf(o) }) : labelOf(o)}' : '{o.label}'}</Fragment>);`,
         ]),
         ...(popup?.maxCount === undefined || many === undefined ? [] : [`  const full = ${many} && ${popup.maxCount} > 0 && ${list}.length >= ${popup.maxCount};`]),
         popup?.search === undefined ? `  const items = ${given}?.map(o => (` : `  const items = found?.length === 0 ? <${name} label={${popup.notFound}} disabled size={ITEM_SIZES[size ?? ""]} /> : found?.map(o => (`,
@@ -1811,7 +1813,9 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             const tag = `${looks} size={CHIP_SIZES[size ?? ""]}`;
             // Past the count the rest hide behind one chip; past the length a chip's text is cut.
             const listed = count === undefined ? 'chosen' : `(${count} > 0 ? chosen.slice(0, ${count}) : chosen)`;
-            const label = length === undefined ? 'o.label as string' : `${length} > 0 && typeof o.label === "string" && o.label.length > ${length} ? \`\${o.label.slice(0, ${length})}...\` : o.label as string`;
+            // A chip's text: the option's label, or its optionLabelProp key.
+            const src = renamesOf(template, choice) ? 'labelOf(o)' : 'o.label';
+            const label = length === undefined ? `${src} as string` : `${length} > 0 && typeof ${src} === "string" && (${src} as string).length > ${length} ? \`\${(${src} as string).slice(0, ${length})}...\` : ${src} as string`;
             inner.push(`{${listed}.map(o => (`, `  <span key={\`\${o.value}-\${closes}\`} style={{ display: 'contents' }} onClick={(e) => e.stopPropagation()}>`, `    {tagRender ? tagRender({ value: o.value, label: o.label, closable: !(${off}), onClose: () => drop(o.value) }) : <${name} label={${label}}${tag} closable={!(${off})} onClose={() => drop(o.value)} />}`, '  </span>', '))}');
             if (count !== undefined) inner.push(`{${count} > 0 && chosen.length > ${count} && <${name} label={\`+ \${chosen.length - ${count}} ...\`}${tag} closable={false} />}`);
         }

@@ -35,6 +35,7 @@ const options = [{ id: 'a', name: 'Apple' }, { id: 'b', name: 'Banana' }];
 window.changes = [];
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, width: 300 }}>
   <Select id="named" options={options} fieldNames={{ value: 'id', label: 'name' }} labelInValue defaultValue={{ value: 'b' }} onChange={v => window.changes.push(JSON.stringify(v))} />
+  <Select id="drawn" options={[{ value: 'a', label: 'Apple', short: 'A' }]} optionLabelProp="short" labelRender={o => <b>[{o.label}]</b>} defaultValue="a" />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
@@ -55,5 +56,6 @@ test('fieldNames and labelInValue', async () => {
     await page.locator('#named .antd-select-option').filter({ hasText: 'Apple' }).click();
     assert.equal((await text()).trim(), 'Apple');
     assert.deepEqual(await page.evaluate(() => window.changes), ['{"value":"a","label":"Apple"}']);
+    assert.equal((await page.locator('#drawn .antd-select-triggerText').first().textContent()).trim(), '[A]');
     assert.deepEqual(page.errors, []);
 });
