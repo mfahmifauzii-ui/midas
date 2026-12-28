@@ -26,3 +26,13 @@ test('Anchor and Breadcrumb declare their items as data', () => {
     assert.equal(TEMPLATES.get('antd-anchor').keyed.value, 'activeKey');
     assert.equal(TEMPLATES.get('antd-breadcrumb').keyed.static, true);
 });
+
+test('the Upload export holds its list and sends its files', async () => {
+    const { generateComponent } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const model = modelFor(TEMPLATES.get('antd-upload'));
+    const code = generateComponent(model.template, model.binding, model.variables, 'Upload', model.frame, id => model.created.filter(n => n.parentId === id), { composed: id => modelFor(TEMPLATES.get(id)).binding }).files['Upload.tsx'];
+    assert.match(code, /fileList\?: UploadFile\[\] \| ReactNode;/);
+    assert.match(code, /customRequest\?:/);
+    assert.match(code, /onFiles\?\.\(files\); void addFiles\(files\);/);
+});

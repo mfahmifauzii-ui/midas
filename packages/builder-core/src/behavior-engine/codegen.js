@@ -22,13 +22,14 @@ import { EXPORT_SOURCES } from './export-sources.js';
 import { glyphTests } from './validate-schema.js';
 import { stateSwaps } from './state-bindings.js';
 import { ratioSpecsOf } from './ratio.js';
-import { keyedImports, keyedLines, keyedModuleLines, keyedOf, keyedPropLines, keyedProps, keyedRenames, keyedTypeLines } from './keyed-export.js';
+import { itemPartOf, keyedImports, keyedLines, keyedModuleLines, keyedOf, keyedPropLines, keyedProps, keyedRenames, keyedTypeLines } from './keyed-export.js';
 import { countedAttrs, countedHeld, countedImports, countedItemLines, countedModuleLines, countedOf, countedPropLines, countedProps, countedStateLines } from './counted-export.js';
 import { pickerExportOf, pickerImports, pickerItemLines, pickerModuleLines, pickerPropLines, pickerProps, pickerStateLines } from './picker-export.js';
 import { tableExportOf, tableImports, tableItemLines, tableModuleLines, tablePaginationType, tablePropLines, tableProps, tableRenamed, tableStateLines, tableTypeLines } from './table-export.js';
 import { treeExportOf, treeImports, treeItemLines, treeModuleLines, treePropLines, treeProps, treeRenamed, treeStateLines, treeTypeLines } from './tree-export.js';
 import { FORM_CONTEXT_FILE, formImports, formJsx, formPropLines, formProps, formReport, formStateLines } from './form-export.js';
 import { codeParamsOf, codePropLinesOf, codePropNamesOf, codePropRules, codePropsJsx } from './code-props-export.js';
+import { uploadExportJsx, uploadExportOf } from './upload-export.js';
 import { modalJsx, modalPropLines, modalProps, modalRules } from './modal-export.js';
 
 /** The CSS justify-content of an alignment: start and end are the flex ends, centre is centre. */
@@ -3676,6 +3677,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (counted && !counted.slot.window) jsx = jsx.replaceAll('e.preventDefault(); onChange?.(Math.min(', 'e.preventDefault(); pick(Math.min(');
     if (counted?.slot.window) jsx = jsx.replaceAll('onStep?.(', 'step(').replace('const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { step(to);', 'const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { onStep?.(to);');
     jsx = codePropsJsx(template, modalJsx(template, jsx));
+    if (options.cssOnly !== true) jsx = uploadExportJsx(jsx, uploadExportOf(template, binding, variables, options.composed, { registry: TEMPLATES, componentNameOf, modeNamed }, itemPartOf));
     if (picker?.placeholder !== undefined) jsx = jsx.replace(`{value || ${JSON.stringify(picker.placeholder)}}`, '{value || placeholder}');
     jsx = formJsx(template, jsx);
     if (table) jsx = jsx.replace('(hasPagination === true) && <div', `(hasPagination === true || (data && ${table.pager} !== undefined)) && <div`);

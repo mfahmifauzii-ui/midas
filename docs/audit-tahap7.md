@@ -161,14 +161,14 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Card | `Card.Grid`, `tabList` sebagai data |
 | Breadcrumb | `itemRender`, `params`, menu per item, dropdown truncated di export (`items` selesai di export 2026-12-28) |
 | Anchor | link bersarang, `affix`, `offsetTop`, `targetOffset`, `getCurrentAnchor`, ikut posisi gulir (`items`, `onChange`, `href` selesai di export 2026-12-28) |
-| Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, `defaultExpandAll`, DirectoryTree |
+| Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, DirectoryTree (`defaultExpandAll` sudah ada di export) |
 | Typography | `editable`; ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd |
 | Dialog | `confirm`/`info`, `useModal` |
 | Drawer | `loading`, `push`, `resizable` (`extra` selesai di export 2026-12-28) |
 | Spin | `percent` 'auto' (`indicator`, membungkus isi selesai di export 2026-12-28) |
 | Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |
 | Progress | `percentPosition`; `strokeWidth` baru untuk line (export 2026-12-28), circle belum |
-| Upload | `action`, `beforeUpload`, `customRequest`, `onChange`, `itemRender`, `headers`, `data`, `method`, `progress` |
+| Upload | `itemRender`, `progress` (tampilan), `withCredentials` (`fileList`, `onChange`, `beforeUpload`, `action`, `customRequest`, `onRemove` selesai di export 2026-12-28) |
 | Layout Sider | `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; logo belum menyempit di canvas |
 | Contoh | demo Alert banner marquee, demo Checkbox "check all" |
 
