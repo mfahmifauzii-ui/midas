@@ -95,6 +95,8 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
+2026-12-28 (antd v6 look check, all remaining components): InputNumber, Slider, Rate, Segmented, OTP, FormItem, Tag, Badge, Avatar, Card, Statistic, Empty, Alert, Message, Notification, Dialog, Drawer, Result, Skeleton, Progress, Menu, Tabs, Breadcrumb, Pagination, Steps, Anchor, List, Descriptions, Tree, Collapse, Timeline, Upload, Typography and Divider brought to antd v6 sizes and colours; open gaps in `docs/audit-tahap7.md`.
+
 2026-12-27 (antd v6 look check, Checkbox, Radio, Switch): lighter hover while checked, an accent-filled checked Radio with a 6px light dot, a disabled Switch dimmed with its own colours, 12px Switch text, Radio.Button checked hover and neutral disabled-checked. Builder-core 4723 and studio 382, 0 failing; template-parity Checkbox, Radio, Switch and their groups, radio-group and table-selected pass. `code-review` not run.
 
 2026-12-27 (antd v6 look check, Button): resting shadow per Color (solid, outlined, dashed), neutral disabled border (none for text and link), light hover fill on text, neutral filled and solid states for the default Color. Icon Button keeps no resting shadow (open). Builder-core 4718 tests, studio 382, 0 failing; template-parity Button and Icon Button, strict-parity and export-parity pass. The other components' look check is still open.
