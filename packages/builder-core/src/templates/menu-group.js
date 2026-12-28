@@ -34,13 +34,15 @@ export const MENU_GROUP = {
         triggerSubMenuAction: { source: 'literal', type: 'enum', options: ['hover', 'click'], default: 'hover' },
         // antd's selectable (the Menu's, true; a Dropdown's menu, false): a picked item stays selected only while it holds.
         selectable: { source: 'literal', type: 'boolean', default: true },
+        // Written by a Dropdown (antd Dropdown's items are not its Menu's: a smaller corner and a lighter hover).
+        inDropdown: { source: 'literal', type: 'boolean', default: false },
 
     },
     slots: [{
         id: 'items', name: 'Item', description: 'The items of the group', holds: 'instance', accepts: MENU_PARTS, onlyAccepts: true, min: 0, start: 2, showEmpty: true, layout: 'vertical', fillCounter: true, box: 'groupBox',
         seed: [{ template: 'antd-menu-item', props: { label: 'Menu item' }, follow: { size: 'size', menuTheme: 'menuTheme' } }],
         // The group's items stand at the group's level.
-        propagate: menuPropagate({ 1: '1', 2: '2', 3: '3' }, { inline: 'right-top', vertical: 'right-top', horizontal: 'right-top' }, undefined, 'mode', 'collapsed'),
+        propagate: { ...menuPropagate({ 1: '1', 2: '2', 3: '3' }, { inline: 'right-top', vertical: 'right-top', horizontal: 'right-top' }, undefined, 'mode', 'collapsed'), inDropdown: { prop: 'inDropdown', map: { true: true, false: false } } },
     }],
     tokens: { fromSize: ['paddingX', 'paddingY', 'titleTypography'], fromMenuTheme: ['fg'] },
     tokenKinds: { paddingX: 'length', paddingY: 'length', titleTypography: 'typography', fg: 'color' },

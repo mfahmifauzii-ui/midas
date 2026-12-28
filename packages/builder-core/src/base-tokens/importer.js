@@ -308,8 +308,10 @@ export function buildBasePlan(parsed, antMap = ANT_MAP, sizes = SIZES) {
         }
         for (const [antName, entry] of Object.entries(named)) {
             if (!Array.isArray(primitives[entry.primitive])) fail(`Effects/${antName} names the primitive "${entry.primitive}", which the Effects section does not hold`);
+            if (entry.dark !== undefined && !Array.isArray(primitives[entry.dark])) fail(`Effects/${antName} names the primitive "${entry.dark}", which the Effects section does not hold`);
             const values = {};
-            for (const mode of antMap.Semantic.modes) values[mode] = { alias: { collection: 'Primitives', name: entry.primitive } };
+            // `dark` is the primitive of the Dark mode, where it differs (a ring in the container's colour).
+            for (const mode of antMap.Semantic.modes) values[mode] = { alias: { collection: 'Primitives', name: mode === 'Dark' && entry.dark !== undefined ? entry.dark : entry.primitive } };
             items.push({ collection: 'Semantic', name: antName, type: 'effect', values });
         }
     }

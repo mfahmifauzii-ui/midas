@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { modelFor } from './helpers/box-template.js';
-import { TEMPLATES } from '../src/index.js';
+import { TEMPLATES, generateComponent, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
 
 const T = id => TEMPLATES.get(id);
 const at = (id, token, mode = 'md') => { const role = T(id).tokenRoles[token]; return typeof role === 'string' ? role : role[mode]; };
@@ -140,4 +140,49 @@ test('close icons stay quiet, descriptions and marks take antd\'s text colours',
     roles('antd-descriptions-item', { 'fg-secondary': 'fg-tertiary', 'fg-secondaryBordered': 'fg-secondary' });
     roles('antd-card', { bodyTypography: 'text-base' });
     assert.equal(T('antd-card').tokenRoles.bodyTypography.sm, 'text-base');
+});
+
+test('a Dropdown\'s items are antd Dropdown\'s: radius 4 at md and the light hover fill, sub menus and groups passing it on', () => {
+    const slot = T('antd-dropdown-menu').slots.find(s => s.id === 'items');
+    assert.equal(slot.propagate.inDropdown.value, true);
+    for (const id of ['antd-submenu', 'antd-menu-group']) assert.equal(T(id).slots.find(s => s.id === 'items').propagate.inDropdown.prop, 'inDropdown', id);
+    for (const id of ['antd-menu-item', 'antd-submenu']) {
+        assert.deepEqual(T(id).persistentStates.dropdown.tokens, { radius: 'radiusDropdown', 'bg-hover': 'bg-hover-dropdown' }, id);
+        roles(id, { radiusDropdown: 'radius-sm' });
+        assert.equal(T(id).tokenRoles['bg-hover-dropdown'].light, 'fill-tertiary', id);
+    }
+});
+
+test('a Table header cell has antd\'s split at its end, 1.6em high and centred, none on the last cell', () => {
+    const cell = T('antd-table-cell');
+    const split = cell.anatomy.find(a => a.id === 'splitBox');
+    assert.deepEqual([split.edge, split.centred], ['right', true]);
+    assert.deepEqual(split.shownWhen, { all: [{ prop: 'header', is: true }, { prop: 'lastCell', is: false }] });
+    assert.deepEqual(cell.display.splitBox, { fill: 'borderRow', width: 'borderWidthRow', height: 'splitHeight' });
+    roles('antd-table-cell', { splitHeight: 'space-20' });
+    assert.equal(T('antd-table-row').slots.find(s => s.id === 'cells').lastBy.prop, 'lastCell');
+    const m = modelFor(cell);
+    const { files } = generateComponent(m.template, m.binding, m.variables, 'TableCell', m.frame, id => m.created.filter(n => n.parentId === id));
+    const css = Object.entries(files).find(([name]) => name.endsWith('.css'))[1];
+    assert.match(css, /\.antd-table-cell-splitBox \{[^}]*position: absolute;\s+top: 50%;\s+transform: translateY\(-50%\);\s+right: 0;/);
+    assert.match(css, /\.antd-table-cell \{[^}]*position: relative;/);
+});
+
+test('a Badge\'s count and dot have antd\'s 1px ring in the container colour, darker in Dark', () => {
+    const badge = T('antd-badge');
+    roles('antd-badge', { ring: 'shadow-badge-ring' });
+    assert.deepEqual([badge.display.pill.shadow, badge.display.dot.shadow, badge.display.statusDot.shadow], ['ring', 'ring', undefined]);
+    const items = planFromSnapshot(BASE_SNAPSHOT).items;
+    const ring = items.find(i => i.collection === 'Semantic' && i.name === 'boxShadowBadgeRing');
+    assert.deepEqual(Object.values(ring.values).map(v => v.alias.name), ['shadow/badge-ring', 'shadow/badge-ring-dark']);
+});
+
+test('a Notification\'s progress bar is antd\'s gradient, from the primary border hover to the primary', () => {
+    const notice = T('antd-notification');
+    assert.equal(notice.notice.progressFrom, 'progressFrom');
+    roles('antd-notification', { progressFrom: 'brand-border-hover' });
+    const m = modelFor(notice);
+    const { files } = generateComponent(m.template, m.binding, m.variables, 'Notification', m.frame, id => m.created.filter(n => n.parentId === id), { composed: id => modelFor(T(id)).binding });
+    const css = Object.entries(files).find(([name]) => name.endsWith('.css'))[1];
+    assert.match(css, /\.antd-notification-progressBar \{[^}]*background-image: linear-gradient\(90deg, var\(--antd-notification-progress-from\), var\(--antd-notification-progress\)\);/);
 });

@@ -74,6 +74,7 @@
   "shadow-drawer-up": { "base": "Semantic/boxShadowDrawerUp" },
   "shadow-drawer-down": { "base": "Semantic/boxShadowDrawerDown" },
   "shadow-handle": { "base": "Semantic/boxShadowHandle" },
+  "shadow-badge-ring": { "base": "Semantic/boxShadowBadgeRing" },
   "gap-xs": { "base": "Semantic/gapXS" },
   "gap-sm": { "base": "Semantic/gapSM" },
   "gap": { "base": "Semantic/gapMD" },

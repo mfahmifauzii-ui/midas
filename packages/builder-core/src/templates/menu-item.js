@@ -54,16 +54,18 @@ export const MENU_ITEM = {
         unselectable: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'selectable', is: false } } },
         selected: { source: 'literal', type: 'boolean', default: false },
         danger: { source: 'literal', type: 'boolean', default: false },
+        // Written by a Dropdown (antd Dropdown's items are not its Menu's: a smaller corner and a lighter hover).
+        inDropdown: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'radiusNone', 'labelTypography', 'underlineWidth', 'underlineWidthOn', 'collapsedPadding', 'tipPaddingX', 'tipPaddingY', 'tipRadius', 'tipTypography', 'tip-shadow', 'tip-bg', 'tip-fg'],
-        fromMenuTheme: ['underline', 'underline-selected', 'bg', 'bg-hover', 'bg-selected', 'fg', 'fg-extra', 'fg-selected', 'fg-danger', 'bg-danger-selected', 'fg-disabled'],
+        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'radiusDropdown', 'radiusNone', 'labelTypography', 'underlineWidth', 'underlineWidthOn', 'collapsedPadding', 'tipPaddingX', 'tipPaddingY', 'tipRadius', 'tipTypography', 'tip-shadow', 'tip-bg', 'tip-fg'],
+        fromMenuTheme: ['underline', 'underline-selected', 'bg', 'bg-hover', 'bg-hover-dropdown', 'bg-selected', 'fg', 'fg-extra', 'fg-selected', 'fg-danger', 'bg-danger-selected', 'fg-disabled'],
     },
     tokenKinds: {
         radiusNone: 'length', collapsedPadding: 'length', tipPaddingX: 'length', tipPaddingY: 'length', tipRadius: 'length', tipTypography: 'typography', 'tip-bg': 'color', 'tip-shadow': 'dropShadow', 'tip-fg': 'color', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
-        paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography',
-        bg: 'color', 'bg-hover': 'color', 'bg-selected': 'color', fg: 'color', 'fg-extra': 'color', 'fg-selected': 'color', 'fg-danger': 'color', 'bg-danger-selected': 'color', 'fg-disabled': 'color',
+        paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', radiusDropdown: 'length', labelTypography: 'typography',
+        bg: 'color', 'bg-hover': 'color', 'bg-hover-dropdown': 'color', 'bg-selected': 'color', fg: 'color', 'fg-extra': 'color', 'fg-selected': 'color', 'fg-danger': 'color', 'bg-danger-selected': 'color', 'fg-disabled': 'color',
     },
     tokenRoles: {
         paddingX: spaceLadder([8, 12, 16, 16, 24]),
@@ -75,6 +77,8 @@ export const MENU_ITEM = {
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
+        radiusDropdown: roleLadder(['radius-xs', 'radius-sm', 'radius-sm', 'radius', 'radius']),
+        'bg-hover-dropdown': { light: 'fill-tertiary', dark: 'brand', default: 'fill-tertiary' },
         labelTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         bg: 'transparent',
         'bg-hover': { light: 'fill-secondary', dark: 'brand', default: 'fill-secondary' },
@@ -109,13 +113,14 @@ export const MENU_ITEM = {
         unselectable: { prop: 'unselectable', tokens: {}, marker: true },
         collapsed: { prop: 'collapsed', tokens: { paddingX: 'collapsedPadding', indent: 'collapsedPadding' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected', underline: 'underline-selected' } },
+        dropdown: { prop: 'inDropdown', tokens: { radius: 'radiusDropdown', 'bg-hover': 'bg-hover-dropdown' }, marker: true },
         // After Selected: a horizontal item is underlined, never filled, selected or not (antd).
         horizontal: { prop: 'isHorizontal', tokens: { bg: 'bg', 'bg-hover': 'bg', radius: 'radiusNone', underlineWidth: 'underlineWidthOn' } },
         danger: { prop: 'danger', tokens: { fg: 'fg-danger', 'bg-selected': 'bg-danger-selected', 'fg-selected': 'fg-danger' }, marker: true },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled', 'fg-extra': 'fg-disabled' } },
     },
     previewStates: { hover: { bg: 'bg-hover' } },
-    statePseudo: { unselectable: '[data-unselectable]', collapsed: '[data-collapsed]', horizontal: '[data-is-horizontal]', level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
+    statePseudo: { dropdown: '[data-in-dropdown]', unselectable: '[data-unselectable]', collapsed: '[data-collapsed]', horizontal: '[data-is-horizontal]', level2: '[data-is-level2]', level3: '[data-is-level3]', selected: '[data-selected]', danger: '[data-danger]', disabled: ':disabled', hover: ':hover' },
     // One item is selected in the whole Menu (antd), sub menus included: the rivals are the items of the same main component inside the Menu.
     toggle: { prop: 'selected', once: true, exclusive: true, within: ['antd-menu', 'antd-dropdown-menu'], unless: 'unselectable', aria: 'selected' },
     cursor: [{ value: 'pointer' }],

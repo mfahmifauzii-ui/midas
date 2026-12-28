@@ -252,6 +252,8 @@
           "spread": 0
         }
       ],
+      "shadow/badge-ring": [{"type": "drop", "visible": true, "color": "#ffffff", "opacity": 1, "x": 0, "y": 0, "blur": 0, "spread": 1}],
+      "shadow/badge-ring-dark": [{"type": "drop", "visible": true, "color": "#141414", "opacity": 1, "x": 0, "y": 0, "blur": 0, "spread": 1}],
       "shadow/handle": [
         {
           "type": "drop",
@@ -550,6 +552,12 @@
       "boxShadowButtonDanger": {
         "primitive": "shadow/button-danger",
         "role": "antd dangerShadow: the resting 2px shadow of a danger button",
+        "derived": false
+      },
+      "boxShadowBadgeRing": {
+        "primitive": "shadow/badge-ring",
+        "dark": "shadow/badge-ring-dark",
+        "role": "antd badgeShadow: the 1px ring of a count or a dot, in the container colour",
         "derived": false
       },
       "boxShadowHandle": {

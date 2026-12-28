@@ -87,7 +87,7 @@ function nodeOf(spec, template, binding, idOf, parentId) {
     if (spec.role === 'group') {
         // A container that is itself a content slot (`box`) carries the slot property, so it is the slot's layer.
         const box = template.slots?.find(s => boxesOf(s).includes(spec.key));
-        return { ...(box ? { propBind: { slot: box.id } } : {}), ...LAYER, ...boxBorderStyleOf(spec.slot), clip: spec.slot.clip === true, id, name: spec.key, type: 'frame', parentId, w: 0, h: 0, layout: spec.slot.layout, gap: 0, padding: 0, fills: [], layoutSizingH: spec.slot.fill === true ? 'fill' : 'hug', layoutSizingV: spec.slot.fillV === true ? 'fill' : 'hug', ...(spec.slot.contentShare === true ? { contentShare: true } : {}), ...(spec.slot.columnRow === true ? { columnRow: true, layoutWrap: true } : {}), ...(spec.slot.wrap === true ? { layoutWrap: true } : {}), ...(spec.slot.joint === true ? { joinChildren: true } : {}), ...(spec.slot.edge === 'right' ? EDGE_NODE : {}), ...(spec.slot.strokeSides ? { strokeSides: spec.slot.strokeSides, strokeAlign: 'inside' } : {}), ...(spec.slot.primaryAlign ? { primaryAlign: spec.slot.primaryAlign } : {}), ...(spec.slot.counterAlign ? { counterAlign: spec.slot.counterAlign } : {}), behavior: { version: BEHAVIOR_DATA_VERSION, group: spec.key } };
+        return { ...(box ? { propBind: { slot: box.id } } : {}), ...LAYER, ...boxBorderStyleOf(spec.slot), clip: spec.slot.clip === true, id, name: spec.key, type: 'frame', parentId, w: 0, h: 0, layout: spec.slot.layout, gap: 0, padding: 0, fills: [], layoutSizingH: spec.slot.fill === true ? 'fill' : 'hug', layoutSizingV: spec.slot.fillV === true ? 'fill' : 'hug', ...(spec.slot.contentShare === true ? { contentShare: true } : {}), ...(spec.slot.columnRow === true ? { columnRow: true, layoutWrap: true } : {}), ...(spec.slot.wrap === true ? { layoutWrap: true } : {}), ...(spec.slot.joint === true ? { joinChildren: true } : {}), ...(spec.slot.edge === 'right' ? { ...EDGE_NODE, ...(spec.slot.centred === true ? CENTRED_SIZE : {}) } : {}), ...(spec.slot.strokeSides ? { strokeSides: spec.slot.strokeSides, strokeAlign: 'inside' } : {}), ...(spec.slot.primaryAlign ? { primaryAlign: spec.slot.primaryAlign } : {}), ...(spec.slot.counterAlign ? { counterAlign: spec.slot.counterAlign } : {}), behavior: { version: BEHAVIOR_DATA_VERSION, group: spec.key } };
     }
     if (spec.role === 'content') {
         return { ...LAYER, id, name: spec.content.name, type: 'frame', parentId, w: 0, h: 0, layout: spec.content.layout, ...(spec.content.align === 'center' ? { primaryAlign: 'center', counterAlign: 'center' } : {}), gap: 0, padding: 0, fills: [], layoutSizingH: spec.content.fill === true ? 'fill' : 'hug', layoutSizingV: spec.content.fillCross === true ? 'fill' : 'hug', propBind: { slot: spec.key } };
@@ -292,6 +292,9 @@ export function managedTextLayer(template, slotId, resolved, { id, parentId }) {
  */
 export const EDGE_NODE = { layoutPositioning: 'absolute', constraintH: 'right', constraintV: 'stretch', layoutSizingH: 'fixed', layoutSizingV: 'fixed' };
 
+/** A centred pinned line starts 1px square, so it is never a zero-size layer before its size tokens are applied. */
+const CENTRED_SIZE = { w: 1, h: 1 };
+
 export const CORNER_NODE = { layoutPositioning: 'absolute', constraintH: 'right', constraintV: 'bottom' };
 
 /** A part lifted off its container's flow (`lift: { ring }`): absolutely positioned, centred on the container's width and on the ring of inner radius `ring`% (its middle). */
@@ -345,7 +348,8 @@ export function pinnedFrame(template, slot, box, vars) {
     if (slot.edge === 'right') {
         // The column is the box's height token, from the box's top edge (its border-box), and its right edge is the inside of the right border.
         const w = px(template.display[slot.id].width), h = px(template.display[slot.id].height);
-        return { x: box.w - w - border, y: 0, w, h };
+        // A centred one (a header cell's split) sits at the middle of the box's height.
+        return { x: box.w - w - border, y: slot.centred === true ? (box.h - h) / 2 : 0, w, h };
     }
     if (slot.corner === 'bottom-right') {
         const size = px(template.display[slot.id].size), inset = slot.inset === undefined ? 0 : px(slot.inset);

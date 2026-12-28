@@ -57,17 +57,19 @@ export const BADGE = {
     tokens: {
         fromColor: ['badge-bg', 'badge-fg', 'fg'],
         fromStatus: ['status-dot'],
-        fromSize: ['badge-height', 'badge-dot', 'badge-padding-x', 'radius-full', 'gap', 'countTypography', 'labelTypography'],
+        fromSize: ['badge-height', 'badge-dot', 'badge-padding-x', 'radius-full', 'ring', 'gap', 'countTypography', 'labelTypography'],
     },
     tokenKinds: {
         'badge-bg': 'color', 'badge-fg': 'color', fg: 'color', 'status-dot': 'color',
-        'badge-height': 'length', 'badge-dot': 'length', 'badge-padding-x': 'length', 'radius-full': 'length', gap: 'length',
+        'badge-height': 'length', 'badge-dot': 'length', 'badge-padding-x': 'length', 'radius-full': 'length', gap: 'length', ring: 'effect',
         countTypography: 'typography', labelTypography: 'typography',
     },
     tokenRoles: {
         'badge-bg': presetRoleMap('solid'), 'badge-fg': 'solid-text', fg: 'fg',
         'status-dot': { success: 'badge-status-success', processing: 'badge-status-processing', default: 'badge-status-default', error: 'badge-status-error', warning: 'badge-status-warning' },
         'badge-height': 'badge-height', 'badge-dot': 'badge-dot', 'badge-padding-x': 'badge-padding-x', 'radius-full': 'radius-full', gap: 'gap-xs',
+        // antd's badgeShadow: a 1px ring that parts the mark from what is under it.
+        ring: 'shadow-badge-ring',
         countTypography: 'text-sm', labelTypography: 'text-base',
     },
     // The hiding state: an attribute the stylesheet hides the root by. It replaces no token.
@@ -82,9 +84,9 @@ export const BADGE = {
     playOnly: [],
     display: {
         root: { gap: 'gap' },
-        pill: { fill: 'badge-bg', radius: 'radius-full', height: 'badge-height', paddingX: 'badge-padding-x' },
+        pill: { fill: 'badge-bg', shadow: 'ring', radius: 'radius-full', height: 'badge-height', paddingX: 'badge-padding-x' },
         countText: { fill: 'badge-fg', typography: 'countTypography' },
-        dot: { fill: 'badge-bg', radius: 'radius-full', size: 'badge-dot' },
+        dot: { fill: 'badge-bg', shadow: 'ring', radius: 'radius-full', size: 'badge-dot' },
         statusDot: { fill: 'status-dot', radius: 'radius-full', size: 'badge-dot' },
         label: { fill: 'fg', typography: 'labelTypography' },
     },

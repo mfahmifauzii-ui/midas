@@ -1080,7 +1080,7 @@ function noticeRules(template) {
     }
     if (template.notice.progress) {
         const bar = `.${id}-${template.notice.progress}`;
-        rules.push(`@keyframes ${id}-progress {\n  from { transform: scaleX(1); }\n  to { transform: scaleX(0); }\n}\n`, `${bar} {\n  transform-origin: left;\n  animation: ${id}-progress var(--${id}-notice-duration) linear forwards;\n}\n`, `.${id}[data-notice-pause]:hover ${bar} {\n  animation-play-state: paused;\n}\n`);
+        rules.push(`@keyframes ${id}-progress {\n  from { transform: scaleX(1); }\n  to { transform: scaleX(0); }\n}\n`, `${bar} {\n${template.notice.progressFrom ? `  background-image: linear-gradient(90deg, var(${cssVarOf(id, template.notice.progressFrom)}), var(${cssVarOf(id, template.display[template.notice.progress].fill)}));\n` : ''}  transform-origin: left;\n  animation: ${id}-progress var(--${id}-notice-duration) linear forwards;\n}\n`, `.${id}[data-notice-pause]:hover ${bar} {\n  animation-play-state: paused;\n}\n`);
     }
     return rules;
 }
@@ -1909,7 +1909,8 @@ function displayRules(template, master, childrenOf, geometry) {
         if (key === 'root' && Object.values(template.element.tagBy?.tags ?? { '': template.element.tag }).some(tag => /^(h[1-6]|p)$/.test(tag))) decls.push('  margin: 0;\n');
         // A container pinned to the right edge is out of the flow: it starts on the box's top border line (the padding box starts inside the border, so top is minus the border)
         // and its height is the box's height token, so it is as tall as the box at every Size mode.
-        if (template.anatomy.find(s => s.id === key)?.edge === 'right') decls.push('  position: absolute;\n', `  top: calc(-1 * var(${cssVarOf(template.id, template.display.root.strokeWidth)}));\n`, '  right: 0;\n');
+        const pinned = template.anatomy.find(s => s.id === key && s.edge === 'right');
+        if (pinned) decls.push('  position: absolute;\n', ...(pinned.centred === true ? ['  top: 50%;\n', '  transform: translateY(-50%);\n'] : [`  top: calc(-1 * var(${cssVarOf(template.id, template.display.root.strokeWidth)}));\n`]), '  right: 0;\n');
         // A lifted part (see LIFT_NODE) is out of its container's flow: centred across the container's size token and on the ring's middle (ringMiddleOffset). The container is the positioning box.
         const lifted = template.parts?.find(p => p.id === key && p.lift !== undefined);
         if (lifted) {
@@ -1962,7 +1963,7 @@ function displayRules(template, master, childrenOf, geometry) {
         else if (rootSideOf(master) !== undefined) decls.push('  border-style: none;\n', `  border-${rootSideOf(master)}-width: ${w}px;\n`, `  border-${rootSideOf(master)}-style: ${w === 0 ? 'none' : lineStyleOf(master)};\n`);
         else decls.push(`  border-width: ${swapped ? `var(${cssVarOf(template.id, template.display.root.strokeWidth)})` : `${w}px`};\n`, `  border-style: ${w === 0 && !swapped ? 'none' : lineStyleOf(master)};\n`);
         decls.push(`  background-clip: border-box;\n`); }
-        if (key === 'root' && (template.interaction?.wave || template.anatomy.some(s => s.corner || s.onCorner) || 'stroke' in (template.display.root ?? {}))) decls.push('  position: relative;\n');
+        if (key === 'root' && (template.interaction?.wave || template.anatomy.some(s => s.corner || s.onCorner || s.centred) || 'stroke' in (template.display.root ?? {}))) decls.push('  position: relative;\n');
         // A box of the anatomy (a group frame) draws its own border the same way, from its own layer: its size includes the border.
         if (key !== 'root' && kind === 'frame' && 'stroke' in props) {
             const held = under.find(({ node: c }) => c.behavior?.group === key)?.node;
@@ -3026,8 +3027,9 @@ function groupRules(template, master, childrenOf) {
         const turner = slot.shownWhen && fieldWritersOf(template).find(w => w.field === 'layout' && w.key === (slot.parent ?? 'root') && template.props[w.prop]?.type === 'enum');
         const turned = turner ? [...new Set(template.props[turner.prop].options.filter(o => conditionHolds(slot.shownWhen, resolveProps(template, { [turner.prop]: o }))).map(o => turner.values?.[o] ?? o))] : [];
         const sizing = flowSizing(node, turned.length === 1 ? { ...holder, layout: turned[0] } : holder, shares);
-        if (node.vars?.w !== undefined) delete sizing.width;
-        if (node.vars?.h !== undefined) delete sizing.height;
+        // A width or height the display maps (a header cell's split) is the token's too.
+        if (node.vars?.w !== undefined || template.display[slot.id]?.width !== undefined) delete sizing.width;
+        if (node.vars?.h !== undefined || template.display[slot.id]?.height !== undefined) delete sizing.height;
         // Padding and gap a display token maps are the token's: the layer's own fallback numbers would be written after it and win.
         // A frame that stacks its layers (layout none) is a grid of one cell: every layer takes the same cell, so they overlap.
         const layout = node.layout === 'none' ? { display: 'grid' } : flexOf(node, 0);

@@ -49,6 +49,7 @@ export const DROPDOWN_MENU = {
             propagate: {
                 size: { prop: 'size', map: Object.fromEntries(SIZE_MODES.map(m => [m, m])) },
                 selectable: { prop: 'selectable', map: { true: true, false: false } },
+                inDropdown: { prop: 'inDropdown', value: true, only: ['antd-menu-item', 'antd-submenu', 'antd-menu-group'] },
                 mode: { from: 'trigger', prop: 'mode', map: { hover: 'vertical', click: 'vertical', contextMenu: 'vertical' } },
             },
         },

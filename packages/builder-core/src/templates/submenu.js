@@ -86,6 +86,8 @@ export const SUBMENU = {
         defaultOpen: { source: 'literal', type: 'boolean', default: false },
         // antd's selected sub menu: one of its items (at any depth) is selected; the sync writes it, and Play follows the click by `:has()`.
         childSelected: { source: 'literal', type: 'boolean', default: false, internal: true },
+        // Written by a Dropdown (antd Dropdown's items are not its Menu's: a smaller corner and a lighter hover).
+        inDropdown: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [{
@@ -93,16 +95,16 @@ export const SUBMENU = {
         seed: [{ template: 'antd-menu-item', props: { label: 'Menu item', level: '2' }, follow: { size: 'size', menuTheme: 'menuTheme' } }],
         // A floating panel is a column (antd): the items of a horizontal menu's sub menu are vertical ones.
         // A floating panel is a column: its items are vertical ones whatever the menu (inline only while this one folds in place).
-        propagate: menuPropagate({ 1: '2', 2: '3', 3: '3' }, NESTED, { true: 'inline', false: 'vertical' }, 'inline'),
+        propagate: { ...menuPropagate({ 1: '2', 2: '3', 3: '3' }, NESTED, { true: 'inline', false: 'vertical' }, 'inline'), inDropdown: { prop: 'inDropdown', map: { true: true, false: false } } },
         selectedWithin: { prop: 'childSelected', item: 'selected' },
     }],
     tokens: {
-        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'labelTypography', 'itemsGap', 'popupPadding', 'popupPaddingFloat', 'popupRadius', 'popupRadiusFloat', 'radiusNone', 'underlineWidth', 'underlineWidthOn', 'collapsedPadding'],
-        fromMenuTheme: ['bg', 'bg-hover', 'fg', 'fg-selected', 'fg-disabled', 'popupBg', 'popupBgFloat', 'popupShadow', 'popupShadowFloat', 'underline', 'underline-selected'],
+        fromSize: ['paddingX', 'indent', 'indent2', 'indent3', 'paddingY', 'gap', 'iconSize', 'radius', 'radiusDropdown', 'labelTypography', 'itemsGap', 'popupPadding', 'popupPaddingFloat', 'popupRadius', 'popupRadiusFloat', 'radiusNone', 'underlineWidth', 'underlineWidthOn', 'collapsedPadding'],
+        fromMenuTheme: ['bg', 'bg-hover', 'bg-hover-dropdown', 'fg', 'fg-selected', 'fg-disabled', 'popupBg', 'popupBgFloat', 'popupShadow', 'popupShadowFloat', 'underline', 'underline-selected'],
     },
     tokenKinds: {
-        paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', labelTypography: 'typography', itemsGap: 'length',
-        bg: 'color', 'bg-hover': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
+        paddingX: 'length', indent: 'length', indent2: 'length', indent3: 'length', paddingY: 'length', gap: 'length', iconSize: 'length', radius: 'length', radiusDropdown: 'length', labelTypography: 'typography', itemsGap: 'length',
+        bg: 'color', 'bg-hover': 'color', 'bg-hover-dropdown': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
         popupPadding: 'length', popupPaddingFloat: 'length', popupRadius: 'length', popupRadiusFloat: 'length', popupBg: 'color', popupBgFloat: 'color', popupShadow: 'effect', popupShadowFloat: 'effect',
         collapsedPadding: 'length', radiusNone: 'length', underlineWidth: 'length', underlineWidthOn: 'length', underline: 'color', 'underline-selected': 'color',
     },
@@ -116,6 +118,8 @@ export const SUBMENU = {
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
+        radiusDropdown: roleLadder(['radius-xs', 'radius-sm', 'radius-sm', 'radius', 'radius']),
+        'bg-hover-dropdown': { light: 'fill-tertiary', dark: 'brand', default: 'fill-tertiary' },
         labelTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         itemsGap: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-sm', 'gap-sm']),
         bg: 'transparent',
@@ -149,6 +153,7 @@ export const SUBMENU = {
         level2: { prop: 'isLevel2', tokens: { indent: 'indent2' }, marker: true },
         level3: { prop: 'isLevel3', tokens: { indent: 'indent3' }, marker: true },
         childSelected: { prop: 'childSelected', tokens: { fg: 'fg-selected', underline: 'underline-selected' } },
+        dropdown: { prop: 'inDropdown', tokens: { radius: 'radiusDropdown', 'bg-hover': 'bg-hover-dropdown' }, marker: true },
         // After the selection: in a row the title is underlined, never filled.
         horizontal: { prop: 'isHorizontal', tokens: { 'bg-hover': 'bg', radius: 'radiusNone', underlineWidth: 'underlineWidthOn' }, marker: true },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
@@ -156,7 +161,7 @@ export const SUBMENU = {
     // The title row lights up under the pointer, not the whole sub menu.
     previewStates: { hover: { bg: 'bg-hover' } },
     // In Play the click moves the selection without a sync: the title follows the item it holds, whatever the stored prop says.
-    statePseudo: { collapsed: '[data-collapsed]', horizontal: '[data-is-horizontal]', inline: '[data-inline]', floating: '[data-floating]', childSelected: ':has(.antd-menu-item[data-selected])', level2: '[data-is-level2]', level3: '[data-is-level3]', disabled: ':disabled', hover: ':has(> .antd-submenu-titleBox:hover)' },
+    statePseudo: { dropdown: '[data-in-dropdown]', collapsed: '[data-collapsed]', horizontal: '[data-is-horizontal]', inline: '[data-inline]', floating: '[data-floating]', childSelected: ':has(.antd-menu-item[data-selected])', level2: '[data-is-level2]', level3: '[data-is-level3]', disabled: ':disabled', hover: ':has(> .antd-submenu-titleBox:hover)' },
     cursor: [{ value: 'pointer' }],
     parts: [],
     playOnly: [{ id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' }],

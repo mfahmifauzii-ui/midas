@@ -37,6 +37,8 @@ export const TABLE_CELL = {
         { id: 'filterActions', kind: 'frame', parent: 'filterPanelBox', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'filterable', is: true } },
         // The expand chevron of the expand column: a body row's expander cell holds it (the row turns it while open).
         { id: 'expandIcon', kind: 'icon', optional: true, managed: true },
+        // antd's split between header cells: a 1px line at the cell's end, shorter than the cell and centred; the last cell has none.
+        { id: 'splitBox', kind: 'frame', layout: 'vertical', managed: true, edge: 'right', centred: true, shownWhen: { all: [{ prop: 'header', is: true }, { prop: 'lastCell', is: false }] } },
         // The indicator is a box of its own (the press target: a click on it sorts the column) holding the two triangles. Present while Sortable is on.
         { id: 'sortBox', kind: 'frame', layout: 'vertical', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'sortable', is: true } },
         { id: 'sortUp', kind: 'icon', parent: 'sortBox', optional: true, managed: true },
@@ -68,6 +70,8 @@ export const TABLE_CELL = {
         ...base.props,
         ...base.literal,
         header: { source: 'literal', type: 'boolean', default: false },
+        // Written by the Table Row: the last cell of the row.
+        lastCell: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate): the cell holds a CellValue instead of its label.
         hasContent: { source: 'literal', type: 'boolean', default: false },
         // Set by the Table Row (propagate): the cell of a selected row takes the selected fill.
@@ -96,9 +100,9 @@ export const TABLE_CELL = {
     tokens: {
         ...base.tokens,
         fromType: [...base.tokens.fromType, 'bg-header', 'bg-hover', 'bg-selected', 'bg-striped', 'bg-highlight', 'borderRow', 'borderWidthRow'],
-        fromSize: [...base.tokens.fromSize, 'caretWidth', 'caretHeight', 'caretGap', 'cellPaddingX', 'cellPaddingY', 'cellGap', 'expandIconSize', 'filterIconColour', 'filterActive', 'filterIconSize', 'filterBg', 'filterShadow', 'filterRadius', 'filterPadding', 'filterGap'],
+        fromSize: [...base.tokens.fromSize, 'caretWidth', 'caretHeight', 'caretGap', 'cellPaddingX', 'cellPaddingY', 'cellGap', 'expandIconSize', 'filterIconColour', 'filterActive', 'filterIconSize', 'filterBg', 'filterShadow', 'filterRadius', 'filterPadding', 'filterGap', 'splitHeight'],
     },
-    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', 'bg-striped': 'color', 'bg-highlight': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length', expandIconSize: 'length', filterIconColour: 'color', filterActive: 'color', filterIconSize: 'length', filterBg: 'color', filterShadow: 'effect', filterRadius: 'length', filterPadding: 'length', filterGap: 'length' },
+    tokenKinds: { ...base.tokenKinds, 'bg-header': 'color', 'bg-hover': 'color', 'bg-selected': 'color', 'bg-striped': 'color', 'bg-highlight': 'color', borderRow: 'color', borderWidthRow: 'length', caretWidth: 'length', caretHeight: 'length', caretGap: 'length', cellPaddingX: 'length', cellPaddingY: 'length', cellGap: 'length', expandIconSize: 'length', filterIconColour: 'color', filterActive: 'color', filterIconSize: 'length', filterBg: 'color', filterShadow: 'effect', filterRadius: 'length', filterPadding: 'length', filterGap: 'length', splitHeight: 'length' },
     tokenRoles: {
         ...base.tokenRoles,
         'bg-header': 'bg-subtle',
@@ -115,6 +119,8 @@ export const TABLE_CELL = {
         // antd's row split: a 1px secondary border under every cell (the header's too).
         borderRow: 'border-secondary',
         borderWidthRow: 'border-width',
+        // antd's 1.6em.
+        splitHeight: spaceLadder([20, 20, 20, 24, 24]),
         caretWidth: spaceLadder([12, 12, 12, 12, 12]),
         caretHeight: spaceLadder([6, 6, 6, 6, 6]),
         // The space between the two carets (antd's caret overlap, close to none).
@@ -168,6 +174,7 @@ export const TABLE_CELL = {
     display: {
         ...base.display,
         root: { ...base.display.root, paddingX: 'cellPaddingX', paddingY: 'cellPaddingY', gap: 'cellGap', strokeBottom: 'borderRow', bottomBorder: 'borderWidthRow' },
+        splitBox: { fill: 'borderRow', width: 'borderWidthRow', height: 'splitHeight' },
         sortBox: { gap: 'caretGap' },
         sortUp: { width: 'caretWidth', height: 'caretHeight' },
         sortDown: { width: 'caretWidth', height: 'caretHeight' },

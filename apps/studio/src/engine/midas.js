@@ -12544,8 +12544,9 @@ function placePinned(host, template, binding, props) {
         }
         const slot = pinned.find(s => (layer.behavior?.slot ?? layer.behavior?.group) === s.id);
         const at = slot && pinnedFrame(template, slot, host, vars);
-        if (!at || (layer.x === at.x && layer.y === at.y && layer.w === at.w && layer.h === at.h)) continue;
-        Object.assign(layer, at);
+        // A box the sync made (a header cell's split) is not yet out of the flow, as the master's copy would be.
+        if (!at || (layer.layoutPositioning === 'absolute' && layer.x === at.x && layer.y === at.y && layer.w === at.w && layer.h === at.h)) continue;
+        Object.assign(layer, at, { layoutPositioning: 'absolute' });
         doc.touch(layer);
     }
 }
