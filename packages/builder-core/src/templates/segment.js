@@ -40,22 +40,29 @@ export const SEGMENT = {
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['textTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'radiusRound', 'iconSize', 'bg', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'],
+        fromSize: ['minHeight', 'bg-hover', 'bg-active', 'fg-hover', 'shadow', 'shadow-selected', 'textTypography', 'paddingX', 'paddingY', 'gap', 'radius', 'radiusRound', 'iconSize', 'bg', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'],
     },
     tokenKinds: {
-        textTypography: 'typography', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', radiusRound: 'length', iconSize: 'length',
+        textTypography: 'typography', minHeight: 'length', 'bg-hover': 'color', 'bg-active': 'color', 'fg-hover': 'color', shadow: 'effect', 'shadow-selected': 'effect', paddingX: 'length', paddingY: 'length', gap: 'length', radius: 'length', radiusRound: 'length', iconSize: 'length',
         bg: 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
     },
     // antd: an unselected segment is quiet text on the track, the selected one the container colour with the text colour.
     tokenRoles: {
-        textTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
-        paddingX: spaceLadder([8, 12, 16, 20, 24]),
-        paddingY: spaceLadder([4, 6, 8, 10, 12]),
-        gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
-        radius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
+        textTypography: roleLadder(['text-sm', 'text-base', 'text-base', 'text-lg', 'text-lg']),
+        // antd's item: the control height less the track's two 2px paddings.
+        minHeight: spaceLadder([12, 20, 28, 36, 44]),
+        paddingX: spaceLadder([6, 8, 12, 12, 16]),
+        paddingY: 'space-0',
+        gap: 'gap-sm',
+        radius: roleLadder(['radius-xs', 'radius-xs', 'radius-sm', 'radius', 'radius']),
         radiusRound: 'radius-full',
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         bg: 'transparent',
+        'bg-hover': 'fill-secondary',
+        'bg-active': 'fill',
+        'fg-hover': 'fg',
+        shadow: 'shadow-none',
+        'shadow-selected': 'shadow-card-borderless',
         'bg-selected': 'bg',
         fg: 'fg-secondary',
         'fg-selected': 'fg',
@@ -64,11 +71,11 @@ export const SEGMENT = {
     // Disabled is declared last, so it wins over selected.
     persistentStates: {
         round: { prop: 'round', tokens: { radius: 'radiusRound' }, marker: true },
-        selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
+        selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected', shadow: 'shadow-selected' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
-    previewStates: {},
-    statePseudo: { round: '[data-round]', selected: '[data-selected]', disabled: ':disabled' },
+    previewStates: { hover: { bg: 'bg-hover', fg: 'fg-hover' }, active: { bg: 'bg-active', fg: 'fg-hover' } },
+    statePseudo: { round: '[data-round]', selected: '[data-selected]', disabled: ':disabled', hover: ':hover', active: ':active' },
     // A click selects this segment and deselects the others in its box.
     // glideFill: the raised fill travels from the segment it left to the one clicked (Play only).
     toggle: { prop: 'selected', once: true, exclusive: true, glideFill: true },
@@ -76,7 +83,7 @@ export const SEGMENT = {
     parts: [],
     playOnly: [],
     display: {
-        root: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
+        root: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap', minHeight: 'minHeight', shadow: 'shadow' },
         label: { fill: 'fg', typography: 'textTypography' },
         ...ICON_DISPLAY,
     },

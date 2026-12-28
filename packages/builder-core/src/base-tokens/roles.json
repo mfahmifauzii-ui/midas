@@ -12,6 +12,7 @@
   "text": { "base": "Semantic/colorText" },
   "brand": { "base": "Semantic/colorPrimary" },
   "brand-hover": { "base": "Semantic/colorPrimaryHover", "derive": { "from": "Primitives/primary/600" } },
+  "brand-border-hover": { "base": "Semantic/colorPrimaryBorderHover", "derive": { "from": "Primitives/primary/300" } },
   "brand-active": { "base": "Semantic/colorPrimaryActive", "derive": { "from": "Primitives/primary/700" } },
   "danger": { "base": "Semantic/colorError" },
   "danger-hover": { "base": "Semantic/colorErrorHover", "derive": { "from": "Primitives/danger/600" } },

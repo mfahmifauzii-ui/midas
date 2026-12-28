@@ -43,9 +43,9 @@ export const SEGMENTED = {
     // antd: the track 2 inside (lg 4); here 4 at md, a step per Size.
     tokenRoles: {
         bg: 'bg-subtle',
-        padding: spaceLadder([2, 3, 4, 5, 6]),
-        gap: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-xs', 'gap-sm']),
-        radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-xl', 'radius-xl']),
+        padding: 'space-2',
+        gap: 'space-0',
+        radius: roleLadder(['radius-sm', 'radius-sm', 'radius', 'radius-lg', 'radius-lg']),
         radiusRound: 'radius-full',
     },
     persistentStates: { round: { prop: 'round', tokens: { radius: 'radiusRound' }, marker: true } },

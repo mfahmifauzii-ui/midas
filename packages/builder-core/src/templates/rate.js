@@ -53,7 +53,7 @@ export const RATE = {
     ],
     tokens: { fromSize: ['gap'] },
     tokenKinds: { gap: 'length' },
-    tokenRoles: { gap: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-sm', 'gap-sm']) },
+    tokenRoles: { gap: 'gap' },
     persistentStates: {},
     previewStates: {},
     statePseudo: {},

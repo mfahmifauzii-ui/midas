@@ -63,7 +63,7 @@ export const INPUTNUMBER = inputFamily({
             controlsPosition: { source: 'literal', type: 'enum', options: ['right', 'none'], default: 'right', control: 'segmented', visibleIf: { all: [{ prop: 'controls', is: true }, { prop: 'mode', is: 'input' }] } },
             isSpinner: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'mode', is: 'spinner' }, { prop: 'controls', is: true }] } } },
             // True while there is no column: read from the two props above (never stored), so one switch drives the layers.
-            noStepper: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'controls', is: false }, { prop: 'controlsPosition', is: 'none' }, { prop: 'mode', is: 'spinner' }] } } },
+            noStepper: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'controls', is: false }, { prop: 'controlsPosition', is: 'none' }, { prop: 'mode', is: 'spinner' }, { all: [{ prop: 'mode', is: 'input' }, { prop: 'disabled', is: true }] }, { all: [{ prop: 'mode', is: 'input' }, { prop: 'readOnly', is: true }] }] } } },
             // True while the value has reached a limit: it recolours the arrow and mutes its half, and is read from the value, never stored.
             atMin: { source: 'literal', type: 'boolean', default: false, derived: { value: 'value', limit: 'min', cmp: 'lte' } },
             atMax: { source: 'literal', type: 'boolean', default: false, derived: { value: 'value', limit: 'max', cmp: 'gte' } },

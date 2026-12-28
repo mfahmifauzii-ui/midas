@@ -68,11 +68,11 @@ export const FORM_ITEM = {
     tokenRoles: {
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         labelTypography: { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' },
-        descriptionTypography: { xs: 'text-xs', sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-lg', default: 'text-sm' },
+        descriptionTypography: { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' },
         fg: 'fg',
-        'fg-help': 'fg-secondary',
+        'fg-help': 'fg-tertiary',
         // The extra text keeps its colour whatever the status.
-        'fg-extra': 'fg-secondary',
+        'fg-extra': 'fg-tertiary',
         'fg-error': 'error',
         'fg-warning': 'warning',
         'fg-disabled': 'fg-disabled',

@@ -1,0 +1,42 @@
+// The look of the remaining components as antd v6 (6.7.5 component styles): the values each template reads.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { TEMPLATES } from '../src/index.js';
+
+const T = id => TEMPLATES.get(id);
+const at = (id, token, mode = 'md') => { const role = T(id).tokenRoles[token]; return typeof role === 'string' ? role : role[mode]; };
+const roles = (id, expected) => { for (const [token, role] of Object.entries(expected)) assert.equal(at(id, token), role, `${id} ${token}`); };
+
+test('InputNumber in input mode has no handler column while disabled or read only', () => {
+    const { any } = T('inputnumber').props.noStepper.derived.when;
+    for (const prop of ['disabled', 'readOnly']) assert.ok(any.some(c => c.all?.[0].prop === 'mode' && c.all[1].prop === prop), prop);
+});
+
+test('Slider is antd\'s: a 4px rail, a 14px handle with a 2px light ring, a light track', () => {
+    roles('antd-slider', { trackHeight: 'space-4', thumbSize: 'space-14', thumbBorderWidth: 'space-2', track: 'fill-tertiary', fill: 'preset-primary-border', 'thumb-border': 'preset-primary-border', 'thumb-border-active': 'brand', 'fill-active': 'brand-border-hover', 'track-hover': 'fill-secondary', 'dot-border-active': 'preset-primary-border', 'tip-bg': 'bg-spotlight', 'tip-fg': 'solid-text' });
+    assert.equal(T('antd-slider').display.thumb.strokeWidth, 'thumbBorderWidth');
+});
+
+test('Rate stars are antd\'s: 20px at md, 8 apart, the empty star the content fill', () => {
+    roles('antd-rate', { gap: 'gap' });
+    roles('antd-rate-star', { iconSize: 'space-20', fgFirst: 'fill-secondary', fgSecond: 'fill-secondary' });
+});
+
+test('Segmented is antd\'s: a 2px track, joined items 28 high at md, a raised selected item with hover and press fills', () => {
+    roles('antd-segmented', { padding: 'space-2', gap: 'space-0', radius: 'radius' });
+    roles('antd-segment', { minHeight: 'space-28', paddingX: 'space-12', paddingY: 'space-0', radius: 'radius-sm', textTypography: 'text-base', gap: 'gap-sm', 'shadow-selected': 'shadow-card-borderless', 'bg-hover': 'fill-secondary', 'bg-active': 'fill' });
+    assert.equal(T('antd-segment').persistentStates.selected.tokens.shadow, 'shadow-selected');
+    assert.deepEqual(Object.keys(T('antd-segment').previewStates), ['hover', 'active']);
+});
+
+test('Input OTP cells are 8 apart and follow the Input variants', () => {
+    roles('antd-input-otp', { gap: 'gap' });
+    const bg = T('antd-code-cell').tokenRoles.bg;
+    assert.equal(bg.filled, './status-fill');
+    assert.ok(T('antd-code-cell').previewStates.hover);
+});
+
+test('FormItem help and extra are description text at the label\'s size', () => {
+    roles('formitem', { 'fg-help': 'fg-tertiary', 'fg-extra': 'fg-tertiary' });
+    assert.deepEqual(T('formitem').tokenRoles.descriptionTypography, T('formitem').tokenRoles.labelTypography);
+});

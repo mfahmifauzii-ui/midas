@@ -47,7 +47,7 @@ export const INPUT_OTP = {
     tokens: { fromSize: ['gap', 'textTypography', 'fg'] },
     tokenKinds: { gap: 'length', textTypography: 'typography', fg: 'color' },
     tokenRoles: {
-        gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
+        gap: 'gap',
         textTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
         fg: 'fg-secondary',
     },

@@ -61,9 +61,9 @@ export const RATE_STAR = {
         tipGap: 'length', tipPaddingX: 'length', tipPaddingY: 'length', tipRadius: 'length', tipTypography: 'typography', 'tip-bg': 'color', 'tip-shadow': 'dropShadow', 'tip-fg': 'color',
     },
     tokenRoles: {
-        iconSize: roleLadder(['icon-sm', 'icon-md', 'icon-lg', 'icon-xl', 'icon-xl']),
-        fgFirst: 'border-secondary',
-        fgSecond: 'border-secondary',
+        iconSize: roleLadder(['space-12', 'space-16', 'space-20', 'space-24', 'space-32']),
+        fgFirst: 'fill-secondary',
+        fgSecond: 'fill-secondary',
         'fg-filled': 'preset-warning-solid',
         characterTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-lg']),
         tipGap: roleLadder(['gap-xs', 'gap-xs', 'gap-sm', 'gap-sm', 'gap']),

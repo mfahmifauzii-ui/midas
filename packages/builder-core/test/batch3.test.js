@@ -35,10 +35,10 @@ test('the Rate holds `count` stars, the first `value` filled, and depends on the
     assert.deepEqual(filledByValue(2.9, 4), [true, true, false, false], 'a part of a star does not fill it');
 });
 
-test('a star is the warning colour while filled and the split colour while empty', () => {
+test('a star is the warning colour while filled and the content fill while empty', () => {
     const star = get('antd-rate-star');
-    assert.equal(star.tokenRoles.fgFirst, 'border-secondary');
-    assert.equal(star.tokenRoles.fgSecond, 'border-secondary');
+    assert.equal(star.tokenRoles.fgFirst, 'fill-secondary');
+    assert.equal(star.tokenRoles.fgSecond, 'fill-secondary');
     assert.equal(star.tokenRoles['fg-filled'], 'preset-warning-solid');
     assert.deepEqual(star.persistentStates.filled.tokens, { fgFirst: 'fg-filled', fgSecond: 'fg-filled' });
     assert.deepEqual(star.persistentStates.half.tokens, { fgFirst: 'fg-filled' }, 'a half star fills its first half');
