@@ -28,7 +28,7 @@ import { pickerExportOf, pickerImports, pickerItemLines, pickerModuleLines, pick
 import { tableExportOf, tableImports, tableItemLines, tableModuleLines, tablePaginationType, tablePropLines, tableProps, tableRenamed, tableStateLines, tableTypeLines } from './table-export.js';
 import { treeExportOf, treeImports, treeItemLines, treeModuleLines, treePropLines, treeProps, treeRenamed, treeStateLines, treeTypeLines } from './tree-export.js';
 import { FORM_CONTEXT_FILE, formImports, formJsx, formPropLines, formProps, formReport, formStateLines } from './form-export.js';
-import { codeParamsOf, codePropLinesOf, codePropNamesOf, codePropsJsx } from './code-props-export.js';
+import { codeParamsOf, codePropLinesOf, codePropNamesOf, codePropRules, codePropsJsx } from './code-props-export.js';
 import { modalJsx, modalPropLines, modalProps, modalRules } from './modal-export.js';
 
 /** The CSS justify-content of an alignment: start and end are the flex ends, centre is centre. */
@@ -3693,5 +3693,5 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (formStatus !== null || providesStatus(template) || template.reportsValue === true) helpers['formStatus.ts'] = FORM_STATUS_FILE;
     if (template.form || template.formField) helpers['formContext.ts'] = FORM_CONTEXT_FILE;
     if (validatesOf(template)) helpers['formRules.ts'] = FORM_RULES_FILE;
-    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: template.modal ? modalRules(template, styled, cssVarOf(template.id, template.modal.mask)) : styled, ...helpers }, problems: [] };
+    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: template.modal ? modalRules(template, styled, cssVarOf(template.id, template.modal.mask)) : codePropRules(template, styled), ...helpers }, problems: [] };
 }

@@ -70,7 +70,7 @@ test('the Progress export draws the info from format and the ring from percent; 
     assert.match(tsx, /\{type === "circle" && \(<svg className="antd-progress-fillRing"[^\n]*ringSectorPath\(120, -90, 88, percent, 100, strokeLinecap\)/);
     assert.match(tsx, /ringSectorPath\(120, gapArc\(gapDegree, gapPosition\)\.start, 88, percent, gapArc\(gapDegree, gapPosition\)\.span, strokeLinecap\)/);
     // Status active: a light grows along the bar and fades (antd's progress-active), while the bar is drawn.
-    assert.match(tsx, /\(\(type === "line"\) && \(status === "active"\)\) && <div className="antd-progress-shine">/);
+    assert.match(tsx, /\(\(type === "line"\) && \(status === "active"\)\) && <div className="antd-progress-shine" style=/);
     assert.match(css, /\.antd-progress-shine \{\n  animation: midas-loop-antd-progress-shine 2\.4s cubic-bezier\(0\.23, 1, 0\.32, 1\) 0ms infinite;\n\}/);
     // strokeLinecap butt or square: the bar's ends are straight.
     assert.match(css, /\[data-square-ends\] \{\n  --antd-progress-bar-radius: 0px;\n\}/);

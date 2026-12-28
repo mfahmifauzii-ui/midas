@@ -27,7 +27,7 @@ export const PROGRESS = {
     id: 'antd-progress',
     name: 'Progress',
     primarySlot: 'lineText',
-    element: { tag: 'div', attrs: { role: 'progressbar' }, blockClickProps: [] },
+    element: { tag: 'div', attrs: { role: 'progressbar' }, blockClickProps: [], strokeParts: ['railBox', 'fill', 'successFill', 'shine', 'segment'] },
     anatomy: [
         { id: 'railBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: { all: [line, { prop: 'hasSteps', is: false }] } },
         // antd's steps: the line as that many blocks, the first of them filled by the percent's share (made by the studio's sync, `segments`).

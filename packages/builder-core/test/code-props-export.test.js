@@ -15,3 +15,9 @@ test('a label beside an icon stays as it is', () => {
     const jsx = codePropsJsx(TEMPLATES.get('button'), '<span className="button-label">{label}</span>');
     assert.match(jsx, /autoInsertSpace && !hasIcon && !loading/);
 });
+
+test('Spin covers content, Skeleton takes line widths, a line Progress its thickness', () => {
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-spin')), ['indicator', 'children']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-skeleton')), ['titleWidth', 'paragraphWidth']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-progress')), ['strokeWidth']);
+});

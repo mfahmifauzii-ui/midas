@@ -44,7 +44,7 @@ Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `init
 | Spin (`antd-spin`) | spinning, type (dots, arc, ring), Color, Size | `tip` selesai (2026-12-26: baris di bawah indikator, root jadi kolom); `percent` selesai (2026-12-28; `'auto'` belum); `delay` di export selesai (2026-12-28); `fullscreen` selesai (2026-12-28: mask di belakang indikator putih, menutup jendela di export dan frame di Play; `spin-fullscreen.browser.test.mjs`); Spin yang membungkus isi (children diredupkan) |
 | Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow`, `pointAtCenter`, `trigger`, `color` (preset) selesai (2026-12-26); latar colorBgSpotlight, padding 6 x 8, shadow seperti antd selesai (2026-12-26); `mouseEnterDelay`/`mouseLeaveDelay` selesai (2026-12-28: detik, 0,1 bawaan, Play dan export); `open` terkendali di export selesai (2026-12-28) |
 | Popover (`antd-popover`) | Button trigger, panel judul, deskripsi, isi, aksi, placement | `arrow`, `pointAtCenter`, `trigger` selesai (2026-12-26, hover bawaan seperti antd); `open`/`onOpenChange` di export selesai (2026-12-28); `mouseEnterDelay`/`mouseLeaveDelay` selesai (2026-12-28) |
-| Skeleton (`antd-skeleton`) | type text, paragraph, avatar, button, input, image, node; active; shape; block | `paragraph.rows` (1 sampai 6) dan `round` selesai (2026-12-26); lebar baris, `title.width`; `loading` yang membungkus isi selesai (2026-12-28, export: `loading={false}` menggambar children) |
+| Skeleton (`antd-skeleton`) | type text, paragraph, avatar, button, input, image, node; active; shape; block | `paragraph.rows` (1 sampai 6) dan `round` selesai (2026-12-26); lebar baris dan `title.width` selesai di export (2026-12-28); `loading` yang membungkus isi selesai (2026-12-28, export: `loading={false}` menggambar children) |
 
 ## Navigasi dan tata letak
 
@@ -165,9 +165,9 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Typography | `editable`; ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd |
 | Dialog | `confirm`/`info`, `useModal` |
 | Drawer | `loading`, `push`, `resizable` (`extra` selesai di export 2026-12-28) |
-| Spin | `percent` 'auto', `indicator`, membungkus isi |
-| Skeleton | lebar baris, `title.width` |
-| Progress | `percentPosition`, `strokeWidth` |
+| Spin | `percent` 'auto' (`indicator`, membungkus isi selesai di export 2026-12-28) |
+| Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |
+| Progress | `percentPosition`; `strokeWidth` baru untuk line (export 2026-12-28), circle belum |
 | Upload | `action`, `beforeUpload`, `customRequest`, `onChange`, `itemRender`, `headers`, `data`, `method`, `progress` |
 | Layout Sider | `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; logo belum menyempit di canvas |
 | Contoh | demo Alert banner marquee, demo Checkbox "check all" |

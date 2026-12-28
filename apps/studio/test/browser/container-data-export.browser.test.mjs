@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
+const IDS = ['antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -46,6 +46,9 @@ import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
 import { Drawer } from './Drawer.tsx';
 import { Avatar } from './Avatar.tsx';
+import { Spin } from './Spin.tsx';
+import { Skeleton } from './Skeleton.tsx';
+import { Progress } from './Progress.tsx';
 
 function Modals() {
   const [dialog, setDialog] = useState(false);
@@ -79,6 +82,9 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
   <Button id="off" href="#there" disabled label="Off" />
   <Button id="cjk" label="确定" />
+  <Spin id="nest"><p id="inner" style={{ height: 80 }}>Content</p></Spin>
+  <Spin id="own" indicator={<b id="mark">o</b>} />
+  <div style={{ width: 300 }}><Skeleton id="sk" type="paragraph" rows={2} paragraphWidth={[100, 50]} /><Progress id="thick" percent={50} strokeWidth={20} /></div>
   <Avatar id="pic" content="image" src="/nope.png" alt="Ann" onError={() => { window.avatarFailed = true; }} />
 </div>);
 `);
@@ -272,4 +278,16 @@ test('Drawer extra, Button autoInsertSpace, Avatar alt and onError', async () =>
     assert.equal(await page.locator('#cjk .button-label').textContent(), '确 定');
     assert.equal(await page.locator('#pic').getAttribute('aria-label'), 'Ann');
     assert.ok(await page.evaluate(() => window.avatarFailed), 'the missing picture is told');
+});
+
+test('Spin covers its content and draws its own indicator; Skeleton line widths; Progress thickness', async () => {
+    assert.equal(await page.locator('.antd-spin-content').evaluate(el => getComputedStyle(el).opacity), '0.5');
+    const [spin, content] = [await page.locator('.antd-spin-nested > .antd-spin').boundingBox(), await page.locator('.antd-spin-content').boundingBox()];
+    assert.ok(Math.abs(spin.x + spin.width / 2 - content.x - content.width / 2) < 2 && spin.y >= content.y - 1 && spin.y + spin.height <= content.y + content.height + 1, JSON.stringify([spin, content]));
+    assert.equal(await page.locator('#own #mark').count(), 1);
+    assert.equal(await page.locator('#own .antd-spin-dotBox').isVisible(), false);
+    const widths = await page.locator('#sk .antd-skeleton-content > div').evaluateAll(list => list.map(n => n.getBoundingClientRect().width));
+    assert.deepEqual(widths, [100, 50]);
+    assert.equal(await page.locator('#thick .antd-progress-railBox').evaluate(el => el.getBoundingClientRect().height), 20);
+    assert.equal(await page.locator('#thick .antd-progress-fill').evaluate(el => el.getBoundingClientRect().height), 20);
 });
