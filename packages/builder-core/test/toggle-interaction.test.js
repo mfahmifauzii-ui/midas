@@ -16,7 +16,7 @@ const checkbox = TEMPLATES.get('checkbox'), radio = TEMPLATES.get('radio'), sw =
 test('the three controls declare their toggle', () => {
     assert.deepEqual(checkbox.toggle, { prop: 'checked', clears: 'indeterminate' });
     assert.deepEqual(radio.toggle, { prop: 'checked', once: true, exclusive: true });
-    assert.deepEqual(sw.toggle, { prop: 'checked' });
+    assert.deepEqual(sw.toggle, { prop: 'checked', change: 'value' });
     assert.deepEqual(toggleOf(checkbox), { attr: 'data-checked', clearsAttr: 'data-indeterminate', once: false, exclusive: false, aria: 'checked' });
     assert.deepEqual(toggleOf(radio), { attr: 'data-checked', clearsAttr: undefined, once: true, exclusive: true, aria: 'checked' });
     assert.equal(toggleOf({ ...checkbox, toggle: undefined }), null);
@@ -24,7 +24,7 @@ test('the three controls declare their toggle', () => {
 
 test('the schema refuses a toggle whose prop is not a boolean state with an attribute', () => {
     const bad = patch => { const t = structuredClone(checkbox); t.toggle = patch; return validateTemplateSchema(t); };
-    assert.deepEqual(bad({ prop: 'checked' }), []);
+    assert.deepEqual(bad({ prop: 'checked', change: 'value' }), []);
     assert.ok(bad({ prop: 'label' }).some(p => /toggle/.test(p)));
     assert.ok(bad({ prop: 'disabled' }).some(p => /toggle/.test(p)), 'disabled is a state without an attribute');
     assert.ok(bad({ prop: 'checked', clears: 'hasLabel' }).some(p => /toggle/.test(p)));

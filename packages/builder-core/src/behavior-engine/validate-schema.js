@@ -1423,6 +1423,8 @@ function toggleProblems(schema, templateIds) {
         if ((key === 'clears' || key === 'unless') && name === undefined) continue;
         if (!(props[name]?.source === 'literal' && props[name]?.type === 'boolean' && attrs.some(a => a.prop === name))) out.push(`toggle ${key} "${name}" is not a boolean prop that a state with an attribute follows`);
     }
+    // antd's Switch reports the value; a Checkbox and a Radio an event whose target says it.
+    if (schema.toggle.change !== undefined && schema.toggle.change !== 'value') out.push('toggle change must be value');
     if (schema.toggle.once !== undefined && typeof schema.toggle.once !== 'boolean') out.push('toggle once must be true or false');
     if (schema.toggle.exclusive !== undefined && typeof schema.toggle.exclusive !== 'boolean') out.push('toggle exclusive must be true or false');
     if (schema.toggle.aria !== undefined && !['checked', 'selected'].includes(schema.toggle.aria)) out.push('toggle aria must be checked or selected');

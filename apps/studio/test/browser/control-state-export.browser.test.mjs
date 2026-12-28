@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'control-state-export');
-const IDS = ['input', 'inputnumber'];
+const IDS = ['input', 'inputnumber', 'checkbox', 'radio', 'switch'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 
 function exportOf(id) {
@@ -31,11 +31,18 @@ test.before(async () => {
 import { createRoot } from 'react-dom/client';
 import { Input } from './Input.tsx';
 import { InputNumber } from './InputNumber.tsx';
+import { Checkbox } from './Checkbox.tsx';
+import { Radio } from './Radio.tsx';
+import { Switch } from './Switch.tsx';
 window.log = [];
 const say = (...a) => window.log.push(a);
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'grid', gap: 12, width: 300 }}>
   <Input id="text" defaultValue="ab" allowClear showCount onChange={e => say('text', e.target.value)} />
   <Input id="fixed" value="stays" />
+  <Checkbox id="check" label="Agree" onChange={e => say('check', e.target.checked)} />
+  <Checkbox id="off" label="Off" disabled onChange={() => say('off')} />
+  <Radio id="radio" label="One" onChange={e => say('radio', e.target.checked)} />
+  <Switch id="switch" defaultChecked onChange={v => say('switch', v)} />
   <InputNumber id="num" defaultValue="2" min={0} max={3} onChange={v => say('num', v)} />
 </div>);
 `);
@@ -78,5 +85,27 @@ test('InputNumber steps and commits within its limits', async () => {
     await field.press('ArrowDown');
     assert.equal(await field.inputValue(), '0');
     assert.deepEqual(await log(), [['num', 0]]);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Checkbox, Radio and Switch hold checked through clicks and Space; a disabled one stays', async () => {
+    const checked = id => page.locator(`#${id}`).getAttribute('aria-checked');
+    await page.locator('#check').click();
+    assert.equal(await checked('check'), 'true');
+    await page.locator('#check').press(' ');
+    assert.equal(await checked('check'), 'false');
+    assert.deepEqual(await log(), [['check', true], ['check', false]]);
+    await page.locator('#off').click({ force: true });
+    assert.equal(await checked('off'), 'false');
+    await page.locator('#radio').click();
+    await page.locator('#radio').click();
+    assert.equal(await checked('radio'), 'true');
+    assert.deepEqual(await log(), [['radio', true]]);
+    assert.equal(await checked('switch'), 'true');
+    await page.locator('#switch').click();
+    assert.equal(await checked('switch'), 'false');
+    await page.locator('#switch').press(' ');
+    assert.equal(await checked('switch'), 'true');
+    assert.deepEqual(await log(), [['switch', false], ['switch', true]]);
     assert.deepEqual(page.errors, []);
 });

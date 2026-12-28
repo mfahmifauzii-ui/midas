@@ -26,3 +26,11 @@ test('antd InputNumber onChange: a blur and a press report the number, and the f
     assert.match(tsx, /hold\(next\); onCommit\?\.\(next\);/);
     assert.match(tsx, /stepBy\(1\); onStep\?\.\(1\)/);
 });
+
+test('a toggle holds checked: defaultChecked starts it, a click or Space flips it and onChange says so', () => {
+    const checkbox = exportOf('checkbox'), radio = exportOf('radio'), sw = exportOf('switch');
+    for (const tsx of [checkbox, radio, sw]) assert.match(tsx, /const checked = checkedProp \?\? innerChecked;/);
+    assert.match(checkbox, /\n  defaultChecked\?: boolean;\n  onChange\?: \(e: ToggleChange\) => void;/);
+    assert.match(sw, /\n  onChange\?: \(checked: boolean, e: MouseEvent<HTMLButtonElement>\) => void;/);
+    assert.match(radio, /if \(checked\) return;/);
+});

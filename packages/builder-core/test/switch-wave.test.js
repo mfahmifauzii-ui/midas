@@ -40,7 +40,7 @@ test('the wave is off while disabled or loading, and respects reduced motion', (
     assert.match(text, /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{\s*transition: none !important;\s*animation: none !important;/s);
     const model = modelFor(sw);
     const out = generateComponent(sw, model.binding, model.variables, 'Switch', model.frame, id => model.created.filter(n => n.parentId === id));
-    assert.match(out.files['Switch.tsx'], /blocked \? undefined : \(e\) => \{ if \(onClick\) onClick\(e\); waveDown\(e\.currentTarget\); \}/);
+    assert.match(out.files['Switch.tsx'], /blocked \? undefined : \(e\) => \{ flip\(e\); onClick\?\.\(e\); waveDown\(e\.currentTarget\); \}/);
 });
 
 test("Button's export still draws its own wave and names no Switch token", () => {

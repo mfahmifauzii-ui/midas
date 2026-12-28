@@ -102,7 +102,7 @@ export const SWITCH = {
         checkedDisabled: { prop: 'checkedDisabled', marker: true, tokens: { 'track-bg': 'track-bg-checked' } },
     },
     // A click turns Checked on and off.
-    toggle: { prop: 'checked' },
+    toggle: { prop: 'checked', change: 'value' },
     // The click wave is Button's generic mechanism (the track ripples in the accent colour); the ring itself is not drawn.
     interaction: { focus: 'outline', wave: true },
     // Motion (antd, timings and easings only): the track recolours over 0.2s; the handle grows 4px
