@@ -1709,7 +1709,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...fieldWritersOf(template).filter(w => w.field === 'counterAlign').map(w => `data-${w.prop}-cross={${alignExprOf(w)}}`),
         // Only some elements have a `disabled` attribute; any other root says it with aria-disabled (and the schema's state pseudo selects on it).
         ...(ctl || !disabledAttr ? [] : [DISABLEABLE.has(tag) ? `disabled={${disabledAttr}}` : `aria-disabled={${disabledAttr} || undefined}`]),
-        // A root whose click a prop blocks says so, so the loading rule (see blockedRules) matches in Play and in the export alike.
+        // A root whose click a prop blocks says so, so the loading rule (see dimRules) matches in Play and in the export alike.
         ...(blockClickProps.length ? ['data-blocked={blocked || undefined}'] : []),
         ...template.events.map(event => `${DOM_EVENT[event.name]}={${event.name === 'onClick' ? (template.interaction?.wave ? 'blocked ? undefined : (e) => { if (onClick) onClick(e); waveDown(e.currentTarget); }' : 'blocked ? undefined : onClick') : event.name}}`),
         '{...rest}',
@@ -2131,12 +2131,12 @@ function swapRules(template) {
 
 /**
  * The blocked rule of a template whose click a prop blocks (see element.blockClickProps): while blocked for a reason
- * other than its disabled state, the root draws at the loading opacity and takes no pointer, so hover, pressed and
- * focus cannot land on it either. A state in element.dimmedBy (a Switch's disabled) draws the same. Play and the export share it.
+ * other than its disabled state, the root draws at the loading opacity and keeps the pointer (its cursor rule
+ * shows); hover and pressed rules are guarded off it instead. A state in element.dimmedBy (a Switch's disabled) draws the same. Play and the export share it.
  * @param {import('../templates/schema.js').TemplateSchema} template
  * @returns {string[]}
  */
-function blockedRules(template) {
+function dimRules(template) {
     const blocks = (template.element.blockClickProps?.length ?? 0) > 0, dims = template.element.dimmedBy ?? [];
     if (!blocks && !dims.length) return [];
     const enabled = DISABLEABLE.has(template.element.tag) ? ':not(:disabled)' : ':not([aria-disabled="true"])';
@@ -2149,7 +2149,7 @@ function blockedRules(template) {
     // shortcut: an opaque border over a non-white fill comes out slightly light; upgrade if a variant needs it.
     const mix = `${Math.round(LOADING_OPACITY * 100)}%`;
     const border = stroke ? `  border-color: color-mix(in srgb, var(${cssVarOf(template.id, stroke)}) ${mix}, transparent);\n` : '';
-    return [`${targets.join(', ')} {\n  background-color: color-mix(in srgb, var(${cssVarOf(template.id, fill)}) ${mix}, #ffffff);\n${border}  pointer-events: none;\n}\n`, `${targets.map(t => `${t} > *`).join(', ')} {\n  opacity: ${LOADING_OPACITY};\n}\n`];
+    return [`${targets.join(', ')} {\n  background-color: color-mix(in srgb, var(${cssVarOf(template.id, fill)}) ${mix}, #ffffff);\n${border}}\n`, `${targets.map(t => `${t} > *`).join(', ')} {\n  opacity: ${LOADING_OPACITY};\n}\n`];
 }
 
 /**
@@ -2442,7 +2442,8 @@ function motionRules(template) {
     }
     if (motion.press) {
         const { key, token, prop, growRatio } = motion.press;
-        out.push(`.${template.id}:active${notDis} .${template.id}-${key} {\n  ${prop}: calc(var(${cssVarOf(template.id, token)}) * ${1 + growRatio});\n}\n`);
+        const free = template.element.blockClickProps?.length ? ':not([data-blocked])' : '';
+        out.push(`.${template.id}:active${notDis}${free} .${template.id}-${key} {\n  ${prop}: calc(var(${cssVarOf(template.id, token)}) * ${1 + growRatio});\n}\n`);
     }
     return out;
 }
@@ -3255,7 +3256,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
     // A hiding state takes the root out of Play and the export while it holds (the canvas keeps the node).
     // A hiding state wins over the root's own display (Play writes the root's layout inline).
     for (const [state, def] of Object.entries(template.persistentStates)) if (def.hide === true) blocks.push(`.${template.id}${template.statePseudo[state]} {\n  display: none !important;\n}\n`);
-    blocks.push(...iconHoverRules(template), ...iconDisabledRules(template), ...blockedRules(template), ...swapRules(template));
+    blocks.push(...iconHoverRules(template), ...iconDisabledRules(template), ...dimRules(template), ...swapRules(template));
     if (template.parts?.some(part => part.spin) || template.anatomy?.some(slot => slot.spin)) blocks.push(`@keyframes ${SPIN_KEYFRAMES} {\n  to { transform: rotate(360deg); }\n}\n`);
     if (template.parts?.some(part => part.scale)) blocks.push(`@keyframes ${SCALE_KEYFRAMES} {\n  0% { transform: scale(0); opacity: 0; }\n  50% { opacity: 1; }\n  100% { transform: scale(1); opacity: 0; }\n}\n`);
     if (template.parts?.some(part => part.pulse)) blocks.push(`@keyframes ${PULSE_KEYFRAMES} {\n  from { opacity: 0.3; transform: scale(0.75); }\n  to { opacity: 1; transform: scale(0.75); }\n}\n`);

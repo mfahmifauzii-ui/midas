@@ -102,7 +102,7 @@ export const BUTTON = {
         color: { default: 'text', primary: 'brand', danger: 'danger' },
         'color-hover': { default: 'brand-hover', primary: 'brand-hover', danger: 'danger-hover' },
         'color-active': { default: 'brand-active', primary: 'brand-active', danger: 'danger-active' },
-        'color-border': { default: 'text', primary: 'brand', danger: 'danger' },
+        'color-border': { default: 'border', primary: 'brand', danger: 'danger' },
         'color-border-hover': { default: 'brand-hover', primary: 'brand-hover', danger: 'danger-hover' },
         'color-border-active': { default: 'brand-active', primary: 'brand-active', danger: 'danger-active' },
         'color-bg': { default: 'fill-tertiary', primary: 'brand-bg', danger: 'danger-bg' },
@@ -125,9 +125,9 @@ export const BUTTON = {
         // While loading, the spinner takes the start icon's place: the start icon is not drawn (see replacedSlotsOf).
         { id: 'spinner', kind: 'frame', tokens: ICON_TOKENS, shownWhen: { prop: 'loading', is: true }, spin: true, side: 'iconPlacement', arc: { size: 14, start: -90, sweep: 25, ratio: 75, width: 1.5 } },
     ],
-    // What Play draws without a node, and why. The static end state of each is on the canvas through the props and states above.
     // antd: the pointer, not-allowed while disabled, the default while loading.
     cursor: [{ value: 'pointer' }, { when: 'disabled', value: 'not-allowed' }, { when: 'loading', value: 'default' }],
+    // What Play draws without a node, and why. The static end state of each is on the canvas through the props and states above.
     playOnly: [
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },
         { id: 'active', reason: 'pointer press; the canvas shows the rest state and the Preview panel shows active' },

@@ -53,7 +53,7 @@ test('the export draws the spinner inside the handle and dims plus blocks clicks
     assert.deepEqual(out.problems, []);
     const css = out.files['Switch.css'];
     assert.match(css, /\.switch-spinner \{\s*[^}]*color: var\(--switch-spin-fg\);\s*[^}]*width: var\(--switch-icon-size\);\s*[^}]*height: var\(--switch-icon-size\);/s);
-    assert.match(css, new RegExp(`\\.switch\\[data-blocked\\][^{]*\\{[^}]*pointer-events: none;`));
+    assert.match(css, /\.switch\[data-blocked\] \{\s*cursor: not-allowed;/);
     assert.match(css, new RegExp(`\\.switch\\[data-blocked\\][^{]*> \\* \\{\\n  opacity: ${LOADING_OPACITY};`));
     const jsx = out.files['Switch.tsx'];
     assert.match(jsx, /data-blocked=\{blocked \|\| undefined\}/);

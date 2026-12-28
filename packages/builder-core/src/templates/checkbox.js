@@ -1,3 +1,4 @@
+import { ACCENT, ACCENT_HOVER } from './accent.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -6,12 +7,6 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 // and holds the checkmark (checked) or the square (indeterminate), each a built-in glyph (a managed layer made while its state is on). The label is a managed text layer, made while the text
 // is not empty and the switch is on; the text stays in its prop. Checked and Indeterminate exclude each other, and the box reads the checked tokens only while
 // checked (Disabled is declared last, so it wins). Structure follows Ant Design (components/checkbox: checked, indeterminate, disabled); values are tokens.
-
-/** The accent colour of a Color mode: default is the text colour, primary the brand colour, danger the error colour (Button's Color roles). */
-const ACCENT = { default: 'text', primary: 'brand', danger: 'danger' };
-
-/** The accent's hover, per Color mode. */
-const ACCENT_HOVER = { default: 'solid-hover', primary: 'brand-hover', danger: 'danger-hover' };
 
 /** @type {TemplateSchema} */
 export const CHECKBOX = {

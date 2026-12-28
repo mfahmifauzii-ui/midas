@@ -45,7 +45,7 @@ test('the handle moves by alignment: checked puts it at the end, unchecked at th
 });
 
 test('the handle grows 30% while pressed (antd switchHandleActiveInset)', () => {
-    assert.match(css(), /\.switch:active:not\(:disabled\) \.switch-handle \{\s*width: calc\(var\(--switch-handle-size\) \* 1\.3\);\s*\}/s);
+    assert.match(css(), /\.switch:active:not\(:disabled\):not\(\[data-blocked\]\) \.switch-handle \{\s*width: calc\(var\(--switch-handle-size\) \* 1\.3\);\s*\}/s);
 });
 
 test('a slid handle grows toward the inside: one press rule, flex-end keeps the far edge on the padding', () => {

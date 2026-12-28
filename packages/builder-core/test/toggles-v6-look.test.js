@@ -32,8 +32,8 @@ test('a checked Radio is filled with the accent under a light 6px dot, and hover
 
 test('a checked Radio.Button hovers in the accent hover, and a disabled one is neutral', () => {
     const { buttonChecked, solidChecked, disabled, buttonDisabledChecked } = radio.persistentStates;
-    assert.deepEqual(buttonChecked.previews, { hover: { 'root-border': 'accent-hover', fg: 'accent-hover' } });
-    assert.deepEqual(solidChecked.previews, { hover: { 'root-bg': 'accent-hover', 'root-border': 'accent-hover', fg: 'accent-text' } });
+    assert.deepEqual(buttonChecked.previews, { hover: { 'root-border': 'accent-hover', fg: 'accent-hover' }, active: { 'root-border': 'accent-active', fg: 'accent-active' } });
+    assert.deepEqual(solidChecked.previews, { hover: { 'root-bg': 'accent-hover', 'root-border': 'accent-hover', fg: 'accent-text' }, active: { 'root-bg': 'accent-active', 'root-border': 'accent-active', fg: 'accent-text' } });
     assert.equal(disabled.tokens['root-border'], 'button-border');
     assert.deepEqual(buttonDisabledChecked.tokens, { 'root-bg': 'button-bg-disabled-checked' });
     assert.equal(radio.tokenRoles['button-bg-disabled-checked'], 'fill');
@@ -44,10 +44,10 @@ test('a checked Radio.Button hovers in the accent hover, and a disabled one is n
 test('a checked Switch hovers lighter; a disabled one keeps its colours and dims as antd, without the handle shadow', () => {
     assert.deepEqual(sw.persistentStates.checked.previews, { hover: { 'track-bg': 'track-bg-checked-hover' } });
     assert.deepEqual(sw.tokenRoles['track-bg-checked-hover'], HOVER);
-    assert.deepEqual(sw.persistentStates.disabled.tokens, { 'handle-shadow': 'handle-shadow-off' });
+    assert.deepEqual(sw.persistentStates.dimmed.tokens, { 'handle-shadow': 'handle-shadow-off' });
     assert.deepEqual(sw.persistentStates.checkedDisabled.tokens, { 'track-bg': 'track-bg-checked' });
     assert.equal(sw.tokenRoles['handle-shadow-off'], 'shadow-none');
-    assert.equal(sw.tokenRoles.textTypography, 'text-xs');
+    assert.equal(sw.tokenRoles.textTypography, 'text-sm');
     assert.deepEqual(sw.element.dimmedBy, ['disabled']);
     const css = cssOf(sw, 'Switch');
     assert.match(css, /\.switch\[data-blocked\]:not\(:disabled\), \.switch:disabled \{\n {2}background-color: color-mix\(in srgb, var\(--switch-track-bg\) 65%, #ffffff\);/);
@@ -91,4 +91,14 @@ test('a Button and an Icon Button take the pointer, and an Icon Button casts But
     assert.deepEqual(icon.tokenRoles.elevation, { default: './shadow', float: 'shadow-float' });
     assert.equal(icon.persistentStates.disabled.tokens.elevation, 'elevation-off');
     assert.deepEqual(icon.tokenRoles.shadow, TEMPLATES.get('button').tokenRoles.shadow);
+});
+
+test('a dimmed Switch or a loading Button keeps the pointer events, so its cursor shows, and a press does not grow a blocked handle', () => {
+    const css = cssOf(sw, 'Switch');
+    assert.doesNotMatch(css, /\.switch\[data-blocked\]:not\(:disabled\), \.switch:disabled \{[^}]*pointer-events/);
+    assert.match(css, /\.switch:active:not\(:disabled\):not\(\[data-blocked\]\) \.switch-handle/);
+});
+
+test('a default outlined or dashed Button is bordered in the border colour', () => {
+    assert.equal(TEMPLATES.get('button').tokenRoles['color-border'].default, 'border');
 });

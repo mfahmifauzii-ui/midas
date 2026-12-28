@@ -144,6 +144,8 @@ export interface ElementDef {
     disabledState?: string;
     /** Props that stop onClick from running. */
     blockClickProps: string[];
+    /** Persistent states that draw the root at the loading opacity, as a blocked click does (a disabled Switch). */
+    dimmedBy?: string[];
     /** antd's code-only layout props in the export: `component` (the element drawn) and `flex` (the root's own, in its parent). */
     codeProps?: boolean;
 }
@@ -274,8 +276,8 @@ export interface TemplateSchema {
     previewStates: Record<string, Record<string, string>>;
     /** A preview state a boolean prop gates: it applies (canvas, Play, export) only while that prop holds. The prop must be an attribute state of the root. */
     previewRequires?: Record<string, string>;
-    /** The cursor the root takes while a boolean prop holds (the prop must be an attribute state of the root). */
-    cursor?: { when: string, value: string }[];
+    /** The cursor the root takes: always, or while `when` holds (`unless`: while it does not): an attribute state's prop, the disabled state or a click-blocking prop. */
+    cursor?: { when?: string, unless?: string, value: string }[];
     /** The cross-axis alignment a new master is created with (start, center or end). The node's own alignment decides after that. */
     rootAlign?: 'start' | 'center' | 'end';
     /** The auto layout direction a new master is created with (horizontal when absent). Like `rootAlign` it only seeds a new master: the node's own layout decides after that. */

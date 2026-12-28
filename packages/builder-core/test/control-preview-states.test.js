@@ -16,8 +16,8 @@ const modesOf = model => Object.fromEntries(Object.entries(model.binding.variabl
     return [prop, (collection.modes.find(m => m.id === wanted || m.name === wanted) ?? collection.modes[0]).id];
 }));
 
-test('each control declares hover and focus, and the Behavior tab lists no other preview state for it', () => {
-    for (const id of names) assert.deepEqual(Object.keys(TEMPLATES.get(id).previewStates), ['hover', 'focus'], id);
+test('each control declares hover and focus (Radio pressed too, for antd Radio.Button), and the Behavior tab lists no other preview state for it', () => {
+    for (const id of names) assert.deepEqual(Object.keys(TEMPLATES.get(id).previewStates), id === 'radio' ? ['hover', 'focus', 'active'] : ['hover', 'focus'], id);
 });
 
 test('previewing hover or focus recolours the unchecked control and changes nothing while it is checked', () => {

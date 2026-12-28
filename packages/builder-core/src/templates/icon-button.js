@@ -9,6 +9,8 @@ import { BUTTON } from './button.js';
 
 /** The Size tokens an Icon Button reads: Button's own (the box is the Size height on both axes, the square radius is the Size radius). */
 const SIZE_TOKENS = ['height', 'radius', 'iconSize', 'borderWidth', 'outlineWidth'];
+/** Button's Variant tokens but its disabled shadow: the Type's elevation has its own. */
+const VARIANT_TOKENS = BUTTON.tokens.fromVariant.filter(t => t !== 'shadow-off');
 /** The entries of an object for some keys. */
 const pick = (object, keys) => Object.fromEntries(keys.map(key => [key, object[key]]));
 
@@ -39,12 +41,12 @@ export const ICON_BUTTON = {
         fromSize: SIZE_TOKENS,
         fromShape: ['shapeRadius'],
         fromType: ['elevation', 'elevation-off'],
-        fromVariant: BUTTON.tokens.fromVariant,
+        fromVariant: VARIANT_TOKENS,
         fromColor: BUTTON.tokens.fromColor,
     },
-    tokenKinds: { ...pick(BUTTON.tokenKinds, [...SIZE_TOKENS, ...BUTTON.tokens.fromVariant, ...BUTTON.tokens.fromColor]), shapeRadius: 'length', elevation: 'effect', 'elevation-off': 'effect' },
+    tokenKinds: { ...pick(BUTTON.tokenKinds, [...SIZE_TOKENS, ...VARIANT_TOKENS, ...BUTTON.tokens.fromColor]), shapeRadius: 'length', elevation: 'effect', 'elevation-off': 'effect' },
     tokenRoles: {
-        ...pick(BUTTON.tokenRoles, [...SIZE_TOKENS, ...BUTTON.tokens.fromVariant, ...BUTTON.tokens.fromColor]),
+        ...pick(BUTTON.tokenRoles, [...SIZE_TOKENS, ...VARIANT_TOKENS, ...BUTTON.tokens.fromColor]),
         // The Shape picks the radius: the full radius for a circle, the Size radius for a square (followed through the Size collection).
         shapeRadius: { circle: 'radius-full', square: './radius', default: './radius' },
         // Default casts its Variant's resting shadow, as a Button does (antd's icon-only Button); Float the elevation.
@@ -55,8 +57,7 @@ export const ICON_BUTTON = {
     parts: [
         { id: 'spinner', kind: 'frame', tokens: ICON_TOKENS, shownWhen: { prop: 'loading', is: true }, spin: true, replaces: 'icon', arc: { size: 14, start: -90, sweep: 25, ratio: 75, width: 1.5 } },
     ],
-    // antd: the pointer, not-allowed while disabled, the default while loading.
-    cursor: [{ value: 'pointer' }, { when: 'disabled', value: 'not-allowed' }, { when: 'loading', value: 'default' }],
+    cursor: BUTTON.cursor,
     playOnly: [
         { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },
         { id: 'active', reason: 'pointer press; the canvas shows the rest state and the Preview panel shows pressed' },

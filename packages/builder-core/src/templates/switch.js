@@ -1,3 +1,4 @@
+import { ACCENT, ACCENT_HOVER } from './accent.js';
 import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 
 /** @typedef {import('./schema.js').TemplateSchema} TemplateSchema */
@@ -13,12 +14,6 @@ const twoSizes = (small, big) => ({ xs: small, sm: small, md: big, lg: big, xl: 
 // group frame with its own fill, radius and size). Checked moves the handle to the end of the track (the root's alignment is written by the prop) and swaps the
 // track colour; Disabled dims it as Loading does. There is no border. Size is the antd small | default. Structure follows Ant Design
 // (components/switch: checked, disabled, size); every value is a token.
-
-/** The accent colour of a Color mode: default is the text colour, primary the brand colour, danger the error colour (Button's Color roles). */
-const ACCENT = { default: 'text', primary: 'brand', danger: 'danger' };
-
-/** The accent's hover, per Color mode. */
-const ACCENT_HOVER = { default: 'solid-hover', primary: 'brand-hover', danger: 'danger-hover' };
 
 /** @type {TemplateSchema} */
 export const SWITCH = {
@@ -90,17 +85,19 @@ export const SWITCH = {
         handleSize: twoSizes('switch-handle-sm', 'switch-handle'),
         radiusFull: 'radius-full',
         iconSize: twoSizes('icon-sm', 'icon-md'),
-        textTypography: 'text-xs',
+        textTypography: 'text-sm',
         innerPadNear: 'switch-inner-pad-near',
         innerPadFar: twoSizes('switch-inner-pad-far-sm', 'switch-inner-pad-far'),
         'track-bg': 'track-off', 'track-bg-checked': ACCENT, 'track-bg-checked-hover': ACCENT_HOVER, 'track-bg-hover': 'track-off-hover', 'track-bg-focus': 'track-off-hover', 'handle-bg': 'solid-text', 'handle-shadow': 'shadow-handle', 'handle-shadow-off': 'shadow-none', 'wave-color': ACCENT,
         // antd's loading icon: dark on an unchecked handle (the switch dims it), the accent on a checked one.
         'spin-fg': 'fg-secondary', 'spin-fg-checked': ACCENT,
     },
-    // Checked swaps the track colour; Disabled keeps it (antd dims the whole switch, see `dimmed`) and drops the handle's shadow.
+    // Checked swaps the track colour; Disabled keeps it (antd dims the whole switch, see `dimmed`).
     persistentStates: {
         checked: { prop: 'checked', tokens: { 'track-bg': 'track-bg-checked', 'spin-fg': 'spin-fg-checked' }, previews: { hover: { 'track-bg': 'track-bg-checked-hover' } } },
-        disabled: { prop: 'disabled', tokens: { 'handle-shadow': 'handle-shadow-off' } },
+        disabled: { prop: 'disabled', tokens: {} },
+        // antd drops the handle's shadow while loading or disabled.
+        dimmed: { prop: 'dimmed', marker: true, tokens: { 'handle-shadow': 'handle-shadow-off' } },
         // The checked track of a disabled switch: Checked's rule stands down while disabled, so this one (declared after) keeps the colour.
         checkedDisabled: { prop: 'checkedDisabled', marker: true, tokens: { 'track-bg': 'track-bg-checked' } },
     },
@@ -124,7 +121,7 @@ export const SWITCH = {
         hover: { 'track-bg': 'track-bg-hover' },
         focus: { 'track-bg': 'track-bg-focus' },
     },
-    statePseudo: { hover: ':hover', focus: ':focus-visible', checked: '[data-checked]', disabled: ':disabled', checkedDisabled: '[data-checked-disabled]' },
+    statePseudo: { hover: ':hover', focus: ':focus-visible', checked: '[data-checked]', disabled: ':disabled', checkedDisabled: '[data-checked-disabled]', dimmed: '[data-dimmed]' },
     cursor: [{ value: 'pointer' }, { when: 'disabled', value: 'not-allowed' }, { when: 'loading', value: 'not-allowed' }],
     playOnly: [
         { id: 'spin', reason: 'the spinner turns while loading: an animation, so the canvas draws the spinner at rest' },
