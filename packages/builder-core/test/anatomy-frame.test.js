@@ -153,7 +153,7 @@ test('the export writes the box as one element around its children, with the box
     const { files, problems: issues } = generateComponent(BOXED, model.binding, variables, 'BoxItem', master, childrenOf);
     assert.deepEqual(issues, []);
     const tsx = files['BoxItem.tsx'];
-    assert.match(tsx, /<div className="boxitem-labelBox">\n\s*\{\(required === true\) && <span className="boxitem-requiredMark">\{requiredMark\}<\/span>\}\n\s*<span className="boxitem-label">\{label\}<\/span>\n\s*<\/div>/);
+    assert.match(tsx, /<div className="boxitem-labelBox"[^>]*>\n\s*\{\(required === true\) && <span className="boxitem-requiredMark">\{requiredMark\}<\/span>\}\n\s*<span className="boxitem-label">\{label\}<\/span>\n\s*<\/div>/);
     assert.match(files['BoxItem.css'], /\.boxitem-labelBox \{\n(?:.*\n)*?\s*flex-direction: row;/);
 });
 

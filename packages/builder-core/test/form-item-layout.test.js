@@ -94,7 +94,7 @@ test('the export: typed props, the label box, the mark, the layout rules, and th
     assert.deepEqual(problems, []);
     const tsx = files['FormItem.tsx'];
     for (const line of ['required?: boolean;', "layout?: 'vertical' | 'horizontal';", 'labelWidth?: number | null;', 'labelGap?: number;', 'requiredMark?: string;', 'children?: ReactNode;']) assert.ok(tsx.includes(line), line);
-    assert.match(tsx, /<div className="formitem-labelBox">\n\s*<span className="formitem-label">\{label\}<\/span>\n\s*\{\(required === true\) && <span className="formitem-requiredMark">\{requiredMark\}<\/span>\}\n\s*\{hasTooltip && [^\n]*\n\s*<\/div>/);
+    assert.match(tsx, /<div className="formitem-labelBox"[^>]*>\n\s*<span className="formitem-label">\{label\}<\/span>\n\s*\{\(required === true\) && <span className="formitem-requiredMark">\{requiredMark\}<\/span>\}\n\s*\{hasTooltip && [^\n]*\n\s*<\/div>/);
     assert.ok(tsx.indexOf('formitem-labelBox') < tsx.indexOf('formitem-control'), 'the label before the control');
     assert.ok(tsx.indexOf('<div className="formitem-control">') < tsx.indexOf('formitem-helpText'), 'the control before its message');
     const css = files['FormItem.css'];

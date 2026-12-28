@@ -13,7 +13,7 @@ const files = id => {
 
 test('FormItem takes rules and a validate trigger, and shows what they find', () => {
     const out = files('formitem'), code = out['FormItem.tsx'];
-    assert.match(code, /rules\?: FormRule\[\];/);
+    assert.match(code, /rules\?: FormRuleOf\[\];/);
     assert.match(code, /validateTrigger\?: \('change' \| 'blur'\)\[\];/);
     assert.match(code, /help: helpGiven = ""/);
     assert.match(code, /const help = helpGiven !== "" \? helpGiven : checked\?\.message \?\? "";/);

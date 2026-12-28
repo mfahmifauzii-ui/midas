@@ -27,7 +27,7 @@ import { countedAttrs, countedHeld, countedImports, countedItemLines, countedMod
 import { pickerExportOf, pickerImports, pickerItemLines, pickerModuleLines, pickerPropLines, pickerProps, pickerStateLines } from './picker-export.js';
 import { tableExportOf, tableImports, tableItemLines, tableModuleLines, tablePaginationType, tablePropLines, tableProps, tableRenamed, tableStateLines, tableTypeLines } from './table-export.js';
 import { treeExportOf, treeImports, treeItemLines, treeModuleLines, treePropLines, treeProps, treeRenamed, treeStateLines, treeTypeLines } from './tree-export.js';
-import { FORM_CONTEXT_FILE, formImports, formJsx, formPropLines, formProps, formReport, formStateLines } from './form-export.js';
+import { FORM_CONTEXT_FILE, formFieldCss, formImports, formJsx, formPropLines, formProps, formReport, formStateLines } from './form-export.js';
 import { codeParamsOf, codePropLinesOf, codePropNamesOf, codePropRules, codePropsJsx } from './code-props-export.js';
 import { suggestExportJsx, suggestExportOf, suggestRules } from './suggest-export.js';
 import { uploadExportJsx, uploadExportOf } from './upload-export.js';
@@ -578,13 +578,16 @@ function choiceExtrasOf(template, choice, name) {
 }
 
 /** A FormItem's rules (antd Form.Item `rules`): data, checked in order, the first broken one gives the status and the message. */
-export const FORM_RULES_FILE = `export type FormRule = { required?: boolean; min?: number; max?: number; pattern?: string | RegExp; type?: 'number'; warningOnly?: boolean; message: string };
+export const FORM_RULES_FILE = `export type FormRule = { required?: boolean; min?: number; max?: number; pattern?: string | RegExp; type?: 'number'; warningOnly?: boolean; message: string; validator?: (value: unknown) => boolean };
+/** A rule that reads other fields (antd's function form). */
+export type FormRuleOf = FormRule | ((form: { getFieldValue: (name: string) => unknown }) => FormRule);
 export type FormCheck = { status: 'error' | 'warning'; message: string };
 
 const empty = (value: unknown) => value === undefined || value === null || value === '' || value === false || (Array.isArray(value) && value.length === 0);
 
-export function brokenRule(rules: FormRule[] | undefined, value: unknown): FormCheck | null {
-  for (const rule of rules ?? []) {
+export function brokenRule(rules: FormRuleOf[] | undefined, value: unknown, getFieldValue: (name: string) => unknown = () => undefined): FormCheck | null {
+  for (const entry of rules ?? []) {
+    const rule = typeof entry === 'function' ? entry({ getFieldValue }) : entry;
     // A value that is not required passes every other rule while empty.
     if (empty(value)) {
       if (!rule.required) continue;
@@ -592,7 +595,8 @@ export function brokenRule(rules: FormRule[] | undefined, value: unknown): FormC
       const size = rule.type === 'number' || typeof value === 'number' ? Number(value) : Array.isArray(value) ? value.length : String(value).length;
       const tooSmall = rule.min !== undefined && size < rule.min, tooBig = rule.max !== undefined && size > rule.max;
       const unmatched = rule.pattern !== undefined && !new RegExp(rule.pattern).test(String(value));
-      if (!tooSmall && !tooBig && !unmatched) continue;
+      const refused = rule.validator !== undefined && !rule.validator(value);
+      if (!tooSmall && !tooBig && !unmatched && !refused) continue;
     }
     return { status: rule.warningOnly ? 'warning' : 'error', message: rule.message };
   }
@@ -607,18 +611,21 @@ function validationLines() {
         '  const held = useRef<unknown>(undefined);',
         '  const started = useRef(false);',
         '  const controlRef = useRef<HTMLDivElement | null>(null);',
-        '  const check = (value: unknown) => { const broken = brokenRule(rules, value); setChecked(broken ?? { status: "success", message: "" }); return broken; };',
+        '  const getFieldValue = (name: string) => form?.get(name);',
+        '  const check = (value: unknown) => { const broken = brokenRule(rules, value, getFieldValue); setChecked(broken ?? { status: "success", message: "" }); return broken; };',
         '  // The first value a control reports is the one it starts with: nothing is checked before a change.',
         '  const report = (value: unknown) => { const first = !started.current; started.current = true; held.current = value; if (!first && validateTrigger.includes("change")) check(value); };',
         '  const typedValue = (e: { target: EventTarget }) => { const t = e.target as HTMLInputElement; if (t.matches("[data-otp-field], [data-popup-query]")) return; held.current = t.type === "checkbox" ? t.checked : t.value; if (validateTrigger.includes("change")) check(held.current); };',
         '  const leave = (e: { currentTarget: HTMLElement; relatedTarget: EventTarget | null }) => { if (validateTrigger.includes("blur") && !e.currentTarget.contains(e.relatedTarget as Node | null)) check(held.current ?? e.currentTarget.querySelector<HTMLInputElement>("input, textarea")?.value); };',
         '  useEffect(() => {',
-        '    const form = controlRef.current?.closest("form");',
-        '    if (!form || !rules?.length) return;',
+        '    const element = controlRef.current?.closest("form");',
+        '    if (!element || !rules?.length) return;',
         '    const onSubmit = (e: Event) => { const value = held.current ?? controlRef.current?.querySelector<HTMLInputElement>("input, textarea")?.value; if (check(value)?.status === "error") e.preventDefault(); };',
-        '    form.addEventListener("submit", onSubmit);',
-        '    return () => form.removeEventListener("submit", onSubmit);',
+        '    element.addEventListener("submit", onSubmit);',
+        '    return () => element.removeEventListener("submit", onSubmit);',
         '  });',
+        '  // A field checked already is checked again when one it depends on changes (antd).',
+        '  useEffect(() => (dependencies?.length ? form?.subscribe((changed) => { if (dependencies.includes(changed) && checked !== null) check(held.current); }) : undefined));',
         '  // What the props say comes first; else what the rules found.',
         '  const validateStatus = statusGiven !== "none" ? statusGiven : checked?.status ?? "none";',
         '  const help = helpGiven !== "" ? helpGiven : checked?.message ?? "";',
@@ -1123,7 +1130,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (timerOf(template)) lines.push('  formatter?: (value: string) => ReactNode;', '  onChange?: (value: number) => void;', '  onFinish?: () => void;');
     if (fillKeysOf(template)) lines.push('  onChange?: (value: number) => void;');
     if (code) lines.push('  onChange?: (value: string) => void;', '  formatter?: (value: string) => string;');
-    if (validatesOf(template)) lines.push('  rules?: FormRule[];', "  validateTrigger?: ('change' | 'blur')[];");
+    if (validatesOf(template)) lines.push('  rules?: FormRuleOf[];', "  validateTrigger?: ('change' | 'blur')[];");
     for (const press of controlledPresses(template)) lines.push(`  ${press.toggleState}?: boolean;`, `  on${press.toggleState[0].toUpperCase()}${press.toggleState.slice(1)}Change?: (${press.toggleState}: boolean) => void;`);
     if (startsOpenOf(template)) lines.push('  defaultOpen?: boolean;');
     for (const popup of controlledPopups(template)) lines.push(`  ${popup.state}?: boolean;`, `  on${popup.state[0].toUpperCase()}${popup.state.slice(1)}Change?: (${popup.state}: boolean) => void;`, `  onPopupClick?: MouseEventHandler<HTMLElement>;`);
@@ -1176,7 +1183,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ...composedConstLines(composed),
         ...(composed.length ? [''] : []),
         ...(formStatus !== null || providesStatus(template) || template.reportsValue === true ? [`import { ${[...(formStatus !== null || providesStatus(template) ? ['FormStatusContext'] : []), ...((formStatus !== null && template.props.feedback) || providesFeedback(template) ? ['FormFeedbackContext'] : []), ...(validatesOf(template) || template.reportsValue === true ? ['FormValueContext'] : [])].join(', ')} } from './formStatus';`] : []),
-        ...(validatesOf(template) ? ["import { brokenRule, type FormCheck, type FormRule } from './formRules';"] : []),
+        ...(validatesOf(template) ? ["import { brokenRule, type FormCheck, type FormRuleOf } from './formRules';"] : []),
         ...(formStatus !== null ? [`const FORM_STATUS: Record<string, string> = ${JSON.stringify(formStatus)};`, ''] : []),
         ...(code ? [`import { ${code.name} } from './${code.name}';`, `const CELL_MODES: Record<string, Record<string, string | undefined>> = ${JSON.stringify(code.modes)};`, ''] : []),
         ...(cascade ? [
@@ -3699,5 +3706,5 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (formStatus !== null || providesStatus(template) || template.reportsValue === true) helpers['formStatus.ts'] = FORM_STATUS_FILE;
     if (template.form || template.formField) helpers['formContext.ts'] = FORM_CONTEXT_FILE;
     if (validatesOf(template)) helpers['formRules.ts'] = FORM_RULES_FILE;
-    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: template.modal ? modalRules(template, styled, cssVarOf(template.id, template.modal.mask)) : codePropRules(template, suggestRules(styled, template, suggest)), ...helpers }, problems: [] };
+    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: template.modal ? modalRules(template, styled, cssVarOf(template.id, template.modal.mask)) : codePropRules(template, suggestRules(styled, template, suggest)) + formFieldCss(template), ...helpers }, problems: [] };
 }

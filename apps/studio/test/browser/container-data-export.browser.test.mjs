@@ -104,6 +104,11 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Anchor id="spy" offsetTop={0} items={[{ key: 'one', title: 'First', href: '#t1' }, { key: 'two', title: 'Second', href: '#t2' }]} onChange={k => { window.spied = k; }} />
   <div id="t1" style={{ height: 600 }}>one</div>
   <div id="t2" style={{ height: 4000 }}>two</div>
+  <Form id="cols" layout="horizontal" labelCol={{ span: 6 }} wrapperCol={{ span: 12 }}>
+    <FormItem id="pw" name="password" label="Password"><Input id="pw1" /></FormItem>
+    <FormItem id="pw-again" name="again" label="Again" dependencies={['password']} rules={[({ getFieldValue }) => ({ validator: v => v === getFieldValue('password'), message: 'No match' })]}><Input id="pw2" /></FormItem>
+    <FormItem id="bare" noStyle name="bare" label="Unseen" help="hidden help"><Input id="pw3" /></FormItem>
+  </Form>
   <Spin id="nest"><p id="inner" style={{ height: 80 }}>Content</p></Spin>
   <Spin id="own" indicator={<b id="mark">o</b>} />
   <div style={{ width: 300 }}><Skeleton id="sk" type="paragraph" rows={2} paragraphWidth={[100, 50]} /><Progress id="thick" percent={50} strokeWidth={20} /></div>
@@ -353,6 +358,18 @@ test('Anchor scrolls to its target and follows the page', async () => {
     await page.waitForFunction(() => window.spied === 'one');
     assert.equal(await links.nth(0).getAttribute('aria-selected'), 'true');
     await page.evaluate(() => window.scrollTo(0, 0));
+});
+
+test('FormItem dependencies, noStyle and label columns', async () => {
+    const type = async (at, text) => page.locator(`#${at} input`).fill(text);
+    await type('pw-again', 'abc');
+    await page.locator('#pw-again').getByText('No match').waitFor();
+    await type('pw', 'abc');
+    await page.locator('#pw-again').getByText('No match').waitFor({ state: 'detached' });
+    const shares = await page.evaluate(() => { const w = id => document.querySelector(id).getBoundingClientRect().width; return [w('#pw .formitem-labelBox') / w('#pw'), w('#pw .formitem-fieldBox') / w('#pw')]; });
+    assert.ok(Math.abs(shares[0] - 0.25) < 0.02 && Math.abs(shares[1] - 0.5) < 0.02, String(shares));
+    assert.equal(await page.locator('#bare .formitem-labelBox').isVisible(), false);
+    assert.equal(await page.locator('#bare input').isVisible(), true);
 });
 
 test('Upload holds its list: a picked file is sent, refused ones are kept, the bin takes one out', async () => {

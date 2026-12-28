@@ -44,3 +44,12 @@ test('a FormItem counts the first change after a control that started with no va
     assert.match(code, /const started = useRef\(false\);/);
     assert.match(code, /const first = !started\.current; started\.current = true;/);
 });
+
+test('a FormItem takes dependencies, noStyle and the column widths', () => {
+    const code = source('formitem');
+    assert.match(code, /dependencies\?: string\[\];/);
+    assert.match(code, /noStyle\?: boolean;/);
+    assert.match(code, /labelCol\?: FormCol;/);
+    assert.match(code, /form\?\.subscribe\(/);
+    assert.match(code, /brokenRule\(rules, value, getFieldValue\)/);
+});
