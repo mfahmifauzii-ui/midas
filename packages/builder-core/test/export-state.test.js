@@ -97,3 +97,12 @@ test('antd DatePicker and TimePicker hold their value and draw their own popup',
     assert.match(tsxOf('antd-time-picker'), /childrenProp \?\? <TimePanel /);
     assert.match(tsxOf('antd-time-panel'), /\n  defaultValue\?: string;/);
 });
+
+test('antd Table draws its rows from columns and dataSource', () => {
+    const m = modelFor(TEMPLATES.get('antd-table'));
+    const out = generateComponent(m.template, m.binding, m.variables, 'C', m.frame, x => m.created.filter(n => n.parentId === x), { composed: id => modelFor(TEMPLATES.get(id)).binding });
+    assert.deepEqual(out.problems, []);
+    const tsx = out.files['C.tsx'];
+    for (const prop of ['columns?: CColumn[]', 'dataSource?: any[]', 'rowSelection?:', 'loading?: boolean']) assert.ok(tsx.includes(prop), prop);
+    assert.match(tsx, /const rows = rowsProp \?\? \(data \? shown\.map/);
+});

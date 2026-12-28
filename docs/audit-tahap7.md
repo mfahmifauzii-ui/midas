@@ -129,7 +129,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Collapse | selesai (2026-12-28): `items`, `activeKey`, `defaultActiveKey`, `onChange` |
 | Menu | `items`, `selectedKeys`, `onClick`, `onSelect` selesai (2026-12-28). Belum: `openKeys`, `onOpenChange` |
 | Tree | `treeData`, `selectedKeys`, `checkedKeys`, `expandedKeys`, `onSelect`, `onCheck`, `onExpand`, `loadData` |
-| Table | `columns`, `dataSource`, `rowSelection`, `onChange` (export hanya menerima baris jadi) |
+| Table | `columns` (title, dataIndex, render, width, sorter), `dataSource`, `rowKey`, `rowSelection`, `pagination`, `loading`, `onChange` selesai (2026-12-28). Belum: filter per kolom dan expandable dari data |
 | Pagination | `current`, `defaultCurrent`, `onChange(page, pageSize)`, nomor halaman selesai (2026-12-28). Belum: `onShowSizeChange`, size changer masih slot |
 | Time Picker | `value`, `defaultValue`, `onChange`, `open`/`onOpenChange` selesai (2026-12-28) |
 | Date Picker | `value`, `defaultValue`, `onChange`, `open`/`onOpenChange` selesai (2026-12-28) |

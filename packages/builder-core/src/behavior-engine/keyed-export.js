@@ -44,10 +44,10 @@ export function itemPartOf(template, binding, variables, bindingOf, { registry, 
         const mine = collectionOf(binding.variables?.[from]), theirs = collectionOf(own.variables?.[to]);
         if (!mine || !theirs) return;
         maps[to] = Object.fromEntries(mine.modes.map(m => [m.id, modeNamed(theirs, m.name)?.id]));
-        passed.push(` ${to}={FOLLOW_${slotId}.${to}[${from} ?? ""]}`);
+        passed.push(` ${to}={FOLLOW_${def.as ?? slotId}.${to}[${from} ?? ""]}`);
     };
     for (const [to, from] of Object.entries(slot.seed?.[0]?.follow ?? {})) follow(to, from);
-    for (const [key, spec] of Object.entries(slot.propagate ?? {})) {
+    for (const [key, spec] of Object.entries(def.followOnly ? {} : slot.propagate ?? {})) {
         if (spec.only && !spec.only.includes(child.id)) continue;
         const from = typeof spec === 'string' ? key : spec.from ?? key, to = typeof spec === 'string' ? spec : spec.prop;
         const source = template.props[from];
@@ -61,7 +61,7 @@ export function itemPartOf(template, binding, variables, bindingOf, { registry, 
         else if (spec.is !== undefined) passed.push(` ${to}={${from} === ${JSON.stringify(spec.is)}}`);
         else if (spec.map !== undefined) passed.push(` ${to}={(${JSON.stringify(spec.map)} as Record<string, ${child.props[to].type === 'boolean' ? 'boolean' : child.props[to].options ? child.props[to].options.map(o => `'${o}'`).join(' | ') : 'string'}>)[String(${from})]}`);
     }
-    return { id: slotId, name: componentNameOf(child), passed: passed.join(''), maps };
+    return { id: def.as ?? slotId, name: componentNameOf(child), passed: passed.join(''), maps };
 }
 
 /** The mode maps of the item parts, as module constants. */

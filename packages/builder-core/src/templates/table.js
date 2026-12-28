@@ -10,6 +10,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 /** @type {TemplateSchema} */
 export const TABLE = {
     id: 'antd-table',
+    data: { head: 'head', rows: 'rows', pagination: 'pagination', loading: 'loadingView', empty: 'emptyView' },
     name: 'Table',
     element: { tag: 'div', attrs: { role: 'table' }, blockClickProps: [] },
     anatomy: [
