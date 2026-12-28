@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form'];
+const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-drawer'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -28,7 +28,7 @@ test.before(async () => {
     const files = Object.assign({}, ...IDS.map(exportOf));
     const css = Object.entries(files).filter(([f]) => f.endsWith('.css')).map(([, text]) => text).join('\n');
     for (const [file, text] of Object.entries(files)) writeFileSync(resolve(DIR, file), file.endsWith('.css') ? '' : text);
-    writeFileSync(resolve(DIR, 'entry.jsx'), `import React from 'react';
+    writeFileSync(resolve(DIR, 'entry.jsx'), `import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Tabs } from './Tabs.tsx';
 import { Collapse } from './Collapse.tsx';
@@ -43,6 +43,19 @@ import { Form } from './Form.tsx';
 import { FormItem } from './FormItem.tsx';
 import { Input } from './Input.tsx';
 import { Button } from './Button.tsx';
+import { Dialog } from './Dialog.tsx';
+import { Drawer } from './Drawer.tsx';
+
+function Modals() {
+  const [dialog, setDialog] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  return (<>
+    <button id="openDialog" onClick={() => setDialog(true)}>dialog</button>
+    <button id="openDrawer" onClick={() => setDrawer(true)}>drawer</button>
+    <Dialog id="modal" open={dialog} centered title="Sure?" onOk={() => say('ok')} onClose={() => { say('closed'); setDialog(false); }} />
+    <Drawer id="side" open={drawer} placement="left" title="Side" onClose={() => { say('drawerClosed'); setDrawer(false); }} />
+  </>);
+}
 const people = Array.from({ length: 12 }, (_, i) => ({ key: 'p' + i, name: 'Name ' + String(i).padStart(2, '0'), age: (i * 7) % 12 }));
 window.log = [];
 const say = (...a) => window.log.push(a);
@@ -60,6 +73,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
     <FormItem name="user" label="User" rules={[{ required: true, message: 'Say who' }]}><Input id="user" /></FormItem>
     <FormItem name="city" label="City" rules={[{ required: true, message: 'Say where' }]}><Input id="city" /></FormItem>
   </Form>
+  <Modals />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
@@ -208,5 +222,27 @@ test('Form collects its items\' values: initialValues, rules, onFinish', async (
     const said = await log();
     assert.deepEqual(said.at(-1), ['finish', { user: 'ann', city: 'Bandung' }]);
     assert.ok(said.some(x => x[0] === 'change'));
+    assert.deepEqual(page.errors, []);
+});
+
+test('Dialog and Drawer follow open: mask, centre, edge, close by mask and Escape', async () => {
+    await log();
+    assert.equal(await page.locator('#modal').count(), 0);
+    await page.locator('#openDialog').click();
+    const vw = page.viewportSize();
+    const box = await page.locator('#modal').boundingBox();
+    assert.ok(Math.abs(box.x + box.width / 2 - vw.width / 2) < 2 && Math.abs(box.y + box.height / 2 - vw.height / 2) < 2, 'centred');
+    await page.mouse.click(5, 5);
+    await page.locator('#modal').waitFor({ state: 'detached' });
+    await page.locator('#openDialog').click();
+    await page.locator('#modal').getByRole('button', { name: 'OK' }).click();
+    await page.locator('#modal').waitFor({ state: 'detached' });
+    await page.locator('#openDrawer').click();
+    await page.waitForTimeout(700);
+    const side = await page.locator('#side').boundingBox();
+    assert.ok(Math.abs(side.x) < 1 && Math.abs(side.height - vw.height) < 2, JSON.stringify(side));
+    await page.keyboard.press('Escape');
+    await page.locator('#side').waitFor({ state: 'detached' });
+    assert.deepEqual((await log()).map(x => x[0]), ['closed', 'ok', 'closed', 'drawerClosed']);
     assert.deepEqual(page.errors, []);
 });

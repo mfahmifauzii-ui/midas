@@ -69,15 +69,17 @@ export const DIALOG = {
         { id: 'skeleton', name: 'Skeleton', description: 'The Skeleton shown while loading', holds: 'instance', min: 0, max: 1, accepts: ['antd-skeleton'], onlyAccepts: true, fill: true, layout: 'vertical', parent: 'loadingBox', seed: [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }] },
     ],
     tokens: {
-        fromSize: ['bg', 'fg', 'fgSecondary', 'closeFg', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
+        fromSize: ['maskBg', 'bg', 'fg', 'fgSecondary', 'closeFg', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
     },
     tokenKinds: {
+        maskBg: 'color',
         bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', shadow: 'effect',
         padding: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', closeSize: 'length',
         titleTypography: 'typography', bodyTypography: 'typography',
     },
     // The metrics are the Size ladder (xs to xl): padding, gap, the close icon and the typography. Font and radius follow the same Midas steps as Card and Alert.
     tokenRoles: {
+        maskBg: 'bg-mask',
         bg: 'bg-elevated',
         fg: 'fg',
         fgSecondary: 'fg',
@@ -105,6 +107,8 @@ export const DIALOG = {
         exit: { duration: 'var(--motion-duration-slow)', timing: 'var(--motion-easing-out)', to: { opacity: '0', transform: 'scale(0.9)' } },
     },
     dismissKey: { key: 'Escape', prop: 'closeOnEsc' },
+    // The export's `open` draws the panel over this mask (modal-export.js).
+    modal: { mask: 'maskBg', place: 'center' },
     display: {
         root: { fill: 'bg', radius: 'radius', shadow: 'shadow', paddingX: 'padding', paddingY: 'paddingY', gap: 'gap' },
         header: { gap: 'gap' },

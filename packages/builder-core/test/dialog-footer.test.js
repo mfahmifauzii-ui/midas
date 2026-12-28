@@ -35,7 +35,7 @@ test('the export draws them with the Button: OK spins while confirmLoading or on
     const tsx = out.files['Dialog.tsx'];
     assert.match(tsx, /loading=\{confirmLoading \|\| confirming\}/);
     assert.match(tsx, /const cancel = \(\) => \{ onCancel\?\.\(\); setDismissed\(true\); onClose\?\.\(\); \};/);
-    assert.match(tsx, /try \{ await onConfirm\?\.\(\); setDismissed\(true\); onClose\?\.\(\); \}/);
+    assert.match(tsx, /try \{ await \(onOk \?\? onConfirm\)\?\.\(\); setDismissed\(true\); onClose\?\.\(\); \}/);
 });
 
 test('in Play a press on a composed Button outside any popup dismisses the root that holds it', () => {

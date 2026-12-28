@@ -70,15 +70,17 @@ export const DRAWER = {
         { id: 'footerContent', name: 'Footer', description: 'Buttons at the end of the footer', holds: 'instance', min: 0, max: 2, accepts: ['button'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', box: 'footerBox', seed: [{ template: 'button', props: { label: 'OK' }, follow: { size: 'size' } }] },
     ],
     tokens: {
-        fromSize: ['bg', 'fg', 'fgSecondary', 'closeFg', 'border', 'borderWidth', 'shadow', 'shadowLeft', 'shadowTop', 'shadowBottom', 'padding', 'gap', 'closeSize', 'titleTypography'],
+        fromSize: ['maskBg', 'bg', 'fg', 'fgSecondary', 'closeFg', 'border', 'borderWidth', 'shadow', 'shadowLeft', 'shadowTop', 'shadowBottom', 'padding', 'gap', 'closeSize', 'titleTypography'],
     },
     tokenKinds: {
+        maskBg: 'color',
         bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', border: 'color', shadow: 'effect', shadowLeft: 'effect', shadowTop: 'effect', shadowBottom: 'effect',
         borderWidth: 'length', padding: 'length', gap: 'length', closeSize: 'length',
         titleTypography: 'typography',
     },
     // Modula: header padding 24, section gap 8 at md (the gap grows with Size). Square corners: the panel sits against the window edge.
     tokenRoles: {
+        maskBg: 'bg-mask',
         bg: 'bg-elevated',
         fg: 'fg',
         fgSecondary: 'fg-secondary',
@@ -111,6 +113,8 @@ export const DRAWER = {
         exit: { duration: 'var(--motion-duration-slow)', timing: 'var(--motion-easing-out)', to: { transform: 'translateX(100%)' }, by: { prop: 'placement', to: OFF_EDGE } },
     },
     dismissKey: { key: 'Escape', prop: 'closeOnEsc' },
+    // The export's `open` draws the panel over this mask (modal-export.js).
+    modal: { mask: 'maskBg', place: 'side' },
     display: {
         root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', shadow: 'shadow', paddingX: 'padding', paddingY: 'padding', gap: 'gap' },
         header: { gap: 'gap' },
