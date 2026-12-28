@@ -120,7 +120,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 
 | Komponen | Belum ada |
 |---|---|
-| Input, AutoComplete, InputNumber | `onChange`, `defaultValue`: input export tidak bisa diketik |
+| Input, AutoComplete, InputNumber | selesai (2026-12-28): `value`, `defaultValue`, `onChange` |
 | Checkbox, Radio, Switch | `onChange`, `defaultChecked` (hanya `onClick`); Checkbox dan Radio tanpa `<input>` native (`name`, `required`) |
 | Segmented | `options`, `value`, `defaultValue`, `onChange` |
 | Slider | `onChange`, `onChangeComplete`, `defaultValue`; tidak bisa digeser |

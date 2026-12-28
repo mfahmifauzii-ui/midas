@@ -323,6 +323,28 @@ function reportLinesOf(template, choice, code) {
     return ['  const report = useContext(FormValueContext);', `  useEffect(() => { report?.(${value}); }, [${deps}]);`];
 }
 
+/**
+ * A typed field's value, held by the component until the host gives it (antd's value and defaultValue): the lines that hold it, taken before anything reads the value.
+ * A number field commits and steps within its limits, and reports the number.
+ */
+function heldValueLines(template, params) {
+    const control = controlOf(template);
+    if (!control) return [];
+    const at = params.findIndex(x => x === control.value || x.startsWith(`${control.value} = `));
+    const initial = params[at].includes(' = ') ? params[at].slice(params[at].indexOf(' = ') + 3) : '""';
+    params[at] = `${control.value}: valueProp`;
+    params.push('defaultValue', 'onChange');
+    const lines = [`  const [innerValue, setInnerValue] = useState<string>(defaultValue ?? ${initial});`, `  const ${control.value} = valueProp ?? innerValue;`];
+    if (!control.number) return lines;
+    const { min, max, step, precision } = control.number;
+    return [...lines,
+        '  const [draft, setDraft] = useState<string | null>(null);',
+        `  const limits = { min: ${min} ?? null, max: ${max} ?? null, precision: ${precision} ?? null };`,
+        `  const hold = (next: string) => { if (next === ${control.value}) return; setInnerValue(next); onChange?.(next === "" ? null : Number(next)); };`,
+        `  const stepBy = (by: number) => { setDraft(null); hold(commitNumber(String((Number(${control.value}) || 0) + by * Number(${step})), ${control.value}, limits)); };`,
+    ];
+}
+
 /** The popup of a choice's own options box, when its trigger can be searched. */
 function searchedPopupOf(template, choice) {
     return (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id);
@@ -958,6 +980,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     // antd's Input: Enter in the field, and a press on the clear icon.
     if (controlOf(template)) lines.push('  onPressEnter?: KeyboardEventHandler<HTMLInputElement | HTMLTextAreaElement>;');
+    // antd's uncontrolled field: the component holds what is typed until the host gives the value.
+    if (controlOf(template)) lines.push('  defaultValue?: string;', controlOf(template).number ? '  onChange?: (value: number | null) => void;' : '  onChange?: (e: ReactChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;');
     if (clearIconOf(template)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
     if (template.search) lines.push(`  ${template.search}?: (value: string) => void;`);
@@ -988,12 +1012,12 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (shownValueOf(template, cascade)) lines.push(`  value?: ${shownValueOf(template, cascade).type};`);
     if (template.dateField?.presets) lines.push('  /** A preset of the popup was picked: the date it says (antd presets), `start – end` for a range. */', '  onChange?: (value: string) => void;');
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(template.dateField?.presets ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange', 'displayRender'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...(controlOf(template) ? ['onPressEnter'] : []), ...(clearIconOf(template) ? ['onClear'] : []), ...(template.search ? [template.search] : []), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), ...(template.element.wraps ? ['loading'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(template.dateField?.presets ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange', 'displayRender'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...(controlOf(template) ? ['onPressEnter', 'defaultValue', 'onChange'] : []), ...(clearIconOf(template) ? ['onClear'] : []), ...(template.search ? [template.search] : []), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), ...(template.element.wraps ? ['loading'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name])), ...(controlOf(template) ? ['KeyboardEventHandler'] : [])];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
-        `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : [])])].sort().join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) ? ['useState'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : controlOf(template) && !controlOf(template).number ? ['ChangeEvent as ReactChangeEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
         ...(rows.length ? ["import { descriptionsRuntime } from './descriptionsRuntime';"] : []),
@@ -1084,7 +1108,7 @@ function pressHandlerJsx(template, slot) {
     if (entry.clear) return ` onClick={() => { onClear?.(); }}`;
     if (entry.calendar !== undefined) return ` onClick={() => { onCalendar?.("${entry.calendar}"); }}`;
     if (entry.resize) return ` onPointerDown={(e) => { ${disabled ? `if (${disabled}) return; ` : ''}const drag = startResizeDrag(e.currentTarget.closest("[data-field-box]")!, e.clientY, (el: Element) => getComputedStyle(el)); if (!drag) return; e.preventDefault(); const move = (m: PointerEvent) => drag.move(m.clientY); const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); }}`;
-    return entry.toggle !== undefined ? ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${toggleCallback(entry.toggle)}?.(!${entry.toggle}); }}` : ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}onStep?.(${entry.pageStep !== undefined ? JSON.stringify(entry.pageStep) : entry.step}); }}`;
+    return entry.toggle !== undefined ? ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${toggleCallback(entry.toggle)}?.(!${entry.toggle}); }}` : ` onClick={() => { ${disabled ? `if (!(${disabled})) ` : ''}${entry.step !== undefined && controlOf(template)?.number ? `stepBy(${entry.step}); ` : ''}onStep?.(${entry.pageStep !== undefined ? JSON.stringify(entry.pageStep) : entry.step}); }}`;
 }
 
 /**
@@ -1337,6 +1361,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (shownValueOf(template, cascade)) params.push('value');
     if (template.dateField?.presets) params.push('onChange');
     if (cascade) params.push('options', 'value', 'defaultValue', 'onChange', 'displayRender');
+    const heldLines = heldValueLines(template, params);
     // A form control's status: its own when given, else its FormItem's.
     const statusAt = formStatus === null ? -1 : params.findIndex(x => x === 'status' || x.startsWith('status = '));
     if (statusAt >= 0) params[statusAt] = 'status: statusProp';
@@ -1548,7 +1573,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             if (!textPropOfKey(template, slot.id) && !template.props[slot.id] && !isControl && !slot.text?.overflow && !slot.text?.range && !slot.text?.number && !slot.text?.percent && maxedOf(template)?.text !== slot.id && typeof slot.defaultText !== 'string') problems.push({ slot: slot.id, reason: 'no-prop' });
             // A control slot is an input holding the value prop (and the placeholder beside it), not a span.
             const label = control && control.slot === slot.id
-                ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `defaultValue={${control.value}} key={${control.value}} data-committed={${control.value}}` : `value={${control.value}}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={(e) => { const next = commitNumber(e.target.value, e.target.dataset.committed ?? "", { min: ${control.number.min} ?? null, max: ${control.number.max} ?? null, precision: ${control.number.precision} ?? null }); e.target.value = next; e.target.dataset.committed = next; onCommit?.(next); }}` : ''} disabled={${disabledAttr}} onKeyDown={(e) => { if (e.key === "Enter") onPressEnter?.(e as never); }} />`
+                ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `value={draft ?? ${control.value}} onChange={(e) => setDraft(e.target.value)}` : `value={${control.value}} onChange={(e) => { setInnerValue(e.target.value); onChange?.(e); }}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onBlur={() => { if (draft === null) return; const next = commitNumber(draft, ${control.value}, limits); setDraft(null); hold(next); onCommit?.(next); }}` : ''} disabled={${disabledAttr}} onKeyDown={(e) => { if (e.key === "Enter") onPressEnter?.(e as never);${control.number ? ' if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); stepBy(e.key === "ArrowUp" ? 1 : -1); }' : ''} }} />`
                 : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : slot.text?.range ? rangeJsx(slot.text.range) : slot.text?.percent ? percentJsx(slot.text.percent) : maxedOf(template)?.text === slot.id ? moreJsx(maxedOf(template)) : slot.text?.number ? numberJsx(slot.text.number) : (choice && slot.id === choice.slot.mirror) || (cascade && slot.id === cascade.slot.mirror) ? '{shown}' : slot.id === shownValueOf(template, cascade)?.text ? `{${shownValueOf(template, cascade).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
@@ -1787,6 +1812,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(tagMap ? [`  const Tag = (TAGS[${template.element.tagBy.prop} ?? ""] ?? ${JSON.stringify(fixedTag)}) as '${fixedTag}';`] : []),
         ...(template.element.codeProps ? [`  const Tag = (component ?? '${fixedTag}') as '${fixedTag}';`] : []),
         ...statusLines,
+        ...heldLines,
         ...ruleLines,
         ...derivedLines,
         ...controlLines,
@@ -3468,6 +3494,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (calendar) jsx = calendarExportJsx(jsx, template, calendar);
     if (template.delay) jsx = delayExportJsx(jsx, template.delay);
     // The clear button of a choice slot empties its value before it tells the host.
+    if (controlOf(template) && !controlOf(template).number) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', 'onClick={() => { setInnerValue(""); onChange?.({ target: { value: "" } } as ReactChangeEvent<HTMLInputElement>); onClear?.(); }}');
     if (choice) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose(${choice.many !== undefined ? `${choice.many} ? [] : null` : choice.multiple ? '[]' : 'null'}); onClear?.(); }}`);
     // The clear button of a Cascader drawn from data empties its value too.
     if (cascade) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose([]); onClear?.(); }}`);

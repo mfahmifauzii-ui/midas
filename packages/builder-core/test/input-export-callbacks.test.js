@@ -14,7 +14,7 @@ test('the exported Input reports Enter and its clear icon (antd onPressEnter, on
     assert.match(code, /onPressEnter\?: KeyboardEventHandler<HTMLInputElement \| HTMLTextAreaElement>;/);
     assert.match(code, /onClear\?: \(\) => void;/);
     assert.match(code, /onKeyDown=\{\(e\) => \{ if \(e\.key === "Enter"\) onPressEnter\?\.\(e as never\); \}\}/);
-    assert.match(code, /className="input-clear" onClick=\{\(\) => \{ onClear\?\.\(\); \}\}/);
+    assert.match(code, /className="input-clear" onClick=\{\(\) => \{ setInnerValue\(""\); onChange\?\.\(\{ target: \{ value: "" \} \} as ReactChangeEvent<HTMLInputElement>\); onClear\?\.\(\); \}\}/);
 });
 
 test('InputNumber reports Enter but has no clear icon', () => {

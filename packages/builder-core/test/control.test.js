@@ -45,7 +45,7 @@ test('a control names a text slot and its value and placeholder string props', (
 test('the component renders a control slot as an input, not a span', () => {
     const template = controlled();
     const { files } = generateComponent(template, model.binding, variables, 'Input', master(template), () => []);
-    assert.match(files['Input.tsx'], /<input className="input-label" value=\{value\} placeholder=\{placeholder\} disabled=\{disabled\} onKeyDown=\{\(e\) => \{ if \(e\.key === "Enter"\) onPressEnter\?\.\(e as never\); \}\} \/>/);
+    assert.match(files['Input.tsx'], /<input className="input-label" value=\{value\} onChange=\{\(e\) => \{ setInnerValue\(e\.target\.value\); onChange\?\.\(e\); \}\} placeholder=\{placeholder\} disabled=\{disabled\} onKeyDown=\{\(e\) => \{ if \(e\.key === "Enter"\) onPressEnter\?\.\(e as never\); \}\} \/>/);
     assert.doesNotMatch(files['Input.tsx'], /<span className="input-label">/);
 });
 
@@ -55,7 +55,7 @@ test('a control without a placeholder omits the attribute', () => {
     delete template.control.placeholder;
     assert.deepEqual(validateTemplateSchema(template).filter(p => p.includes('control')), []);
     const { files } = generateComponent(template, model.binding, variables, 'Input', master(template), () => []);
-    assert.match(files['Input.tsx'], /<input className="input-label" value=\{value\} disabled=\{disabled\} onKeyDown=\{\(e\) => \{ if \(e\.key === "Enter"\) onPressEnter\?\.\(e as never\); \}\} \/>/);
+    assert.match(files['Input.tsx'], /<input className="input-label" value=\{value\} onChange=\{\(e\) => \{ setInnerValue\(e\.target\.value\); onChange\?\.\(e\); \}\} disabled=\{disabled\} onKeyDown=\{\(e\) => \{ if \(e\.key === "Enter"\) onPressEnter\?\.\(e as never\); \}\} \/>/);
 });
 
 test('Play draws a control slot as an input holding the value, while the canvas keeps the text layer', async () => {

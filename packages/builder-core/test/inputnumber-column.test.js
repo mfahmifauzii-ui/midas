@@ -44,8 +44,8 @@ test('blur in Play: empty -> letters -> blur = empty, 3 -> letters -> blur = 3, 
 
 test('blur in the export: an uncontrolled input that remembers the committed value and embeds the same function Play runs', () => {
     const jsx = exported().files['InputNumber.tsx'];
-    assert.match(jsx, /defaultValue=\{value\} key=\{value\} data-committed=\{value\}/);
-    assert.match(jsx, /onBlur=\{\(e\) => \{ const next = commitNumber\(e\.target\.value, e\.target\.dataset\.committed \?\? "", \{ min: min \?\? null, max: max \?\? null, precision: precision \?\? null \}\);/);
+    assert.match(jsx, /value=\{draft \?\? value\} onChange=\{\(e\) => setDraft\(e\.target\.value\)\}/);
+    assert.match(jsx, /onBlur=\{\(\) => \{ if \(draft === null\) return; const next = commitNumber\(draft, value, limits\);/);
     assert.match(jsx, /onCommit\?\.\(next\)/);
     // The embedded source is the real function, so it behaves as the tested one does.
     const source = /const commitNumber = (function commitNumber[\s\S]*?\n\});/.exec(jsx)?.[1];

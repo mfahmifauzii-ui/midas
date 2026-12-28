@@ -234,6 +234,8 @@
 - Popconfirm (`antd-popconfirm`, 2026-12-23): Cancel/OK are Button instances; a slot's `compose` (compose.js) writes their text and `okType` Variant/Color on the canvas and makes the export import `Button` (`generateComponent` option `composed`; Play passes `cssOnly`). Mode names match case-insensitively (`modeNamed`). A popup may be `controlled`, `triggerBy` an enum prop and `arrowIf` a boolean; a placed popup is content, not an option list. Exports default every variable prop to the master's mode. Not built: `pointAtCenter`.
 - Descriptions (`antd-descriptions` + `antd-descriptions-item`, 2026-12-24): a title and Extra over a `columnRow` box; a slot's `rowSpans` makes the sync write each item's Col span, per breakpoint too (`descriptionColSpans`: span, `filled`, last item widened). Bordered is a state: the box fill shows through 1px gaps, labels hold a `labelWidth` minimum (antd auto-sizes the column). The export takes `items` and draws `DescriptionsItem`; its rows rule is a `.ts` file beside it.
 
+- Export holds state like antd (2026-12-28): a typed field has `defaultValue`/`onChange` (InputNumber `onChange(number|null)`), `value` given keeps it the host's (`heldValueLines`, codegen.js). Browser: `control-state-export.browser.test.mjs`. Open gaps are listed in `docs/audit-tahap7.md`, Masih terbuka (checked against antd's types).
+
 ## Code map
 
 - Button template: `packages/builder-core/src/templates/button.js`. Engine: `packages/builder-core/src/behavior-engine/` (`codegen.js`, `preview.js`, `anatomy.js`, `icon-slot.js`, `display.js`).
