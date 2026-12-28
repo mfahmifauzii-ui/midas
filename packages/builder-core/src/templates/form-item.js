@@ -17,6 +17,8 @@ export const FORM_ITEM = {
     primarySlot: 'label',
     // Runs `rules` on its control's value in the export.
     validation: true,
+    // Inside a Form the item writes its value under `name` and starts from the form's initialValues.
+    formField: { name: 'name', children: 'children' },
     element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'labelBox', kind: 'frame', layout: 'horizontal' },
@@ -39,6 +41,7 @@ export const FORM_ITEM = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         label: { source: 'literal', type: 'string', default: 'Label', node: { key: 'label', field: 'text' } },
         required: { source: 'literal', type: 'boolean', default: false },
+        name: { source: 'literal', type: 'string', default: '' },
         requiredMark: { source: 'literal', type: 'string', default: '*', node: { key: 'requiredMark', field: 'text' }, visibleIf: { prop: 'required', is: true } },
         tooltip: { source: 'literal', type: 'string', default: '' },
         hasTooltip: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'tooltip', empty: false } } },

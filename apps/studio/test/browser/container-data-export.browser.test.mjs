@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree'];
+const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -39,6 +39,10 @@ import { DatePicker } from './DatePicker.tsx';
 import { TimePicker } from './TimePicker.tsx';
 import { Table } from './Table.tsx';
 import { Tree } from './Tree.tsx';
+import { Form } from './Form.tsx';
+import { FormItem } from './FormItem.tsx';
+import { Input } from './Input.tsx';
+import { Button } from './Button.tsx';
 const people = Array.from({ length: 12 }, (_, i) => ({ key: 'p' + i, name: 'Name ' + String(i).padStart(2, '0'), age: (i * 7) % 12 }));
 window.log = [];
 const say = (...a) => window.log.push(a);
@@ -52,11 +56,15 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <TimePicker id="time" onChange={v => say('time', v)} />
   <Table id="table" dataSource={people} columns={[{ title: 'Name', dataIndex: 'name' }, { title: 'Age', dataIndex: 'age', sorter: (a, b) => a.age - b.age, render: v => <b>{v} years</b> }]} rowSelection={{ onChange: keys => say('keys', keys) }} onChange={(p, f, sorter) => say('table', p.current, sorter.order ?? '')} />
   <Tree id="tree" checkable defaultExpandedKeys={['root']} treeData={[{ key: 'root', title: 'Root', children: [{ key: 'one', title: 'One' }, { key: 'two', title: 'Two', children: [{ key: 'deep', title: 'Deep' }] }] }]} onSelect={k => say('select', k)} onCheck={k => say('check', k)} onExpand={k => say('expand', k)} />
+  <Form id="form" initialValues={{ user: 'ann' }} onFinish={v => say('finish', v)} onFinishFailed={i => say('failed', i.values)} onValuesChange={c => say('change', c)} actions={<Button id="send" htmlType="submit" label="Send" />}>
+    <FormItem name="user" label="User" rules={[{ required: true, message: 'Say who' }]}><Input id="user" /></FormItem>
+    <FormItem name="city" label="City" rules={[{ required: true, message: 'Say where' }]}><Input id="city" /></FormItem>
+  </Form>
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
     browser = await launchBrowser();
-    page = await browser.newPage({ viewport: { width: 500, height: 2600 } });
+    page = await browser.newPage({ viewport: { width: 500, height: 3000 } });
     page.errors = [];
     page.on('pageerror', e => page.errors.push(e.message));
     await page.setContent('<!doctype html><html><body style="margin:0;font-family:Inter,sans-serif"><div id="app"></div></body></html>');
@@ -186,5 +194,19 @@ test('Tree from treeData: opens, selects and checks as antd', async () => {
     await row('Deep').locator('.checkbox').click();
     assert.equal(await row('Root').locator('.checkbox').getAttribute('aria-checked'), 'mixed');
     assert.deepEqual(await log(), [['expand', ['root', 'two']], ['select', ['two']], ['check', ['root', 'one', 'two', 'deep']], ['check', ['one']]]);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Form collects its items\' values: initialValues, rules, onFinish', async () => {
+    await log();
+    assert.equal(await page.locator('#form input').first().inputValue(), 'ann');
+    await page.locator('#send').click();
+    assert.equal(await shown('Say where'), true);
+    assert.deepEqual((await log()).map(x => x[0]), ['failed']);
+    await page.locator('#form input').nth(1).fill('Bandung');
+    await page.locator('#send').click();
+    const said = await log();
+    assert.deepEqual(said.at(-1), ['finish', { user: 'ann', city: 'Bandung' }]);
+    assert.ok(said.some(x => x[0] === 'change'));
     assert.deepEqual(page.errors, []);
 });

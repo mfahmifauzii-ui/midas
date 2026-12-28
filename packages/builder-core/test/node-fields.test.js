@@ -123,7 +123,7 @@ test('the export carries them: typed props, a data attribute for the layout, cus
     assert.match(tsx, /layout\?: 'vertical' \| 'horizontal';/);
     assert.match(tsx, /labelGap\?: number;/);
     assert.match(tsx, /labelWidth\?: number \| null;/);
-    assert.match(tsx, /layout = "vertical"/);
+    assert.match(tsx, /const layout = layoutProp \?\? form\?\.layout \?\? 'vertical';/);
     assert.match(tsx, /labelGap = 8/);
     assert.match(tsx, /data-layout=\{layout\}/);
     assert.match(tsx, /style=\{\{ \.\.\.\{ '--fieldy-labelWidth': labelWidth == null \? undefined : `\$\{labelWidth\}px`, '--fieldy-labelGap': `\$\{labelGap\}px`, '--fieldy-rootFill': rootFill \?\? undefined, '--fieldy-labelBoxFill': labelBoxFill \?\? undefined, '--fieldy-root-gradient': rootGradient \? gradientLayerOf\(rootGradient\) : undefined, '--fieldy-labelBox-gradient': labelBoxGradient \? gradientLayerOf\(labelBoxGradient\) : undefined, '--fieldy-root-pattern': rootPattern \? patternLayerOf\(rootPattern\) : undefined, '--fieldy-labelBox-pattern': labelBoxPattern \? patternLayerOf\(labelBoxPattern\) : undefined \}, \.\.\.style \} as CSSProperties\}/);

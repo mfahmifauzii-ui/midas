@@ -8,6 +8,9 @@ Status (2026-12-28): ringkasan yang belum ada di bagian "Masih terbuka" (paling 
 
 ## Form dan input
 
+Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `initialValues`, `onFinish`, `onFinishFailed`, `onValuesChange`, `name` di FormItem. Belum: `Form.useForm` (instance), `onReset`, `scrollToFirstError`, `Form.List`, `requiredMark` di Form.
+
+
 | Komponen (template) | Sudah ada | Selisih dari antd |
 |---|---|---|
 | Input (`input`) | variant (outlined, filled, borderless, underlined seperti v6, 2026-12-27), status, size, value, placeholder, min/maxLength, allowClear, showCount, prefix, suffix, disabled, readOnly; kind text, password, textarea (rows, autoSize, resize) | `addonBefore`/`addonAfter` lewat Space.Compact + Space Addon (antd v5 sendiri mengarahkan ke Space.Compact); `count` (strategy, max, exceedFormatter); Password `visibilityToggle` (selalu ada mata); `onPressEnter` dan `onClear` di export selesai (2026-12-28) |
@@ -152,7 +155,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `disabledDate`, `placeholder`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
 | Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime`, `placeholder` |
 | Calendar | `cellRender`, `headerRender`, `showWeek`, `disabledDate`, `validRange` |
-| FormItem | `name`, `dependencies`, `noStyle`, `hidden`, `labelCol`/`wrapperCol`, `valuePropName`, `normalize` |
+| FormItem | `dependencies`, `noStyle`, `hidden`, `labelCol`/`wrapperCol`, `valuePropName`, `normalize` |
 | Avatar | `alt`, `gap`, `srcSet`, `onError`, `crossOrigin`, `draggable` |
 | List | `itemLayout: 'vertical'`, `grid` |
 | Card | `Card.Grid`, `tabList` sebagai data |

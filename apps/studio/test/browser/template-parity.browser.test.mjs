@@ -135,6 +135,7 @@ const CASES = [
     { name: 'Radio Group solid', id: 'antd-radio-group', deps: ['radio'], pixelShare: 0.12, props: { optionType: 'button', buttonStyle: 'solid' }, childBox: 'options', childProps: [{ checked: true }] },
     { name: 'Radio Group button checked', id: 'antd-radio-group', deps: ['radio'], pixelShare: 0.12, props: { optionType: 'button' }, childBox: 'options', childProps: [{}, { checked: true }] },
     { name: 'Checkbox Group', id: 'antd-checkbox-group', deps: ['checkbox'], pixelShare: 0.12 },
+    { name: 'Form', id: 'antd-form', deps: ['input', 'formitem', 'button'], pixelShare: 0.08 },
     { name: 'Result', id: 'antd-result', deps: ['button'], pixelShare: 0.08 },
     { name: 'Result error with content', id: 'antd-result', deps: ['button'], props: { status: 'error', title: 'Submission Failed', subTitle: 'Please check and modify the following information before resubmitting.', hasContent: true }, pixelShare: 0.08 },
     { name: 'Result 404', id: 'antd-result', deps: ['button'], props: { status: '404', title: '404', subTitle: 'Sorry, the page you visited does not exist.' } },

@@ -40,6 +40,7 @@ const MODELS = {
     'antd-radio-group': generated('antd-radio-group'),
     'antd-checkbox-group': generated('antd-checkbox-group'),
     'antd-result': generated('antd-result'),
+    'antd-form': generated('antd-form'),
     'antd-pagination': generated('antd-pagination'),
     'antd-pagination-item': generated('antd-pagination-item'),
     'antd-select-option': generated('antd-select-option'),

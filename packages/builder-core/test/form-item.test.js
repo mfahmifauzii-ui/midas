@@ -48,7 +48,7 @@ test('an instance of the master copies the slot frame, and the Behavior panel li
     assert.equal(copies.find(n => n.propBind?.slot === 'control').sourceId, nodes.find(n => n.propBind?.slot === 'control').id);
     assert.equal(copies.find(n => n.name === 'label').text, 'Email');
     const panel = instancePanel({ ...copies[0], behavior: { version: 2, props: { label: 'Email' } } }, f, model.collections, { size: 'md' });
-    assert.deepEqual(panel.rows.map(r => r.prop), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
+    assert.deepEqual(panel.rows.map(r => r.prop), ['size', 'label', 'required', 'name', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
     assert.equal(panel.templateId, 'formitem');
 });
 
@@ -80,7 +80,7 @@ test('an empty control slot is below its minimum, and a component that is not an
 test('the export is FormItem.tsx with the control as children, typed, and the label above it', () => {
     const { files, problems } = generateComponent(formItem, model.binding, variables, 'FormItem', { id: 'm', type: 'frame', layout: 'vertical' }, () => []);
     assert.deepEqual(problems, []);
-    assert.deepEqual(Object.keys(files).sort(), ['FormItem.css', 'FormItem.tsx', 'formRules.ts', 'formStatus.ts']);
+    assert.deepEqual(Object.keys(files).sort(), ['FormItem.css', 'FormItem.tsx', 'formContext.ts', 'formRules.ts', 'formStatus.ts']);
     const tsx = files['FormItem.tsx'];
     assert.match(tsx, /children\?: ReactNode;/);
     assert.match(tsx, /label\?: string;/);
@@ -101,6 +101,6 @@ test('a template with no icons list (a Custom schema may leave it out) still has
     TEMPLATES.set('bare', bare);
     try {
         const f = { ...frame(), behavior: { version: 2, templateId: 'bare', variables: { ...model.binding.variables } } };
-        assert.deepEqual(instancePanel({ behavior: { version: 2, props: {} } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop), ['size', 'label', 'required', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
+        assert.deepEqual(instancePanel({ behavior: { version: 2, props: {} } }, f, model.collections, { size: 'md' }).rows.map(r => r.prop), ['size', 'label', 'required', 'name', 'tooltip', 'layout', 'labelGap', 'help', 'extra', 'validateStatus', 'rules', 'validateTrigger', 'hasFeedback', 'disabled']);
     } finally { TEMPLATES.delete('bare'); }
 });

@@ -27,6 +27,7 @@ import { countedAttrs, countedHeld, countedImports, countedItemLines, countedMod
 import { pickerExportOf, pickerImports, pickerItemLines, pickerModuleLines, pickerPropLines, pickerProps, pickerStateLines } from './picker-export.js';
 import { tableExportOf, tableImports, tableItemLines, tableModuleLines, tablePaginationType, tablePropLines, tableProps, tableRenamed, tableStateLines, tableTypeLines } from './table-export.js';
 import { treeExportOf, treeImports, treeItemLines, treeModuleLines, treePropLines, treeProps, treeRenamed, treeStateLines, treeTypeLines } from './tree-export.js';
+import { FORM_CONTEXT_FILE, formImports, formJsx, formPropLines, formProps, formReport, formStateLines } from './form-export.js';
 
 /** The CSS justify-content of an alignment: start and end are the flex ends, centre is centre. */
 const justifyOf = side => (side === 'center' ? 'center' : `flex-${side}`);
@@ -133,7 +134,7 @@ const ELEMENT_TYPES = { button: ['ButtonHTMLAttributes', 'HTMLButtonElement'], i
 /** A box that puts a text between its items (an Input OTP's cells): the export takes a node there, or a function of the place. */
 const textBetweenOf = template => (template.slots ?? []).find(s => s.between !== undefined && s.between.kind === undefined)?.between.text;
 const nodeSeparatorOf = template => (template.slots ?? []).find(s => s.separator?.orient !== undefined)?.separator.prop;
-const slotPropsOf = template => (template.slots ?? []).filter(slot => !slot.compose && slot.chipsOf === undefined).map((slot, _, all) => ({ prop: all.length === 1 ? 'children' : slot.id, slot }));
+const slotPropsOf = template => (template.slots ?? []).filter(slot => !slot.compose && slot.chipsOf === undefined).map((slot, _, all) => ({ prop: slot.prop ?? (all.length === 1 ? 'children' : slot.id), slot }));
 /** The slots the template fills with another component of its own (a Popconfirm's Buttons), which the export imports and draws. */
 const composedSlotsOf = template => (template.slots ?? []).filter(slot => slot.compose);
 const setterOf = state => `set${state[0].toUpperCase()}${state.slice(1)}`;
@@ -1063,6 +1064,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (counted) lines.push(...countedPropLines(counted));
     if (table) lines.push(...tablePropLines(name));
     if (tree) lines.push(...treePropLines(name));
+    lines.push(...formPropLines(template));
     if (choice) {
         const value = choice.many !== undefined ? 'string | string[] | null' : choice.multiple ? 'string[]' : 'string | null';
         // antd's treeData: the nodes as a tree ({ title, value, children }), drawn as the flat list of nodes, each at its depth.
@@ -1114,12 +1116,12 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (template.dateField?.presets) lines.push('  /** A preset of the popup was picked: the date it says (antd presets), `start – end` for a range. */', '  onChange?: (value: string) => void;');
     lines.push('  className?: string;', '  style?: CSSProperties;');
     if (picker) lines.push(...pickerPropLines(picker, lines));
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(template.dateField?.presets ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange', 'displayRender'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...(controlOf(template) ? ['onPressEnter', 'defaultValue', 'onChange'] : []), ...(heldToggleOf(template) ? [`default${heldToggleOf(template).prop[0].toUpperCase()}${heldToggleOf(template).prop.slice(1)}`, 'onChange'] : []), ...(clearIconOf(template) ? ['onClear'] : []), ...(template.slider ? ['defaultValue', 'onChange', 'onChangeComplete'] : []), ...(keyed ? keyedProps(keyed) : []), ...(counted ? countedProps(counted) : []), ...(picker ? pickerProps() : []), ...(table ? tableProps() : []), ...(tree ? treeProps() : []), ...(template.search ? [template.search] : []), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), ...(template.element.wraps ? ['loading'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(template.dateField?.presets ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange', 'displayRender'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...(controlOf(template) ? ['onPressEnter', 'defaultValue', 'onChange'] : []), ...(heldToggleOf(template) ? [`default${heldToggleOf(template).prop[0].toUpperCase()}${heldToggleOf(template).prop.slice(1)}`, 'onChange'] : []), ...(clearIconOf(template) ? ['onClear'] : []), ...(template.slider ? ['defaultValue', 'onChange', 'onChangeComplete'] : []), ...(keyed ? keyedProps(keyed) : []), ...(counted ? countedProps(counted) : []), ...(picker ? pickerProps() : []), ...(table ? tableProps() : []), ...(tree ? treeProps() : []), ...formProps(template), ...(template.search ? [template.search] : []), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), ...(template.element.wraps ? ['loading'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(heldToggleOf(template) ? ['MouseEvent'] : []), ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name])), ...(controlOf(template) ? ['KeyboardEventHandler'] : [])];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) || heldToggleOf(template) ? ['useState'] : []), ...(template.slider ? ['useState', 'useRef'] : []), ...(keyed ? ['useState', 'isValidElement'] : []), ...(counted ? ['useState'] : []), ...(picker ? ['useState'] : []), ...(table ? ['useState', 'isValidElement'] : []), ...(tree ? ['useState'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
-        `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : controlOf(template) && !controlOf(template).number ? ['ChangeEvent as ReactChangeEvent'] : [])])].sort().join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) || heldToggleOf(template) ? ['useState'] : []), ...(template.slider ? ['useState', 'useRef'] : []), ...(keyed ? ['useState', 'isValidElement'] : []), ...(counted ? ['useState'] : []), ...(picker ? ['useState'] : []), ...(table ? ['useState', 'isValidElement'] : []), ...(tree ? ['useState'] : []), ...(template.form ? ['useRef'] : []), ...(template.formField ? ['useContext', 'cloneElement', 'isValidElement'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import type { ${[...new Set([...used, ...(template.formField ? ['ReactElement'] : []), ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : controlOf(template) && !controlOf(template).number ? ['ChangeEvent as ReactChangeEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
         ...(keyed ? keyedImports(keyed) : []),
@@ -1127,6 +1129,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ...(picker ? pickerImports(picker) : []),
         ...(table ? tableImports(table) : []),
         ...(tree ? treeImports(tree) : []),
+        ...formImports(template),
         ...(rows.length ? ["import { descriptionsRuntime } from './descriptionsRuntime';"] : []),
         `import './${name}.css';`,
         '',
@@ -1466,7 +1469,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         rename('help', 'helpGiven');
         params.push('rules', 'validateTrigger = ["change"]');
     }
-    const ruleLines = validatesOf(template) ? validationLines() : [];
+    const ruleLines = validatesOf(template) ? formReport(template, validationLines()) : [];
     const reportLines = reportLinesOf(template, choice, code);
     if (shownValueOf(template, cascade)) params.push('value');
     if (template.dateField?.presets) params.push('onChange');
@@ -1474,7 +1477,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (keyed) {
         params.push(...keyedProps(keyed));
     }
-    const heldLines = [...heldValueLines(template, params), ...(keyed ? keyedLines(keyed, name) : []), ...(counted ? countedStateLines(counted, params) : []), ...(picker ? pickerStateLines(picker, params) : []), ...(table ? tableStateLines(table, params, name) : []), ...(tree ? treeStateLines(tree, params) : [])];
+    const heldLines = [...heldValueLines(template, params), ...(keyed ? keyedLines(keyed, name) : []), ...(counted ? countedStateLines(counted, params) : []), ...(picker ? pickerStateLines(picker, params) : []), ...(table ? tableStateLines(table, params, name) : []), ...(tree ? treeStateLines(tree, params) : []), ...formStateLines(template, params)];
     // A form control's status: its own when given, else its FormItem's.
     const statusAt = formStatus === null ? -1 : params.findIndex(x => x === 'status' || x.startsWith('status = '));
     if (statusAt >= 0) params[statusAt] = 'status: statusProp';
@@ -1915,7 +1918,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     ].filter((attr, i, all) => { const name = /^([\w-]+)=/.exec(attr)?.[1]; return !name || all.findIndex(a => /^([\w-]+)=/.exec(a)?.[1] === name) === i; });
     const indent = (/** @type {string} */ text, /** @type {number} */ n) => text.split('\n').map(line => ' '.repeat(n) + line).join('\n');
     const [attrType, elementType] = ELEMENT_TYPES[fixedTag] ?? ['HTMLAttributes', `HTMLElementTagNameMap['${fixedTag}']`];
-    const renamed = new Set([...(keyed ? keyedRenames(keyed) : []), ...(counted ? [counted.prop] : []), ...(picker ? picker.renamed : []), ...(table ? tableRenamed(table) : []), ...(tree ? treeRenamed(tree) : [])]);
+    const renamed = new Set([...(keyed ? keyedRenames(keyed) : []), ...(counted ? [counted.prop] : []), ...(picker ? picker.renamed : []), ...(table ? tableRenamed(table) : []), ...(tree ? treeRenamed(tree) : []), ...(template.formField ? [template.formField.children] : [])]);
     const allParams = [...params, ...slotPropsOf(template).map(s => (renamed.has(s.prop) ? `${s.prop}: ${s.prop}Prop` : s.prop)), ...(template.element.codeProps ? ['component', 'flex'] : []), ...(template.element.wraps ? ['loading = true', 'children'] : []), 'className', 'style', '...rest'];
     const needsFilled = (template.slots ?? []).some(slot => slot.showEmpty !== true);
     // A template with sub-components is exported as the component with them on it, which needs the plain one under its own name first.
@@ -3633,6 +3636,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     // The clear button of a Cascader drawn from data empties its value too.
     if (counted && !counted.slot.window) jsx = jsx.replaceAll('e.preventDefault(); onChange?.(Math.min(', 'e.preventDefault(); pick(Math.min(');
     if (counted?.slot.window) jsx = jsx.replaceAll('onStep?.(', 'step(').replace('const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { step(to);', 'const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { onStep?.(to);');
+    jsx = formJsx(template, jsx);
     if (table) jsx = jsx.replace('(hasPagination === true) && <div', `(hasPagination === true || (data && ${table.pager} !== undefined)) && <div`);
     if (picker?.kind === 'field') jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', 'onClick={(e) => { e.stopPropagation(); commit(""); onClear?.(); }}').replaceAll('onChange?.(datePresetRuntime()', 'commit(datePresetRuntime()');
     if (cascade) jsx = jsx.replaceAll('onClick={() => { onClear?.(); }}', `onClick={(e) => { e.stopPropagation(); ${template.props.disabled ? 'if (disabled) return; ' : ''}choose([]); onClear?.(); }}`);
@@ -3646,6 +3650,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (calendar) helpers['calendarRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('calendarRuntime', '')}\n`;
     if (template.dateField?.presets) helpers['datePresetRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('datePresetRuntime', '')}\n`;
     if (formStatus !== null || providesStatus(template) || template.reportsValue === true) helpers['formStatus.ts'] = FORM_STATUS_FILE;
+    if (template.form || template.formField) helpers['formContext.ts'] = FORM_CONTEXT_FILE;
     if (validatesOf(template)) helpers['formRules.ts'] = FORM_RULES_FILE;
     return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: styled, ...helpers }, problems: [] };
 }
