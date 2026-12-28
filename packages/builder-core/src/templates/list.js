@@ -12,7 +12,7 @@ export const LIST = {
     id: 'list',
     name: 'List',
     primarySlot: 'header',
-    element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
+    element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [], grid: 'listBox' },
     anatomy: [
         { id: 'header', name: 'Header', kind: 'text', optional: true, managed: true, fill: true, typography: 'text', shownWhen: { prop: 'header', empty: false } },
         // The items frame: the List Item instances sit in it; the Separator's Dividers sit between them.
@@ -31,6 +31,8 @@ export const LIST = {
     props: {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         separator: { source: 'literal', type: 'boolean', default: true },
+        // antd's itemLayout: the items take it.
+        itemLayout: { source: 'literal', type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal' },
         header: { source: 'literal', type: 'string', default: '', node: { key: 'header', field: 'text' } },
         footer: { source: 'literal', type: 'string', default: '', node: { key: 'footer', field: 'text' } },
         bordered: { source: 'literal', type: 'boolean', default: false },
@@ -45,7 +47,7 @@ export const LIST = {
         // two List Items, never fewer than two, and the Plus row adds a List Item.
         {
             id: 'items', name: 'List Item', description: 'The List Item rows of the list', holds: 'instance', accepts: ['antd-list-item', 'antd-divider'], onlyAccepts: true, min: 2, start: 2, showEmpty: true,
-            layout: 'vertical', box: 'listBox', seed: [{ template: 'antd-list-item', props: { title: 'List item' }, follow: { size: 'size' } }],
+            layout: 'vertical', box: 'listBox', propagate: { itemLayout: 'itemLayout' }, seed: [{ template: 'antd-list-item', props: { title: 'List item' }, follow: { size: 'size' } }],
             // The Divider the Separator prop puts between two items: one per pair, kept in step with the items.
             separator: { template: 'antd-divider', prop: 'separator', follow: { size: 'size' } },
         },

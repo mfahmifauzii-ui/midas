@@ -1,7 +1,7 @@
 // antd props only the export takes, each asked for by the template: `element.autoSpace` names the label antd's autoInsertSpace spaces (two Chinese characters),
 // `element.picture` the image prop that gets alt and onError, a side panel (`modal.place`) takes `extra` at the end of its header, `element.nests` wraps content the
 // root overlays while its `spinning` holds (with its own `indicator`), `element.lineWidths` names the text lines antd's title.width and paragraph.width size, and
-// `element.strokeParts` the parts a line's strokeWidth sizes, `element.editable` the text label antd's editable turns into a field.
+// `element.grid` the items box antd's List grid lays out in columns, `element.strokeParts` the parts a line's strokeWidth sizes, `element.editable` the text label antd's editable turns into a field.
 import { anchorJsx, anchorPropLines, ANCHOR_PARAMS, crumbsCss, crumbsJsx, CRUMB_PARAMS, crumbPropLines } from './navigation-export.js';
 
 const extraOf = template => template.modal?.place === 'side';
@@ -13,6 +13,7 @@ export const codeParamsOf = template => [
     ...(template.element.nests ? ['indicator', 'children'] : []),
     ...(template.element.lineWidths ? ['titleWidth', 'paragraphWidth'] : []),
     ...(template.element.strokeParts ? ['strokeWidth'] : []),
+    ...(template.element.grid ? ['grid'] : []),
     ...(template.element.ownHref ? ['href'] : []),
     ...(template.element.editable ? ['editable'] : []),
     ...(template.element.autoPercent ? ['percent: percentProp = null'] : []),
@@ -40,6 +41,7 @@ export const codePropLinesOf = template => [
     ...(template.element.strokeParts ? ["  /** A line's thickness in pixels. */", '  strokeWidth?: number;'] : []),
     ...(template.element.autoPercent ? ["  /** 'auto' creeps toward 100 while spinning and never gets there (antd). */", "  percent?: number | 'auto' | null;"] : []),
     ...(template.element.percentPlace ? ["  /** Where a line's text sits: beside it at the start or the end, or centred under it. */", "  percentPosition?: { align?: 'start' | 'center' | 'end' };"] : []),
+    ...(template.element.grid ? ["  /** antd's grid: the items in `column` columns, `gutter` pixels apart. */", '  grid?: { column?: number; gutter?: number };'] : []),
     ...(template.element.routes ? crumbPropLines : []),
     ...(template.element.scrollSpy ? anchorPropLines : []),
 ];
@@ -57,6 +59,8 @@ export function codePropsJsx(template, jsx) {
             .replace(/^( {2}return \(\n {4}<)/m, `  useEffect(() => { if (!${picture} || !onError) return; const picture = new Image(); picture.onerror = () => onError(); picture.src = ${picture}; }, [${picture}, onError]);\n$1`)
             .replace('      {...rest}\n', `      role={${picture} && alt ? 'img' : undefined}\n      aria-label={${picture} ? alt : undefined}\n      {...rest}\n`);
     }
+    const { grid } = template.element;
+    if (grid) out = out.replace(`<div className="${id}-${grid}">`, `<div className="${id}-${grid}" style={grid && { display: 'grid', gridTemplateColumns: \`repeat(\${grid.column ?? 1}, minmax(0, 1fr))\`, gap: grid.gutter ?? 0 }}>`);
     if (extraOf(template)) out = out.replace(`        {(closable === true) && <div className="${id}-closer"`, `        {extra !== undefined && <div className="${id}-extra">{extra}</div>}\n$&`);
     const { nests, lineWidths, strokeParts, ownHref, editable, sider, autoPercent, percentPlace } = template.element;
     if (autoPercent) {

@@ -17,7 +17,7 @@ test('List Item is registered, valid, and takes Size from the variable collectio
     assert.ok(item, 'List Item is in the registry');
     assert.equal(item.name, 'List Item');
     assert.deepEqual(validateTemplateSchema(item, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(item.props).sort(), ['description', 'disabled', 'hasActions', 'hasAvatar', 'hasExtra', 'hasLeading', 'hasTrailing', 'leading', 'selected', 'size', 'title', 'trailing']);
+    assert.deepEqual(Object.keys(item.props).sort(), ['description', 'disabled', 'hasActions', 'hasAvatar', 'hasExtra', 'hasLeading', 'hasTrailing', 'itemLayout', 'leading', 'selected', 'size', 'stacked', 'title', 'trailing']);
     assert.equal(item.props.size.source, 'variable');
     for (const [name, def] of Object.entries(item.props)) if (name !== 'size') assert.equal(def.source, 'literal', `${name} is a literal`);
 });
@@ -42,7 +42,7 @@ test('the content column holds the title and the description; the icons sit besi
     const inside = nodes.filter(n => n.parentId === content.id).map(n => n.behavior?.slot ?? n.name);
     assert.deepEqual(inside, ['title', 'description']);
     const row = nodes.filter(n => n.parentId === nodes[0].id).map(n => n.behavior?.slot ?? n.name);
-    assert.deepEqual(row, ['leading', 'content', 'trailing']);
+    assert.deepEqual(row, ['leading', 'mainBox', 'trailing']);
 });
 
 test('selected and disabled are persistent states; hover is the one preview state', () => {
@@ -61,5 +61,19 @@ test('the export draws the title and description, and the icons when they are on
 
 test('antd List.Item.Meta avatar and List.Item actions: an Avatar before the content and Links at the end, each while its switch is on', () => {
     assert.deepEqual(item.slots.map(s => [s.id, s.parent]), [['avatar', 'avatarBox'], ['actions', undefined], ['extra', 'extraBox']]);
-    assert.deepEqual(item.anatomy.map(a => a.id), ['leading', 'avatarBox', 'content', 'title', 'description', 'actionsBox', 'trailing', 'extraBox']);
+    assert.deepEqual(item.anatomy.map(a => a.id), ['leading', 'avatarBox', 'mainBox', 'content', 'title', 'description', 'actionsBox', 'trailing', 'extraBox']);
+});
+
+test('itemLayout vertical stacks the actions under the content', () => {
+    const generate = id => {
+        const t = TEMPLATES.get(id), m = modelFor(t);
+        const out = generateComponent(m.template, m.binding, m.variables, componentNameOf(t), m.frame, x => m.created.filter(n => n.parentId === x), { composed: other => modelFor(TEMPLATES.get(other)).binding });
+        assert.deepEqual(out.problems, [], id);
+        return out.files;
+    };
+    assert.equal(item.props.itemLayout.default, 'horizontal');
+    const files = generate('antd-list-item');
+    assert.match(files['ListItem.tsx'], /itemLayout\?: 'horizontal' \| 'vertical';/);
+    assert.match(files['ListItem.css'], /data-itemLayout="vertical"[\s\S]*?flex-direction: column/);
+    assert.equal(TEMPLATES.get('list').slots[0].propagate.itemLayout, 'itemLayout');
 });

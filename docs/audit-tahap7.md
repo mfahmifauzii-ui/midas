@@ -28,7 +28,7 @@ Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `init
 | Komponen | Sudah ada | Selisih dari antd |
 |---|---|---|
 | Tag (`antd-tag`), Checkable Tag (`antd-checkable-tag`) | Color preset (warna status antd = preset success, info, danger, warning, neutral), Variant filled/solid/outlined, Size, icon, closable; CheckableTag checked dan disabled (selesai 2026-12-26) | ikon status antd dipilih designer lewat icon; grup CheckableTag tidak ada di antd v5; warna kustom (di luar preset, harus lewat variabel) |
-| List (`list`, `antd-list-item`) | kotak List Item, separator, Size, disabled; item: title, description, leading/trailing | `header`, `footer` (teks), `bordered` selesai (2026-12-26); `pagination` selesai (2026-12-26); `itemLayout: 'vertical'`, `grid`; `loading`, `loadMore` dan List.Item `extra` selesai (2026-12-28) (List.Item `actions` dan Meta `avatar` selesai 2026-12-26) |
+| List (`list`, `antd-list-item`) | kotak List Item, separator, Size, disabled; item: title, description, leading/trailing | `header`, `footer` (teks), `bordered` selesai (2026-12-26); `pagination` selesai (2026-12-26); `itemLayout` selesai (2026-12-28, canvas, Play, export), `grid` selesai (2026-12-28, export: `column`, `gutter`; tanpa breakpoint `xs`..`xxl`); `loading`, `loadMore` dan List.Item `extra` selesai (2026-12-28) (List.Item `actions` dan Meta `avatar` selesai 2026-12-26) |
 | Tree (`antd-tree`, `antd-tree-node`) | daftar datar dengan Level, chevron, lipat di Play, checkable, selected | `multiple`, `showLine` dan `checkStrictly` (centang induk mengikuti anak, di Play) selesai (2026-12-26); `showIcon` selesai (2026-12-28, ikon bawaan file, diganti per node), `blockNode`, `draggable`, garis leluhur yang menembus baris lebih dalam, `defaultExpandAll`/mulai terlipat, `loadData` (sudah di TreeSelect), `DirectoryTree` |
 | Calendar (`antd-calendar`) | bulan dan tahun, nilai, range, min/max, hari ini | `fullscreen` dan header Select bulan/tahun selesai (2026-12-27); `cellRender` (isi sel, Tahap 8 "Calendar jadwal"), `headerRender` kustom, `showWeek` (`validRange` sudah ada sebagai `minDate`/`maxDate`) |
 | Descriptions | sudah di Tahap 2 | - |
@@ -157,7 +157,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Calendar | `cellRender`, `headerRender`, `showWeek` (`validRange` selesai di export 2026-12-28, `disabledDate` sudah ada) |
 | FormItem | (`hidden`, `valuePropName`, `normalize`, `dependencies`, `noStyle`, `labelCol`/`wrapperCol` selesai di export 2026-12-28; `validator` sinkron mengembalikan true/false, bukan Promise) |
 | Avatar | `gap`, `srcSet`, `crossOrigin`, `draggable`: gambar adalah background CSS (`alt`, `onError` selesai di export 2026-12-28) |
-| List | `itemLayout: 'vertical'`, `grid` |
+| List | `grid` di canvas dan Play, breakpoint `grid` (`itemLayout` selesai 2026-12-28) |
 | Card | `Card.Grid`, `tabList` sebagai data |
 | Breadcrumb | (`items`, `params`, `itemRender`, `path`, menu per item, dropdown truncated selesai di export 2026-12-28) |
 | Anchor | link bersarang (`items`, `onChange`, `href`, `affix`, `offsetTop`, `targetOffset`, `bounds`, `getContainer`, `getCurrentAnchor`, ikut posisi gulir selesai di export 2026-12-28) |

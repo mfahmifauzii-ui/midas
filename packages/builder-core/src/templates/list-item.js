@@ -17,11 +17,13 @@ export const LIST_ITEM = {
     anatomy: [
         { id: 'leading', kind: 'icon', optional: true, managed: true },
         { id: 'avatarBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasAvatar', is: true } },
+        // The content and the actions: beside each other, or under each other while itemLayout is vertical (antd).
+        { id: 'mainBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
         // The content column: the title, and the description under it while the description is not empty.
-        { id: 'content', kind: 'frame', layout: 'vertical', primaryAlign: 'center', counterAlign: 'start', fill: true },
+        { id: 'content', kind: 'frame', parent: 'mainBox', layout: 'vertical', primaryAlign: 'center', counterAlign: 'start', fill: true },
         { id: 'title', kind: 'text', parent: 'content', typography: 'title' },
         { id: 'description', kind: 'text', parent: 'content', optional: true, managed: true, typography: 'description', shownWhen: { prop: 'description', empty: false } },
-        { id: 'actionsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasActions', is: true } },
+        { id: 'actionsBox', kind: 'frame', parent: 'mainBox', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasActions', is: true } },
         { id: 'trailing', kind: 'icon', optional: true, managed: true },
         { id: 'extraBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', managed: true, shownWhen: { prop: 'hasExtra', is: true } },
     ],
@@ -49,6 +51,9 @@ export const LIST_ITEM = {
         hasTrailing: { source: 'literal', type: 'boolean', default: false },
         trailing: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'hasTrailing', is: true }, remembered: true },
         hasExtra: { source: 'literal', type: 'boolean', default: false },
+        itemLayout: { source: 'literal', type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal', nodes: [{ key: 'mainBox', field: 'layout' }] },
+        // Stacked, the row and its column start together at the top-left (antd).
+        stacked: { source: 'literal', type: 'boolean', default: false, derived: { when: { prop: 'itemLayout', is: 'vertical' } }, nodes: [{ key: 'mainBox', field: 'counterAlign' }, { key: 'root', field: 'counterAlign' }] },
         selected: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
@@ -88,6 +93,7 @@ export const LIST_ITEM = {
     playOnly: [],
     display: {
         root: { fill: 'bg', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
+        mainBox: { gap: 'gap' },
         content: { gap: 'gap' },
         actionsBox: { gap: 'gap' },
         title: { fill: 'fg', typography: 'titleTypography' },

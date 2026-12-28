@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
+const IDS = ['antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -54,6 +54,7 @@ import { Breadcrumb } from './Breadcrumb.tsx';
 import { Spin } from './Spin.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { Progress } from './Progress.tsx';
+import { List } from './List.tsx';
 
 window.Dialog = Dialog;
 function Asker() {
@@ -77,6 +78,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Tabs id="tabs" items={[{ key: 'a', label: 'One', children: 'first pane' }, { key: 'b', label: 'Two', children: 'second pane' }, { key: 'c', label: 'Off', disabled: true, children: 'never' }]} onChange={k => say('tabs', k)} />
   <Collapse id="folds" defaultActiveKey="x" items={[{ key: 'x', label: 'Head X', children: 'body X' }, { key: 'y', label: 'Head Y', children: 'body Y' }]} onChange={k => say('folds', k)} />
   <Menu id="menu" items={[{ key: 'm1', label: 'Alpha' }, { key: 'm2', label: 'Beta' }, { key: 's', label: 'More', children: [{ key: 'm3', label: 'Gamma' }] }]} onClick={i => say('click', i.key)} onSelect={i => say('select', i.selectedKeys)} />
+  <List id="grid" grid={{ column: 2, gutter: 10 }} items={['g1', 'g2', 'g3'].map(x => <div key={x} className="cell">{x}</div>)} />
   <Rate id="rate" defaultValue={1} count={5} onChange={v => say('rate', v)} />
   <Pagination id="pager" total={200} defaultCurrent={2} onChange={(p, size) => say('page', p, size)} />
   <DatePicker id="date" defaultValue="2026-03-10" onChange={v => say('date', v)} />
@@ -358,6 +360,13 @@ test('Anchor scrolls to its target and follows the page', async () => {
     await page.waitForFunction(() => window.spied === 'one');
     assert.equal(await links.nth(0).getAttribute('aria-selected'), 'true');
     await page.evaluate(() => window.scrollTo(0, 0));
+});
+
+test('List grid lays its items in columns', async () => {
+    const boxes = await page.locator('#grid .cell').evaluateAll(list => list.map(n => n.getBoundingClientRect()).map(r => [r.x, r.y, r.width]));
+    assert.equal(boxes[0][1], boxes[1][1]);
+    assert.ok(boxes[2][1] > boxes[0][1] && boxes[2][0] === boxes[0][0], JSON.stringify(boxes));
+    assert.ok(Math.abs(boxes[1][0] - boxes[0][0] - boxes[0][2] - 10) < 0.5, JSON.stringify(boxes));
 });
 
 test('FormItem dependencies, noStyle and label columns', async () => {
