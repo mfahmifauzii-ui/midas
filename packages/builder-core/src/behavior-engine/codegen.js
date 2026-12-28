@@ -556,11 +556,15 @@ const FORM_STATUS_FILE = "import { createContext } from 'react';\n\n/** The vali
 /** The popup of a choice that shows its value (a Select's): the export tells the host about single picks and lets it order and draw the options. */
 const listPopupOf = (template, choice) => (choice?.slot.mirror === undefined ? undefined : (template.popups ?? []).find(p => p.slot === choice.slot.id));
 
+/** A Select's own list takes antd's fieldNames and labelInValue (a TreeSelect has treeData instead). */
+const renamesOf = (template, choice) => listPopupOf(template, choice) !== undefined && !choice.levels;
+
 /** The props of a choice list the export adds beside value and onChange, each with its type (and, for one with a default, the parameter). */
 function choiceExtrasOf(template, choice, name) {
     if (listPopupOf(template, choice) === undefined) return [];
     const item = `${name}Item`, searched = searchedPopupOf(template, choice) !== undefined;
     return [
+        ...(renamesOf(template, choice) ? [['labelInValue', 'boolean'], ['fieldNames', '{ value?: string; label?: string; options?: string }']] : []),
         ['onSelect', `(value: string, option: ${item}) => void`],
         ['onDeselect', `(value: string) => void`],
         ['filterSort', `(a: ${item}, b: ${item}) => number`],
@@ -705,9 +709,17 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels, pass
                 `  const options: ${componentNameOf(template)}Item[] | undefined = treeData ? (function walk(list: ${item}[], depth: number): ${componentNameOf(template)}Item[] { return list.flatMap(n => [{ value: n.value, label: n.title, disabled: n.disabled, depth, hasKids: !!n.children?.length || n.isLeaf === false, node: n }, ...(expanded.includes(n.value) ? walk(n.children ?? [], depth + 1) : [])]); })(treeData, 0) : optionsProp;`,
             ];
         })() : []),
+        // fieldNames names the keys the host's options use; labelInValue gives and takes { value, label }.
+        ...(renamesOf(template, { slot, levels }) ? [
+            `  const options = (fieldNames ? (function rename(list: any[] | undefined): any[] | undefined { const { value: v = 'value', label: l = 'label', options: g = 'options' } = fieldNames; return list?.map(o => ({ ...o, value: o[v], label: o[l], options: rename(o[g]) })); })(optionsProp as any[] | undefined) : optionsProp) as ${componentNameOf(template)}Item[] | undefined;`,
+            `  const bare = (v: any): any => Array.isArray(v) ? v.map(bare) : v && typeof v === 'object' ? v.value : v;`,
+            `  const value = bare(valueProp) as ${valueType} | undefined;`,
+            `  const defaultValue = bare(defaultProp) as ${valueType} | undefined;`,
+            `  const labeled = (v: string): { value: string; label: ReactNode } => ({ value: v, label: (options?.flatMap((o: any) => o.options ?? [o]) as any[] | undefined)?.find(o => o.value === v)?.label ?? v });`,
+        ] : []),
         `  const [innerValue, setInnerValue] = useState<${valueType}>(defaultValue ?? ${multiple && many === undefined ? '[]' : 'null'});`,
         `  const current = value !== undefined ? value : innerValue;`,
-        `  const choose = (next: ${valueType}) => { setInnerValue(next); onChange?.(next${many !== undefined ? '' : ` as ${type}`}); };`,
+        `  const choose = (next: ${valueType}) => { setInnerValue(next); onChange?.(${renamesOf(template, { slot, levels }) ? 'labelInValue && next !== null ? (Array.isArray(next) ? next.map(labeled) : labeled(next)) : ' : ''}next${many !== undefined ? '' : ` as ${type}`}); };`,
         // filterSort orders the options, and each group's own; a group keeps its place.
         ...(rich ? [grouped
             ? '  const sorted = filterSort && options ? options.map(o => (o.options ? { ...o, options: [...o.options].sort(filterSort) } : o)).sort((a, b) => (a.options || b.options ? 0 : filterSort(a, b))) : options;'
@@ -1080,7 +1092,8 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         const value = choice.many !== undefined ? 'string | string[] | null' : choice.multiple ? 'string[]' : 'string | null';
         // antd's treeData: the nodes as a tree ({ title, value, children }), drawn as the flat list of nodes, each at its depth.
         if (choice.levels) lines.push(`  treeData?: ${name}TreeItem[];`, '  treeExpandedKeys?: string[];', '  onTreeExpand?: (keys: string[]) => void;', `  loadData?: (node: ${name}TreeItem) => Promise<unknown> | void;`);
-        lines.push(`  options?: ${name}Item[];`, `  value?: ${value};`, `  defaultValue?: ${value};`, `  onChange?: (value: ${value}) => void;`);
+        const renames = renamesOf(template, choice), labeled = renames ? ' | { value: string; label?: ReactNode } | { value: string; label?: ReactNode }[]' : '';
+        lines.push(`  options?: ${name}Item[]${renames ? ' | Record<string, unknown>[]' : ''};`, `  value?: ${value}${labeled};`, `  defaultValue?: ${value}${labeled};`, `  onChange?: (value: ${renames ? 'any' : value}) => void;`);
         for (const [prop, type] of choiceExtrasOf(template, choice, name)) lines.push(`  ${prop}?: ${type};`);
         if (searchedPopupOf(template, choice)) lines.push(`  filterOption?: boolean | ((input: string, option: ${name}Item) => boolean);`, '  onSearch?: (value: string) => void;');
     }
@@ -1473,7 +1486,7 @@ export const glyphJsx = (template, slot) => `<span className="${template.id}-${s
 
 function componentSource(template, name, problems, partWidthOf = part => part.arc.width, tagMap = null, tileBases = [], themed = false, chartSizes = null, composed = [], defaultModes = {}, rows = [], choice = null, code = null, formStatus = null, cascade = null, keyed = null, counted = null, picker = null, table = null, tree = null) {
     const params = Object.entries(template.props).filter(([prop, def]) => def.derived === undefined && !def.internal && !(validatesOf(template) && RULE_PROPS.includes(prop))).map(([prop, def]) => (def.source === 'variable' ? (defaultModes[prop] === undefined ? prop : `${prop} = ${JSON.stringify(defaultModes[prop])}`) : prop === nodeSeparatorOf(template) ? prop : `${prop} = ${JSON.stringify(def.default)}`));
-    if (choice) params.push(choice.levels ? 'options: optionsProp' : 'options', 'value', 'defaultValue', 'onChange');
+    if (choice) params.push(...(renamesOf(template, choice) ? ['options: optionsProp', 'value: valueProp', 'defaultValue: defaultProp'] : [choice.levels ? 'options: optionsProp' : 'options', 'value', 'defaultValue']), 'onChange');
     if (choice?.levels) params.push('treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData');
     if (code) params.push('onChange', 'formatter');
     // A themed export takes the mode of the theme collection (Light | Dark) as `theme`, the id of the mode, and writes it on the root for the stylesheet's `[data-theme]` rules.

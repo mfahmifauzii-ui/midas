@@ -28,3 +28,10 @@ test('the host orders and draws the options and the tags, and the typed text cle
     assert.match(code, /autoClearSearchValue = true/);
     assert.match(code, /if \(many && autoClearSearchValue\) setQuery\(''\)|if \([^)]+ && autoClearSearchValue\) setQuery\(''\)/);
 });
+
+test('the options may use other keys (fieldNames), and the value may carry its label (labelInValue)', () => {
+    assert.match(code, /fieldNames\?: \{ value\?: string; label\?: string; options\?: string \};/);
+    assert.match(code, /labelInValue\?: boolean;/);
+    assert.match(code, /const value = bare\(valueProp\)/);
+    assert.match(code, /labelInValue && next !== null \?/);
+});
