@@ -26,7 +26,7 @@ export const SKELETON = {
     id: 'antd-skeleton',
     name: 'Skeleton',
     // A non-interactive placeholder: no disabled state, so no disabled attribute, rule or guard.
-    element: { tag: 'div', attrs: {}, blockClickProps: [] },
+    element: { tag: 'div', attrs: {}, blockClickProps: [], wraps: true },
     anatomy: [
         // The avatar: a round or square block beside the text, first in the row (it shows for the avatar kind and for text with an avatar).
         { id: 'avatar', kind: 'frame', layout: 'none', managed: true, shownWhen: { any: [TYPE('avatar'), { all: [TYPE('text'), { prop: 'avatar', is: true }] }] }, loop: ACTIVE_PULSE },
