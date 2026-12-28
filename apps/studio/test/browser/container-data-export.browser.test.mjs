@@ -100,6 +100,10 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Upload id="up" multiple trigger={<b>Pick</b>} defaultFileList={[{ uid: 'old', name: 'old.txt', status: 'done' }]} beforeUpload={f => f.name !== 'keep.txt'} customRequest={({ file, onSuccess, onError }) => { setTimeout(() => (file.name === 'bad.txt' ? onError() : onSuccess()), 50); }} onChange={({ file, fileList }) => { (window.uploads ??= []).push([file.name, file.status ?? 'kept', fileList.length]); }} />
   <Anchor id="anchor" items={[{ key: 'a', title: 'Alpha', href: '#a' }, { key: 'b', title: 'Beta', href: '#b' }]} onChange={k => { window.anchored = k; }} />
   <Breadcrumb id="crumbs" items={[{ key: 'h', title: 'Home', href: '#home' }, { key: 'p', title: 'Page' }]} />
+  <Breadcrumb id="deep" params={{ id: '42' }} truncated items={[{ key: 'a', title: 'Home', path: 'home' }, { key: 'b', title: 'User :id', path: 'users/:id' }, { key: 'c', title: 'Mid' }, { key: 'd', title: 'Last', menu: { items: [{ key: 'x', label: 'Extra', onClick: () => say('menu') }] } }]} />
+  <Anchor id="spy" offsetTop={0} items={[{ key: 'one', title: 'First', href: '#t1' }, { key: 'two', title: 'Second', href: '#t2' }]} onChange={k => { window.spied = k; }} />
+  <div id="t1" style={{ height: 600 }}>one</div>
+  <div id="t2" style={{ height: 4000 }}>two</div>
   <Spin id="nest"><p id="inner" style={{ height: 80 }}>Content</p></Spin>
   <Spin id="own" indicator={<b id="mark">o</b>} />
   <div style={{ width: 300 }}><Skeleton id="sk" type="paragraph" rows={2} paragraphWidth={[100, 50]} /><Progress id="thick" percent={50} strokeWidth={20} /></div>
@@ -322,6 +326,33 @@ test('Anchor and Breadcrumb from items', async () => {
     assert.equal(await crumbs.nth(0).getAttribute('href'), '#home');
     assert.equal(await crumbs.nth(1).getAttribute('data-active'), 'true');
     assert.equal(await page.locator('#crumbs .antd-breadcrumb-separator').count(), 1);
+});
+
+test('Breadcrumb fills params, opens the hidden items and an item menu', async () => {
+    const crumbs = page.locator('#deep');
+    assert.equal(await crumbs.locator('.antd-breadcrumb-item').last().textContent(), 'Last');
+    await crumbs.locator('summary[aria-label="More"]').click();
+    const hidden = crumbs.locator('.antd-breadcrumb-drop[open] .antd-breadcrumb-item');
+    assert.deepEqual(await hidden.allTextContents(), ['User 42', 'Mid']);
+    assert.equal(await hidden.first().getAttribute('href'), '#/home/users/42');
+    await page.keyboard.press('Escape');
+    assert.equal(await crumbs.locator('.antd-breadcrumb-drop[open]').count(), 0);
+    await crumbs.locator('summary[aria-label="Menu"]').click();
+    await crumbs.getByRole('button', { name: 'Extra' }).click();
+    assert.deepEqual((await page.evaluate(() => window.log)).at(-1), ['menu']);
+    assert.equal(await crumbs.locator('.antd-breadcrumb-drop[open]').count(), 0);
+});
+
+test('Anchor scrolls to its target and follows the page', async () => {
+    const links = page.locator('#spy .antd-anchor-link');
+    await links.nth(1).click();
+    await page.waitForFunction(() => Math.abs(document.getElementById('t2').getBoundingClientRect().top) < 2);
+    assert.equal(await links.nth(1).getAttribute('aria-selected'), 'true');
+    await page.waitForTimeout(700);
+    await page.evaluate(() => window.scrollBy(0, document.getElementById('t1').getBoundingClientRect().top));
+    await page.waitForFunction(() => window.spied === 'one');
+    assert.equal(await links.nth(0).getAttribute('aria-selected'), 'true');
+    await page.evaluate(() => window.scrollTo(0, 0));
 });
 
 test('Upload holds its list: a picked file is sent, refused ones are kept, the bin takes one out', async () => {

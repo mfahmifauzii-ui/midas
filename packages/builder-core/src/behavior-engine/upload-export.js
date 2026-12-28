@@ -18,7 +18,7 @@ export function uploadExportOf(template, binding, variables, bindingOf, tools, i
     return { prop: slot.id, item, progress: progress && bindingOf?.(progress.id) ? tools.componentNameOf(progress) : null, maxCount: slot.upload.maxCount };
 }
 
-const EXTRA = ['defaultFileList', 'onChange', 'beforeUpload', 'action', 'method', 'headers', 'data', 'name', 'customRequest', 'onRemove', 'onPreview', 'onDownload'];
+const EXTRA = ['defaultFileList', 'onChange', 'beforeUpload', 'action', 'method', 'headers', 'withCredentials', 'data', 'name', 'customRequest', 'onRemove', 'onPreview', 'onDownload'];
 
 const propLines = name => [
     `  defaultFileList?: ${name}File[];`,
@@ -28,6 +28,7 @@ const propLines = name => [
     '  action?: string;',
     '  method?: string;',
     '  headers?: Record<string, string>;',
+    '  withCredentials?: boolean;',
     '  data?: Record<string, string>;',
     '  /** The field the file is sent under. */',
     '  name?: string;',
@@ -57,6 +58,7 @@ function stateLines(name, plan) {
         '    for (const [key, value] of Object.entries(data ?? {})) body.append(key, value);',
         "    body.append(name ?? 'file', file);",
         "    xhr.open(method ?? 'post', action);",
+        '    xhr.withCredentials = withCredentials ?? false;',
         '    for (const [key, value] of Object.entries(headers ?? {})) xhr.setRequestHeader(key, value);',
         '    xhr.upload.onprogress = (e) => { if (e.total) options.onProgress({ percent: (e.loaded / e.total) * 100 }); };',
         '    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? options.onSuccess(xhr.responseText) : options.onError());',

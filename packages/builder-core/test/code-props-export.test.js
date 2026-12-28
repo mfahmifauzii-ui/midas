@@ -36,3 +36,27 @@ test('the Upload export holds its list and sends its files', async () => {
     assert.match(code, /customRequest\?:/);
     assert.match(code, /onFiles\?\.\(files\); void addFiles\(files\);/);
 });
+
+const exportOf = async (id, name) => {
+    const { generateComponent } = await import('../src/behavior-engine/codegen.js');
+    const { modelFor } = await import('./helpers/box-template.js');
+    const model = modelFor(TEMPLATES.get(id));
+    const out = generateComponent(model.template, model.binding, model.variables, name, model.frame, x => model.created.filter(n => n.parentId === x), { composed: other => modelFor(TEMPLATES.get(other)).binding });
+    assert.deepEqual(out.problems, [], id);
+    return out.files[`${name}.tsx`];
+};
+
+test('the Breadcrumb export takes params, itemRender and menus, and opens what it truncates', async () => {
+    const code = await exportOf('antd-breadcrumb', 'Breadcrumb');
+    assert.match(code, /params\?: Record<string, string>;/);
+    assert.match(code, /itemRender\?:/);
+    assert.match(code, /function CrumbMenu\(/);
+    assert.match(code, /<CrumbMenu label="More"/);
+});
+
+test('the Anchor export follows the scroll and scrolls to its targets', async () => {
+    const code = await exportOf('antd-anchor', 'Anchor');
+    assert.match(code, /getCurrentAnchor\?:/);
+    assert.match(code, /targetOffset\?: number;/);
+    assert.match(code, /addEventListener\('scroll'/);
+});

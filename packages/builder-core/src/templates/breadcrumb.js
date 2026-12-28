@@ -13,7 +13,7 @@ export const BREADCRUMB = {
     name: 'Breadcrumb',
     // The text layers are the box's own (separator, ellipsis), not a label a prop writes: the primary text names one of them.
     primarySlot: 'separator',
-    element: { tag: 'nav', attrs: { 'aria-label': 'Breadcrumb' }, blockClickProps: [] },
+    element: { tag: 'nav', attrs: { 'aria-label': 'Breadcrumb' }, blockClickProps: [], routes: true },
     // The export takes antd's items too: the last is the current one.
     keyed: { slot: 'items', static: true, on: 'active', fields: ['label:title', 'href'], last: 'active' },
     anatomy: [

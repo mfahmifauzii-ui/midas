@@ -50,8 +50,8 @@ Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `init
 
 | Komponen | Sudah ada | Selisih dari antd |
 |---|---|---|
-| Breadcrumb (`antd-breadcrumb`, item) | item dengan href, separator teks atau ikon, truncated dengan dropdown di Play | menu dropdown pada satu item (`items[].menu`), `params`, export dropdown truncated |
-| Anchor (`antd-anchor`, link) | kolom link, ink di kiri, Size | `direction: 'horizontal'` selesai (2026-12-28); link bersarang, `affix`, `offsetTop`/`targetOffset`; gulir ke target ada di Tahap 8 item 40 |
+| Breadcrumb (`antd-breadcrumb`, item) | item dengan href, separator teks atau ikon, truncated dengan dropdown di Play | menu dropdown pada satu item dan `params` selesai di export (2026-12-28); di canvas dan Play belum |
+| Anchor (`antd-anchor`, link) | kolom link, ink di kiri, Size | `direction: 'horizontal'` selesai (2026-12-28); link bersarang; `affix`, `offsetTop`/`targetOffset` dan gulir ke target selesai di export (2026-12-28), di Play ada di Tahap 8 item 40 |
 | Layout (`antd-layout`, Header/PageHeader, Content, Footer, Sider via Menu) | slot header, sider, footer; Sider Theme, logo | Sider `collapsed` selesai (2026-12-26, lewat inlineCollapsed Menu; logo yang mengisi lebar belum ikut menyempit di canvas); `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; header tetap selesai (2026-12-28: `stickyHeader`, Play dan export; Layout perlu tinggi sendiri) |
 | Card (`antd-card`) | head (title, extra), cover, body, actions, Size, Variant, Type inner, hoverable | `Card.Meta` selesai (2026-12-26, `antd-card-meta`: Avatar, title, description, diisi ke body) dan `loading` selesai (2026-12-26: Skeleton paragraph di body); `tabList` selesai (2026-12-28: Tabs di bawah head; `activeTabKey` dan `tabBarExtraContent` milik Tabs/host), `Card.Grid` |
 | Divider (`antd-divider`) | orientation, teks, placement start/center/end, plain, Style dashed/dotted | `orientationMargin` selesai (2026-12-26: collection Margin none/sm/md/lg, bukan angka bebas, keputusan pengguna); Size antd small/middle/large untuk jarak (Divider tidak punya Size di Midas, keputusan 2026-11-19) |
@@ -159,8 +159,8 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Avatar | `gap`, `srcSet`, `crossOrigin`, `draggable`: gambar adalah background CSS (`alt`, `onError` selesai di export 2026-12-28) |
 | List | `itemLayout: 'vertical'`, `grid` |
 | Card | `Card.Grid`, `tabList` sebagai data |
-| Breadcrumb | `itemRender`, `params`, menu per item, dropdown truncated di export (`items` selesai di export 2026-12-28) |
-| Anchor | link bersarang, `affix`, `offsetTop`, `targetOffset`, `getCurrentAnchor`, ikut posisi gulir (`items`, `onChange`, `href` selesai di export 2026-12-28) |
+| Breadcrumb | (`items`, `params`, `itemRender`, `path`, menu per item, dropdown truncated selesai di export 2026-12-28) |
+| Anchor | link bersarang (`items`, `onChange`, `href`, `affix`, `offsetTop`, `targetOffset`, `bounds`, `getContainer`, `getCurrentAnchor`, ikut posisi gulir selesai di export 2026-12-28) |
 | Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, DirectoryTree (`defaultExpandAll` sudah ada di export) |
 | Typography | ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd (`editable` selesai di export 2026-12-28) |
 | Dialog | isi belum menjorok di bawah judul seperti `Modal.confirm` (ikon per `type`, `Dialog.confirm` statis dan `useDialog()` selesai 2026-12-28) |
@@ -168,7 +168,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Spin | Tidak ada (`percent` 'auto', `indicator`, membungkus isi selesai di export 2026-12-28) |
 | Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |
 | Progress | `percentPosition` type `inner`; `strokeWidth` baru untuk line, circle belum (`percentPosition.align` selesai di export 2026-12-28) |
-| Upload | `itemRender`, `progress` (tampilan), `withCredentials` (`fileList`, `onChange`, `beforeUpload`, `action`, `customRequest`, `onRemove` selesai di export 2026-12-28) |
+| Upload | `itemRender`, `progress` (tampilan) (`fileList`, `onChange`, `beforeUpload`, `action`, `customRequest`, `onRemove`, `withCredentials` selesai di export 2026-12-28) |
 | Layout Sider | logo belum menyempit di canvas; `zeroWidthTriggerStyle` (`collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`, `onCollapse` selesai di export 2026-12-28) |
 | Contoh | demo Alert banner marquee, demo Checkbox "check all" |
 

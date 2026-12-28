@@ -2,6 +2,8 @@
 // `element.picture` the image prop that gets alt and onError, a side panel (`modal.place`) takes `extra` at the end of its header, `element.nests` wraps content the
 // root overlays while its `spinning` holds (with its own `indicator`), `element.lineWidths` names the text lines antd's title.width and paragraph.width size, and
 // `element.strokeParts` the parts a line's strokeWidth sizes, `element.editable` the text label antd's editable turns into a field.
+import { anchorJsx, anchorPropLines, ANCHOR_PARAMS, crumbsCss, crumbsJsx, CRUMB_PARAMS, crumbPropLines } from './navigation-export.js';
+
 const extraOf = template => template.modal?.place === 'side';
 
 export const codeParamsOf = template => [
@@ -15,6 +17,8 @@ export const codeParamsOf = template => [
     ...(template.element.editable ? ['editable'] : []),
     ...(template.element.autoPercent ? ['percent: percentProp = null'] : []),
     ...(template.element.percentPlace ? ['percentPosition'] : []),
+    ...(template.element.routes ? CRUMB_PARAMS : []),
+    ...(template.element.scrollSpy ? ANCHOR_PARAMS : []),
     ...(template.element.sider ? ['collapsible', 'defaultCollapsed', 'onCollapse', 'collapsedWidth = 80', 'trigger', 'reverseArrow', 'breakpoint', 'onBreakpoint'] : []),
 ];
 
@@ -36,6 +40,8 @@ export const codePropLinesOf = template => [
     ...(template.element.strokeParts ? ["  /** A line's thickness in pixels. */", '  strokeWidth?: number;'] : []),
     ...(template.element.autoPercent ? ["  /** 'auto' creeps toward 100 while spinning and never gets there (antd). */", "  percent?: number | 'auto' | null;"] : []),
     ...(template.element.percentPlace ? ["  /** Where a line's text sits: beside it at the start or the end, or centred under it. */", "  percentPosition?: { align?: 'start' | 'center' | 'end' };"] : []),
+    ...(template.element.routes ? crumbPropLines : []),
+    ...(template.element.scrollSpy ? anchorPropLines : []),
 ];
 
 export function codePropsJsx(template, jsx) {
@@ -104,6 +110,8 @@ export function codePropsJsx(template, jsx) {
             .replace(/^( {2}const blocked = [^\n]*\n)/m, `$1  const [edited, setEdited] = useState<string | null>(null);\n  useEffect(() => { setEdited(null); }, [${editable}Prop]);\n  const ${editable} = edited ?? ${editable}Prop;\n  const [draft, setDraft] = useState<string | null>(null);\n  const edit = typeof editable === 'object' ? editable : {};\n  const endEdit = (save: boolean) => { if (draft === null) return; setDraft(null); if (!save) { edit.onCancel?.(); return; } const next = draft.trim(); setEdited(next); edit.onChange?.(next); edit.onEnd?.(); };\n`)
             .replace(new RegExp(`^( +)(.*<span className="${id}-${editable}">.*)$`, 'm'), (_, pad, line) => `${pad}{draft !== null ? ${field} : <>\n${pad}${line}\n${pad}{editable && !disabled && ${start}}\n${pad}</>}`);
     }
+    if (template.element.routes) out = crumbsJsx(template, out);
+    if (template.element.scrollSpy) out = anchorJsx(out);
     if (ownHref) out = out.replace('      {...rest}\n', '      href={href}\n      {...rest}\n');
     if (lineWidths) {
         out = out.replace(`<div className="${id}-${lineWidths.title}">`, `<div className="${id}-${lineWidths.title}" style={{ width: titleWidth }}>`)
@@ -136,6 +144,8 @@ export function codePropRules(template, css) {
         // The difference blend reads on the dark sider and on the light one.
         return `${css}\n.${id}-${box} {\n  position: relative;\n}\n.${id}-trigger {\n  margin-top: auto;\n  height: 48px;\n  flex: none;\n  border: 0;\n  background: none;\n  cursor: pointer;\n  font: inherit;\n  color: #fff;\n  mix-blend-mode: difference;\n}\n.${id}-${box}[data-collapsed] > .${id}-logoBox {\n  overflow: hidden;\n}\n`;
     }
+    if (template.element.routes) return `${css}\n${crumbsCss(id)}`;
+    if (template.element.scrollSpy) return `${css}\n.${id}[data-affix] {\n  position: sticky;\n  top: var(--${id}-offset-top, 0);\n}\n`;
     if (!template.element.nests) return css;
     return [css,
         `.${id}-nested {\n  position: relative;\n}\n`,
