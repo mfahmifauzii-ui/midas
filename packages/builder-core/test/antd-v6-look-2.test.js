@@ -177,16 +177,6 @@ test('a Badge\'s count and dot have antd\'s 1px ring in the container colour, da
     assert.deepEqual(Object.values(ring.values).map(v => v.alias.name), ['shadow/badge-ring', 'shadow/badge-ring-dark']);
 });
 
-test('a Notification\'s progress bar is antd\'s gradient, from the primary border hover to the primary', () => {
-    const notice = T('antd-notification');
-    assert.equal(notice.notice.progressFrom, 'progressFrom');
-    roles('antd-notification', { progressFrom: 'brand-border-hover' });
-    const m = modelFor(notice);
-    const { files } = generateComponent(m.template, m.binding, m.variables, 'Notification', m.frame, id => m.created.filter(n => n.parentId === id), { composed: id => modelFor(T(id)).binding });
-    const css = Object.entries(files).find(([name]) => name.endsWith('.css'))[1];
-    assert.match(css, /\.antd-notification-progressBar \{[^}]*background-image: linear-gradient\(90deg, var\(--antd-notification-progress-from\), var\(--antd-notification-progress\)\);/);
-});
-
 const cssOfTemplate = template => {
     const m = modelFor(template);
     const { files } = generateComponent(m.template, m.binding, m.variables, componentNameOf(template), m.frame, id => m.created.filter(n => n.parentId === id), { composed: id => modelFor(T(id)).binding });

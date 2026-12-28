@@ -1080,7 +1080,7 @@ function noticeRules(template) {
     }
     if (template.notice.progress) {
         const bar = `.${id}-${template.notice.progress}`;
-        rules.push(`@keyframes ${id}-progress {\n  from { transform: scaleX(1); }\n  to { transform: scaleX(0); }\n}\n`, `${bar} {\n${template.notice.progressFrom ? `  background-image: linear-gradient(90deg, var(${cssVarOf(id, template.notice.progressFrom)}), var(${cssVarOf(id, template.display[template.notice.progress].fill)}));\n` : ''}  transform-origin: left;\n  animation: ${id}-progress var(--${id}-notice-duration) linear forwards;\n}\n`, `.${id}[data-notice-pause]:hover ${bar} {\n  animation-play-state: paused;\n}\n`);
+        rules.push(`@keyframes ${id}-progress {\n  from { transform: scaleX(1); }\n  to { transform: scaleX(0); }\n}\n`, `${bar} {\n  transform-origin: left;\n  animation: ${id}-progress var(--${id}-notice-duration) linear forwards;\n}\n`, `.${id}[data-notice-pause]:hover ${bar} {\n  animation-play-state: paused;\n}\n`);
     }
     return rules;
 }

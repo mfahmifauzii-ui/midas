@@ -16,7 +16,7 @@ test('Notification and Message are valid, and Toast is gone', () => {
 });
 
 test('the notice says where the box stands, how long it stays and what pauses it', () => {
-    assert.deepEqual(notification.notice, { layer: 'notification', placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', progressFrom: 'progressFrom', stack: { threshold: 3, peek: 'stackPeek' } });
+    assert.deepEqual(notification.notice, { layer: 'notification', placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } });
     assert.match(valid({ ...notification, notice: { ...notification.notice, stack: { threshold: 0, peek: 'nothing' } } }).join(), /notice stack must say its threshold/);
     assert.deepEqual(notification.props.placement.options, ['topLeft', 'topRight', 'bottomLeft', 'bottomRight', 'top', 'bottom']);
     assert.equal(notification.props.duration.default, 4.5);
@@ -90,7 +90,7 @@ test('the export gives each notice antd\'s hook, the stack in the stylesheet, an
     assert.match(n.tsx, /data-collapsed=\{items\.filter\(i => \(i\.placement \?\? "topRight"\) === place\)\.length > threshold \|\| undefined\}/);
     assert.match(n.css, /\.antd-notification-stack\[data-collapsed\]:not\(:hover\)\[data-stack\^="top"\] > \.antd-notification:nth-child\(2\) \{\n  translate: 0 calc\(1 \* var\(--antd-notification-stack-peek\)\);/);
     assert.match(n.css, /\.antd-notification-stack\[data-collapsed\]:not\(:hover\) > \.antd-notification:nth-child\(n\+4\) \{\n  opacity: 0;/);
-    assert.match(n.css, /\.antd-notification-progressBar \{\n  background-image: linear-gradient\([^\n]+\n  transform-origin: left;\n  animation: antd-notification-progress var\(--antd-notification-notice-duration\) linear forwards;/);
+    assert.match(n.css, /\.antd-notification-progressBar \{\n  transform-origin: left;\n  animation: antd-notification-progress var\(--antd-notification-notice-duration\) linear forwards;/);
     assert.match(n.css, /\.antd-notification\[data-notice-pause\]:hover \.antd-notification-progressBar \{\n  animation-play-state: paused;/);
     const m = files(message);
     assert.match(m.css, /\.antd-message-stack \{\n  position: fixed;\n  z-index: var\(--z-message\);/);

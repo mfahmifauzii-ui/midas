@@ -175,7 +175,6 @@ function noticeProblems(schema) {
     for (const key of ['gap', 'inset']) if (!tokens.includes(n[key])) out.push(`notice ${key} must name a length token (the stack's ${key === 'gap' ? 'space between notices' : 'distance from the edge'})`);
     if (n.stack !== undefined && !(isPlainObject(n.stack) && Number.isInteger(n.stack.threshold) && n.stack.threshold > 0 && tokens.includes(n.stack.peek))) out.push('notice stack must say its threshold (a whole number above 0) and its peek (a length token)');
     if (n.progress !== undefined && !(schema.anatomy ?? []).some(a => a.id === n.progress && a.kind === 'frame')) out.push('notice progress must name a frame of the anatomy');
-    if (n.progressFrom !== undefined && schema.tokenKinds?.[n.progressFrom] !== 'color') out.push('notice progressFrom must name a colour token');
     return out;
 }
 
