@@ -36,8 +36,9 @@ export const FOOTER = {
         bg: 'bg-subtle',
         border: 'border-secondary',
         lineWidth: 'border-width',
-        paddingX: spaceLadder([8, 12, 24, 28, 32]),
-        paddingY: spaceLadder([4, 8, 12, 16, 20]),
+        // antd's Layout.Footer is 24 by 50 (48 is the nearest size step).
+        paddingX: spaceLadder([24, 32, 48, 48, 56]),
+        paddingY: spaceLadder([12, 16, 24, 28, 32]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
     },
     persistentStates: {},

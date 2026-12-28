@@ -95,6 +95,8 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
+2026-12-28 (antd v6 gaps): closed Dropdown item look, Table header split, Badge ring, Notification progress gradient, held Slider handle, Rate star hover, InputNumber handler growth and out-of-range red, Footer padding, Empty glyph. Open, waiting for a decision: a dark Layout header, `#001529` and yellow-6 (not in the palette), Empty's coloured illustration.
+
 2026-12-28 (antd v6 look check, all remaining components): InputNumber, Slider, Rate, Segmented, OTP, FormItem, Tag, Badge, Avatar, Card, Statistic, Empty, Alert, Message, Notification, Dialog, Drawer, Result, Skeleton, Progress, Menu, Tabs, Breadcrumb, Pagination, Steps, Anchor, List, Descriptions, Tree, Collapse, Timeline, Upload, Typography and Divider brought to antd v6 sizes and colours; open gaps in `docs/audit-tahap7.md`. Code review fixes applied (close icons, secondary text colours, Dark values for translucent fills).
 
 2026-12-27 (antd v6 look check, Checkbox, Radio, Switch): lighter hover while checked, an accent-filled checked Radio with a 6px light dot, a disabled Switch dimmed with its own colours, 12px Switch text, Radio.Button checked hover and neutral disabled-checked. Builder-core 4723 and studio 382, 0 failing; template-parity Checkbox, Radio, Switch and their groups, radio-group and table-selected pass. `code-review` not run.

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { modelFor } from './helpers/box-template.js';
-import { TEMPLATES, generateComponent, componentNameOf, resolveProps, markRange, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
+import { TEMPLATES, generateComponent, componentNameOf, resolveProps, markRange, ICON_SET, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
 
 const T = id => TEMPLATES.get(id);
 const at = (id, token, mode = 'md') => { const role = T(id).tokenRoles[token]; return typeof role === 'string' ? role : role[mode]; };
@@ -225,4 +225,10 @@ test('a state the root says as an attribute recolours from the root itself, and 
     const input = value => ({ value, closest: () => root, getAttribute: n => ({ 'data-num-min': '0', 'data-num-max': '10' })[n] ?? null });
     markRange(input('12')); assert.deepEqual([...attrs], ['data-over-max']);
     markRange(input('5')); assert.deepEqual([...attrs], []);
+});
+
+test('the Layout Footer has antd\'s padding, 24 by 48 at md (antd 50 is no size step), and Empty draws a tray, not the default circle', () => {
+    assert.deepEqual([T('antd-footer').tokenRoles.paddingX.md, T('antd-footer').tokenRoles.paddingY.md], ['space-48', 'space-24']);
+    assert.equal(T('antd-empty').icons[0].role, 'empty');
+    assert.ok(ICON_SET.some(e => e.role === 'empty' && e.fillRule === 'evenodd'));
 });

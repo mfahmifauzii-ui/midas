@@ -102,11 +102,10 @@ Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperba
 - Input (2026-12-27, `input/style/variants` v6): varian `underlined` (hanya sisi bawah, tanpa radius); filled colorFillTertiary, hover colorFillSecondary, fokus putih dengan border primary tanpa halo, error/warning memakai latar dan teks status; borderless tanpa halo, cincin hanya untuk fokus keyboard; prefix/suffix warna status (colorErrorAffix); count colorTextDescription; mata password dan hover clear colorIcon. Selisih tersisa: cincin borderless 2px (antd 1px).
 - Sisa komponen (2026-12-28, style antd 6.7.5): ukuran, warna, radius dan teks InputNumber (kolom hilang saat disabled/read only), Slider (rail 4, handle 10 + ring 2, warna primary muda, tooltip spotlight), Rate, Segmented (tinggi 28, hover, shadow item terpilih), OTP, FormItem, Tag, Badge, Avatar, Card, Statistic, Empty, Alert, Message, Notification, Dialog, Drawer, Result, Skeleton, Progress, Menu, Tabs, Breadcrumb, Pagination (halaman aktif ber-border, bukan terisi), Steps, Anchor, List, Descriptions, Tree, Collapse, Timeline, Upload, Typography, Divider.
 
-Selisih yang belum dikerjakan (butuh layer atau fitur baru, atau keputusan):
-- Slider: halo 6px saat handle aktif. Rate: bintang membesar 1.1 saat hover; warna kuning `yellow-6` (tak ada di palet, dipakai warning).
-- Badge: ring putih 1px di luar pill dan dot. Table: garis pemisah antar sel header. Notification: progress bar gradasi.
-- InputNumber: tombol membesar ke 60% saat hover, teks merah saat di luar min/max.
-- Layout, PageHeader, Footer: struktur Midas sendiri, tidak disamakan dengan antd Layout (header gelap 64, footer 24 x 50).
-- Dropdown memakai Menu Item yang sama dengan Menu: radius 8 dan hover fill-secondary, antd Dropdown 4 dan fill-tertiary. Slider: handle tidak membesar ke 12 saat ditahan.
-- Menu tema gelap memakai brand, bukan `#001529` antd. Empty memakai glyph, bukan ilustrasi antd.
+Selisih yang ditutup (2026-12-28): item Dropdown radius 4 dan hover colorFillTertiary; garis pemisah antar sel header Table; ring 1px Badge (effect `shadow/badge-ring`, gelap di Dark); progress Notification gradasi; handle Slider membesar dengan halo 6px saat ditahan; bintang Rate 1.1 saat hover; tombol InputNumber 60% saat hover dan teks merah di luar min/max; Footer 24 x 48 (50 bukan step ukuran); Empty memakai glyph baki. Sekaligus: state turunan beratribut root (panah InputNumber di batas) kini benar berubah warna di Play dan export.
+
+Selisih yang tersisa (menunggu keputusan):
+- Layout/PageHeader header gelap 64 antd: PageHeader berisi Breadcrumb dan Profile yang belum punya tampilan gelap.
+- Menu gelap `#001529` dan kuning `yellow-6` tidak ada di palet token; dipakai brand dan warning.
+- Gambar Empty antd berwarna (ilustrasi) tidak dibuat; glyph satu warna.
 - Timeline Item: teks hug di canvas tidak membungkus (di Play membungkus); deskripsi panjang di mode label bisa berbeda di lg/xl.
