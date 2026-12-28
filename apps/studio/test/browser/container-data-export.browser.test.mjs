@@ -43,7 +43,7 @@ import { Form } from './Form.tsx';
 import { FormItem } from './FormItem.tsx';
 import { Input } from './Input.tsx';
 import { Button } from './Button.tsx';
-import { Dialog } from './Dialog.tsx';
+import { Dialog, useDialog } from './Dialog.tsx';
 import { Drawer } from './Drawer.tsx';
 import { Avatar } from './Avatar.tsx';
 import { Upload } from './Upload.tsx';
@@ -54,6 +54,10 @@ import { Spin } from './Spin.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { Progress } from './Progress.tsx';
 
+function Asker() {
+  const [modal, holder] = useDialog();
+  return <>{holder}<button id="ask" onClick={() => modal.confirm({ title: 'Delete it?', content: 'For good.', onOk: () => { window.asked = 'ok'; }, onCancel: () => { window.asked = 'cancel'; } })}>ask</button><button id="tell" onClick={() => modal.info({ title: 'Done' })}>tell</button></>;
+}
 function Modals() {
   const [dialog, setDialog] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -86,6 +90,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
   <Button id="off" href="#there" disabled label="Off" />
   <Button id="cjk" label="确定" />
+  <Asker />
   <Text id="ed" label="Old words" editable={{ onChange: v => { window.edited = v; } }} />
   <Upload id="up" multiple trigger={<b>Pick</b>} defaultFileList={[{ uid: 'old', name: 'old.txt', status: 'done' }]} beforeUpload={f => f.name !== 'keep.txt'} customRequest={({ file, onSuccess, onError }) => { setTimeout(() => (file.name === 'bad.txt' ? onError() : onSuccess()), 50); }} onChange={({ file, fileList }) => { (window.uploads ??= []).push([file.name, file.status ?? 'kept', fileList.length]); }} />
   <Anchor id="anchor" items={[{ key: 'a', title: 'Alpha', href: '#a' }, { key: 'b', title: 'Beta', href: '#b' }]} onChange={k => { window.anchored = k; }} />
@@ -339,5 +344,24 @@ test('Typography editable: the button opens a field, Enter keeps the text and Es
     await page.locator('#ed textarea').fill('Dropped');
     await page.locator('#ed textarea').press('Escape');
     assert.equal((await page.locator('#ed .antd-text-label').textContent()).trim(), 'New words');
+    assert.deepEqual(page.errors, []);
+});
+
+test('useDialog: confirm asks with two buttons and leaves on either, info has one, Escape closes the top one only', async () => {
+    const dialogs = page.locator('.antd-dialog-wrap .antd-dialog');
+    await page.locator('#ask').click();
+    assert.equal(await dialogs.count(), 1);
+    assert.equal((await dialogs.locator('.antd-dialog-description').textContent()).trim(), 'For good.');
+    await dialogs.locator('.antd-dialog-okButton button').click();
+    await page.waitForFunction(() => !document.querySelector('.antd-dialog-wrap'));
+    assert.equal(await page.evaluate(() => window.asked), 'ok');
+    await page.locator('#ask').click();
+    await dialogs.locator('.antd-dialog-cancelButton button').click();
+    assert.equal(await page.evaluate(() => window.asked), 'cancel');
+    assert.equal(await dialogs.count(), 0);
+    await page.locator('#tell').click();
+    assert.equal(await dialogs.locator('.antd-dialog-cancelButton').isVisible(), false);
+    await page.keyboard.press('Escape');
+    assert.equal(await dialogs.count(), 0);
     assert.deepEqual(page.errors, []);
 });

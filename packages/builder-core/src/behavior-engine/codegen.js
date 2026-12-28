@@ -31,7 +31,7 @@ import { FORM_CONTEXT_FILE, formImports, formJsx, formPropLines, formProps, form
 import { codeParamsOf, codePropLinesOf, codePropNamesOf, codePropRules, codePropsJsx } from './code-props-export.js';
 import { suggestExportJsx, suggestExportOf, suggestRules } from './suggest-export.js';
 import { uploadExportJsx, uploadExportOf } from './upload-export.js';
-import { modalJsx, modalPropLines, modalProps, modalRules } from './modal-export.js';
+import { modalApiJsx, modalJsx, modalPropLines, modalProps, modalRules } from './modal-export.js';
 
 /** The CSS justify-content of an alignment: start and end are the flex ends, centre is centre. */
 const justifyOf = side => (side === 'center' ? 'center' : `flex-${side}`);
@@ -3678,7 +3678,7 @@ export function generateComponent(template, binding, variables, name, master, ch
     // The clear button of a Cascader drawn from data empties its value too.
     if (counted && !counted.slot.window) jsx = jsx.replaceAll('e.preventDefault(); onChange?.(Math.min(', 'e.preventDefault(); pick(Math.min(');
     if (counted?.slot.window) jsx = jsx.replaceAll('onStep?.(', 'step(').replace('const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { step(to);', 'const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { onStep?.(to);');
-    jsx = codePropsJsx(template, modalJsx(template, jsx));
+    jsx = modalApiJsx(template, codePropsJsx(template, modalJsx(template, jsx)));
     const suggest = options.cssOnly === true ? null : suggestExportOf(template, binding, variables, options.composed, { registry: TEMPLATES, componentNameOf, modeNamed }, itemPartOf);
     jsx = suggestExportJsx(template, jsx, suggest);
     if (options.cssOnly !== true) jsx = uploadExportJsx(jsx, uploadExportOf(template, binding, variables, options.composed, { registry: TEMPLATES, componentNameOf, modeNamed }, itemPartOf));

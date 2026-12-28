@@ -163,7 +163,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Anchor | link bersarang, `affix`, `offsetTop`, `targetOffset`, `getCurrentAnchor`, ikut posisi gulir (`items`, `onChange`, `href` selesai di export 2026-12-28) |
 | Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, DirectoryTree (`defaultExpandAll` sudah ada di export) |
 | Typography | ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd (`editable` selesai di export 2026-12-28) |
-| Dialog | `confirm`/`info`, `useModal` |
+| Dialog | ikon per tipe dan `Modal.confirm` statis (`useDialog()` dengan `confirm`/`info`/`success`/`error`/`warning` selesai di export 2026-12-28) |
 | Drawer | `loading`, `push`, `resizable` (`extra` selesai di export 2026-12-28) |
 | Spin | `percent` 'auto' (`indicator`, membungkus isi selesai di export 2026-12-28) |
 | Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |

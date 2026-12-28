@@ -69,7 +69,7 @@ test('Escape dismisses the dialog while closeOnEsc is on: the export listens for
     assert.equal(dialog.props.closeOnEsc.type, 'boolean');
     const out = generateComponent(dialog, model.binding, model.variables, 'Dialog', model.frame, id => model.created.filter(n => n.parentId === id), composed);
     const jsx = out.files['Dialog.tsx'] ?? out.files['Dialog.tsx'];
-    assert.match(jsx, /import \{ forwardRef, useState, useEffect \} from 'react';/);
+    assert.match(jsx, /import \{ forwardRef, useState, useEffect, useMemo, useRef \} from 'react';/);
     assert.match(jsx, /const \[dismissed, setDismissed\] = useState\(false\);/, 'the typed export declares the state its closer and key use');
     assert.match(jsx, /document\.addEventListener\('keydown', onKey\)/);
     assert.match(jsx, /if \(e\.key === 'Escape' && closeOnEsc && !dismissed && open !== false\) \{ setDismissed\(true\); onClose\?\.\(\); \}/);
