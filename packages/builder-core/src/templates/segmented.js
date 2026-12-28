@@ -30,6 +30,8 @@ export const SEGMENTED = {
         {
             id: 'items', name: 'Segment', description: 'The choices of the track', holds: 'instance', accepts: ['antd-segment'], onlyAccepts: true, min: 1, showEmpty: true,
             layout: 'horizontal', box: 'itemsBox', seed: [{ template: 'antd-segment', props: { label: 'Option' }, follow: { size: 'size' } }], start: 3,
+            // The export takes antd's options and value (one segment is selected).
+            checks: 'selected', single: true,
             // The first segment is selected at creation, and one stays selected.
             selected: 'selected',
             // Block is the segments' own Fill and Vertical makes each fill the column; Shape and Disabled are copied to every segment (and to a new one).

@@ -34,3 +34,13 @@ test('a toggle holds checked: defaultChecked starts it, a click or Space flips i
     assert.match(sw, /\n  onChange\?: \(checked: boolean, e: MouseEvent<HTMLButtonElement>\) => void;/);
     assert.match(radio, /if \(checked\) return;/);
 });
+
+test('antd Segmented options: the export draws them as segments and holds the chosen value', () => {
+    const tpl = TEMPLATES.get('antd-segmented'), m = modelFor(tpl), item = modelFor(TEMPLATES.get('antd-segment'));
+    const variables = { collections: [...m.variables.collections, ...item.variables.collections], items: [...m.variables.items, ...item.variables.items] };
+    const out = generateComponent(tpl, m.binding, variables, 'Segmented', m.frame, x => m.created.filter(n => n.parentId === x), { composed: () => item.binding });
+    assert.deepEqual(out.problems, []);
+    const tsx = out.files['Segmented.tsx'];
+    assert.match(tsx, /\n  value\?: string \| null;\n  defaultValue\?: string \| null;\n  onChange\?: \(value: string \| null\) => void;/);
+    assert.match(tsx, /<Segment key=\{o\.value\} label=\{o\.label as string\} selected=\{o\.value === current\}/);
+});

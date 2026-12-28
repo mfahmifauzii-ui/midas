@@ -323,8 +323,8 @@ function reportLinesOf(template, choice, code) {
     return ['  const report = useContext(FormValueContext);', `  useEffect(() => { report?.(${value}); }, [${deps}]);`];
 }
 
-/** The toggle that holds its `checked` in the export (antd's Checkbox, Radio, Switch): one whose state is said as aria-checked. */
-const heldToggleOf = template => (template.toggle && (template.toggle.aria ?? 'checked') === 'checked' ? template.toggle : null);
+/** The toggle that holds its `checked` in the export (antd's Checkbox, Radio, Switch, CheckableTag); an item a parent selects (`selected`, `active`) holds none. */
+const heldToggleOf = template => (template.toggle?.prop === 'checked' ? template.toggle : null);
 
 /**
  * A typed field's value, held by the component until the host gives it (antd's value and defaultValue): the lines that hold it, taken before anything reads the value.
