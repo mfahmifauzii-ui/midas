@@ -105,7 +105,7 @@ function conditionProblems(cond, props, where) {
     if (!target) return [`${where} refers to unknown prop "${cond.prop}"`];
     if (target.source !== 'literal') return [`${where} tests "${cond.prop}", which is not a literal prop`];
     if ('is' in cond) return ['boolean', 'enum'].includes(target.type) ? [] : [`${where} tests "${cond.prop}" with "is", which needs a boolean or enum prop`];
-    if ('empty' in cond) return typeof cond.empty === 'boolean' && target.type === 'string' ? [] : [`${where} tests "${cond.prop}" with "empty", which needs a string prop and a boolean`];
+    if ('empty' in cond) return typeof cond.empty === 'boolean' && ['string', 'number'].includes(target.type) ? [] : [`${where} tests "${cond.prop}" with "empty", which needs a string or number prop and a boolean`];
     return [`${where} has neither "is" nor "empty"`];
 }
 

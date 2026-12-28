@@ -207,6 +207,7 @@ const CASES = [
     { name: 'Timeline Item long', id: 'antd-timeline-item', deps: [], pixelShare: 0.08, props: { description: 'Create a services site with a very long description that has to wrap onto several lines' } },
     { name: 'Timeline Item long label', id: 'antd-timeline-item', deps: [], pixelShare: 0.08, props: { label: '2015-09-01', description: 'Create a services site with a very long description that has to wrap onto several lines' } },
     { name: 'Timeline Item long right', id: 'antd-timeline-item', deps: [], pixelShare: 0.08, props: { mode: 'right', description: 'Create a services site with a very long description that has to wrap onto several lines' } },
+    { name: 'Spin percent', id: 'antd-spin', deps: [], props: { percent: 40, tip: 'Loading' }, pixelShare: 0.08 },
     { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
     { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true }, frameFill: true },
 ];

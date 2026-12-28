@@ -10,7 +10,10 @@ import { COLOR_PRESETS, presetRoleMap } from './color-presets.js';
 // The geometry follows antd's three sizes: small (xs, sm), default (md), large (lg, xl). Play animates the indicator; the export and the canvas draw it at rest.
 
 const DOT_PARTS = ['dot1', 'dot2', 'dot3', 'dot4'];
-const SPINNING = { prop: 'spinning', is: true };
+const SHOWN = { prop: 'spinning', is: true };
+// antd's percent replaces the Type indicator with a progress ring.
+const SPINNING = { all: [SHOWN, { prop: 'percent', empty: true }] };
+const PERCENT = { all: [SHOWN, { prop: 'percent', empty: false }] };
 const TYPE = type => ({ prop: 'type', is: type });
 const ON = type => ({ all: [SPINNING, TYPE(type)] });
 const DOTS = ON('dots');
@@ -81,8 +84,9 @@ export const SPIN = {
         { id: 'hopBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: BARS },
         { id: 'bounceBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { any: [BOUNCE, BOUNCE_ALT] } },
         { id: 'dotRingBox', kind: 'frame', layout: 'none', managed: true, shownWhen: DOT_RING, spin: DOT_RING_SPIN },
+        { id: 'percentBox', kind: 'frame', layout: 'none', managed: true, shownWhen: PERCENT },
         // antd's tip: a line under the indicator, in the indicator's colour, while it is not empty.
-        { id: 'tip', kind: 'text', optional: true, managed: true, typography: 'tip', shownWhen: { all: [SPINNING, { prop: 'tip', empty: false }] } },
+        { id: 'tip', kind: 'text', optional: true, managed: true, typography: 'tip', shownWhen: { all: [SHOWN, { prop: 'tip', empty: false }] } },
     ],
     primarySlot: 'tip',
     icons: [],
@@ -94,6 +98,8 @@ export const SPIN = {
         color: { source: 'variable', collection: 'Color', modes: COLOR_PRESETS, defaultMode: 'primary' },
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
         spinning: { source: 'literal', type: 'boolean', default: true },
+        // antd's percent (0 to 100); empty shows the Type indicator.
+        percent: { source: 'literal', type: 'number', default: null },
         tip: { source: 'literal', type: 'string', default: '', node: { key: 'tip', field: 'text' } },
         type: {
             source: 'literal', type: 'enum', default: 'dots',
@@ -129,6 +135,8 @@ export const SPIN = {
     statePseudo: {},
     // Parts: the arc (type arc); the four dots, two per column, each pulsing 0.4 seconds after the one before (type dots); the ring parts; the scale ring.
     parts: [
+        ring('percentTrack', 'ring-track', 0, 100, PERCENT, { parent: 'percentBox', ratio: 80, fill: true }),
+        { ...ring('percentHead', 'fg', -90, 100, PERCENT, { parent: 'percentBox', ratio: 80, fill: true }), arc: { size: 14, start: -90, sweep: 100, ratio: 80, width: 0, sweepBy: 'percent' } },
         { id: 'spinner', kind: 'frame', shownWhen: ARC, spin: true, tokens: { colour: 'fg', disabledColour: 'fg', size: 'boxSize' }, arc: { size: 14, start: -90, sweep: 25, ratio: 75, width: 1.5 } },
         ...DOT_PARTS.map((id, i) => ({ id, kind: 'frame', parent: i < 2 ? 'dotCol1' : 'dotCol2', shownWhen: DOTS, pulse: { delayMs: i * 400 } })),
         // Ring: a track, and a head that turns over it.
@@ -183,6 +191,9 @@ export const SPIN = {
         dotCol1: { gap: 'dotGap' },
         dotCol2: { gap: 'dotGap' },
         ringBox: { size: 'boxSize' },
+        percentBox: { size: 'boxSize' },
+        percentTrack: { fill: 'ring-track', size: 'boxSize' },
+        percentHead: { fill: 'fg', size: 'boxSize' },
         dotRingBox: { size: 'boxSize' },
         spinner: { stroke: 'fg', size: 'boxSize' },
         ringTrack: { stroke: 'ring-track', size: 'boxSize' },

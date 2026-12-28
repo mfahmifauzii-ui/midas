@@ -19,7 +19,7 @@ test('Spin is registered, valid, with Color, Size, spinning and Type (dots or ar
     assert.ok(spin, 'Spin is in the registry');
     assert.equal(spin.name, 'Spin');
     assert.deepEqual(validateTemplateSchema(spin, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(spin.props).sort(), ['color', 'size', 'spinning', 'tip', 'type']);
+    assert.deepEqual(Object.keys(spin.props).sort(), ['color', 'percent', 'size', 'spinning', 'tip', 'type']);
     assert.deepEqual(spin.props.color.modes, COLOR_PRESETS);
     assert.deepEqual(spin.props.size.modes, SIZE_MODES);
     assert.deepEqual(spin.props.type.options, ['dots', 'arc', 'ring', 'ringTwo', 'ringDot', 'ringGap', 'ringScale', 'ringScaleTwo', 'squares', 'dotSlide', 'orbit', 'bars', 'bounce', 'bounceAlt']);
@@ -81,4 +81,15 @@ test('tip (antd Spin tip): a line under the indicator in its colour, made while 
     assert.equal(spin.rootLayout, 'vertical');
     assert.deepEqual(spin.anatomy.find(a => a.id === 'tip').shownWhen, { all: [{ prop: 'spinning', is: true }, { prop: 'tip', empty: false }] });
     assert.deepEqual(spin.display.tip, { fill: 'fg', typography: 'tipTypography' });
+});
+
+// antd's percent: a progress ring takes the indicator's place.
+test('percent draws a ring that sweeps to it, in place of the Type indicator', () => {
+    assert.equal(spin.props.percent.default, null);
+    const keys = keysOf({ percent: 40, type: 'dots' });
+    assert.ok(keys.includes('percentTrack') && keys.includes('percentHead'), 'the track and the head');
+    assert.deepEqual(keys.filter(k => /^dot/.test(k)), []);
+    assert.equal(spin.parts.find(p => p.id === 'percentHead').arc.sweepBy, 'percent');
+    assert.deepEqual(keysOf({ percent: 40, spinning: false }), []);
+    assert.ok(!keysOf({ percent: null }).includes('percentBox'), 'no ring without a percent');
 });
