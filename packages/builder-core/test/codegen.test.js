@@ -20,13 +20,13 @@ const noKids = () => [];
 test('the component takes every prop of the schema, with the schema default', () => {
     const { files } = generateComponent(button, binding(), variables(), 'Button', master, noKids);
     const jsx = files['Button.tsx'];
-    assert.match(jsx, /function Button\(\{ variant = "[^"]+", color = "[^"]+", size = "[^"]+", label = "Button", hasIcon = false, iconPlacement = "start", icon = null, iconEnd = null, loading = false, disabled = false, htmlType = "button", shape = "default", ghost = false, rootFill, rootGradient, rootPattern, onClick, onHover, onFocus, onBlur, href, target, block, className, style, ...rest \}, ref\)/);
+    assert.match(jsx, /function Button\(\{ variant = "[^"]+", color = "[^"]+", size = "[^"]+", label = "Button", hasIcon = false, iconPlacement = "start", icon = null, iconEnd = null, loading = false, disabled = false, htmlType = "button", shape = "default", ghost = false, autoInsertSpace = true, rootFill, rootGradient, rootPattern, onClick, onHover, onFocus, onBlur, href, target, block, className, style, ...rest \}, ref\)/);
 });
 
 test('anatomy renders in order, and a managed icon only when the placement asks for it', () => {
     const jsx = generateComponent(button, binding(), variables(), 'Button', master, noKids).files['Button.tsx'];
     const start = jsx.indexOf('{hasIcon && iconPlacement === "start" && !(loading === true && iconPlacement === "start") && <span className="button-iconStart">{icon}</span>}');
-    const label = jsx.indexOf('<span className="button-label">{label}</span>');
+    const label = jsx.indexOf("<span className=\"button-label\">{autoInsertSpace && !hasIcon ");
     const end = jsx.indexOf('{hasIcon && iconPlacement === "end" && !(loading === true && iconPlacement === "end") && <span className="button-iconEnd">{iconEnd}</span>}');
     assert.ok(start > 0 && label > start && end > label, 'expected iconStart, label, iconEnd in that order');
 });

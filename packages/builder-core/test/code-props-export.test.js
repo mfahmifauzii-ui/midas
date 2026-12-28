@@ -1,0 +1,17 @@
+// antd props only the export takes: Drawer extra, Button autoInsertSpace, Avatar alt and onError, Calendar validRange.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { codeParamsOf, codePropsJsx } from '../src/behavior-engine/code-props-export.js';
+import { TEMPLATES } from '../src/behavior-engine/registry.js';
+
+test('each template asks for its own props', () => {
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('button')), ['autoInsertSpace = true']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-avatar')), ['alt', 'onError']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-drawer')), ['extra']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-dialog')), []);
+});
+
+test('a label beside an icon stays as it is', () => {
+    const jsx = codePropsJsx(TEMPLATES.get('button'), '<span className="button-label">{label}</span>');
+    assert.match(jsx, /autoInsertSpace && !hasIcon && !loading/);
+});

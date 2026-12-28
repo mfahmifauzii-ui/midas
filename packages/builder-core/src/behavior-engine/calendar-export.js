@@ -50,6 +50,8 @@ export function calendarExportOf(template, binding, variables, bindingOf, nameOf
 function stateLines(plan) {
     return [
         '  const C: any = calendarRuntime();',
+        // antd's validRange: the two dates the calendar offers between.
+        '  if (validRange) [minDate, maxDate] = validRange;',
         '  const [view, setView] = useState<{ year: number; month: number; type: string }>({ year: yearProp, month: monthProp, type: typeProp });',
         '  useEffect(() => { setView({ year: yearProp, month: monthProp, type: typeProp }); }, [yearProp, monthProp, typeProp]);',
         '  const { year, month, type } = view;',
@@ -144,6 +146,7 @@ export function calendarExportJsx(jsx, template, plan) {
     out = out.replace("  onCalendar?: (action: 'prev' | 'next' | 'superPrev' | 'superNext' | 'view' | 'today') => void;", [
         '  defaultValue?: string;',
         '  disabledDate?: (date: string) => boolean;',
+        '  validRange?: [string, string];',
         '  onChange?: (value: string, end?: string) => void;',
         "  onSelect?: (value: string, info: { source: 'year' | 'month' | 'date' }) => void;",
         "  onPanelChange?: (view: { year: number; month: number }, mode: 'date' | 'month' | 'year') => void;",
@@ -155,7 +158,7 @@ export function calendarExportJsx(jsx, template, plan) {
     out = out.replace(signature, (_, open, params, close) => {
         let list = params;
         for (const prop of [...HELD, 'title']) list = list.replace(new RegExp(`(^|, )${prop} = `), `$1${prop}: ${prop}Prop = `);
-        list = list.replace(/(^|, )onCalendar(?=,|$)/, '$1defaultValue, disabledDate, onChange, onSelect, onPanelChange');
+        list = list.replace(/(^|, )onCalendar(?=,|$)/, '$1defaultValue, disabledDate, validRange, onChange, onSelect, onPanelChange');
         return `${open}${list}${close}`;
     });
     out = out.replace(/^( {2}const blocked = [^\n]*\n)/m, `$1${stateLines(plan).join('\n')}\n`);

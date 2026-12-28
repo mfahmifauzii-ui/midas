@@ -38,6 +38,7 @@ const log = (kind) => (...args) => window.events.push(JSON.stringify([kind, ...a
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'flex', gap: 40, flexDirection: 'column' }}>
   <Calendar id="mini" fullscreen={false} year={2026} month={12} defaultValue="2026-12-13" onChange={log('change')} onSelect={log('select')} onPanelChange={log('panel')} disabledDate={d => d === '2025-03-21'} />
   <Calendar id="panel" embedded year={2026} month={12} onPanelChange={log('panel')} onChange={log('change')} />
+  <Calendar id="ranged" embedded year={2026} month={12} validRange={['2026-12-10', '2026-12-20']} />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
@@ -109,4 +110,11 @@ test("in a picker's panel the arrows and the title move the view; a month picked
     assert.equal(await title(), 'Apr 2026');
     assert.deepEqual((await events()).map(e => e[0]), ['panel', 'panel', 'panel', 'panel']);
     assert.equal(page.errors.length, 0, page.errors.join('\n'));
+});
+
+test('validRange offers only the days between its two dates', async () => {
+    const off = day => page.locator(`#ranged .antd-day-cell[data-value="${day}"]`).getAttribute('aria-disabled');
+    assert.equal(await off('2026-12-09'), 'true');
+    assert.equal(await off('2026-12-10'), null);
+    assert.equal(await off('2026-12-21'), 'true');
 });

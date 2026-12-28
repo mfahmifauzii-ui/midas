@@ -146,7 +146,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 
 | Komponen | Belum ada |
 |---|---|
-| Button | `autoInsertSpace` (`href`, `target`, `block` selesai di export 2026-12-28) |
+| Button | Tidak ada (`href`, `target`, `block`, `autoInsertSpace` selesai di export 2026-12-28) |
 | Input / Search | `count`, Search dengan tombol berteks. Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
 | InputNumber | `stringMode`, ikon stepper (`formatter`, `parser`, `decimalSeparator`, `changeOnBlur`, `changeOnWheel` selesai di export 2026-12-28) |
 | Autocomplete | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`, `onSearch`, `onSelect`, TextArea, opsi berkelompok |
@@ -154,9 +154,9 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Cascader | `loadData`, `Cascader.Panel`, `expandIcon`, `fieldNames`, `popupRender` |
 | Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
 | Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` |
-| Calendar | `cellRender`, `headerRender`, `showWeek`, `disabledDate`, `validRange` |
+| Calendar | `cellRender`, `headerRender`, `showWeek` (`validRange` selesai di export 2026-12-28, `disabledDate` sudah ada) |
 | FormItem | `dependencies`, `noStyle`, `labelCol`/`wrapperCol` (`hidden`, `valuePropName`, `normalize` selesai di export 2026-12-28) |
-| Avatar | `alt`, `gap`, `srcSet`, `onError`, `crossOrigin`, `draggable` |
+| Avatar | `gap`, `srcSet`, `crossOrigin`, `draggable`: gambar adalah background CSS (`alt`, `onError` selesai di export 2026-12-28) |
 | List | `itemLayout: 'vertical'`, `grid` |
 | Card | `Card.Grid`, `tabList` sebagai data |
 | Breadcrumb | `items`, `itemRender`, `params`, menu per item, dropdown truncated di export |
@@ -164,7 +164,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, `defaultExpandAll`, DirectoryTree |
 | Typography | `editable`; ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd |
 | Dialog | `confirm`/`info`, `useModal` |
-| Drawer | `extra`, `loading`, `push`, `resizable` |
+| Drawer | `loading`, `push`, `resizable` (`extra` selesai di export 2026-12-28) |
 | Spin | `percent` 'auto', `indicator`, membungkus isi |
 | Skeleton | lebar baris, `title.width` |
 | Progress | `percentPosition`, `strokeWidth` |

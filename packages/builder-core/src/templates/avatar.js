@@ -18,7 +18,7 @@ export const AVATAR = {
     primarySlot: 'label',
     sampleProps: { label: 'U' },
     // A non-interactive element: no disabled state, so no disabled attribute, rule or guard.
-    element: { tag: 'span', attrs: {}, blockClickProps: [] },
+    element: { tag: 'span', attrs: {}, blockClickProps: [], picture: 'src' },
     anatomy: [
         { id: 'label', kind: 'text', optional: true, managed: true, typography: 'label', shownWhen: { all: [{ prop: 'content', is: 'text' }, { prop: 'label', empty: false }] } },
         { id: 'icon', kind: 'icon', optional: true, managed: true },

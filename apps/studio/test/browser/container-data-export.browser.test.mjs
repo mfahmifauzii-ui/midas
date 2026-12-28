@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-drawer'];
+const IDS = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -45,6 +45,7 @@ import { Input } from './Input.tsx';
 import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
 import { Drawer } from './Drawer.tsx';
+import { Avatar } from './Avatar.tsx';
 
 function Modals() {
   const [dialog, setDialog] = useState(false);
@@ -53,7 +54,7 @@ function Modals() {
     <button id="openDialog" onClick={() => setDialog(true)}>dialog</button>
     <button id="openDrawer" onClick={() => setDrawer(true)}>drawer</button>
     <Dialog id="modal" open={dialog} centered title="Sure?" onOk={() => say('ok')} onClose={() => { say('closed'); setDialog(false); }} />
-    <Drawer id="side" open={drawer} placement="left" title="Side" onClose={() => { say('drawerClosed'); setDrawer(false); }} />
+    <Drawer id="side" open={drawer} placement="left" title="Side" extra={<b id="extra">More</b>} onClose={() => { say('drawerClosed'); setDrawer(false); }} />
   </>);
 }
 const people = Array.from({ length: 12 }, (_, i) => ({ key: 'p' + i, name: 'Name ' + String(i).padStart(2, '0'), age: (i * 7) % 12 }));
@@ -77,6 +78,8 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Modals />
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
   <Button id="off" href="#there" disabled label="Off" />
+  <Button id="cjk" label="确定" />
+  <Avatar id="pic" content="image" src="/nope.png" alt="Ann" onError={() => { window.avatarFailed = true; }} />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
@@ -259,4 +262,14 @@ test('Button with href is a link, block fills its holder, disabled stays a butto
     assert.ok(Math.abs(width - 300) < 2, `block ${width}`);
     assert.equal(await page.locator('#off').evaluate(el => el.tagName), 'BUTTON');
     assert.deepEqual(page.errors, []);
+});
+
+test('Drawer extra, Button autoInsertSpace, Avatar alt and onError', async () => {
+    await page.locator('#openDrawer').click();
+    assert.equal(await page.locator('#side .antd-drawer-extra #extra').textContent(), 'More');
+    await page.keyboard.press('Escape');
+    await page.locator('#side').waitFor({ state: 'detached' });
+    assert.equal(await page.locator('#cjk .button-label').textContent(), '确 定');
+    assert.equal(await page.locator('#pic').getAttribute('aria-label'), 'Ann');
+    assert.ok(await page.evaluate(() => window.avatarFailed), 'the missing picture is told');
 });
