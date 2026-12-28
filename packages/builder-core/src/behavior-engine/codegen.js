@@ -29,6 +29,7 @@ import { tableExportOf, tableImports, tableItemLines, tableModuleLines, tablePag
 import { treeExportOf, treeImports, treeItemLines, treeModuleLines, treePropLines, treeProps, treeRenamed, treeStateLines, treeTypeLines } from './tree-export.js';
 import { FORM_CONTEXT_FILE, formImports, formJsx, formPropLines, formProps, formReport, formStateLines } from './form-export.js';
 import { codeParamsOf, codePropLinesOf, codePropNamesOf, codePropRules, codePropsJsx } from './code-props-export.js';
+import { suggestExportJsx, suggestExportOf, suggestRules } from './suggest-export.js';
 import { uploadExportJsx, uploadExportOf } from './upload-export.js';
 import { modalJsx, modalPropLines, modalProps, modalRules } from './modal-export.js';
 
@@ -3677,6 +3678,8 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (counted && !counted.slot.window) jsx = jsx.replaceAll('e.preventDefault(); onChange?.(Math.min(', 'e.preventDefault(); pick(Math.min(');
     if (counted?.slot.window) jsx = jsx.replaceAll('onStep?.(', 'step(').replace('const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { step(to);', 'const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { onStep?.(to);');
     jsx = codePropsJsx(template, modalJsx(template, jsx));
+    const suggest = options.cssOnly === true ? null : suggestExportOf(template, binding, variables, options.composed, { registry: TEMPLATES, componentNameOf, modeNamed }, itemPartOf);
+    jsx = suggestExportJsx(template, jsx, suggest);
     if (options.cssOnly !== true) jsx = uploadExportJsx(jsx, uploadExportOf(template, binding, variables, options.composed, { registry: TEMPLATES, componentNameOf, modeNamed }, itemPartOf));
     if (picker?.placeholder !== undefined) jsx = jsx.replace(`{value || ${JSON.stringify(picker.placeholder)}}`, '{value || placeholder}');
     jsx = formJsx(template, jsx);
@@ -3695,5 +3698,5 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (formStatus !== null || providesStatus(template) || template.reportsValue === true) helpers['formStatus.ts'] = FORM_STATUS_FILE;
     if (template.form || template.formField) helpers['formContext.ts'] = FORM_CONTEXT_FILE;
     if (validatesOf(template)) helpers['formRules.ts'] = FORM_RULES_FILE;
-    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: template.modal ? modalRules(template, styled, cssVarOf(template.id, template.modal.mask)) : codePropRules(template, styled), ...helpers }, problems: [] };
+    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: template.modal ? modalRules(template, styled, cssVarOf(template.id, template.modal.mask)) : codePropRules(template, suggestRules(styled, template, suggest)), ...helpers }, problems: [] };
 }

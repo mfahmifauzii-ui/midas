@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'select-export');
-const IDS = ['antd-select', 'antd-select-option', 'antd-tag'];
+const IDS = ['antd-autocomplete', 'antd-select', 'antd-select-option', 'antd-tag'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -31,11 +31,13 @@ test.before(async () => {
     writeFileSync(resolve(DIR, 'entry.jsx'), `import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Select } from './Select.tsx';
+import { Autocomplete } from './Autocomplete.tsx';
 const options = [{ id: 'a', name: 'Apple' }, { id: 'b', name: 'Banana' }];
 window.changes = [];
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, width: 300 }}>
   <Select id="named" options={options} fieldNames={{ value: 'id', label: 'name' }} labelInValue defaultValue={{ value: 'b' }} onChange={v => window.changes.push(JSON.stringify(v))} />
   <Select id="drawn" options={[{ value: 'a', label: 'Apple', short: 'A' }]} optionLabelProp="short" labelRender={o => <b>[{o.label}]</b>} defaultValue="a" />
+  <Autocomplete id="ac" options={[{ value: 'Apple' }, { value: 'Apricot', disabled: true }, { value: 'Banana' }, { value: 'Grape' }]} notFoundContent="Nothing" onSelect={v => window.changes.push('select ' + v)} />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
@@ -57,5 +59,29 @@ test('fieldNames and labelInValue', async () => {
     assert.equal((await text()).trim(), 'Apple');
     assert.deepEqual(await page.evaluate(() => window.changes), ['{"value":"a","label":"Apple"}']);
     assert.equal((await page.locator('#drawn .antd-select-triggerText').first().textContent()).trim(), '[A]');
+    assert.deepEqual(page.errors, []);
+});
+
+test('Autocomplete: typing filters the list, the arrows skip a disabled option, Enter picks, Escape closes', async () => {
+    const field = page.locator('#ac input');
+    const list = () => page.locator('#ac .antd-autocomplete-optionsBox .antd-select-option').allTextContents();
+    await page.evaluate(() => window.changes.splice(0));
+    await field.click();
+    assert.equal(await page.locator('#ac[data-open]').count(), 1);
+    await field.pressSequentially('ap');
+    assert.deepEqual((await list()).map(t => t.trim()), ['Apple', 'Apricot', 'Grape']);
+    await field.press('ArrowDown');
+    assert.equal((await page.locator('#ac [data-cursor]').textContent()).trim(), 'Grape', 'the disabled one is passed over');
+    await field.press('Enter');
+    assert.equal(await field.inputValue(), 'Grape');
+    assert.equal(await page.locator('#ac[data-open]').count(), 0);
+    await field.fill('zzz');
+    assert.deepEqual((await list()).map(t => t.trim()), ['Nothing']);
+    await field.press('Escape');
+    assert.equal(await page.locator('#ac[data-open]').count(), 0);
+    await field.fill('ban');
+    await page.locator('#ac .antd-select-option').filter({ hasText: 'Banana' }).click();
+    assert.equal(await field.inputValue(), 'Banana');
+    assert.deepEqual(await page.evaluate(() => window.changes), ['select Grape', 'select Banana']);
     assert.deepEqual(page.errors, []);
 });
