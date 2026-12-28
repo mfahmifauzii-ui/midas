@@ -45,6 +45,8 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Radio id="radio" label="One" onChange={e => say('radio', e.target.checked)} />
   <Switch id="switch" defaultChecked onChange={v => say('switch', v)} />
   <InputNumber id="num" defaultValue="2" min={0} max={3} onChange={v => say('num', v)} />
+  <InputNumber id="money" defaultValue="1500" formatter={v => '$' + v} parser={t => t.replace('$', '')} changeOnWheel onChange={v => say('money', v)} />
+  <InputNumber id="comma" defaultValue="1.5" decimalSeparator="," changeOnBlur={false} onChange={v => say('comma', v)} />
   <Slider id="slide" defaultValue={20} onChange={v => say('slide', v)} onChangeComplete={v => say('done', v)} />
   <Slider id="range" range defaultValue={[20, 60]} onChange={v => say('range', v)} />
 </div>);
@@ -134,4 +136,22 @@ test('Slider takes a press, a drag and the keys, one value or a range', async ()
     const after = await log();
     assert.equal(after[0]?.[1][0], 21, JSON.stringify(after));
     assert.deepEqual(page.errors, []);
+});
+
+test('InputNumber formatter, parser, decimalSeparator, wheel and changeOnBlur', async () => {
+    const field = id => page.locator(`#${id}`).locator('xpath=descendant-or-self::input');
+    assert.equal(await field('money').inputValue(), '$1500');
+    await field('money').fill('$20');
+    await field('money').press('Enter');
+    assert.equal(await field('money').inputValue(), '$20');
+    await field('money').hover();
+    await page.mouse.wheel(0, -100);
+    await page.waitForFunction(el => el.value === '$21', await field('money').elementHandle());
+    assert.equal(await field('comma').inputValue(), '1,5');
+    await field('comma').fill('2,5');
+    await field('comma').blur();
+    assert.equal(await field('comma').inputValue(), '1,5');
+    await field('comma').fill('2,5');
+    await field('comma').press('Enter');
+    assert.equal(await field('comma').inputValue(), '2.5'.replace('.', ','));
 });
