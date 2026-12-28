@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { modelFor } from './helpers/box-template.js';
-import { TEMPLATES, generateComponent, componentNameOf, resolveProps, markRange, ICON_SET, applyBindTokens, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
+import { TEMPLATES, generateComponent, componentNameOf, resolveProps, markRange, applyBindTokens, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
 
 const T = id => TEMPLATES.get(id);
 const at = (id, token, mode = 'md') => { const role = T(id).tokenRoles[token]; return typeof role === 'string' ? role : role[mode]; };
@@ -217,10 +217,8 @@ test('a state the root says as an attribute recolours from the root itself, and 
     markRange(input('5')); assert.deepEqual([...attrs], []);
 });
 
-test('the Layout Footer has antd\'s padding, 24 by 48 at md (antd 50 is no size step), and Empty draws a tray, not the default circle', () => {
+test('the Layout Footer has antd\'s padding, 24 by 48 at md (antd 50 is no size step)', () => {
     assert.deepEqual([T('antd-footer').tokenRoles.paddingX.md, T('antd-footer').tokenRoles.paddingY.md], ['space-48', 'space-24']);
-    assert.equal(T('antd-empty').icons[0].role, 'empty');
-    assert.ok(ICON_SET.some(e => e.role === 'empty' && e.fillRule === 'evenodd'));
 });
 
 test('a Notification\'s progress bar is antd\'s gradient, from the primary border hover to the primary, on the canvas and in the export', () => {
@@ -237,4 +235,11 @@ test('a Layout\'s header is dark by default, as antd\'s: it takes the Semantic c
     const layout = T('antd-layout');
     assert.deepEqual([layout.props.headerTheme.options, layout.props.headerTheme.default], [['light', 'dark'], 'dark']);
     assert.equal(layout.slots.find(s => s.id === 'header').themeBy, 'headerTheme');
+});
+
+test('Empty\'s picture is a placeholder the designer replaces: a content slot seeded with a rectangle, no icon', () => {
+    const empty = T('antd-empty');
+    assert.deepEqual([empty.icons, empty.props.icon], [[], undefined]);
+    const slot = empty.slots.find(sl => sl.id === 'picture');
+    assert.deepEqual([slot.holds, slot.box, slot.seedOnCreate, slot.seed[0].shape, slot.seed[0].h], ['content', 'pictureBox', true, 'rect', undefined]);
 });

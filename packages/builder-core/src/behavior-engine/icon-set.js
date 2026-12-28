@@ -58,8 +58,6 @@ export const ICON_SET = [
     { name: 'menu', role: 'menu', closed: true, points: rect(4, 6, 20, 8).points, contours: [rect(4, 11, 20, 13), rect(4, 16, 20, 18)] },
     // The magnifier: a ring (outer radius 7, the hole 5 about the centre) and its handle, which starts clear of the ring's outer edge.
     // The picture glyph of an Image placeholder: a frame with a mountain in it (the mountain fills the hole, so the even-odd count holds).
-    // Empty's picture, after antd's simple image: a tray with its lid.
-    { name: 'empty', role: 'empty', closed: true, fillRule: 'evenodd', points: [{ x: 2, y: 12 }, { x: 7, y: 4 }, { x: 17, y: 4 }, { x: 22, y: 12 }, { x: 22, y: 20 }, { x: 2, y: 20 }], contours: [{ points: [{ x: 7.8, y: 5.5 }, { x: 16.2, y: 5.5 }, { x: 19.9, y: 11.5 }, { x: 4.1, y: 11.5 }], closed: true }, { points: [{ x: 3.5, y: 13 }, { x: 8, y: 13 }, { x: 9.5, y: 15.5 }, { x: 14.5, y: 15.5 }, { x: 16, y: 13 }, { x: 20.5, y: 13 }, { x: 20.5, y: 18.5 }, { x: 3.5, y: 18.5 }], closed: true }] },
     { name: 'image', role: 'skeletonImage', closed: true, fillRule: 'evenodd', points: rect(3, 4, 21, 20).points, contours: [rect(5, 6, 19, 18), { points: [{ x: 6, y: 17 }, { x: 10, y: 12 }, { x: 13, y: 15 }, { x: 15, y: 13 }, { x: 18, y: 17 }], closed: true }] },
     // The node glyph of a Node placeholder: three dots, the nodes of a small graph.
     { name: 'node', role: 'skeletonNode', closed: true, fillRule: 'evenodd', points: dot(7, 7, 2.5).points, contours: [dot(17, 7, 2.5), dot(12, 17, 2.5)] },

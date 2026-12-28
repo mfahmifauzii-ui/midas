@@ -95,7 +95,7 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
-2026-12-28 (antd v6 gaps): closed Dropdown item look, Table header split, Badge ring, held Slider handle, Rate star hover, InputNumber handler growth and out-of-range red, Footer padding, Empty glyph. Open, waiting for a decision: a dark Layout header, `#001529` and yellow-6 (not in the palette), Empty's coloured illustration, the Notification progress gradient (the canvas cannot draw a variable-bound gradient).
+2026-12-28 (antd v6 gaps): closed Dropdown item look, Table header split, Badge ring, held Slider handle, Rate star hover, InputNumber handler growth and out-of-range red, Footer padding, Empty glyph. Then closed: the Notification progress gradient (stops bound to variables), a dark Layout header (Semantic Dark, `headerTheme`) and Empty's replaceable picture placeholder. Colours follow the Midas palette; antd gives structure and props only.
 
 2026-12-28 (antd v6 look check, all remaining components): InputNumber, Slider, Rate, Segmented, OTP, FormItem, Tag, Badge, Avatar, Card, Statistic, Empty, Alert, Message, Notification, Dialog, Drawer, Result, Skeleton, Progress, Menu, Tabs, Breadcrumb, Pagination, Steps, Anchor, List, Descriptions, Tree, Collapse, Timeline, Upload, Typography and Divider brought to antd v6 sizes and colours; open gaps in `docs/audit-tahap7.md`. Code review fixes applied (close icons, secondary text colours, Dark values for translucent fills).
 

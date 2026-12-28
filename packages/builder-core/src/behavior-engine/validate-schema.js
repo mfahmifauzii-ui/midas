@@ -885,7 +885,8 @@ function slotProblems(schema, templateIds, schemas) {
                 // A placeholder shape (a logo's rectangle): its size, corners and fill are tokens of the owner.
                 if (isPlainObject(entry) && entry.shape !== undefined) {
                     if (entry.shape !== 'rect') out.push(`${tag} seed ${i + 1} shape must be rect`);
-                    for (const field of ['h', 'fill', 'radius']) if (!allTokens.includes(entry[field])) out.push(`${tag} seed ${i + 1} ${field} must name a token of the template`);
+                    // Without a height it fills its holder both ways (Empty's picture).
+                    for (const field of ['h', 'fill', 'radius']) if (!(field === 'h' && entry.h === undefined) && !allTokens.includes(entry[field])) out.push(`${tag} seed ${i + 1} ${field} must name a token of the template`);
                     for (const field of Object.keys(entry)) if (!['shape', 'name', 'h', 'fill', 'radius'].includes(field)) out.push(`${tag} seed ${i + 1} has no field "${field}"`);
                     return;
                 }

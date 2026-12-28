@@ -102,11 +102,9 @@ Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperba
 - Input (2026-12-27, `input/style/variants` v6): varian `underlined` (hanya sisi bawah, tanpa radius); filled colorFillTertiary, hover colorFillSecondary, fokus putih dengan border primary tanpa halo, error/warning memakai latar dan teks status; borderless tanpa halo, cincin hanya untuk fokus keyboard; prefix/suffix warna status (colorErrorAffix); count colorTextDescription; mata password dan hover clear colorIcon. Selisih tersisa: cincin borderless 2px (antd 1px).
 - Sisa komponen (2026-12-28, style antd 6.7.5): ukuran, warna, radius dan teks InputNumber (kolom hilang saat disabled/read only), Slider (rail 4, handle 10 + ring 2, warna primary muda, tooltip spotlight), Rate, Segmented (tinggi 28, hover, shadow item terpilih), OTP, FormItem, Tag, Badge, Avatar, Card, Statistic, Empty, Alert, Message, Notification, Dialog, Drawer, Result, Skeleton, Progress, Menu, Tabs, Breadcrumb, Pagination (halaman aktif ber-border, bukan terisi), Steps, Anchor, List, Descriptions, Tree, Collapse, Timeline, Upload, Typography, Divider.
 
-Selisih yang ditutup (2026-12-28): item Dropdown radius 4 dan hover colorFillTertiary; garis pemisah antar sel header Table; ring 1px Badge (effect `shadow/badge-ring`, gelap di Dark); handle Slider membesar dengan halo 6px saat ditahan; bintang Rate 1.1 saat hover; tombol InputNumber 60% saat hover dan teks merah di luar min/max; Footer 24 x 48 (50 bukan step ukuran); Empty memakai glyph baki. Sekaligus: state turunan beratribut root (panah InputNumber di batas) kini benar berubah warna di Play dan export.
+Selisih yang ditutup (2026-12-28): item Dropdown radius 4 dan hover colorFillTertiary; garis pemisah antar sel header Table; ring 1px Badge (effect `shadow/badge-ring`, gelap di Dark); handle Slider membesar dengan halo 6px saat ditahan; bintang Rate 1.1 saat hover; tombol InputNumber 60% saat hover dan teks merah di luar min/max; Footer 24 x 48 (50 bukan step ukuran). Sekaligus: state turunan beratribut root (panah InputNumber di batas) kini benar berubah warna di Play dan export.
 
-Selisih yang tersisa (menunggu keputusan):
-- Layout/PageHeader header gelap 64 antd: PageHeader berisi Breadcrumb dan Profile yang belum punya tampilan gelap.
-- Menu gelap `#001529` dan kuning `yellow-6` tidak ada di palet token; dipakai brand dan warning.
-- Progress Notification gradasi antd: canvas belum bisa menggambar gradasi yang terikat variabel (Play saja akan menyimpang dari canvas).
-- Gambar Empty antd berwarna (ilustrasi) tidak dibuat; glyph satu warna.
+Ditutup sesudahnya (2026-12-28): progress Notification bergradasi (stop terikat variabel, canvas, Play dan export); header Layout memakai mode Semantic Dark (`headerTheme`, default dark); gambar Empty adalah placeholder yang bisa diganti. Warna mengikuti palet Midas (antd hanya untuk struktur dan props), jadi beda warna dengan antd bukan selisih.
+
+Selisih yang tersisa:
 - Timeline Item: teks hug di canvas tidak membungkus (di Play membungkus); deskripsi panjang di mode label bisa berbeda di lg/xl.

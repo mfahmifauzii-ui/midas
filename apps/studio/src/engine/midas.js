@@ -12269,9 +12269,9 @@ function seedSlot(owner, layer, def) {
         if (seed.shape === 'rect') {
             const ownerTemplate = templateOfInstance(owner);
             const item = token => ownerTemplate && ownerBinding ? tokenItemOf(ownerTemplate, ownerBinding, varStore().items, token) : null;
-            const [h, fill, radius] = [item(seed.h), item(seed.fill), item(seed.radius)];
+            const [h, fill, radius] = [seed.h === undefined ? null : item(seed.h), item(seed.fill), item(seed.radius)];
             const vars = { ...(h ? { h: h.id } : {}), ...(fill ? { 'fills.0': fill.id } : {}), ...(radius ? { radius: radius.id } : {}) };
-            const rect = doc.add(node('rect', { parentId: layer.id, name: seed.name ?? 'Placeholder', w: 1, h: h ? Number(varValue(doc, h, owner)) || 0 : 0, radius: radius ? Number(varValue(doc, radius, owner)) || 0 : 0, fills: paintOf('#000000'), layoutSizingH: 'fill', layoutSizingV: 'fixed', vars }));
+            const rect = doc.add(node('rect', { parentId: layer.id, name: seed.name ?? 'Placeholder', w: 1, h: h ? Number(varValue(doc, h, owner)) || 0 : 0, radius: radius ? Number(varValue(doc, radius, owner)) || 0 : 0, fills: paintOf('#000000'), layoutSizingH: 'fill', layoutSizingV: seed.h === undefined ? 'fill' : 'fixed', vars }));
             doc.touch(rect);
             continue;
         }
