@@ -125,7 +125,7 @@ export const ALERT = {
     statePseudo: { banner: '[data-banner]', withDescription: '[data-description]' },
     parts: [],
     playOnly: [],
-    press: [{ slot: 'closer', dismiss: true }],
+    press: [{ slot: 'closer', dismiss: true, afterClose: true }],
     display: {
         root: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap' },
         content: { gap: 'contentGap' },

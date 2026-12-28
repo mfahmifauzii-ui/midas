@@ -747,6 +747,7 @@ const popupRef = p => !p.flow && (!p.openOn || p.placement !== undefined);
 function reactHooksOf(template) {
     const hooks = [];
     if ((template.press ?? []).some(p => p.dismiss || p.toggleState) || toggleStatesOf(template).length || dismissKeyOf(template)) hooks.push('useState');
+    if ((template.press ?? []).some(p => p.afterClose)) hooks.push('useEffect');
     if (dismissKeyOf(template) || (template.popups ?? []).some(p => !p.flow && p.openOn !== 'input')) hooks.push('useEffect');
     if ((template.popups ?? []).some(popupRef)) hooks.push('useRef');
     if ((template.popups ?? []).some(p => p.delays)) hooks.push('useRef', 'useEffect');
@@ -1027,7 +1028,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
 }
 
 /** What the host is told by a press or a commit: the next value of a switch, a step's direction, a copied or committed text, or only that it closed. */
-const callbackType = name => name === 'onClose' || name === 'onPreview' || name === 'onDownload' ? '() => void' : name === 'onCopy' || name === 'onCommit' ? '(text: string) => void' : name === 'onStep' ? "(step: number | 'first' | 'prev' | 'next' | 'last') => void" : '(value: boolean) => void';
+const callbackType = name => name === 'onClose' || name === 'afterClose' || name === 'onPreview' || name === 'onDownload' ? '() => void' : name === 'onCopy' || name === 'onCommit' ? '(text: string) => void' : name === 'onStep' ? "(step: number | 'first' | 'prev' | 'next' | 'last') => void" : '(value: boolean) => void';
 
 /**
  * The component source for a template. Problems found on the way are pushed onto `problems`.
@@ -1355,6 +1356,8 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const before = params.length;
     if (controlOf(template)?.number) params.push('onCommit');
     for (const entry of (template.press ?? []).filter(p => !p.resize && p.toggleState === undefined && p.calendar === undefined && !p.clear)) { const name = entry.toggle !== undefined ? toggleCallback(entry.toggle) : entry.dismiss ? 'onClose' : entry.copy !== undefined ? 'onCopy' : entry.report !== undefined ? entry.report : 'onStep'; if (!params.includes(name)) params.push(name); }
+    // antd's closable.afterClose: told once the closed element is gone.
+    if ((template.press ?? []).some(p => p.afterClose)) params.push('afterClose');
     const callbacks = params.slice(before);
     if ((template.press ?? []).some(p => p.calendar !== undefined)) params.push('onCalendar');
     if ((template.press ?? []).some(p => p.clear)) params.push('onClear');
@@ -1383,6 +1386,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const dismissLines = dismisses ? ['  const [dismissed, setDismissed] = useState(false);'] : [];
     // The early return follows every hook: a hook after it would break the rules of hooks.
     const dismissExitLines = dismisses ? ['  if (dismissed) return null;'] : [];
+    const afterLines = (template.press ?? []).some(p => p.afterClose) ? ['  useEffect(() => { if (dismissed) afterClose?.(); }, [dismissed]);'] : [];
     // A dismiss key holds a listener while the element is shown: the key takes it out and calls onClose, as its press does.
     const keyLines = dismissKeyOf(template) ? [`  useEffect(() => {`, `    const onKey = (e: KeyboardEvent) => { if (e.key === '${dismissKeyOf(template).key}' && ${dismissKeyOf(template).prop} && !dismissed) { setDismissed(true); onClose?.(); } };`, `    document.addEventListener('keydown', onKey);`, `    return () => document.removeEventListener('keydown', onKey);`, `  }, [dismissed, ${dismissKeyOf(template).prop}, onClose]);`] : [];
     // A toggleState press keeps its interaction state local too: false until the click, flipped by it, with no prop and no callback.
@@ -1788,6 +1792,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...controlLines,
         ...dismissLines,
         ...keyLines,
+        ...afterLines,
         ...localLines,
         ...reportLines,
         ...dismissExitLines,
