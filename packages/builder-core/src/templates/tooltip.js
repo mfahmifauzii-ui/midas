@@ -87,6 +87,6 @@ export const TOOLTIP = {
     },
     // The bubble shows as the trigger prop says (antd's trigger: hover by default, focus, click, right click); the trigger's press flips `open` for a click.
     press: [{ slot: 'trigger', toggleState: 'open' }],
-    popups: [{ slot: 'bubbleBox', state: 'open', placement: 'placement', layer: 'tooltip', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', triggerBy: 'trigger' }],
+    popups: [{ slot: 'bubbleBox', state: 'open', placement: 'placement', layer: 'tooltip', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger' }],
     events: [],
 };

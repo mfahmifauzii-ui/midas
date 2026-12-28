@@ -80,6 +80,6 @@ export const POPOVER = {
     },
     // The trigger's press flips the local `open` state; the panel box is the popup it shows. Its layer is `z-popover`.
     press: [{ slot: 'trigger', toggleState: 'open' }],
-    popups: [{ slot: 'body', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', triggerBy: 'trigger' }],
+    popups: [{ slot: 'body', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger' }],
     events: [],
 };

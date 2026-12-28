@@ -621,6 +621,15 @@ function choiceLines(template, { slot, name, multiple, many, chips, levels, pass
     ];
 }
 
+/** The root's handlers of a search field (antd's onSearch): Enter in its input, or a press on its button, with the input's text. */
+function searchHandlers(template) {
+    const idle = template.props.loading ? '!loading && ' : '';
+    return [
+        `onKeyDown={(e) => { rest.onKeyDown?.(e); const target = e.target as HTMLElement; if (${idle}e.key === "Enter" && target.tagName === "INPUT") ${template.search}?.((target as HTMLInputElement).value); }}`,
+        `onClick={(e) => { rest.onClick?.(e); if (${idle}(e.target as HTMLElement).closest("button")) ${template.search}?.(e.currentTarget.querySelector("input")?.value ?? ""); }}`,
+    ];
+}
+
 /**
  * How each composed slot draws its component: the component's name, the mode ids of its variable props per mode of the host's prop (`sizes`, `looks`).
  * `bindingOf(templateId)` gives the composed template's binding, whose modes are found by name.
@@ -920,6 +929,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (controlOf(template)) lines.push('  onPressEnter?: KeyboardEventHandler<HTMLInputElement | HTMLTextAreaElement>;');
     if (clearIconOf(template)) lines.push('  onClear?: () => void;');
     if (uploadOf(template)) lines.push('  onFiles?: (files: File[]) => void;');
+    if (template.search) lines.push(`  ${template.search}?: (value: string) => void;`);
     if (statusPickOf(template)) lines.push('  onChange?: (current: number) => void;');
     if (timerOf(template)) lines.push('  formatter?: (value: string) => ReactNode;', '  onChange?: (value: number) => void;', '  onFinish?: () => void;');
     if (fillKeysOf(template)) lines.push('  onChange?: (value: number) => void;');
@@ -945,7 +955,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (shownValueOf(template, cascade)) lines.push(`  value?: ${shownValueOf(template, cascade).type};`);
     if (template.dateField?.presets) lines.push('  /** A preset of the popup was picked: the date it says (antd presets), `start – end` for a range. */', '  onChange?: (value: string) => void;');
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(template.dateField?.presets ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...(controlOf(template) ? ['onPressEnter'] : []), ...(clearIconOf(template) ? ['onClear'] : []), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(template.dateField?.presets ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...(controlOf(template) ? ['onPressEnter'] : []), ...(clearIconOf(template) ? ['onClear'] : []), ...(template.search ? [template.search] : []), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name])), ...(controlOf(template) ? ['KeyboardEventHandler'] : [])];
     return [
@@ -1322,6 +1332,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     if (statusPickOf(template)) params.push('onChange');
     if (timerOf(template)) params.push('formatter', 'onChange', 'onFinish');
     if (fillKeysOf(template)) params.push('onChange');
+    if (template.search) params.push(template.search);
     if (choice && searchedPopupOf(template, choice)) params.push('filterOption', 'onSearch');
     if (choice) params.push(...choiceExtrasOf(template, choice, componentNameOf(template)).map(([prop, , param]) => param ?? prop));
     for (const press of controlledPresses(template)) params.push(`${press.toggleState}: ${press.toggleState}Prop`, `on${press.toggleState[0].toUpperCase()}${press.toggleState.slice(1)}Change`);
@@ -1721,6 +1732,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(blockClickProps.length ? ['data-blocked={blocked || undefined}'] : []),
         ...template.events.map(event => `${DOM_EVENT[event.name]}={${event.name === 'onClick' ? (template.interaction?.wave ? 'blocked ? undefined : (e) => { if (onClick) onClick(e); waveDown(e.currentTarget); }' : 'blocked ? undefined : onClick') : event.name}}`),
         '{...rest}',
+        ...(template.search ? searchHandlers(template) : []),
     // An attribute two rules both write (a marker state's attribute that a wrap writer also says) is written once: JSX takes no attribute twice.
     ].filter((attr, i, all) => { const name = /^([\w-]+)=/.exec(attr)?.[1]; return !name || all.findIndex(a => /^([\w-]+)=/.exec(a)?.[1] === name) === i; });
     const indent = (/** @type {string} */ text, /** @type {number} */ n) => text.split('\n').map(line => ' '.repeat(n) + line).join('\n');

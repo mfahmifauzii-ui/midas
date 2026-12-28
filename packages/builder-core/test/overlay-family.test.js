@@ -69,10 +69,10 @@ function el(attrs = {}, parent = null) {
 
 test('the Tooltip opens as its trigger prop says (antd: hover by default, focus, click, right click), placed by a prop, with antd\'s arrow and pointAtCenter', () => {
     assert.deepEqual(tooltip.press, [{ slot: 'trigger', toggleState: 'open' }]);
-    assert.deepEqual(tooltip.popups, [{ slot: 'bubbleBox', state: 'open', placement: 'placement', layer: 'tooltip', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', triggerBy: 'trigger' }]);
+    assert.deepEqual(tooltip.popups, [{ slot: 'bubbleBox', state: 'open', placement: 'placement', layer: 'tooltip', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger' }]);
     assert.equal(popupBoxOf(tooltip, tooltip.popups[0]), 'bubble');
     assert.deepEqual([tooltip.props.trigger.default, tooltip.props.arrow.default, popover.props.trigger.default, popover.props.arrow.default], ['hover', true, 'hover', true]);
-    assert.deepEqual(popover.popups[0], { slot: 'body', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', triggerBy: 'trigger' });
+    assert.deepEqual(popover.popups[0], { slot: 'body', state: 'open', placement: 'placement', layer: 'popover', arrow: 'arrowSize', arrowIf: 'arrow', centerIf: 'pointAtCenter', controlled: true, triggerBy: 'trigger' });
     assert.equal(tooltip.props.placement.default, 'top');
     assert.equal(popover.props.placement.default, 'bottom');
 });

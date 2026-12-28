@@ -5,7 +5,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 // Search (antd Input.Search): an Input joined to its search button, as antd builds it (an Input and a Button in one compact bar: they overlap by a border width and
 // the corners where they meet are square, Space Compact's `joint`). The button is always there: a default one with the search glyph, and with enterButton the
 // primary one (antd's enterButton). The placeholder, the clear icon and the disabled state reach the Input, loading the button (its spinner), the Size both.
-// Not built: onSearch in the export (the host reads the Input and the button's click).
+// The export reports onSearch.
 
 /** The button's look by enterButton: the default outlined one, or antd's primary enter button. */
 const ENTER_VARIANT = { true: 'solid', false: 'outlined' };
@@ -21,6 +21,8 @@ export const SEARCH = {
     ],
     // The Input and the button meet as Space Compact's items do (the Input's own box is its root).
     joint: { box: 'searchBar', inner: [] },
+    // antd's onSearch (the export): Enter in the field or a press on the button, nothing while loading.
+    search: 'onSearch',
     icons: [],
     rootLayout: 'horizontal',
     rootAlign: 'center',
