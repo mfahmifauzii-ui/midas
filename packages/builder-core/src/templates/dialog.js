@@ -27,10 +27,12 @@ export const DIALOG = {
         // The close is an icon in a box of its own: the dismiss press takes the box out.
         { id: 'closer', kind: 'frame', parent: 'header', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'closable', is: true } },
         { id: 'close', kind: 'icon', parent: 'closer', optional: true, managed: true },
-        { id: 'body', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, managed: true, shownWhen: { prop: 'description', is: true } },
+        { id: 'body', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, managed: true, shownWhen: { prop: 'description', is: true }, hideWhen: 'loading' },
+        // antd's loading: a Skeleton takes the body and the footer.
+        { id: 'loadingBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, managed: true, shownWhen: { prop: 'loading', is: true } },
         { id: 'description', kind: 'text', parent: 'body', optional: true, fill: true, managed: true, typography: 'body', shownWhen: { prop: 'descriptionText', empty: false } },
         // The footer aligns its buttons to the end, the way antd's Modal does.
-        { id: 'footer', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'footer', is: true } },
+        { id: 'footer', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'footer', is: true }, hideWhen: 'loading' },
         // The Footer slot: the box its buttons sit in, hugging them, so the gap between them is its own (Size).
         { id: 'footerBox', kind: 'frame', parent: 'footer', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center' },
     ],
@@ -52,6 +54,7 @@ export const DIALOG = {
         description: { source: 'literal', type: 'boolean', default: true },
         descriptionText: { source: 'literal', type: 'string', default: 'Dialog content goes here.', node: { key: 'description', field: 'text' }, visibleIf: { prop: 'description', is: true }, remembered: true },
         footer: { source: 'literal', type: 'boolean', default: true },
+        loading: { source: 'literal', type: 'boolean', default: false },
         // antd Modal's footer buttons: their texts, the OK button's type and its spinner (confirmLoading).
         okText: { source: 'literal', type: 'string', default: 'OK', visibleIf: { prop: 'footer', is: true } },
         cancelText: { source: 'literal', type: 'string', default: 'Cancel', visibleIf: { prop: 'footer', is: true } },
@@ -63,6 +66,7 @@ export const DIALOG = {
     slots: [
         { id: 'cancelButton', name: 'Cancel button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'footerBox', shownWhen: { prop: 'footer', is: true }, seedOnCreate: true, seed: buttonSeed('Cancel', 'outlined', 'default'), compose: { props: { label: 'cancelText' }, press: 'cancel' } },
         { id: 'okButton', name: 'OK button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'footerBox', shownWhen: { prop: 'footer', is: true }, seedOnCreate: true, seed: buttonSeed('OK', 'solid', 'primary'), compose: { props: { label: 'okText', loading: 'confirmLoading' }, modes: { prop: 'okType', map: OK_TYPES }, press: 'confirm' } },
+        { id: 'skeleton', name: 'Skeleton', description: 'The Skeleton shown while loading', holds: 'instance', min: 0, max: 1, accepts: ['antd-skeleton'], onlyAccepts: true, fill: true, layout: 'vertical', parent: 'loadingBox', seed: [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }] },
     ],
     tokens: {
         fromSize: ['bg', 'fg', 'fgSecondary', 'closeFg', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
@@ -89,8 +93,9 @@ export const DIALOG = {
         titleTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
         bodyTypography: roleLadder(['text-sm', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
     },
-    persistentStates: {},
+    persistentStates: { loading: { prop: 'loading', tokens: {}, marker: true } },
     previewStates: {},
+    statePseudo: { loading: '[data-loading]' },
     parts: [],
     playOnly: [],
     press: [{ slot: 'closer', dismiss: true }],

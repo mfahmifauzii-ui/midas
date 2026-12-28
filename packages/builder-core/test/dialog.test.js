@@ -24,9 +24,9 @@ const names = props => instanceFor(model, props).slice(1).map(n => n.behavior?.s
 
 test('the schema is valid and declares the Size and the props of a dialog', () => {
     assert.deepEqual(validateTemplateSchema(dialog), []);
-    assert.deepEqual(Object.keys(dialog.props).sort(), ['cancelText', 'closable', 'closeIcon', 'closeOnEsc', 'confirmLoading', 'description', 'descriptionText', 'footer', 'okText', 'okType', 'size', 'title']);
+    assert.deepEqual(Object.keys(dialog.props).sort(), ['cancelText', 'closable', 'closeIcon', 'closeOnEsc', 'confirmLoading', 'description', 'descriptionText', 'footer', 'loading', 'okText', 'okType', 'size', 'title']);
     assert.deepEqual(dialog.props.size.modes, ['xs', 'sm', 'md', 'lg', 'xl']);
-    assert.deepEqual(dialog.slots.map(s => s.id), ['cancelButton', 'okButton']);
+    assert.deepEqual(dialog.slots.map(s => s.id), ['cancelButton', 'okButton', 'skeleton']);
 });
 
 test('the title is always there; the close, the description and the footer are layers only while their props are on', () => {
@@ -50,11 +50,11 @@ test('the size ladder holds the paddings and the title and body typography of ea
 });
 
 test('the footer starts with Cancel and OK, Button instances at the dialog size', () => {
-    assert.deepEqual(dialog.slots.map(s => s.seed[0].props.label), ['Cancel', 'OK']);
+    assert.deepEqual(dialog.slots.slice(0, 2).map(s => s.seed[0].props.label), ['Cancel', 'OK']);
     const seed = dialog.slots.find(s => s.id === 'okButton').seed[0];
     assert.equal(seed.template, 'button');
     assert.deepEqual(seed.follow, { size: 'size' });
-    assert.deepEqual(templateDependencies(dialog, [...TEMPLATES.values()]), ['button']);
+    assert.deepEqual(templateDependencies(dialog, [...TEMPLATES.values()]), ['button', 'antd-skeleton']);
 });
 
 test('the export is a dialog element with the role and no hover rule', () => {
