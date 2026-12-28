@@ -67,7 +67,7 @@ export const SPIN = {
     id: 'antd-spin',
     name: 'Spin',
     // A non-interactive status element: no disabled state, so no disabled attribute, rule or guard.
-    element: { tag: 'span', attrs: { role: 'status' }, blockClickProps: [], nests: true },
+    element: { autoPercent: true, tag: 'span', attrs: { role: 'status' }, blockClickProps: [], nests: true },
     // dotBox is the holder of the dots (a square the Size sets) with two columns of two dots; ringBox is the holder of the rings that turn together. Containers
     // nest one level, so each holder sits at the root. The arc and the scale ring are parts at the root: no box of their own.
     anatomy: [

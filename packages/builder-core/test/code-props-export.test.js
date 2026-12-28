@@ -17,9 +17,9 @@ test('a label beside an icon stays as it is', () => {
 });
 
 test('Spin covers content, Skeleton takes line widths, a line Progress its thickness', () => {
-    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-spin')), ['indicator', 'children']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-spin')), ['indicator', 'children', 'percent: percentProp = null']);
     assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-skeleton')), ['titleWidth', 'paragraphWidth']);
-    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-progress')), ['strokeWidth']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-progress')), ['strokeWidth', 'percentPosition']);
 });
 
 test('Anchor and Breadcrumb declare their items as data', () => {

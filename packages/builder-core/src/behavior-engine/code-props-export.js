@@ -13,10 +13,12 @@ export const codeParamsOf = template => [
     ...(template.element.strokeParts ? ['strokeWidth'] : []),
     ...(template.element.ownHref ? ['href'] : []),
     ...(template.element.editable ? ['editable'] : []),
+    ...(template.element.autoPercent ? ['percent: percentProp = null'] : []),
+    ...(template.element.percentPlace ? ['percentPosition'] : []),
     ...(template.element.sider ? ['collapsible', 'defaultCollapsed', 'onCollapse', 'collapsedWidth = 80', 'trigger', 'reverseArrow', 'breakpoint', 'onBreakpoint'] : []),
 ];
 
-export const codePropNamesOf = template => codeParamsOf(template).map(p => p.split(' ')[0]);
+export const codePropNamesOf = template => codeParamsOf(template).map(p => p.split(/[ :]/)[0]);
 
 export const codePropLinesOf = template => [
     ...(template.element.autoSpace ? ["  /** antd's autoInsertSpace: a space between a label's two Chinese characters. */", '  autoInsertSpace?: boolean;'] : []),
@@ -32,6 +34,8 @@ export const codePropLinesOf = template => [
     ] : []),
     ...(template.element.editable ? ["  /** antd's editable: an edit button turns the text into a field; Enter or leaving it keeps the text, Escape drops it. */", '  editable?: boolean | { onStart?: () => void; onChange?: (value: string) => void; onCancel?: () => void; onEnd?: () => void; maxLength?: number };'] : []),
     ...(template.element.strokeParts ? ["  /** A line's thickness in pixels. */", '  strokeWidth?: number;'] : []),
+    ...(template.element.autoPercent ? ["  /** 'auto' creeps toward 100 while spinning and never gets there (antd). */", "  percent?: number | 'auto' | null;"] : []),
+    ...(template.element.percentPlace ? ["  /** Where a line's text sits: beside it at the start or the end, or centred under it. */", "  percentPosition?: { align?: 'start' | 'center' | 'end' };"] : []),
 ];
 
 export function codePropsJsx(template, jsx) {
@@ -48,7 +52,23 @@ export function codePropsJsx(template, jsx) {
             .replace('      {...rest}\n', `      role={${picture} && alt ? 'img' : undefined}\n      aria-label={${picture} ? alt : undefined}\n      {...rest}\n`);
     }
     if (extraOf(template)) out = out.replace(`        {(closable === true) && <div className="${id}-closer"`, `        {extra !== undefined && <div className="${id}-extra">{extra}</div>}\n$&`);
-    const { nests, lineWidths, strokeParts, ownHref, editable, sider } = template.element;
+    const { nests, lineWidths, strokeParts, ownHref, editable, sider, autoPercent, percentPlace } = template.element;
+    if (autoPercent) {
+        const state = [
+            '  const [creep, setCreep] = useState(0);',
+            "  const auto = percentProp === 'auto';",
+            '  useEffect(() => {',
+            '    if (!auto || !spinningProp) return;',
+            '    setCreep(0);',
+            '    const timer = setInterval(() => setCreep(p => p + (100 - p) * (p <= 30 ? 0.05 : p <= 70 ? 0.03 : p <= 96 ? 0.01 : 0)), 200);',
+            '    return () => clearInterval(timer);',
+            '  }, [auto, spinningProp]);',
+            '  const percent = auto ? creep : percentProp;',
+        ].join('\n');
+        out = out.replace('  percent?: number | null;\n', '').replace('percent = null, ', '').replace(/^( {2}const blocked = [^\n]*\n)/m, `$1${state}\n`)
+            .replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), 'useState', 'useEffect'])].join(', ')} } from 'react';`);
+    }
+    if (percentPlace) out = out.replace('      {...rest}\n    >\n', `      data-percent-align={type === 'line' ? percentPosition?.align : undefined}\n      {...rest}\n    >\n`);
     if (sider) {
         const state = [
             '  const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed ?? false);',
@@ -106,6 +126,10 @@ export function codePropRules(template, css) {
         return [css,
             `.${id}-edit {\n  font: inherit;\n  color: inherit;\n  width: 100%;\n  border: 1px solid currentColor;\n  border-radius: 4px;\n  padding: 0 4px;\n  background: transparent;\n  resize: none;\n  field-sizing: content;\n}\n`,
             `.${id}-edit-start {\n  width: var(--${id}-icon-size, 1em);\n  height: var(--${id}-icon-size, 1em);\n  padding: 0;\n  margin-inline-start: 4px;\n  border: 0;\n  background: none;\n  cursor: pointer;\n  color: var(--${id}-copy-fg, currentColor);\n  vertical-align: middle;\n}\n`].join('\n');
+    }
+    if (template.element.percentPlace) {
+        const text = template.element.percentPlace;
+        return `${css}\n.${id}[data-percent-align="start"] > .${id}-${text} {\n  order: -1;\n}\n.${id}[data-percent-align="center"] {\n  flex-direction: column;\n  align-items: center;\n}\n.${id}[data-percent-align="center"] > * {\n  flex: none;\n}\n.${id}[data-percent-align="center"] > .${id}-railBox {\n  width: 100%;\n}\n`;
     }
     if (template.element.sider) {
         const { box } = template.element.sider;

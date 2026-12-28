@@ -46,7 +46,7 @@ test('the Drawer is 400 wide, closes on its close icon and on Escape, and slides
     assert.equal(drawer.motion.enter.from.transform, 'translateX(100%)');
     const off = layers(drawer, { closable: false, footer: false });
     for (const gone of ['closer', 'close', 'footer', 'footerBox']) assert.ok(!off.includes(gone), gone);
-    assert.deepEqual(drawer.slots.map(s => s.id), ['body', 'footerContent']);
+    assert.deepEqual(drawer.slots.map(s => s.id), ['body', 'footerContent', 'skeleton']);
 });
 
 /** A minimal element for popup.js: attributes, a parent, and the queries hoverPopup makes. */

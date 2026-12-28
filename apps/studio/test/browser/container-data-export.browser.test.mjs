@@ -93,6 +93,8 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Button id="off" href="#there" disabled label="Off" />
   <Button id="cjk" label="确定" />
   <Asker />
+  <Spin id="auto" percent="auto" />
+  <Progress id="centred" percent={30} percentPosition={{ align: 'center' }} />
   <Layout id="shell" collapsible breakpoint="xs" sider={<div>side</div>} content={<div>body</div>} onCollapse={(c, type) => { (window.siderFolds ??= []).push(type + ':' + c); }} />
   <Text id="ed" label="Old words" editable={{ onChange: v => { window.edited = v; } }} />
   <Upload id="up" multiple trigger={<b>Pick</b>} defaultFileList={[{ uid: 'old', name: 'old.txt', status: 'done' }]} beforeUpload={f => f.name !== 'keep.txt'} customRequest={({ file, onSuccess, onError }) => { setTimeout(() => (file.name === 'bad.txt' ? onError() : onSuccess()), 50); }} onChange={({ file, fileList }) => { (window.uploads ??= []).push([file.name, file.status ?? 'kept', fileList.length]); }} />
@@ -399,5 +401,17 @@ test('Layout collapsible: the trigger folds the sider to collapsedWidth and back
     await page.locator('#shell .antd-layout-trigger').click();
     assert.equal(await box.getAttribute('data-collapsed'), null);
     assert.deepEqual(await page.evaluate(() => window.siderFolds), ['clickTrigger:true', 'clickTrigger:false']);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Spin percent auto creeps up; Progress percentPosition centres the text under the line', async () => {
+    const head = () => page.locator('#auto .antd-spin-percentHead').innerHTML();
+    const before = await head();
+    await page.waitForTimeout(700);
+    assert.notEqual(await head(), before);
+    const box = s => page.locator(s).evaluate(n => n.getBoundingClientRect().toJSON());
+    const rail = await box('#centred .antd-progress-railBox'), text = await box('#centred .antd-progress-lineText');
+    assert.ok(text.top >= rail.bottom - 0.5, `${text.top} ${rail.bottom}`);
+    assert.ok(Math.abs((text.left + text.right) / 2 - (rail.left + rail.right) / 2) < 1);
     assert.deepEqual(page.errors, []);
 });

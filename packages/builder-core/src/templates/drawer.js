@@ -31,7 +31,9 @@ export const DRAWER = {
         { id: 'closer', kind: 'frame', parent: 'header', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'closable', is: true } },
         { id: 'close', kind: 'icon', parent: 'closer', optional: true, managed: true },
         // The body fills the room between the header and the footer.
-        { id: 'bodyBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
+        { id: 'bodyBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, hideWhen: 'loading' },
+        // antd's loading: a Skeleton takes the body's place.
+        { id: 'loadingBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, managed: true, shownWhen: { prop: 'loading', is: true } },
         { id: 'footer', kind: 'frame', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center', fill: true, managed: true, shownWhen: { prop: 'footer', is: true } },
         { id: 'footerBox', kind: 'frame', parent: 'footer', layout: 'horizontal', primaryAlign: 'end', counterAlign: 'center' },
     ],
@@ -64,10 +66,12 @@ export const DRAWER = {
         closeIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'closable', is: true }, remembered: true },
         closeOnEsc: { source: 'literal', type: 'boolean', default: true },
         footer: { source: 'literal', type: 'boolean', default: true },
+        loading: { source: 'literal', type: 'boolean', default: false },
     },
     slots: [
         { id: 'body', name: 'Body', description: 'The content of the drawer: anything', holds: 'content', min: 0, showEmpty: true, fill: true, layout: 'vertical', box: 'bodyBox' },
         { id: 'footerContent', name: 'Footer', description: 'Buttons at the end of the footer', holds: 'instance', min: 0, max: 2, accepts: ['button'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', box: 'footerBox', seed: [{ template: 'button', props: { label: 'OK' }, follow: { size: 'size' } }] },
+        { id: 'skeleton', name: 'Skeleton', description: 'The Skeleton shown while loading', holds: 'instance', min: 0, max: 1, accepts: ['antd-skeleton'], onlyAccepts: true, fill: true, layout: 'vertical', parent: 'loadingBox', seed: [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }] },
     ],
     tokens: {
         fromSize: ['maskBg', 'bg', 'fg', 'fgSecondary', 'closeFg', 'border', 'borderWidth', 'shadow', 'shadowLeft', 'shadowTop', 'shadowBottom', 'padding', 'gap', 'closeSize', 'titleTypography'],
@@ -98,12 +102,13 @@ export const DRAWER = {
         titleTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
     },
     persistentStates: {
+        loading: { prop: 'loading', tokens: {}, marker: true },
         atLeft: { prop: 'atLeft', tokens: { shadow: 'shadowLeft' }, marker: true },
         atTop: { prop: 'atTop', tokens: { shadow: 'shadowTop' }, marker: true },
         atBottom: { prop: 'atBottom', tokens: { shadow: 'shadowBottom' }, marker: true },
     },
     previewStates: {},
-    statePseudo: { atLeft: '[data-at-left]', atTop: '[data-at-top]', atBottom: '[data-at-bottom]' },
+    statePseudo: { loading: '[data-loading]', atLeft: '[data-at-left]', atTop: '[data-at-top]', atBottom: '[data-at-bottom]' },
     parts: [],
     playOnly: [],
     press: [{ slot: 'closer', dismiss: true }],

@@ -24,7 +24,7 @@ async function frameWithRoom(page, id, room) {
 
 // Every state names all of its props: a value set in one state stays for the next.
 const STATES = [
-    { name: 'full', props: { title: 'Drawer title', closable: true, width: 'md', placement: 'right', footer: true } },
+    { name: 'full', props: { loading: false, title: 'Drawer title', closable: true, width: 'md', placement: 'right', footer: true } },
     // A top or bottom panel: the Width is its height, its width stays the node's (400 from the side panel before).
     { name: 'top', props: { title: 'Drawer title', closable: true, width: 'sm', placement: 'top', footer: true } },
     { name: 'left', props: { title: 'Drawer title', closable: true, width: 'md', placement: 'left', footer: true } },
@@ -32,6 +32,7 @@ const STATES = [
     { name: 'width-lg', props: { title: 'Drawer title', closable: true, width: 'lg', footer: true } },
     { name: 'no-close', props: { title: 'Drawer title', closable: false, width: 'md', footer: true } },
     { name: 'no-title', props: { title: '', closable: true, width: 'md', footer: true } },
+    { name: 'loading', props: { title: 'Drawer title', closable: true, width: 'md', footer: true, loading: true } },
 ];
 
 // Turning the footer off removes its layer and its Button; this state runs after all the others, as Dialog's does.
@@ -45,6 +46,7 @@ test('a created Drawer measures the same on the canvas and in Play at every Size
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'antd-drawer.midas' }));
 
+    await templateAlone(page, 'antd-skeleton', { name: 'Skeleton' });
     const id = await templateAlone(page, 'antd-drawer', { name: 'Drawer' });
     await frameWithRoom(page, id, 200);
     // The Body is a content slot: an empty one shows its drop-area floor on the canvas and Play draws nothing, so the test fills it with a layer.
