@@ -44,6 +44,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Cascader id="hover" options={options} expandTrigger="hover" onChange={log} />
   <Cascader id="search" options={options} showSearch onChange={log} />
   <Cascader id="many" options={options} multiple onChange={log} />
+  <Cascader id="opened" options={options} defaultOpen onChange={log} />
   <Cascader id="child" options={options} multiple showCheckedStrategy="child" onChange={log} />
 </div>);
 `);
@@ -64,6 +65,11 @@ const option = (id, label) => options(id).filter({ hasText: new RegExp(`^${label
 const trigger = id => page.locator(`#${id} .antd-cascader-trigger`);
 const text = id => page.locator(`#${id} .antd-cascader-triggerText`).first();
 const changes = () => page.evaluate(() => window.changes.splice(0));
+
+test('defaultOpen starts with the popup open', async () => {
+    assert.ok(await page.locator('#opened[data-open]').count(), 'open at first');
+    assert.equal(await page.locator('#single[data-open]').count(), 0);
+});
 
 test('a choice opens its children in the next column; a leaf is the value and closes the list', async () => {
     await trigger('single').click();

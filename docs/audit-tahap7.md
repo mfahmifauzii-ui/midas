@@ -150,7 +150,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Input / Search | `count`, Search dengan tombol berteks. Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
 | InputNumber | `stringMode`, ikon stepper (`formatter`, `parser`, `decimalSeparator`, `changeOnBlur`, `changeOnWheel` selesai di export 2026-12-28) |
 | Autocomplete | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`, `onSearch`, `onSelect`, TextArea, opsi berkelompok |
-| Select | `labelRender`, `popupRender`, `optionLabelProp`, `labelInValue`, `fieldNames`, `defaultOpen` |
+| Select | `labelRender`, `popupRender`, `optionLabelProp`, `labelInValue`, `fieldNames` (`defaultOpen` selesai di export 2026-12-28) |
 | Cascader | `loadData`, `Cascader.Panel`, `expandIcon`, `fieldNames`, `popupRender` |
 | Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
 | Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` |
