@@ -19,7 +19,7 @@ test('Spin is registered, valid, with Color, Size, spinning and Type (dots or ar
     assert.ok(spin, 'Spin is in the registry');
     assert.equal(spin.name, 'Spin');
     assert.deepEqual(validateTemplateSchema(spin, { templateIds: new Set(TEMPLATES.keys()) }), []);
-    assert.deepEqual(Object.keys(spin.props).sort(), ['color', 'delay', 'percent', 'size', 'spinning', 'tip', 'type']);
+    assert.deepEqual(Object.keys(spin.props).sort(), ['color', 'delay', 'fullscreen', 'percent', 'size', 'spinning', 'tip', 'type']);
     assert.deepEqual(spin.props.color.modes, COLOR_PRESETS);
     assert.deepEqual(spin.props.size.modes, SIZE_MODES);
     assert.deepEqual(spin.props.type.options, ['dots', 'arc', 'ring', 'ringTwo', 'ringDot', 'ringGap', 'ringScale', 'ringScaleTwo', 'squares', 'dotSlide', 'orbit', 'bars', 'bounce', 'bounceAlt']);

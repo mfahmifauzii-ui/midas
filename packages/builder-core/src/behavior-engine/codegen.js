@@ -2379,6 +2379,14 @@ function stickyRules(template) {
     return [`.${template.id}[${attr}] {\n  overflow-y: auto;\n  isolation: isolate;\n}\n`, `.${template.id}[${attr}] .${template.id}-${template.sticky.box} {\n  position: sticky;\n  top: 0;\n  z-index: var(--z-dropdown);\n}\n`];
 }
 
+/** The rules of a template that covers the window while a boolean holds (antd Spin's fullscreen): fixed over it on its layer, its content centred. */
+function fullscreenRules(template) {
+    if (!template.fullscreen) return [];
+    const attr = stateAttributesOf(template).find(a => a.prop === template.fullscreen.when)?.attr;
+    if (!attr) return [];
+    return [`.${template.id}[${attr}] {\n  position: fixed;\n  inset: 0;\n  width: auto !important;\n  height: auto !important;\n  justify-content: center;\n  align-items: center;\n  z-index: var(--z-${template.fullscreen.layer});\n}\n`];
+}
+
 /**
  * Columns that stay at an edge of a scrolling table (`pin`, a Table Row's): while a boolean prop holds, the first or the last child of the row's box sticks to the left or the
  * right edge of the scrolling root. The pinned cell keeps its own fill, so the cells that scroll under it are covered. Play and the export only.
@@ -3334,7 +3342,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         if (part.loop.when === undefined) blocks.push(`.${template.id}-${part.id} {\n  animation: ${loopAnimation(template.id, part.id, part.loop)};\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...gradientDisplayRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...fullscreenRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...gradientDisplayRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

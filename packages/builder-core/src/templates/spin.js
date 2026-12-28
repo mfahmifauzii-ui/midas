@@ -90,6 +90,7 @@ export const SPIN = {
     ],
     primarySlot: 'tip',
     delay: { prop: 'delay', holds: 'spinning' },
+    fullscreen: { when: 'fullscreen', layer: 'modal' },
     icons: [],
     // A column: the indicator, then its tip.
     rootLayout: 'vertical',
@@ -104,6 +105,8 @@ export const SPIN = {
         tip: { source: 'literal', type: 'string', default: '', node: { key: 'tip', field: 'text' } },
         // antd's delay (ms): the export waits that long before it shows the spinner, so a short load does not flash it.
         delay: { source: 'literal', type: 'number', default: 0 },
+        // antd's fullscreen: the spinner covers the window with the mask behind it (Play and the export; the canvas shows the mask behind the spinner).
+        fullscreen: { source: 'literal', type: 'boolean', default: false },
         type: {
             source: 'literal', type: 'enum', default: 'dots',
             options: ['dots', 'arc', 'ring', 'ringTwo', 'ringDot', 'ringGap', 'ringScale', 'ringScaleTwo', 'squares', 'dotSlide', 'orbit', 'bars', 'bounce', 'bounceAlt'],
@@ -111,13 +114,14 @@ export const SPIN = {
         },
     },
     tokens: {
-        fromColor: ['fg', 'ring-track'],
+        fromColor: ['fg', 'ring-track', 'bg', 'bgMask', 'fgMask'],
         fromSize: ['iconSize', 'boxSize', 'dotSize', 'ringDot', 'dotGap', 'radiusFull', 'barGap', 'barHeight', 'tipGap', 'tipTypography'],
     },
-    tokenKinds: { tipGap: 'length', tipTypography: 'typography', fg: 'color', 'ring-track': 'color', iconSize: 'length', boxSize: 'length', dotSize: 'length', dotGap: 'length', ringDot: 'length', radiusFull: 'length', barGap: 'length', barHeight: 'length' },
+    tokenKinds: { tipGap: 'length', tipTypography: 'typography', fg: 'color', 'ring-track': 'color', bg: 'color', bgMask: 'color', fgMask: 'color', iconSize: 'length', boxSize: 'length', dotSize: 'length', dotGap: 'length', ringDot: 'length', radiusFull: 'length', barGap: 'length', barHeight: 'length' },
     tokenRoles: {
         fg: presetRoleMap('text'),
         'ring-track': presetRoleMap('border'),
+        bg: 'transparent', bgMask: 'bg-mask', fgMask: 'solid-text',
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         // antd: the holder is 14 (small), 20 (default), 32 (large); each dot is (holder - 2) / 2 across: 6, 9, 15.
         boxSize: roleLadder(['space-12', 'space-14', 'space-20', 'space-28', 'space-32']),
@@ -133,9 +137,9 @@ export const SPIN = {
         tipGap: roleLadder(['gap-xs', 'gap-xs', 'gap-sm', 'gap', 'gap']),
         tipTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-base', 'text-lg']),
     },
-    persistentStates: {},
+    persistentStates: { fullscreen: { prop: 'fullscreen', marker: true, tokens: { bg: 'bgMask', fg: 'fgMask' } } },
     previewStates: {},
-    statePseudo: {},
+    statePseudo: { fullscreen: '[data-fullscreen]' },
     // Parts: the arc (type arc); the four dots, two per column, each pulsing 0.4 seconds after the one before (type dots); the ring parts; the scale ring.
     parts: [
         ring('percentTrack', 'ring-track', 0, 100, PERCENT, { parent: 'percentBox', ratio: 80, fill: true }),
@@ -188,7 +192,7 @@ export const SPIN = {
         { id: 'spin', reason: 'the arcs and the holders turn, the dots pulse, the scale rings grow and the squares and slide dots light in turn: animations, so the canvas and the export draw the indicator at rest' },
     ],
     display: {
-        root: { gap: 'tipGap' },
+        root: { fill: 'bg', gap: 'tipGap' },
         tip: { fill: 'fg', typography: 'tipTypography' },
         dotBox: { size: 'boxSize', gap: 'dotGap' },
         dotCol1: { gap: 'dotGap' },
