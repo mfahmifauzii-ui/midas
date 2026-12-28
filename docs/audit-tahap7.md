@@ -132,7 +132,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Table | `columns`, `dataSource`, `rowSelection`, `onChange` (export hanya menerima baris jadi) |
 | Pagination | `onChange(page, pageSize)`, `onShowSizeChange`, `defaultCurrent` (hanya `onStep`) |
 | Time Picker | `onChange` |
-| Date Picker, Select, Cascader | `onFocus`/`onBlur`, Date Picker `open`/`onOpenChange` |
+| Date Picker | `open`/`onOpenChange` |
 
 ### 2. Komponen antd yang belum ada
 
@@ -147,8 +147,8 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Input / Search | `count`, Search dengan tombol berteks. Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
 | InputNumber | `formatter`, `parser`, `decimalSeparator`, `stringMode`, `changeOnBlur`, `changeOnWheel`, ikon stepper |
 | Autocomplete | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`, `onSearch`, `onSelect`, TextArea, opsi berkelompok |
-| Select | `labelRender`, `optionRender`, `popupRender`, `optionLabelProp`, `labelInValue`, `fieldNames`, `defaultOpen`, `onSelect`, `onDeselect` |
-| Cascader | `loadData`, `Cascader.Panel`, `expandIcon`, `fieldNames`, `optionRender`, `popupRender` |
+| Select | `labelRender`, `popupRender`, `optionLabelProp`, `labelInValue`, `fieldNames`, `defaultOpen` |
+| Cascader | `loadData`, `Cascader.Panel`, `expandIcon`, `fieldNames`, `popupRender` |
 | Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `disabledDate`, `placeholder`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
 | Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime`, `placeholder` |
 | Calendar | `cellRender`, `headerRender`, `showWeek`, `disabledDate`, `validRange` |
