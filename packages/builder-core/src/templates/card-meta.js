@@ -37,7 +37,7 @@ export const CARD_META = {
     tokenKinds: { fg: 'color', fgSecondary: 'color', titleTypography: 'typography', descriptionTypography: 'typography', gap: 'length', textGap: 'length' },
     tokenRoles: {
         fg: 'fg',
-        fgSecondary: 'fg-secondary',
+        fgSecondary: 'fg-tertiary',
         titleTypography: roleLadder(['text-sm-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
         descriptionTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         // antd: the avatar 16 from the text, the title 8 over the description.

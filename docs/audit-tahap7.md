@@ -107,4 +107,5 @@ Selisih yang belum dikerjakan (butuh layer atau fitur baru, atau keputusan):
 - Badge: ring putih 1px di luar pill dan dot. Table: garis pemisah antar sel header. Notification: progress bar gradasi.
 - InputNumber: tombol membesar ke 60% saat hover, teks merah saat di luar min/max.
 - Layout, PageHeader, Footer: struktur Midas sendiri, tidak disamakan dengan antd Layout (header gelap 64, footer 24 x 50).
+- Dropdown memakai Menu Item yang sama dengan Menu: radius 8 dan hover fill-secondary, antd Dropdown 4 dan fill-tertiary. Slider: handle tidak membesar ke 12 saat ditahan.
 - Menu tema gelap memakai brand, bukan `#001529` antd. Empty memakai glyph, bukan ilustrasi antd.

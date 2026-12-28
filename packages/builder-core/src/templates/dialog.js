@@ -11,7 +11,7 @@ const buttonSeed = (label, variant, color) => [{ template: 'button', props: { la
 // Opening and closing it is the Prototype's (Fase 2), not this template's. Ant Design structure only.
 
 /** The close is a quiet icon that darkens on hover (Play and the export only). */
-const CLOSE_TOKENS = { colour: 'fgSecondary', disabledColour: 'fgSecondary', size: 'closeSize', hoverColour: 'fg' };
+const CLOSE_TOKENS = { colour: 'closeFg', disabledColour: 'closeFg', size: 'closeSize', hoverColour: 'fg' };
 
 /** @type {TemplateSchema} */
 export const DIALOG = {
@@ -65,10 +65,10 @@ export const DIALOG = {
         { id: 'okButton', name: 'OK button', holds: 'instance', accepts: ['button'], onlyAccepts: true, min: 1, max: 1, showEmpty: true, layout: 'horizontal', parent: 'footerBox', shownWhen: { prop: 'footer', is: true }, seedOnCreate: true, seed: buttonSeed('OK', 'solid', 'primary'), compose: { props: { label: 'okText', loading: 'confirmLoading' }, modes: { prop: 'okType', map: OK_TYPES }, press: 'confirm' } },
     ],
     tokens: {
-        fromSize: ['bg', 'fg', 'fgSecondary', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
+        fromSize: ['bg', 'fg', 'fgSecondary', 'closeFg', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography'],
     },
     tokenKinds: {
-        bg: 'color', fg: 'color', fgSecondary: 'color', shadow: 'effect',
+        bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', shadow: 'effect',
         padding: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', closeSize: 'length',
         titleTypography: 'typography', bodyTypography: 'typography',
     },
@@ -77,13 +77,14 @@ export const DIALOG = {
         bg: 'bg-elevated',
         fg: 'fg',
         fgSecondary: 'fg',
+        closeFg: 'fg-tertiary',
         shadow: 'shadow-float',
         padding: spaceLadder([16, 20, 24, 28, 32]),
         paddingY: spaceLadder([12, 16, 20, 24, 28]),
         gap: roleLadder(['gap-xs', 'gap-sm', 'gap', 'gap-lg', 'gap-xl']),
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
-        // The close is as big as the title's font size at each step (title: 12, 14, 14, 16, 20), so it reads as part of the title line.
+        // The close is as big as the title's font size at each step (title: 14, 14, 16, 20, 20), so it reads as part of the title line.
         closeSize: roleLadder(['icon-md', 'icon-md', 'icon-lg', 'icon-xl', 'icon-xl']),
         titleTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
         bodyTypography: roleLadder(['text-sm', 'text-sm', 'text-base', 'text-lg', 'text-xl']),

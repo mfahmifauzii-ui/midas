@@ -1,6 +1,7 @@
 // The look of the remaining components as antd v6 (6.7.5 component styles): the values each template reads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { modelFor } from './helpers/box-template.js';
 import { TEMPLATES } from '../src/index.js';
 
 const T = id => TEMPLATES.get(id);
@@ -95,7 +96,7 @@ test('the current Pagination page is outlined in the brand colour, in strong typ
 });
 
 test('Steps are antd\'s filled steps: the current error filled red, rails in the disabled colour, a 16 title', () => {
-    roles('antd-step', { 'ind-bg': 'fill-tertiary', 'ind-bg-error': 'preset-danger-solid', 'ind-fg-error': 'bg', 'ind-bg-ring': 'bg', 'tail-bg': 'fg-disabled', titleTypography: 'text-lg', fgTitleWait: 'fg-tertiary', fgText: 'fg-tertiary' });
+    roles('antd-step', { 'ind-bg-error': 'preset-danger-solid', 'ind-fg-error': 'bg', 'ind-bg-ring': 'bg', 'tail-bg': 'fg-disabled', titleTypography: 'text-lg', fgTitleWait: 'fg-tertiary', fgText: 'fg-tertiary' });
     assert.equal(T('antd-step').persistentStates.showPercent.tokens['ind-bg'], 'ind-bg-ring');
 });
 
@@ -110,8 +111,33 @@ test('List, Descriptions, Collapse, Timeline and Upload text is antd\'s 14 with 
 });
 
 test('Tree, Typography and Divider follow antd: a brand-tinted selection with plain text, the description colour, split rules', () => {
-    roles('antd-tree-node', { 'bg-selected': 'brand-bg', 'fg-selected': 'fg', textTypography: 'text-base', 'bg-hover': 'fill-secondary' });
+    roles('antd-tree-node', { 'bg-selected': 'brand-bg', 'fg-selected': 'fg', textTypography: 'text-base', 'bg-hover': 'fill-tertiary' });
     assert.ok(T('antd-tree-node').previewStates.hover);
     assert.equal(T('antd-text').tokenRoles.fg.secondary, 'fg-tertiary');
     roles('antd-divider', { lineColor: 'split', labelTypography: 'text-lg-strong' });
+});
+
+test('the translucent fills, the split line and the brand tint have their own Dark values', () => {
+    const { variables } = modelFor(T('antd-tree-node'));
+    for (const [name, primitive] of [['colorPrimaryBg', 'primary/900'], ['colorFillTertiary', 'white']]) {
+        const it = variables.items.find(i => i.name === name);
+        const collection = variables.collections.find(c => c.id === it.collectionId);
+        const dark = it.values[collection.modes.find(m => m.name === 'Dark').id];
+        assert.equal(variables.items.find(i => i.id === dark.alias).name, primitive, name);
+    }
+});
+
+test('close icons stay quiet, descriptions and marks take antd\'s text colours', () => {
+    for (const id of ['antd-alert', 'antd-dialog', 'antd-notification']) roles(id, { closeFg: 'fg-tertiary', fgSecondary: 'fg' });
+    roles('antd-drawer', { closeFg: 'fg-tertiary' });
+    roles('antd-tree-node', { 'bg-hover': 'fill-tertiary' });
+    roles('antd-slider', { markFg: 'fg-tertiary', 'fill-disabled': 'bg-disabled', tipTypography: 'text-base' });
+    roles('antd-step', { 'ind-bg': 'fill-secondary', descriptionTypography: 'text-base' });
+    assert.equal(T('antd-step').tokenRoles.descriptionTypography.sm ?? T('antd-step').tokenRoles.descriptionTypography.small, 'text-base');
+    roles('antd-card-meta', { fgSecondary: 'fg-tertiary' });
+    assert.equal(T('antd-menu-item').tokenRoles['fg-extra'].light, 'fg-tertiary');
+    roles('antd-timeline-item', { fgText: 'fg' });
+    roles('antd-descriptions-item', { 'fg-secondary': 'fg-tertiary', 'fg-secondaryBordered': 'fg-secondary' });
+    roles('antd-card', { bodyTypography: 'text-base' });
+    assert.equal(T('antd-card').tokenRoles.bodyTypography.sm, 'text-base');
 });

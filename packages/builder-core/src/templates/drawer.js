@@ -8,7 +8,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 // (`dismissKey`), as the Dialog's. It slides in from the right over the Motion tokens.
 
 /** The close is a quiet icon that darkens on hover (Play and the export only). */
-const CLOSE_TOKENS = { colour: 'fgSecondary', disabledColour: 'fgSecondary', size: 'closeSize', hoverColour: 'fg' };
+const CLOSE_TOKENS = { colour: 'closeFg', disabledColour: 'closeFg', size: 'closeSize', hoverColour: 'fg' };
 
 /** The panel sizes of the Width prop, written only while the placement is one of `sides`. */
 const bySide = sides => Object.fromEntries(Object.entries({ sm: 320, md: 400, lg: 480 }).map(([step, px]) => [step, { prop: 'placement', values: Object.fromEntries(sides.map(side => [side, px])) }]));
@@ -70,18 +70,19 @@ export const DRAWER = {
         { id: 'footerContent', name: 'Footer', description: 'Buttons at the end of the footer', holds: 'instance', min: 0, max: 2, accepts: ['button'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', box: 'footerBox', seed: [{ template: 'button', props: { label: 'OK' }, follow: { size: 'size' } }] },
     ],
     tokens: {
-        fromSize: ['bg', 'fg', 'fgSecondary', 'border', 'borderWidth', 'shadow', 'shadowLeft', 'shadowTop', 'shadowBottom', 'padding', 'gap', 'closeSize', 'titleTypography'],
+        fromSize: ['bg', 'fg', 'fgSecondary', 'closeFg', 'border', 'borderWidth', 'shadow', 'shadowLeft', 'shadowTop', 'shadowBottom', 'padding', 'gap', 'closeSize', 'titleTypography'],
     },
     tokenKinds: {
-        bg: 'color', fg: 'color', fgSecondary: 'color', border: 'color', shadow: 'effect', shadowLeft: 'effect', shadowTop: 'effect', shadowBottom: 'effect',
+        bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', border: 'color', shadow: 'effect', shadowLeft: 'effect', shadowTop: 'effect', shadowBottom: 'effect',
         borderWidth: 'length', padding: 'length', gap: 'length', closeSize: 'length',
         titleTypography: 'typography',
     },
-    // Modula: header padding 20, section gap 8 at md (the gap grows with Size). Square corners: the panel sits against the window edge.
+    // Modula: header padding 24, section gap 8 at md (the gap grows with Size). Square corners: the panel sits against the window edge.
     tokenRoles: {
         bg: 'bg-elevated',
         fg: 'fg',
         fgSecondary: 'fg-secondary',
+        closeFg: 'fg-tertiary',
         border: 'border-secondary',
         borderWidth: 'border-width',
         // antd's drawer shadows, cast away from the edge the panel sits at (boxShadowDrawerRight by default, Left, Up for the top, Down for the bottom).

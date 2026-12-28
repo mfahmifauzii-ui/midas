@@ -76,7 +76,7 @@ export const TIMELINE_ITEM = {
         bg: 'color', 'dot-ring': 'color', 'tail-bg': 'color', fgTitle: 'color', fgText: 'color',
     },
     tokenRoles: {
-        // antd: a 10 px dot with a 3 px ring at the default size, the tail 2 px of the split colour, 20 under each item's content.
+        // antd: a 10 px dot with a 2 px ring at the default size, the tail 2 px of the split colour, 20 under each item's content.
         dotSize: spaceLadder([6, 8, 10, 12, 14]),
         dotBorder: 'space-2',
         pendingSize: roleLadder(['icon-xs', 'icon-xs', 'icon-sm', 'icon-sm', 'icon-md']),
@@ -91,7 +91,7 @@ export const TIMELINE_ITEM = {
         'dot-ring': Object.fromEntries(Object.entries(COLORS).map(([mode, preset]) => [mode, presetRole(preset, 'solid')])),
         'tail-bg': 'split',
         fgTitle: 'fg',
-        fgText: 'fg-secondary',
+        fgText: 'fg',
     },
     // Only say an attribute on the root: the boxes and the glyph are drawn while they hold.
     persistentStates: {

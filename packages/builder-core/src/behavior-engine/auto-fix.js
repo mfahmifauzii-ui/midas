@@ -169,14 +169,18 @@ export function planAutoFix({ template, binding, variables, layers = [], roles =
         if (plannedItems.has(key2(`base:${baseColl}`, baseName))) return { collectionIndex: collEntry(baseColl, [], 'base'), name: baseName };
         const derive = entry.derive;
         if (derive && typeof derive.from === 'string') {
-            const pslash = derive.from.indexOf('/');
-            const pColl = derive.from.slice(0, pslash), pName = derive.from.slice(pslash + 1);
+            const split = (/** @type {string} */ from) => [from.slice(0, from.indexOf('/')), from.slice(from.indexOf('/') + 1)];
+            const [pColl, pName] = split(derive.from);
             const source = collsNamed(pColl).flatMap(c => items.filter(i => i.collectionId === c.id && variableKey(i.name) === variableKey(pName)))[0]
                 ?? baseSnapshot.items.find((/** @type {any} */ i) => i.collection === pColl && variableKey(i.name) === variableKey(pName));
             if (!source) { needsValue.push({ name: owner, reason: `nothing behind "${derive.from}"` }); return null; }
             const values = {};
             const primaries = collEntry(pColl, [], 'base');
-            for (const m of snapshotModesOf(baseColl)) values[m] = { alias: { collectionIndex: primaries, name: pName }, ...(typeof derive.opacity === 'number' ? { opacity: derive.opacity } : {}) };
+            // A role may name its own Dark source: a black veil or the lightest brand step does not read on a dark surface.
+            for (const m of snapshotModesOf(baseColl)) {
+                const from = m === 'Dark' && derive.dark ? derive.dark : derive;
+                values[m] = { alias: { collectionIndex: primaries, name: split(from.from)[1] }, ...(typeof from.opacity === 'number' ? { opacity: from.opacity } : {}) };
+            }
             const at = collEntry(baseColl, [], 'base');
             newItems.push({ collection: baseColl, collectionIndex: at, name: baseName, type, values });
             plannedItems.set(key2(`base:${baseColl}`, baseName), true);

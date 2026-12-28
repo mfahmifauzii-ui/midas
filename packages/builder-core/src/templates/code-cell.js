@@ -74,7 +74,7 @@ export const CODE_CELL = {
     previewStates: { hover: { bg: 'bg-hover', border: 'border-hover' }, focus: { bg: 'bg-focus', border: 'border-focus' } },
     statePseudo: { filled: '[data-filled]', disabled: ':disabled', hover: ':hover', focus: ':is(:focus-visible, :has(:focus-visible), [data-active])' },
     parts: [],
-    playOnly: [],
+    playOnly: [{ id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' }],
     display: {
         box: { fill: 'bg', stroke: 'border', strokeWidth: 'borderWidth', strokeLeftWidth: 'borderLeftWidth', strokeTopWidth: 'borderTopWidth', strokeRightWidth: 'borderRightWidth', strokeBottomWidth: 'borderBottomWidth', radius: 'radius', size: 'height' },
         char: { fill: 'fg', typography: 'textTypography' },

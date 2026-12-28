@@ -70,7 +70,7 @@ export const TREE_NODE = {
         lineColor: { l1: 'transparent', l2: 'border', l3: 'border', l4: 'border', default: 'border' },
         bg: 'transparent',
         'bg-selected': 'brand-bg',
-        'bg-hover': 'fill-secondary',
+        'bg-hover': 'fill-tertiary',
         fg: 'fg',
         'fg-selected': 'fg',
         'fg-disabled': 'fg-disabled',
@@ -93,7 +93,7 @@ export const TREE_NODE = {
     link: { prop: 'selected', within: 'checkSelects', when: 'checkSelects' },
     cursor: [{ value: 'pointer' }],
     parts: [],
-    playOnly: [],
+    playOnly: [{ id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' }],
     display: {
         root: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', minHeight: 'rowMin', gap: 'gap' },
         guide: { fill: 'lineColor', width: 'lineWidth' },

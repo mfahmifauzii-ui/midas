@@ -25,7 +25,7 @@ export const TYPE_GLYPH = { prop: 'type', map: { success: 'alertSuccess', info: 
 /** The type icon takes the type's solid colour and the Size icon; Alert has no disabled state. */
 export const TYPE_ICON_TOKENS = { colour: 'icon', disabledColour: 'icon', size: 'iconSize' };
 /** The close is a quiet icon that darkens on hover (Play and the export only). */
-export const CLOSE_TOKENS = { colour: 'fgSecondary', disabledColour: 'fgSecondary', size: 'closeSize', hoverColour: 'fg' };
+export const CLOSE_TOKENS = { colour: 'closeFg', disabledColour: 'closeFg', size: 'closeSize', hoverColour: 'fg' };
 
 /** @type {TemplateSchema} */
 export const ALERT = {
@@ -78,12 +78,12 @@ export const ALERT = {
     // The slot is named apart from the prop: a slot's id is its prop name in the generated code.
     slots: [{ id: 'actionButton', name: 'Action', description: 'A Button shown after the message', holds: 'instance', min: 0, max: 1, accepts: ['button'], onlyAccepts: true, showEmpty: true, layout: 'horizontal', parent: 'actionBox', seed: [{ template: 'button', props: { label: 'Action' }, follow: { size: 'size' } }] }],
     tokens: {
-        fromType: ['bg', 'border', 'icon', 'fg', 'fgSecondary'],
+        fromType: ['bg', 'border', 'icon', 'fg', 'fgSecondary', 'closeFg'],
         fromVariant: ['borderWidth', 'borderWidthNone'],
         fromSize: ['paddingX', 'paddingY', 'paddingXLarge', 'paddingYLarge', 'gap', 'gapLarge', 'contentGap', 'radius', 'radiusNone', 'iconSize', 'iconSizeLarge', 'closeSize', 'labelTypography', 'titleTypography', 'descriptionTypography'],
     },
     tokenKinds: {
-        bg: 'color', border: 'color', icon: 'color', fg: 'color', fgSecondary: 'color',
+        bg: 'color', border: 'color', icon: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color',
         paddingX: 'length', paddingY: 'length', paddingXLarge: 'length', paddingYLarge: 'length', gap: 'length', gapLarge: 'length', contentGap: 'length', radius: 'length', radiusNone: 'length', borderWidth: 'length', borderWidthNone: 'length',
         iconSize: 'length', iconSizeLarge: 'length', closeSize: 'length',
         labelTypography: 'typography', titleTypography: 'typography', descriptionTypography: 'typography',
@@ -96,6 +96,7 @@ export const ALERT = {
         icon: typeRoles('solid'),
         fg: 'fg',
         fgSecondary: 'fg',
+        closeFg: 'fg-tertiary',
         borderWidth: { outlined: 'border-width', filled: 'border-width-none', default: 'border-width' },
         borderWidthNone: 'border-width-none',
         paddingY: spaceLadder([4, 6, 8, 10, 12]),

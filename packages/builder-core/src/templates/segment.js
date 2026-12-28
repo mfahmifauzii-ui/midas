@@ -81,7 +81,7 @@ export const SEGMENT = {
     toggle: { prop: 'selected', once: true, exclusive: true, glideFill: true },
     cursor: [{ value: 'pointer' }],
     parts: [],
-    playOnly: [],
+    playOnly: [{ id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' }],
     display: {
         root: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingY: 'paddingY', gap: 'gap', minHeight: 'minHeight', shadow: 'shadow' },
         label: { fill: 'fg', typography: 'textTypography' },

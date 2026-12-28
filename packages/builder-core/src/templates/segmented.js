@@ -40,7 +40,7 @@ export const SEGMENTED = {
         fromSize: ['bg', 'padding', 'gap', 'radius', 'radiusRound'],
     },
     tokenKinds: { bg: 'color', padding: 'length', gap: 'length', radius: 'length', radiusRound: 'length' },
-    // antd: the track 2 inside (lg 4); here 4 at md, a step per Size.
+    // antd: the track 2 inside (lg 4); here 2 at every Size.
     tokenRoles: {
         bg: 'bg-subtle',
         padding: 'space-2',

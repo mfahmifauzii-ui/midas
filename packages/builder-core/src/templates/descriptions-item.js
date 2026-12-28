@@ -42,11 +42,11 @@ export const DESCRIPTIONS_ITEM = {
         colon: { source: 'literal', type: 'boolean', default: true },
         bordered: { source: 'literal', type: 'boolean', default: false },
     },
-    tokens: { fromSize: ['gap', 'labelTypography', 'contentTypography', 'fg', 'fg-secondary', 'cellBg', 'labelBg', 'contentBg', 'cellPaddingX', 'cellPaddingY', 'labelWidth', 'gapBordered', 'cellBgBordered', 'labelBgBordered', 'contentBgBordered', 'cellPaddingXBordered', 'cellPaddingYBordered', 'labelWidthBordered'] },
+    tokens: { fromSize: ['gap', 'labelTypography', 'contentTypography', 'fg', 'fg-secondary', 'cellBg', 'labelBg', 'contentBg', 'cellPaddingX', 'cellPaddingY', 'labelWidth', 'gapBordered', 'fg-secondaryBordered', 'cellBgBordered', 'labelBgBordered', 'contentBgBordered', 'cellPaddingXBordered', 'cellPaddingYBordered', 'labelWidthBordered'] },
     tokenKinds: {
         gap: 'length', labelTypography: 'typography', contentTypography: 'typography', fg: 'color', 'fg-secondary': 'color',
         cellBg: 'color', labelBg: 'color', contentBg: 'color', cellPaddingX: 'length', cellPaddingY: 'length', labelWidth: 'length',
-        gapBordered: 'length', cellBgBordered: 'color', labelBgBordered: 'color', contentBgBordered: 'color', cellPaddingXBordered: 'length', cellPaddingYBordered: 'length', labelWidthBordered: 'length',
+        gapBordered: 'length', 'fg-secondaryBordered': 'color', cellBgBordered: 'color', labelBgBordered: 'color', contentBgBordered: 'color', cellPaddingXBordered: 'length', cellPaddingYBordered: 'length', labelWidthBordered: 'length',
     },
     tokenRoles: {
         gap: spaceLadder([4, 4, 8, 8, 8]),
@@ -57,13 +57,13 @@ export const DESCRIPTIONS_ITEM = {
         cellBg: 'transparent', labelBg: 'transparent', contentBg: 'transparent',
         cellPaddingX: 'space-0', cellPaddingY: 'space-0', labelWidth: 'space-0',
         // Bordered (antd's table): the root's fill shows through the gap as the line between the two cells. The label column is at least this wide, so short labels line up.
-        gapBordered: 'border-width', cellBgBordered: 'border-secondary', labelBgBordered: 'bg-subtle', contentBgBordered: 'bg',
+        gapBordered: 'border-width', 'fg-secondaryBordered': 'fg-secondary', cellBgBordered: 'border-secondary', labelBgBordered: 'bg-subtle', contentBgBordered: 'bg',
         cellPaddingXBordered: spaceLadder([8, 8, 12, 16, 24]),
         cellPaddingYBordered: spaceLadder([4, 4, 8, 12, 16]),
         labelWidthBordered: spaceLadder([96, 120, 160, 160, 160]),
     },
     persistentStates: {
-        bordered: { prop: 'bordered', tokens: { gap: 'gapBordered', cellBg: 'cellBgBordered', labelBg: 'labelBgBordered', contentBg: 'contentBgBordered', cellPaddingX: 'cellPaddingXBordered', cellPaddingY: 'cellPaddingYBordered', labelWidth: 'labelWidthBordered' }, marker: true },
+        bordered: { prop: 'bordered', tokens: { 'fg-secondary': 'fg-secondaryBordered', gap: 'gapBordered', cellBg: 'cellBgBordered', labelBg: 'labelBgBordered', contentBg: 'contentBgBordered', cellPaddingX: 'cellPaddingXBordered', cellPaddingY: 'cellPaddingYBordered', labelWidth: 'labelWidthBordered' }, marker: true },
     },
     previewStates: {},
     statePseudo: { bordered: '[data-bordered]' },

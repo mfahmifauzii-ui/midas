@@ -85,12 +85,12 @@ export const NOTIFICATION = {
     // antd's stack: past 3 at a placement they pile up, each one behind peeking by `stackPeek`, until the pointer spreads them.
     notice: { layer: 'notification', placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } },
     tokens: {
-        fromSize: ['paddingX', 'paddingY', 'gap', 'contentGap', 'actionGap', 'radius', 'shadow', 'iconSize', 'closeSize', 'progressHeight', 'stackGap', 'stackInset', 'stackPeek', 'labelTypography', 'descriptionTypography', 'bg', 'fg', 'fgSecondary', 'progress', ...COLOUR.tokens],
+        fromSize: ['paddingX', 'paddingY', 'gap', 'contentGap', 'actionGap', 'radius', 'shadow', 'iconSize', 'closeSize', 'progressHeight', 'stackGap', 'stackInset', 'stackPeek', 'labelTypography', 'descriptionTypography', 'bg', 'fg', 'fgSecondary', 'closeFg', 'progress', ...COLOUR.tokens],
     },
     tokenKinds: {
         paddingX: 'length', paddingY: 'length', gap: 'length', contentGap: 'length', actionGap: 'length', radius: 'length', shadow: 'effect', iconSize: 'length', closeSize: 'length',
         progressHeight: 'length', stackGap: 'length', stackInset: 'length', stackPeek: 'length', labelTypography: 'typography', descriptionTypography: 'typography',
-        bg: 'color', fg: 'color', fgSecondary: 'color', progress: 'color', ...COLOUR.kinds,
+        bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', progress: 'color', ...COLOUR.kinds,
     },
     // antd at the middle step: padding 20 / 24, the 24 px icon 12 from the text, the 16 px title 8 over the 14 px description, 16 between two notices and 24 from the edge.
     tokenRoles: {
@@ -112,6 +112,7 @@ export const NOTIFICATION = {
         bg: 'bg-elevated',
         fg: 'fg',
         fgSecondary: 'fg',
+        closeFg: 'fg-tertiary',
         progress: presetRole('primary', 'solid'),
         ...COLOUR.roles,
     },

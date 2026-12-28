@@ -80,7 +80,7 @@ export const MENU_ITEM = {
         'bg-hover': { light: 'fill-secondary', dark: 'brand', default: 'fill-secondary' },
         'bg-selected': { light: 'brand-bg', dark: 'brand', default: 'brand-bg' },
         fg: { light: 'fg', dark: 'solid-text', default: 'fg' },
-        'fg-extra': { light: 'fg-secondary', dark: 'solid-text', default: 'fg-secondary' },
+        'fg-extra': { light: 'fg-tertiary', dark: 'solid-text', default: 'fg-tertiary' },
         'fg-selected': { light: 'brand', dark: 'solid-text', default: 'brand' },
         'fg-danger': { light: 'preset-danger-text', dark: 'preset-danger-solid', default: 'preset-danger-text' },
         'bg-danger-selected': { light: 'preset-danger-subtle', dark: 'preset-danger-solid', default: 'preset-danger-subtle' },

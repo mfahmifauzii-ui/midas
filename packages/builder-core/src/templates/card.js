@@ -122,7 +122,7 @@ export const CARD = {
         coverHeight: 'card-cover-height',
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
         titleTypography: roleLadder(['text-sm-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
-        bodyTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
+        bodyTypography: roleLadder(['text-sm', 'text-base', 'text-base', 'text-lg', 'text-xl']),
     },
     // Hoverable is a marker: it says a data attribute, which gates the hover state and the pointer cursor.
     persistentStates: {

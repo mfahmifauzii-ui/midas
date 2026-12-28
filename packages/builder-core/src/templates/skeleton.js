@@ -84,7 +84,7 @@ export const SKELETON = {
         buttonHeight: 'length', buttonWidth: 'length', inputWidth: 'length', boxSize: 'length', iconSize: 'length', shapeRadius: 'length', avatarRadius: 'length',
     },
     tokenRoles: {
-        // The subtle neutral of a placeholder (neutral 200): the page's background layer is too pale to show a block.
+        // The subtle neutral of a placeholder (the secondary fill): the page's background layer is too pale to show a block.
         fill: 'fill-secondary',
         iconColour: 'fg-secondary',
         // Approximate antd steps (its avatar is 24 small, 32 default, 40 large); each Size keeps its own role.
@@ -95,7 +95,7 @@ export const SKELETON = {
         radiusSmall: 'radius-sm',
         // The title and the lines: the small radius, the full one while round.
         lineRadius: 'radius-sm', lineRadiusRound: 'radius-full',
-        // antd's small, default and large buttons are 24, 32 and 40 high, 56 to 72 wide; an input is 200 wide (antd's default).
+        // antd's small, default and large buttons are 24, 32 and 40 high, 56 to 72 wide; an input is 160 wide (antd's default).
         buttonHeight: roleLadder(['space-24', 'space-24', 'space-32', 'space-40', 'space-40']),
         buttonWidth: roleLadder(['space-56', 'space-56', 'space-64', 'space-72', 'space-72']),
         inputWidth: 'space-160',

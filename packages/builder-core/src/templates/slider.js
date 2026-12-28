@@ -98,7 +98,7 @@ export const SLIDER = {
         dotSize: 'length', dotBorderWidth: 'length', 'dot-bg': 'color', 'dot-border': 'color', 'dot-border-active': 'color',
         track: 'color', fill: 'color', 'fill-active': 'color', 'fill-disabled': 'color', 'thumb-bg': 'color', 'thumb-border': 'color', 'thumb-border-active': 'color', 'thumb-border-disabled': 'color', 'track-disabled': 'color', markFg: 'color',
     },
-    // antd 6: a 4px rail on the tertiary fill, a light primary track, a handle of 10px inside a 2px light ring (12 and the primary while held).
+    // antd 6: a 4px rail on the tertiary fill, a light primary track, a handle of 10px inside a 2px light ring (the primary ring while held; antd's growth to 12 is not built).
     tokenRoles: {
         trackHeight: spaceLadder([4, 4, 4, 6, 6]),
         thumbSize: spaceLadder([12, 12, 14, 16, 18]),
@@ -112,20 +112,20 @@ export const SLIDER = {
         'track-hover': 'fill-secondary',
         fill: 'preset-primary-border',
         'fill-active': 'brand-border-hover',
-        'fill-disabled': 'fg-disabled',
+        'fill-disabled': 'bg-disabled',
         'thumb-bg': 'bg',
         'thumb-border': 'preset-primary-border',
         'thumb-border-active': 'brand',
         'thumb-border-disabled': 'fg-disabled',
         'track-disabled': 'bg-disabled',
-        markFg: 'fg-secondary',
+        markFg: 'fg-tertiary',
         // antd's dot: 8 across with a 2 px ring, the quiet border at rest and the primary once the value reaches it.
         dotSize: spaceLadder([6, 8, 8, 10, 12]),
         dotBorderWidth: 'space-2',
         'dot-bg': 'bg', 'dot-border': 'border-secondary', 'dot-border-active': 'preset-primary-border',
         // The value bubble: the Tooltip's colours, padding, corners and text.
         'tip-bg': 'bg-spotlight', 'tip-fg': 'solid-text', 'tip-shadow': 'shadow-popover', tipPaddingX: spaceLadder([6, 8, 8, 10, 12]), tipPaddingY: spaceLadder([4, 4, 6, 8, 8]), tipRadius: roleLadder(['radius-xs', 'radius-sm', 'radius', 'radius-lg', 'radius-xl']),
-        tipGap: spaceLadder([4, 6, 8, 8, 10]), tipTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
+        tipGap: spaceLadder([4, 6, 8, 8, 10]), tipTypography: roleLadder(['text-sm', 'text-base', 'text-base', 'text-base', 'text-lg']),
     },
     persistentStates: {
         // Not included: the fill takes the rail's colour.
@@ -140,6 +140,7 @@ export const SLIDER = {
     statePseudo: { excluded: '[data-excluded]', reverse: '[data-reverse]', disabled: ':disabled', hover: ':hover', active: ':active' },
     parts: [],
     playOnly: [
+        { id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' },
         { id: 'active', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows the pressed look' },
         { id: 'tooltip', reason: 'the value bubble shows while a thumb is hovered, focused or dragged: a pointer state; the canvas shows the rest' },
     ],
