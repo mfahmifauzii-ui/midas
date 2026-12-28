@@ -332,6 +332,8 @@
 - MCP answers over `MAX_TEXT` are cut into broken JSON; `list_components` pages whole components (`offset`/`next_offset`, `query`).
 - Known flaky (2026-12-23): `table-sort` and `table-views` can time out on `#play` in a long run (Generate Design System keeps the page busy); they pass alone.
 
+- Fullscreen (2026-12-28, antd Spin): a template's `fullscreen: { when, layer }` fixes the root over the window (the Play frame: `styles.css` `[data-covers-screen]`); a canvas part a state recolours keeps its tokens through the sync (`ownedVarsOf`, `ownedVarKeys(template, part)`).
+
 ## Maintenance
 
 - Before finishing any change, if it introduced or confirmed a rule, a file location, or a known issue, update this file with 1 to 3 lines. Replace outdated lines instead of appending. Do not log the bug itself.

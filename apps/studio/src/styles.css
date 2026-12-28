@@ -3884,3 +3884,5 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
 .bp-group-head span { flex: none }
 .bp-group-head small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--muted); font-size: 11px }
 .bp-group > .cmp-props { padding: 4px 0 8px 16px }
+/* A layer that covers the screen (antd's fullscreen) covers the Play frame, not the studio window. */
+.play-overlay .play-frame [data-covers-screen] { position: absolute !important; }

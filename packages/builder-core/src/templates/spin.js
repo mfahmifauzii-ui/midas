@@ -139,7 +139,7 @@ export const SPIN = {
     },
     persistentStates: { fullscreen: { prop: 'fullscreen', marker: true, tokens: { bg: 'bgMask', fg: 'fgMask' } } },
     previewStates: {},
-    statePseudo: { fullscreen: '[data-fullscreen]' },
+    statePseudo: { fullscreen: '[data-covers-screen]' },
     // Parts: the arc (type arc); the four dots, two per column, each pulsing 0.4 seconds after the one before (type dots); the ring parts; the scale ring.
     parts: [
         ring('percentTrack', 'ring-track', 0, 100, PERCENT, { parent: 'percentBox', ratio: 80, fill: true }),

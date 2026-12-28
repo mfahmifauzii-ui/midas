@@ -12412,7 +12412,13 @@ function syncInstance(inst) {
 function ownedVarsOf(n, getNode, components, labels) {
     if (iconLayerOf(n, getNode)) return Object.keys(n.vars || {}).filter(isIconSlotVarKey);
     const template = ownedTemplateOf(n, getNode, components, labels);
-    return template ? ownedVarKeys(template) : [];
+    if (template) return ownedVarKeys(template);
+    // A canvas part (the Spin's dots) keeps the tokens a state swaps on it, else the master's copy puts its own back.
+    const part = (n.sourceId ? getNode(n.sourceId)?.behavior?.part : undefined) ?? n.behavior?.part;
+    let inst = part === undefined ? null : getNode(n.parentId);
+    while (inst && !inst.isInstance) inst = getNode(inst.parentId);
+    const owner = inst ? BEHAVIOR_TEMPLATES.get(components.get(inst.sourceId)?.behavior?.templateId) : null;
+    return owner ? ownedVarKeys(owner, part) : [];
 }
 /**
  * The node fields the engine owns on a node: the root's width mode and a text layer's text, when the template's literal props write

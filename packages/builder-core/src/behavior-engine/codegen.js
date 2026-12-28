@@ -2384,7 +2384,7 @@ function fullscreenRules(template) {
     if (!template.fullscreen) return [];
     const attr = stateAttributesOf(template).find(a => a.prop === template.fullscreen.when)?.attr;
     if (!attr) return [];
-    return [`.${template.id}[${attr}] {\n  position: fixed;\n  inset: 0;\n  width: auto !important;\n  height: auto !important;\n  justify-content: center;\n  align-items: center;\n  z-index: var(--z-${template.fullscreen.layer});\n}\n`];
+    return [`.${template.id}[${attr}] {\n  position: fixed !important;\n  inset: 0 !important;\n  width: auto !important;\n  height: auto !important;\n  justify-content: center;\n  align-items: center;\n  z-index: var(--z-${template.fullscreen.layer});\n}\n`];
 }
 
 /**
