@@ -202,7 +202,7 @@ const CASES = [
     // antd's modes and the activity feed form: an Avatar for a dot.
     ...['right', 'alternate'].map(mode => ({ name: `Timeline ${mode}`, id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08, props: { mode } })),
     { name: 'Timeline pending', id: 'antd-timeline', deps: ['antd-timeline-item'], pixelShare: 0.08, props: { pending: true } },
-    { name: 'Timeline Item label', id: 'antd-timeline-item', deps: [], pixelShare: 0.08, props: { label: '2015-09-01', description: 'Create a services site' } },
+    { name: 'Timeline Item label', id: 'antd-timeline-item', deps: [], pixelShare: 0.08, props: { label: '2015-09-01', description: 'Create a site' } },
     { name: 'Timeline Item avatar', id: 'antd-timeline-item', deps: ['antd-avatar'], pixelShare: 0.08, props: { customDot: true, description: 'Commented on the design' } },
     { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },
     { name: 'Table pagination', id: 'antd-table', deps: [...['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], 'antd-pagination-item', 'antd-pagination'], props: { hasPagination: true }, frameFill: true },

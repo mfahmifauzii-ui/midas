@@ -192,9 +192,10 @@ for (const dpr of (process.env.DPRS ?? '1,2').split(',').map(Number)) {
         const id = await createFromPanel(page, 'antd-link');
         await setProp(page, 'href', 'https://example.com/away');
         await openPlay(page, id);
-        const anchor = page.locator('.play-overlay a.antd-link');
+        // The instance's own anchor: other templates of the Design System draw Links too (a Time Panel's Now).
+        const anchor = page.locator(`.play-overlay a.antd-link[data-node-id="${id}"]`);
         assert.equal(await anchor.getAttribute('href'), 'https://example.com/away');
-        const label = page.locator('.play-overlay .antd-link-label');
+        const label = anchor.locator('.antd-link-label');
         const colour = () => label.evaluate(el => getComputedStyle(el).color);
         const rest = await colour();
         await anchor.hover();
@@ -217,7 +218,7 @@ for (const dpr of (process.env.DPRS ?? '1,2').split(',').map(Number)) {
         await page.waitForSelector('.play-overlay', { state: 'detached' });
         await setProp(page, 'disabled', true);
         await openPlay(page, id);
-        const off = page.locator('.play-overlay .antd-link');
+        const off = page.locator(`.play-overlay .antd-link[data-node-id="${id}"]`);
         assert.equal(await off.getAttribute('href'), null, 'a disabled link has no href');
         const dRest = await label.evaluate(el => getComputedStyle(el).color);
         await off.hover({ force: true });

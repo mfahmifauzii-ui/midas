@@ -2894,12 +2894,16 @@ function fieldRules(template, master, childrenOf) {
             const turnedFrames = values === undefined || template.props[prop].type === 'boolean' ? (template.anatomy ?? []).filter(a => a.kind === 'frame' && a.fill === true && a.parent === (key === 'root' ? undefined : key)).map(a => a.id) : [];
             const fills = key === 'root' ? [...(template.slots ?? []).filter(slot => slot.fill && slot.parent === undefined).map(slot => slot.id), ...turnedFrames] : turnedFrames;
             const direction = option => `.${template.id}[data-${prop}="${option}"]${target} {\n  flex-direction: ${(values?.[option] ?? option) === 'horizontal' ? 'row' : 'column'};\n}\n`;
-            const fill = (option, id) => `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${(values?.[option] ?? option) === 'horizontal' ? '  flex: 1 1 0;\n  min-width: 0px;\n  align-self: auto;' : '  flex: none;\n  align-self: stretch;'}\n}\n`;
             // A frame that fills the height it is given (`fillV`, a vertical Slider's rail) takes the cross axis of a row and what is left of a column.
             const tallFrames = values === undefined || template.props[prop].type === 'boolean' ? (template.anatomy ?? []).filter(a => a.kind === 'frame' && a.fillV === true && a.parent === (key === 'root' ? undefined : key)).map(a => a.id) : [];
-            const fillTall = (option, id) => `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${(values?.[option] ?? option) === 'horizontal' ? '  flex: none;\n  align-self: stretch;' : '  flex: 1 1 0;\n  min-height: 0px;\n  align-self: auto;'}\n}\n`;
+            // One rule per box: it takes what is left along the holder's direction when it fills that axis, and stretches across when it fills the other.
+            const turned = (option, id) => {
+                const across = (values?.[option] ?? option) === 'horizontal';
+                const along = (across ? fills : tallFrames).includes(id), cross = (across ? tallFrames : fills).includes(id);
+                return `.${template.id}[data-${prop}="${option}"] .${template.id}-${id} {\n${along ? `  flex: 1 1 ${across ? '0' : '0%'};\n  ${across ? 'min-width' : 'min-height'}: 0px;\n` : '  flex: none;\n'}  align-self: ${cross ? 'stretch' : 'auto'};\n}\n`;
+            };
             // A boolean prop (a Segmented's vertical) says true or false on the root.
-            return (template.props[prop].options ?? ['true', 'false']).flatMap(option => [direction(option), ...fills.map(id => fill(option, id)), ...tallFrames.map(id => fillTall(option, id))]);
+            return (template.props[prop].options ?? ['true', 'false']).flatMap(option => [direction(option), ...[...new Set([...fills, ...tallFrames])].map(id => turned(option, id))]);
         }
         // A prop that aligns the content to the end: one rule per side, selected on the data attribute the root carries.
         if (field === 'counterAlign') {

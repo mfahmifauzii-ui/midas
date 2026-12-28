@@ -109,3 +109,4 @@ Selisih yang belum dikerjakan (butuh layer atau fitur baru, atau keputusan):
 - Layout, PageHeader, Footer: struktur Midas sendiri, tidak disamakan dengan antd Layout (header gelap 64, footer 24 x 50).
 - Dropdown memakai Menu Item yang sama dengan Menu: radius 8 dan hover fill-secondary, antd Dropdown 4 dan fill-tertiary. Slider: handle tidak membesar ke 12 saat ditahan.
 - Menu tema gelap memakai brand, bukan `#001529` antd. Empty memakai glyph, bukan ilustrasi antd.
+- Timeline Item: teks hug di canvas tidak membungkus (di Play membungkus); deskripsi panjang di mode label bisa berbeda di lg/xl.
