@@ -14,6 +14,9 @@ export const NODE_PROPERTIES = {
         // The colour a layer shows under its picture until it loads, or when it fails: bound to a variable, and no entry of the Fill list (no hidden fill).
         fillFallback: { kind: 'color', css: 'background-color' },
         stroke: { kind: 'color', css: 'border-color' },
+        // A left to right gradient between two colour variables: the two stops of the layer's first fill (no css: codegen writes the one background-image).
+        gradientFrom: { kind: 'color' },
+        gradientTo: { kind: 'color' },
         // No css: the root draws no border itself (its stroke is the ::before overlay, read from the node).
         strokeWidth: { kind: 'length' },
         radius: { kind: 'length', css: 'border-radius' },
@@ -568,6 +571,8 @@ export function displayProblems(template) {
 export const VARIABLE_KEYS = {
     fill: ['fills.0'],
     fillFallback: ['fallbackFill'],
+    gradientFrom: ['fills.0.stop.0'],
+    gradientTo: ['fills.0.stop.1'],
     stroke: ['stroke'],
     // A length with no CSS mapping on purpose: the border width binds like any mapped property (so bind, Auto Fix
     // and the variables window pick it up), but the export draws it on the ::before overlay from the node, not as

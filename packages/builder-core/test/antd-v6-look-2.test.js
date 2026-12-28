@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { modelFor } from './helpers/box-template.js';
-import { TEMPLATES, generateComponent, componentNameOf, resolveProps, markRange, ICON_SET, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
+import { TEMPLATES, generateComponent, componentNameOf, resolveProps, markRange, ICON_SET, applyBindTokens, BASE_SNAPSHOT, planFromSnapshot } from '../src/index.js';
 
 const T = id => TEMPLATES.get(id);
 const at = (id, token, mode = 'md') => { const role = T(id).tokenRoles[token]; return typeof role === 'string' ? role : role[mode]; };
@@ -221,4 +221,14 @@ test('the Layout Footer has antd\'s padding, 24 by 48 at md (antd 50 is no size 
     assert.deepEqual([T('antd-footer').tokenRoles.paddingX.md, T('antd-footer').tokenRoles.paddingY.md], ['space-48', 'space-24']);
     assert.equal(T('antd-empty').icons[0].role, 'empty');
     assert.ok(ICON_SET.some(e => e.role === 'empty' && e.fillRule === 'evenodd'));
+});
+
+test('a Notification\'s progress bar is antd\'s gradient, from the primary border hover to the primary, on the canvas and in the export', () => {
+    const notice = T('antd-notification');
+    assert.deepEqual([notice.display.progressBar.gradientFrom, notice.display.progressBar.gradientTo, notice.display.progressBar.fill], ['progressFrom', 'progress', undefined]);
+    roles('antd-notification', { progressFrom: 'brand-border-hover' });
+    assert.match(cssOfTemplate(notice), /\.antd-notification-progressBar \{\n  background-image: linear-gradient\(90deg, var\(--antd-notification-progress-from\), var\(--antd-notification-progress\)\);/);
+    const node = { fills: [], vars: {} };
+    applyBindTokens([{ key: 'progressBar', node }], [{ key: 'progressBar', varKey: 'fills.0.stop.0', itemId: 'a' }, { key: 'progressBar', varKey: 'fills.0.stop.1', itemId: 'b' }]);
+    assert.deepEqual([node.fills.length, node.fills[0].type, node.fills[0].angle, node.fills[0].stops.map(s => s.pos)], [1, 'linear', 0, [0, 1]]);
 });

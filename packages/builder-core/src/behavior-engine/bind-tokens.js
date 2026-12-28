@@ -119,6 +119,8 @@ export function applyBindTokens(layers, ops) {
         if (!layer) continue;
         const n = layer.node;
         n.vars = varsWithBinding(n.vars, op.varKey, op.itemId);
+        // A bound stop needs its gradient: left to right, its two colours resolved by the variables.
+        if (op.varKey.startsWith('fills.0.stop.') && n.fills?.[0]?.type !== 'linear') n.fills = [{ type: 'linear', angle: 0, color: '#d9d9d9', color2: '#ffffff', stops: [{ pos: 0, color: '#d9d9d9' }, { pos: 1, color: '#ffffff' }], opacity: 1, visible: true }];
         if (op.varKey === 'fills.0') delete n.vars.fill;
         // A fill arc (a donut) starts with no paint: the bound fill gives it one, as the stroke op gives a stroked layer its stroke.
         if (op.varKey === 'fills.0' && n.type === 'ellipse' && !(n.fills?.length)) n.fills = [{ type: 'solid', color: '#18181b', opacity: 1, visible: true }];

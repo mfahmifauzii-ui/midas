@@ -2764,6 +2764,10 @@ function sliderReverseRules(template) {
     const attr = `[data-${kebabCase(sl.reverse)}]`;
     return [`.${template.id}${attr} .${template.id}-${sl.rail} {\n  flex-direction: row-reverse;\n}\n`, ...(sl.railV ? [`.${template.id}${attr} .${template.id}-${sl.railV} {\n  flex-direction: column-reverse;\n}\n`] : [])];
 }
+function gradientDisplayRules(template) {
+    return Object.entries(template.display).filter(([, props]) => props.gradientFrom !== undefined)
+        .map(([key, props]) => `.${template.id}-${key} {\n  background-image: linear-gradient(90deg, var(${cssVarOf(template.id, props.gradientFrom)}), var(${cssVarOf(template.id, props.gradientTo)}));\n}\n`);
+}
 function sliderHoldRules(template) {
     const hold = template.slider?.hold;
     if (!hold) return [];
@@ -3292,7 +3296,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         if (part.loop.when === undefined) blocks.push(`.${template.id}-${part.id} {\n  animation: ${loopAnimation(template.id, part.id, part.loop)};\n}\n`);
     }
     if (template.interaction?.wave) blocks.push(waveRules(template));
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...gradientDisplayRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = blocks.join('\n');
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');

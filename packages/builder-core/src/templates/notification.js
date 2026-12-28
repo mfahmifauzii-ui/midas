@@ -85,12 +85,12 @@ export const NOTIFICATION = {
     // antd's stack: past 3 at a placement they pile up, each one behind peeking by `stackPeek`, until the pointer spreads them.
     notice: { layer: 'notification', placement: 'placement', duration: 'duration', pauseOnHover: 'pauseOnHover', gap: 'stackGap', inset: 'stackInset', progress: 'progressBar', stack: { threshold: 3, peek: 'stackPeek' } },
     tokens: {
-        fromSize: ['paddingX', 'paddingY', 'gap', 'contentGap', 'actionGap', 'radius', 'shadow', 'iconSize', 'closeSize', 'progressHeight', 'stackGap', 'stackInset', 'stackPeek', 'labelTypography', 'descriptionTypography', 'bg', 'fg', 'fgSecondary', 'closeFg', 'progress', ...COLOUR.tokens],
+        fromSize: ['paddingX', 'paddingY', 'gap', 'contentGap', 'actionGap', 'radius', 'shadow', 'iconSize', 'closeSize', 'progressHeight', 'stackGap', 'stackInset', 'stackPeek', 'labelTypography', 'descriptionTypography', 'bg', 'fg', 'fgSecondary', 'closeFg', 'progress', 'progressFrom', ...COLOUR.tokens],
     },
     tokenKinds: {
         paddingX: 'length', paddingY: 'length', gap: 'length', contentGap: 'length', actionGap: 'length', radius: 'length', shadow: 'effect', iconSize: 'length', closeSize: 'length',
         progressHeight: 'length', stackGap: 'length', stackInset: 'length', stackPeek: 'length', labelTypography: 'typography', descriptionTypography: 'typography',
-        bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', progress: 'color', ...COLOUR.kinds,
+        bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', progress: 'color', progressFrom: 'color', ...COLOUR.kinds,
     },
     // antd at the middle step: padding 20 / 24, the 24 px icon 12 from the text, the 16 px title 8 over the 14 px description, 16 between two notices and 24 from the edge.
     tokenRoles: {
@@ -114,6 +114,8 @@ export const NOTIFICATION = {
         fgSecondary: 'fg',
         closeFg: 'fg-tertiary',
         progress: presetRole('primary', 'solid'),
+        // antd's progressBg: a gradient that starts at the primary border hover.
+        progressFrom: 'brand-border-hover',
         ...COLOUR.roles,
     },
     persistentStates: COLOUR.states,
@@ -131,7 +133,7 @@ export const NOTIFICATION = {
         description: { fill: 'fgSecondary', typography: 'descriptionTypography' },
         icon: { size: 'iconSize' },
         close: { size: 'closeSize' },
-        progressBar: { fill: 'progress', height: 'progressHeight' },
+        progressBar: { gradientFrom: 'progressFrom', gradientTo: 'progress', height: 'progressHeight' },
     },
     events: [],
 };
