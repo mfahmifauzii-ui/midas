@@ -1,0 +1,135 @@
+// A container whose items the export also takes as data (antd's `items`): a Tabs', a Collapse's, a Menu's. The template declares it (`keyed`): which slot, the names of the
+// held keys and their events, and what each item takes. The host may still give the elements themselves; data is told apart from them by its `key`.
+
+/**
+ * @typedef {{ slot: string, value: string, initial: string, change: string, shape: 'one' | 'list' | 'either', many?: { unless: string }, first?: boolean, events?: string[],
+ *   on: string, open?: string, info?: boolean, guard?: string, fields: string[], body?: boolean, icon?: boolean, last?: string, nested?: { template: string, slot: string, level: string }, panes?: { slot: string } }} KeyedDef
+ */
+
+const VALUE_TYPES = { one: 'string', list: 'string[]', either: 'string | string[]' };
+
+/**
+ * What the export needs to draw the items from data: the item components and, for each variable prop an item follows, the owner's mode id mapped to the item's by name.
+ * Null without the item's binding (the export then takes the elements only).
+ */
+export function keyedOf(template, binding, variables, bindingOf, { registry, componentNameOf, modeNamed, slotPropsOf }) {
+    const def = template.keyed;
+    if (!def) return null;
+    const slotOf = id => template.slots.find(s => s.id === id);
+    const collectionOf = id => variables.collections.find(c => c.id === id);
+    const partOf = slotId => {
+        const slot = slotOf(slotId), child = registry.get(slot.accepts[0]), own = bindingOf?.(child.id);
+        if (!own) return null;
+        const passed = [];
+        const maps = {};
+        const follow = (to, from) => {
+            const mine = collectionOf(binding.variables?.[from]), theirs = collectionOf(own.variables?.[to]);
+            if (!mine || !theirs) return;
+            maps[to] = Object.fromEntries(mine.modes.map(m => [m.id, modeNamed(theirs, m.name)?.id]));
+            passed.push(` ${to}={FOLLOW_${slotId}.${to}[${from} ?? ""]}`);
+        };
+        for (const [to, from] of Object.entries(slot.seed?.[0]?.follow ?? {})) follow(to, from);
+        for (const [key, spec] of Object.entries(slot.propagate ?? {})) {
+            const from = typeof spec === 'string' ? key : spec.from ?? key, to = typeof spec === 'string' ? spec : spec.prop;
+            const source = template.props[from];
+            if (!source || !child.props[to] || to in maps || (def.icon && to === 'hasIcon')) continue;
+            if (source.source === 'variable') {
+                if (typeof spec === 'string') follow(to, from);
+                else if (spec.is !== undefined) { const mode = modeNamed(collectionOf(binding.variables?.[from]), spec.is); if (mode) passed.push(` ${to}={${from} === ${JSON.stringify(mode.id)}}`); }
+                continue;
+            }
+            if (typeof spec === 'string') passed.push(` ${to}={${from}}`);
+            else if (spec.is !== undefined) passed.push(` ${to}={${from} === ${JSON.stringify(spec.is)}}`);
+            else if (spec.map !== undefined) passed.push(` ${to}={(${JSON.stringify(spec.map)} as Record<string, ${child.props[to].type === 'boolean' ? 'boolean' : child.props[to].options ? child.props[to].options.map(o => `'${o}'`).join(' | ') : 'string'}>)[String(${from})]}`);
+        }
+        return { id: slotId, name: componentNameOf(child), passed: passed.join(''), maps };
+    };
+    const items = partOf(def.slot);
+    if (!items) return null;
+    const panes = def.panes ? partOf(def.panes.slot) : null;
+    if (def.panes && !panes) return null;
+    let nested = null;
+    if (def.nested) {
+        const child = registry.get(def.nested.template), own = bindingOf?.(child.id);
+        if (own) nested = { name: componentNameOf(child), prop: slotPropsOf(child).find(s => s.slot.id === def.nested.slot).prop };
+    }
+    // The names the component's own props give the slots (`children` for a single slot).
+    const propOf = id => slotPropsOf(template).find(s => s.slot.id === id).prop;
+    return { def, items, panes, nested, prop: propOf(def.slot), panesProp: def.panes ? propOf(def.panes.slot) : null };
+}
+
+export const keyedImports = keyed => [keyed.items, keyed.panes, keyed.nested].filter(Boolean).map(p => `import { ${p.name} } from './${p.name}';`);
+
+export const keyedProps = keyed => [...(keyed.prop === 'items' ? [] : ['items']), keyed.def.value, keyed.def.initial, keyed.def.change, ...(keyed.def.events ?? [])];
+
+/** The type of one data item and the props the component takes for the keys. */
+export function keyedTypeLines(keyed, name) {
+    const { def } = keyed, fields = ['key: string', ...def.fields.map(f => `${f}?: ${f === 'disabled' || f === 'danger' ? 'boolean' : 'string'}`), ...(def.icon ? ['icon?: ReactNode'] : []), ...(def.body || def.panes ? ['children?: ReactNode'] : []), ...(def.nested ? [`children?: ${name}Entry[]`] : [])];
+    return [`export type ${name}Entry = { ${fields.join('; ')} };`];
+}
+
+export function keyedPropLines(keyed, name) {
+    const { def } = keyed, value = VALUE_TYPES[def.shape], out = def.shape === 'one' ? 'string' : 'string[]';
+    return [
+        ...(keyed.prop === 'items' ? [] : [`  items?: ${name}Entry[];`]),
+        `  ${def.value}?: ${value};`, `  ${def.initial}?: ${value};`, `  ${def.change}?: (${def.info ? 'info: { key: string; selectedKeys: string[] }' : `keys: ${out}`}) => void;`,
+        ...(def.events ?? []).map(e => `  ${e}?: (info: { key: string }) => void;`),
+    ];
+}
+
+/** The lines that hold the chosen keys and draw the items of data, under the names the slots' JSX reads. */
+export function keyedLines(keyed, name) {
+    const { def, items, panes, nested } = keyed;
+    const list = `(x: ${VALUE_TYPES[def.shape]} | undefined) => (x === undefined ? undefined : ([] as string[]).concat(x))`;
+    const many = def.many ? `!${def.many.unless}` : 'false';
+    const itemProps = (o, extra) => [
+        `key={${o}.key}`,
+        ...def.fields.map(f => `${f}={${o}.${f}}`),
+        ...(def.icon ? [`hasIcon={!!${o}.icon}`, `icon={${o}.icon}`] : []),
+        def.open ? `${def.on}={chosen.includes(${o}.key)} ${def.open}={(open: boolean) => choose(${o}.key, open)}`
+            : `${def.on}={chosen.includes(${o}.key)} onClick={(e) => { e.stopPropagation(); if (!${o}.disabled) press(${o}.key); }}`,
+        ...extra,
+    ].join(' ');
+    const lines = [];
+    // antd names the data `items` whatever the slot's own prop is (`children` for a single slot).
+    const own = keyed.prop === 'items' ? `${keyed.prop}Prop` : 'items';
+    const data = `${keyed.prop}Prop`;
+    lines.push(`  const keysOf = ${list};`);
+    lines.push(`  const [innerKeys, setInnerKeys] = useState<string[] | undefined>(() => keysOf(${def.initial}));`);
+    lines.push(`  const data = dataOf<${name}Entry>(${own});`);
+    lines.push(`  const chosen = keysOf(${def.value}) ?? innerKeys ?? ${def.first ? 'data?.filter(o => !o.disabled).slice(0, 1).map(o => o.key) ?? []' : '[]'};`);
+    lines.push(`  const choose = (key: string, on: boolean) => { const next = on ? (${many} ? [...chosen.filter(k => k !== key), key] : [key]) : chosen.filter(k => k !== key); setInnerKeys(next); ${def.change}?.(${def.info ? '{ key, selectedKeys: next }' : def.shape === 'one' ? 'next[0]' : 'next'}); };`);
+    if (!def.open) {
+        const events = (def.events ?? []).map(e => ` ${e}?.({ key });`).join('');
+        const guard = def.guard ? `${def.guard} && ` : '';
+        lines.push(`  const press = (key: string) => {${events} if (${guard}!chosen.includes(key)) choose(key, true); };`);
+    }
+    const passed = items.passed;
+    if (def.nested && nested) {
+        const sub = def.nested;
+        lines.push(`  const draw = (list: ${name}Entry[], depth: number): ReactNode => list.map(o => o.children?.length`);
+        lines.push(`    ? <${nested.name} key={o.key} label={o.label} ${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}${passed} ${nested.prop}={draw(o.children, depth + 1)} />`);
+        lines.push(`    : <${items.name} ${itemProps('o', [`${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}`])}${passed} />);`);
+        lines.push(`  const ${keyed.prop} = data ? draw(data, 1) : ${data} as ReactNode;`);
+    } else {
+        const last = def.last ? [`${def.last}={i === data.length - 1}`] : [];
+        const body = def.body ? `>{o.children}</${items.name}>` : ' />';
+        lines.push(`  const ${keyed.prop} = data ? data.map((o, i) => <${items.name} ${itemProps('o', last)}${passed}${body}) : ${data} as ReactNode;`);
+    }
+    if (panes) lines.push(`  const ${keyed.panesProp} = data ? data.map(o => <${panes.name} key={o.key}${panes.passed} style={chosen.includes(o.key) ? undefined : { display: 'none' }}>{o.children}</${panes.name}>) : ${keyed.panesProp}Prop;`);
+    return lines;
+}
+
+/** The module-level lines: the mode maps and how data is told from elements. */
+export function keyedModuleLines(keyed) {
+    return [
+        ...[keyed.items, keyed.panes].filter(p => p && Object.keys(p.maps).length).map(p => `const FOLLOW_${p.id}: Record<string, Record<string, string | undefined>> = ${JSON.stringify(p.maps)};`),
+        '',
+        'function dataOf<T>(x: unknown): T[] | undefined {',
+        "  return Array.isArray(x) && x.length > 0 && x.every(o => o !== null && typeof o === 'object' && !isValidElement(o) && 'key' in o) ? (x as T[]) : undefined;",
+        '}',
+    ];
+}
+
+export const keyedRenames = keyed => [keyed.prop, ...(keyed.panesProp ? [keyed.panesProp] : [])];
+

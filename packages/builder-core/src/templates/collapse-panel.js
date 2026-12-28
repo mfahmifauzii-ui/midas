@@ -121,6 +121,6 @@ export const COLLAPSE_PANEL = {
         { slot: 'arrowStartBox', toggleState: 'open', disabledBy: 'notIconOnly' },
         { slot: 'arrowEndBox', toggleState: 'open', disabledBy: 'notIconOnly' },
     ],
-    popups: [{ slot: 'body', state: 'open', flow: true, turn: ['arrowStart', 'arrowEnd'], turnDegrees: 90 }],
+    popups: [{ slot: 'body', state: 'open', flow: true, controlled: true, turn: ['arrowStart', 'arrowEnd'], turnDegrees: 90 }],
     events: [],
 };

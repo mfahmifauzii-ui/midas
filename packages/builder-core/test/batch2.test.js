@@ -42,7 +42,7 @@ test('the Collapse Panel opens its content in place: a header press (the arrow a
     assert.deepEqual(item.press.map(p => [p.slot, p.toggleState, p.disabledBy]), [['header', 'open', 'iconOnly'], ['arrowStartBox', 'open', 'notIconOnly'], ['arrowEndBox', 'open', 'notIconOnly']]);
     assert.deepEqual(popupAttrsOf(item, 'contentBox'), { 'data-popup': 'data-open', 'data-popup-flow': '' });
     const { jsx, css } = exportOf(item, 'CollapsePanel');
-    assert.match(jsx, /const \[open, setOpen\] = useState\(defaultOpen\);/);
+    assert.match(jsx, /const open = openProp \?\? openLocal;/);
     assert.doesNotMatch(jsx, /rootRef|nextOption|addEventListener/);
     assert.match(css, /\.antd-collapse-panel:not\(\[data-open\]\) \.antd-collapse-panel-contentBox \{ display: none; opacity: 0;/);
     assert.doesNotMatch(css, /contentBox \{ position: absolute/);

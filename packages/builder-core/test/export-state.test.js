@@ -53,3 +53,18 @@ test('antd Slider: the export holds a number or a range, and a press or a key mo
     assert.match(tsx, /onKeyDown=\{\(e\) => \{ if \(disabled\) return;/);
     assert.match(tsx, /function sliderValueAt\(/);
 });
+
+test('antd Tabs, Collapse and Menu take items and hold the chosen keys', () => {
+    const ids = ['antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu'];
+    const models = Object.fromEntries(ids.map(id => [id, modelFor(TEMPLATES.get(id))]));
+    const variables = { collections: ids.flatMap(id => models[id].variables.collections), items: ids.flatMap(id => models[id].variables.items) };
+    const tsxOf = id => {
+        const m = models[id];
+        const out = generateComponent(m.template, m.binding, variables, 'C', m.frame, x => m.created.filter(n => n.parentId === x), { composed: other => models[other]?.binding });
+        assert.deepEqual(out.problems, []);
+        return out.files['C.tsx'];
+    };
+    assert.match(tsxOf('antd-tabs'), /\n  activeKey\?: string;\n  defaultActiveKey\?: string;\n  onChange\?: \(keys: string\) => void;/);
+    assert.match(tsxOf('antd-collapse'), /\n  items\?: CEntry\[\];\n  activeKey\?: string \| string\[\];/);
+    assert.match(tsxOf('antd-menu'), /onSelect\?: \(info: \{ key: string; selectedKeys: string\[\] \}\) => void;/);
+});

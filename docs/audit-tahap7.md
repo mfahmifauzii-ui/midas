@@ -123,11 +123,11 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Input, AutoComplete, InputNumber | selesai (2026-12-28): `value`, `defaultValue`, `onChange` |
 | Checkbox, Radio, Switch | `onChange`, `defaultChecked` selesai (2026-12-28). Belum: `<input>` native di Checkbox dan Radio (`name`, `required`) |
 | Segmented | selesai (2026-12-28): `options`, `value`, `defaultValue`, `onChange` |
-| Slider | `onChange`, `onChangeComplete`, `defaultValue`; tidak bisa digeser |
+| Slider | selesai (2026-12-28): `value`, `defaultValue`, `onChange`, `onChangeComplete`, geser dan keyboard |
 | Rate | `defaultValue`, `onHoverChange` |
-| Tabs | `activeKey`, `defaultActiveKey`, `onChange`, `onEdit` |
-| Collapse | `activeKey`, `defaultActiveKey`, `onChange` |
-| Menu | `selectedKeys`, `openKeys`, `onClick`, `onSelect`, `onOpenChange` |
+| Tabs | `items`, `activeKey`, `defaultActiveKey`, `onChange` selesai (2026-12-28). Belum: `onEdit` |
+| Collapse | selesai (2026-12-28): `items`, `activeKey`, `defaultActiveKey`, `onChange` |
+| Menu | `items`, `selectedKeys`, `onClick`, `onSelect` selesai (2026-12-28). Belum: `openKeys`, `onOpenChange` |
 | Tree | `treeData`, `selectedKeys`, `checkedKeys`, `expandedKeys`, `onSelect`, `onCheck`, `onExpand`, `loadData` |
 | Table | `columns`, `dataSource`, `rowSelection`, `onChange` (export hanya menerima baris jadi) |
 | Pagination | `onChange(page, pageSize)`, `onShowSizeChange`, `defaultCurrent` (hanya `onStep`) |

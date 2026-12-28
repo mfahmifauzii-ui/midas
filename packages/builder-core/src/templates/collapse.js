@@ -32,6 +32,8 @@ export const COLLAPSE = {
         borderless: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'bordered', is: false }, { prop: 'ghost', is: false }] } } },
         framed: { source: 'literal', type: 'boolean', default: true, derived: { when: { all: [{ prop: 'bordered', is: true }, { prop: 'ghost', is: false }] } } },
     },
+    // The export takes antd's items too ({ key, label, extra, children }): activeKey holds the open panels, one while Accordion.
+    keyed: { slot: 'items', value: 'activeKey', initial: 'defaultActiveKey', change: 'onChange', shape: 'either', many: { unless: 'accordion' }, on: 'open', open: 'onOpenChange', fields: ['label', 'extra'], body: true, last: 'last' },
     slots: [
         {
             id: 'items', name: 'Panel', description: 'The panels of the list', holds: 'instance', accepts: ['antd-collapse-panel'], onlyAccepts: true, min: 1, showEmpty: true, fill: true, fillCounter: true,

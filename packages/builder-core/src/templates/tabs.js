@@ -55,6 +55,8 @@ export const TABS = {
         indicatorWidth: { source: 'literal', type: 'number', default: 24, visibleIf: { all: [{ prop: 'showIndicator', is: true }, { prop: 'indicatorSize', is: 'custom' }] } },
         indicatorAlign: { source: 'literal', type: 'enum', options: ['start', 'center', 'end'], default: 'center', visibleIf: { all: [{ prop: 'showIndicator', is: true }, { prop: 'indicatorSize', is: 'custom' }] } },
     },
+    // The export takes antd's items too ({ key, label, children }): a tab and a pane each, the first active.
+    keyed: { slot: 'items', value: 'activeKey', initial: 'defaultActiveKey', change: 'onChange', shape: 'one', first: true, on: 'active', fields: ['label', 'disabled'], icon: true, panes: { slot: 'panes' } },
     slots: [
         {
             id: 'items', name: 'Tab', description: 'The Tab rows of the bar', holds: 'instance', accepts: ['antd-tab'], onlyAccepts: true, min: 0, showEmpty: true,
