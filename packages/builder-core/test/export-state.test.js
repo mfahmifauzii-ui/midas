@@ -6,7 +6,7 @@ import { modelFor } from './helpers/box-template.js';
 
 const exportOf = id => {
     const tpl = TEMPLATES.get(id), m = modelFor(tpl);
-    const out = generateComponent(tpl, m.binding, m.variables, 'C', m.frame, x => m.created.filter(n => n.parentId === x));
+    const out = generateComponent(m.template ?? tpl, m.binding, m.variables, 'C', m.frame, x => m.created.filter(n => n.parentId === x));
     return out.files['C.tsx'];
 };
 
@@ -43,4 +43,13 @@ test('antd Segmented options: the export draws them as segments and holds the ch
     const tsx = out.files['Segmented.tsx'];
     assert.match(tsx, /\n  value\?: string \| null;\n  defaultValue\?: string \| null;\n  onChange\?: \(value: string \| null\) => void;/);
     assert.match(tsx, /<Segment key=\{o\.value\} label=\{o\.label as string\} selected=\{o\.value === current\}/);
+});
+
+test('antd Slider: the export holds a number or a range, and a press or a key moves it', () => {
+    const tsx = exportOf('antd-slider');
+    assert.match(tsx, /\n  value\?: number \| number\[\];\n/);
+    assert.match(tsx, /onChangeComplete\?: \(value: number \| number\[\]\) => void;/);
+    assert.match(tsx, /onPointerDown=\{/);
+    assert.match(tsx, /onKeyDown=\{\(e\) => \{ if \(disabled\) return;/);
+    assert.match(tsx, /function sliderValueAt\(/);
 });

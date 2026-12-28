@@ -327,10 +327,74 @@ function reportLinesOf(template, choice, code) {
 const heldToggleOf = template => (template.toggle?.prop === 'checked' ? template.toggle : null);
 
 /**
+ * A slider's value, held until the host gives it (antd's value, defaultValue, onChange, onChangeComplete): a number, or the two ends of a range. A press or a drag on the rail
+ * sets it from the pointer, and the keys step it, by the same arithmetic as Play (slider-play.js).
+ */
+function sliderStateLines(template, params) {
+    const sl = template.slider, at = name => params.findIndex(x => x === name || x.startsWith(`${name} = `));
+    const initialOf = name => params[at(name)].slice(params[at(name)].indexOf(' = ') + 3);
+    const first = initialOf(sl.start), last = initialOf(sl.value);
+    params[at(sl.start)] = `${sl.start}: startProp = ${first}`;
+    params[at(sl.value)] = `${sl.value}: valueProp`;
+    params.push('defaultValue', 'onChange', 'onChangeComplete');
+    const marks = sl.marks ? `, marks: parseMarks(${sl.marks.prop}).map(m => m.value)` : '';
+    const cls = id => `'.${template.id}-${id}'`;
+    const side = (up, across) => (sl.vertical ? `${sl.vertical} ? ${up} : ${across}` : across);
+    const along = `${sl.reverse} ? r.right - x : x - r.left`;
+    return [
+        `  const [held, setHeld] = useState<number | number[]>(defaultValue ?? (${sl.range} ? [startProp, ${last}] : ${last}));`,
+        `  const current = valueProp ?? held;`,
+        `  const ${sl.value} = Array.isArray(current) ? current[current.length - 1] : current;`,
+        `  const ${sl.start} = Array.isArray(current) ? current[0] : startProp;`,
+        '  const drag = useRef<{ second: boolean; last: number | number[] } | null>(null);',
+        '  const [dragging, setDragging] = useState(false);',
+        `  const now = (): number | number[] => drag.current?.last ?? (${sl.range} ? [${sl.start}, ${sl.value}] : ${sl.value});`,
+        `  const scale = () => ({ min: ${sl.min}, max: ${sl.max}, step: ${sl.step}${marks} });`,
+        '  const put = (second: boolean, to: number) => {',
+        '    const was = now();',
+        '    const next = !Array.isArray(was) ? to : second ? [was[0], Math.max(to, was[0])] : [Math.min(to, was[1]), was[1]];',
+        '    if (String(next) === String(was)) return was;',
+        '    if (drag.current) drag.current.last = next;',
+        '    setHeld(next);',
+        '    onChange?.(next);',
+        '    return next;',
+        '  };',
+        '  const pointAt = (root: HTMLElement, x: number, y: number, second?: boolean) => {',
+        `    const rail = root.querySelector(${side(cls(sl.railV), cls(sl.rail))}) ?? root;`,
+        `    const thumb = root.querySelector(${side(cls(sl.partsV?.[3]), cls(sl.parts[3]))})?.getBoundingClientRect();`,
+        '    const r = rail.getBoundingClientRect();',
+        `    const from = ${side(`(${sl.reverse} ? y - r.top : r.bottom - y)`, `(${along})`)};`,
+        `    const spec = { x: from, left: 0, width: ${side('r.height', 'r.width')}, thumb: thumb ? ${side('thumb.height', 'thumb.width')} : 0, range: ${sl.range}, ...scale() };`,
+        '    const low = sliderValueAt({ ...spec, second: false }), high = sliderValueAt({ ...spec, second: true });',
+        `    const two = second ?? (${sl.range} && Math.abs(high - ${sl.value}) <= Math.abs(low - ${sl.start}));`,
+        `    return { second: two, to: ${sl.range} && two ? high : low };`,
+        '  };',
+        '  const release = () => { if (!drag.current) return; const { last } = drag.current; drag.current = null; setDragging(false); onChangeComplete?.(last); };',
+    ];
+}
+
+/** The root's presses and keys of a slider in the export (sliderStateLines). */
+function sliderAttrs(template) {
+    const sl = template.slider;
+    if (!sl) return [];
+    const off = template.props.disabled ? 'disabled' : 'false';
+    return [
+        `tabIndex={${off} ? undefined : 0}`,
+        'data-slider-dragging={dragging || undefined}',
+        `onPointerDown={(e) => { if (${off}) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const p = pointAt(e.currentTarget, e.clientX, e.clientY); drag.current = { second: p.second, last: now() }; setDragging(true); put(p.second, p.to); }}`,
+        'onPointerMove={(e) => { if (!drag.current) return; const p = pointAt(e.currentTarget, e.clientX, e.clientY, drag.current.second); put(p.second, p.to); }}',
+        'onPointerUp={release}',
+        'onPointerCancel={release}',
+        `onKeyDown={(e) => { if (${off}) return; const first = ${sl.range} && e.shiftKey; const to = sliderKeyNext(e.key, first ? ${sl.start} : ${sl.value}, scale()); if (to === undefined) return; e.preventDefault(); const next = put(!first, to); onChangeComplete?.(next); }}`,
+    ];
+}
+
+/**
  * A typed field's value, held by the component until the host gives it (antd's value and defaultValue): the lines that hold it, taken before anything reads the value.
  * A number field commits and steps within its limits, and reports the number.
  */
 function heldValueLines(template, params) {
+    if (template.slider) return sliderStateLines(template, params);
     const toggle = heldToggleOf(template);
     if (toggle) {
         const at = params.findIndex(x => x === toggle.prop || x.startsWith(`${toggle.prop} = `));
@@ -986,7 +1050,7 @@ function uploadAreaJsx(disabled) {
 function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null, formStatus = null, cascade = null) {
     const toggleChange = heldToggleOf(template) && heldToggleOf(template).change !== 'value';
     const lines = [];
-    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal && !(validatesOf(template) && RULE_PROPS.includes(prop))) lines.push(`  ${prop}?: ${prop === textBetweenOf(template) ? 'ReactNode | ((index: number) => ReactNode)' : prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
+    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal && prop !== template.slider?.value && !(validatesOf(template) && RULE_PROPS.includes(prop))) lines.push(`  ${prop}?: ${prop === textBetweenOf(template) ? 'ReactNode | ((index: number) => ReactNode)' : prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : 'ReactNode'};`);
@@ -1005,6 +1069,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if ((template.press ?? []).some(p => p.clear)) lines.push('  onClear?: () => void;');
     // antd's Input: Enter in the field, and a press on the clear icon.
     if (controlOf(template)) lines.push('  onPressEnter?: KeyboardEventHandler<HTMLInputElement | HTMLTextAreaElement>;');
+    if (template.slider) lines.push('  value?: number | number[];', '  defaultValue?: number | number[];', '  onChange?: (value: number | number[]) => void;', '  onChangeComplete?: (value: number | number[]) => void;');
     const toggled = heldToggleOf(template);
     if (toggled) lines.push(`  default${toggled.prop[0].toUpperCase()}${toggled.prop.slice(1)}?: boolean;`, toggled.change === 'value' ? `  onChange?: (${toggled.prop}: boolean, e: MouseEvent<${elementType}>) => void;` : '  onChange?: (e: ToggleChange) => void;');
     // antd's uncontrolled field: the component holds what is typed until the host gives the value.
@@ -1039,11 +1104,11 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     if (shownValueOf(template, cascade)) lines.push(`  value?: ${shownValueOf(template, cascade).type};`);
     if (template.dateField?.presets) lines.push('  /** A preset of the popup was picked: the date it says (antd presets), `start – end` for a range. */', '  onChange?: (value: string) => void;');
     lines.push('  className?: string;', '  style?: CSSProperties;');
-    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(template.dateField?.presets ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange', 'displayRender'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...(controlOf(template) ? ['onPressEnter', 'defaultValue', 'onChange'] : []), ...(heldToggleOf(template) ? [`default${heldToggleOf(template).prop[0].toUpperCase()}${heldToggleOf(template).prop.slice(1)}`, 'onChange'] : []), ...(clearIconOf(template) ? ['onClear'] : []), ...(template.search ? [template.search] : []), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), ...(template.element.wraps ? ['loading'] : []), 'children', 'className', 'style'];
+    const own = [...Object.keys(template.props), ...(code ? ['onChange', 'formatter'] : []), ...(statusPickOf(template) ? ['onChange'] : []), ...(template.dateField?.presets ? ['onChange'] : []), ...(timerOf(template) ? ['formatter', 'onChange', 'onFinish'] : []), ...(fillKeysOf(template) ? ['onChange'] : []), ...(validatesOf(template) ? ['rules', 'validateTrigger'] : []), ...(shownValueOf(template, cascade) ? ['value'] : []), ...(cascade ? ['options', 'value', 'defaultValue', 'onChange', 'displayRender'] : []), ...(choice ? choiceExtrasOf(template, choice, name).map(([prop]) => prop) : []), ...callbacks, ...imageFitPropsOf(template).flatMap(prop => [`${prop}Fit`, `${prop}Scale`, `${prop}Rotate`, `${prop}Filter`, `${prop}Video`, `${prop}Autoplay`, `${prop}Loop`, `${prop}Sound`, `${prop}Crop`]), ...fillSurfaceKeys(template).flatMap(key => [`${key}Fill`, `${key}Gradient`, `${key}Pattern`]), ...(controlOf(template) ? ['onPressEnter', 'defaultValue', 'onChange'] : []), ...(heldToggleOf(template) ? [`default${heldToggleOf(template).prop[0].toUpperCase()}${heldToggleOf(template).prop.slice(1)}`, 'onChange'] : []), ...(clearIconOf(template) ? ['onClear'] : []), ...(template.slider ? ['defaultValue', 'onChange', 'onChangeComplete'] : []), ...(template.search ? [template.search] : []), ...template.events.map(e => e.name), ...slotPropsOf(template).map(s => s.prop), ...controlledPopups(template).flatMap(p => [p.state, `on${p.state[0].toUpperCase()}${p.state.slice(1)}Change`, 'onPopupClick']), ...controlledPresses(template).flatMap(p => [p.toggleState, `on${p.toggleState[0].toUpperCase()}${p.toggleState.slice(1)}Change`]), ...(composed.length ? ['onConfirm', 'onCancel', 'okButtonProps', 'cancelButtonProps'] : []), ...(template.filter ? ['filtered', 'onFilterConfirm', 'onFilterReset'] : []), ...(choice ? ['options', 'value', 'defaultValue', 'onChange'] : []), ...(choice?.levels ? ['treeData', 'treeExpandedKeys', 'onTreeExpand', 'loadData'] : []), ...(template.element.wraps ? ['loading'] : []), 'children', 'className', 'style'];
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(heldToggleOf(template) ? ['MouseEvent'] : []), ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name])), ...(controlOf(template) ? ['KeyboardEventHandler'] : [])];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) || heldToggleOf(template) ? ['useState'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) || heldToggleOf(template) ? ['useState'] : []), ...(template.slider ? ['useState', 'useRef'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set([...used, ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : controlOf(template) && !controlOf(template).number ? ['ChangeEvent as ReactChangeEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -1797,6 +1862,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         // A toggle control says its state to assistive technology: true, false, or mixed while the state it clears holds.
         ...(template.notice?.pauseOnHover ? [`data-notice-pause={${template.notice.pauseOnHover} || undefined}`] : []),
         ...(template.toggle ? [`aria-${template.toggle.aria ?? 'checked'}={${template.toggle.clears ? `${template.toggle.clears} ? "mixed" : ` : ''}${template.toggle.prop} ? "true" : "false"}`] : []),
+        ...sliderAttrs(template),
         ...(template.ratio?.double ? [`data-${kebabCase(template.ratio.double)}={${template.ratio.double} || undefined}`] : []),
         ...[...new Set(fieldWritersOf(template).filter(w => w.field === 'layout' || w.field === 'layoutReverse' || w.field === 'justify').map(w => w.prop))].map(prop => `data-${prop}={${prop}}`),
         ...rootSizingWritersOf(template).filter(w => !fieldWritersOf(template).some(f => (f.field === 'layout' || f.field === 'layoutReverse' || f.field === 'justify') && f.prop === w.prop)).map(w => template.props[w.prop].type === 'boolean' ? `data-${kebabCase(w.prop)}={${w.prop} || undefined}` : `data-${w.prop}={${w.prop}}`),
@@ -1881,6 +1947,11 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
         ...(template.slider?.marks ? ['', typedSource('parseMarks', 'text: unknown')] : []),
         ...(template.slider?.tip ? ['', typedSource('tipLabel', 'format: unknown, value: unknown')] : []),
+        ...(template.slider ? ['',
+            typedSource('sliderSnap', 'share: number, { min, max, step, marks = [] }: { min: number; max: number; step: number; marks?: number[] }'),
+            typedSource('sliderValueAt', '{ x, left, width, thumb, range, second, min, max, step, marks }: { x: number; left: number; width: number; thumb: number; range: boolean; second: boolean; min: number; max: number; step: number; marks?: number[] }'),
+            typedSource('sliderKeyNext', 'key: string, now: number, { min, max, step, marks = [] }: { min: number; max: number; step: number; marks?: number[] }'),
+        ] : []),
         ...(percentTextOf(template) ? ['', typedSource('percentLabel', 'format: unknown, percent: unknown')] : []),
         ...(template.segments ? ['', typedSource('segmentsOn', 'count: unknown, percent: unknown')] : []),
         ...((template.parts ?? []).some(p => p.arc && (p.arc.sweepBy !== undefined || p.arc.capBy !== undefined || p.arc.gapBy !== undefined)) ? ['', typedSource('ringSectorPath', 'size: number, start: number, ratio: number, share: unknown, span: number, cap: unknown')] : []),
@@ -2884,8 +2955,9 @@ function segmentRules(template) {
 function sliderReverseRules(template) {
     const sl = template.slider;
     if (!sl?.reverse) return [];
+    // A drag on the rail is the slider's, not the page's scroll.
     const attr = `[data-${kebabCase(sl.reverse)}]`;
-    return [`.${template.id}${attr} .${template.id}-${sl.rail} {\n  flex-direction: row-reverse;\n}\n`, ...(sl.railV ? [`.${template.id}${attr} .${template.id}-${sl.railV} {\n  flex-direction: column-reverse;\n}\n`] : [])];
+    return [`.${template.id} {\n  touch-action: none;\n}\n`, `.${template.id}${attr} .${template.id}-${sl.rail} {\n  flex-direction: row-reverse;\n}\n`, ...(sl.railV ? [`.${template.id}${attr} .${template.id}-${sl.railV} {\n  flex-direction: column-reverse;\n}\n`] : [])];
 }
 function gradientDisplayRules(template) {
     return Object.entries(template.display).filter(([, props]) => props.gradientFrom !== undefined)

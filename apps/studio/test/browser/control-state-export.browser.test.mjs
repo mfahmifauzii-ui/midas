@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'control-state-export');
-const IDS = ['input', 'inputnumber', 'checkbox', 'radio', 'switch'];
+const IDS = ['input', 'inputnumber', 'checkbox', 'radio', 'switch', 'antd-slider'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 
 function exportOf(id) {
@@ -34,6 +34,7 @@ import { InputNumber } from './InputNumber.tsx';
 import { Checkbox } from './Checkbox.tsx';
 import { Radio } from './Radio.tsx';
 import { Switch } from './Switch.tsx';
+import { Slider } from './Slider.tsx';
 window.log = [];
 const say = (...a) => window.log.push(a);
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'grid', gap: 12, width: 300 }}>
@@ -44,11 +45,13 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Radio id="radio" label="One" onChange={e => say('radio', e.target.checked)} />
   <Switch id="switch" defaultChecked onChange={v => say('switch', v)} />
   <InputNumber id="num" defaultValue="2" min={0} max={3} onChange={v => say('num', v)} />
+  <Slider id="slide" defaultValue={20} onChange={v => say('slide', v)} onChangeComplete={v => say('done', v)} />
+  <Slider id="range" range defaultValue={[20, 60]} onChange={v => say('range', v)} />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
     browser = await launchBrowser();
-    page = await browser.newPage({ viewport: { width: 500, height: 500 } });
+    page = await browser.newPage({ viewport: { width: 500, height: 700 } });
     page.errors = [];
     page.on('pageerror', e => page.errors.push(e.message));
     await page.setContent('<!doctype html><html><body style="margin:0;font-family:Inter,sans-serif"><div id="app"></div></body></html>');
@@ -107,5 +110,28 @@ test('Checkbox, Radio and Switch hold checked through clicks and Space; a disabl
     await page.locator('#switch').press(' ');
     assert.equal(await checked('switch'), 'true');
     assert.deepEqual(await log(), [['switch', false], ['switch', true]]);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Slider takes a press, a drag and the keys, one value or a range', async () => {
+    const box = await page.locator('#slide').boundingBox();
+    const y = box.y + box.height / 2;
+    await page.mouse.click(box.x + box.width / 2, y);
+    assert.deepEqual(await log(), [['slide', 50], ['done', 50]]);
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width + 40, y);
+    await page.mouse.up();
+    assert.deepEqual(await log(), [['slide', 100], ['done', 100]]);
+    await page.locator('#slide').press('ArrowLeft');
+    assert.deepEqual(await log(), [['slide', 99], ['done', 99]]);
+    const range = await page.locator('#range').boundingBox();
+    await page.mouse.click(range.x + range.width * 0.9, range.y + range.height / 2);
+    const [[, value]] = await log();
+    assert.equal(value[0], 20);
+    assert.ok(value[1] > 85 && value[1] < 95, `end ${value[1]}`);
+    await page.locator('#range').press('Shift+ArrowRight');
+    const after = await log();
+    assert.equal(after[0]?.[1][0], 21, JSON.stringify(after));
     assert.deepEqual(page.errors, []);
 });

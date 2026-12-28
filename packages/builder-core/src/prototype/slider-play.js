@@ -97,6 +97,17 @@ export function startSliderDrag(target, clientX, clientY = 0) {
     return { move };
 }
 
+/** The value a key moves `now` to (undefined: not a slider key): a whole step, ten for a page, an end; with no step, mark to mark. */
+export function sliderKeyNext(key, now, { min, max, step, marks = [] }) {
+    if (!(step > 0) && marks.length) {
+        const up = ['ArrowRight', 'ArrowUp', 'PageUp'].includes(key), down = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(key);
+        return key === 'Home' ? marks[0] : key === 'End' ? marks[marks.length - 1] : up ? marks.find(m => m > now) ?? now : down ? [...marks].reverse().find(m => m < now) ?? now : undefined;
+    }
+    const by = step > 0 ? step : 1;
+    const to = { ArrowRight: now + by, ArrowUp: now + by, ArrowLeft: now - by, ArrowDown: now - by, PageUp: now + 10 * by, PageDown: now - 10 * by, Home: min, End: max }[key];
+    return to === undefined ? undefined : sliderSnap((to - min) / (max - min), { min, max, step, marks });
+}
+
 /**
  * A key on a focused slider: arrows step, Page Up and Down step ten times as far, Home and End go to the ends; Shift moves a range's first thumb. Returns whether the key was taken.
  * @param {any} root the focused element
@@ -106,17 +117,8 @@ export function startSliderDrag(target, clientX, clientY = 0) {
 export function sliderKey(root, key, shift = false) {
     if (!root?.hasAttribute?.('data-slider') || root.hasAttribute('aria-disabled')) return false;
     const s = read(root), first = s.range && shift, now = first ? s.start : s.value;
-    // With no step the keys move from mark to mark.
-    if (!(s.step > 0) && s.marks.length) {
-        const up = ['ArrowRight', 'ArrowUp', 'PageUp'].includes(key), down = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(key);
-        const next = key === 'Home' ? s.marks[0] : key === 'End' ? s.marks.at(-1) : up ? s.marks.find(m => m > now) ?? now : down ? [...s.marks].reverse().find(m => m < now) ?? now : undefined;
-        if (next === undefined) return false;
-        set(root, first ? 'start' : 'value', next);
-        return true;
-    }
-    const step = s.step > 0 ? s.step : 1;
-    const to = { ArrowRight: now + step, ArrowUp: now + step, ArrowLeft: now - step, ArrowDown: now - step, PageUp: now + 10 * step, PageDown: now - 10 * step, Home: s.min, End: s.max }[key];
-    if (to === undefined) return false;
-    set(root, first ? 'start' : 'value', sliderSnap((to - s.min) / (s.max - s.min), s));
+    const next = sliderKeyNext(key, now, s);
+    if (next === undefined) return false;
+    set(root, first ? 'start' : 'value', next);
     return true;
 }
