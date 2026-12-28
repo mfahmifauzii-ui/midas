@@ -21,7 +21,7 @@ export const TIMELINE_ITEM = {
     anatomy: [
         // The label on the far side of the rail; with no label in an alternate Timeline it is an empty half, so the rail stays in the middle.
         { id: 'labelBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'end', fill: true, managed: true, shownWhen: { prop: 'centred', is: true } },
-        { id: 'label', name: 'Label', kind: 'text', parent: 'labelBox', optional: true, managed: true, typography: 'label', shownWhen: { prop: 'label', empty: false } },
+        { id: 'label', name: 'Label', kind: 'text', parent: 'labelBox', optional: true, managed: true, fill: true, typography: 'label', shownWhen: { prop: 'label', empty: false } },
         { id: 'rail', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'center', fillV: true },
         { id: 'dotBox', kind: 'frame', parent: 'rail', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center' },
         // antd's dot: a ring of the Color's solid over the container fill.
@@ -29,8 +29,8 @@ export const TIMELINE_ITEM = {
         { id: 'pendingDot', kind: 'glyph', glyph: 'feedbackValidating', parent: 'dotBox', optional: true, managed: true, spin: { seconds: 1 }, shownWhen: { prop: 'pending', is: true } },
         { id: 'tail', kind: 'frame', parent: 'rail', layout: 'none', fillV: true, managed: true, shownWhen: { prop: 'last', is: false } },
         { id: 'contentBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
-        { id: 'title', name: 'Title', kind: 'text', parent: 'contentBox', optional: true, managed: true, typography: 'title', shownWhen: { prop: 'title', empty: false } },
-        { id: 'description', name: 'Description', kind: 'text', parent: 'contentBox', optional: true, managed: true, typography: 'description', shownWhen: { prop: 'description', empty: false } },
+        { id: 'title', name: 'Title', kind: 'text', parent: 'contentBox', optional: true, managed: true, fill: true, typography: 'title', shownWhen: { prop: 'title', empty: false } },
+        { id: 'description', name: 'Description', kind: 'text', parent: 'contentBox', optional: true, managed: true, fill: true, typography: 'description', shownWhen: { prop: 'description', empty: false } },
     ],
     icons: [],
     rootLayout: 'horizontal',
@@ -58,9 +58,11 @@ export const TIMELINE_ITEM = {
         centred: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'alternate' }, { prop: 'label', empty: false }] } } },
         reversed: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'right' }, { all: [{ prop: 'mode', is: 'alternate' }, { prop: 'alternated', is: true }] }] } }, node: { key: 'root', field: 'layoutReverse' },
             // A turned item keeps its text against the rail: the content at the end of its half, the label at the start of its own.
-            nodes: [{ key: 'contentBox', field: 'counterAlign', values: { true: 'end', false: 'start' } }] },
+            nodes: [{ key: 'contentBox', field: 'counterAlign', values: { true: 'end', false: 'start' } },
+                ...['title', 'description'].map(key => ({ key, field: 'textAlign', values: { true: 'right', false: 'left' } }))] },
         // The label half's side: the same condition, its own attribute (one prop says one alignment).
-        labelAtStart: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'right' }, { all: [{ prop: 'mode', is: 'alternate' }, { prop: 'alternated', is: true }] }] } }, node: { key: 'labelBox', field: 'counterAlign', values: { true: 'start', false: 'end' } } },
+        labelAtStart: { source: 'literal', type: 'boolean', default: false, derived: { when: { any: [{ prop: 'mode', is: 'right' }, { all: [{ prop: 'mode', is: 'alternate' }, { prop: 'alternated', is: true }] }] } }, node: { key: 'labelBox', field: 'counterAlign', values: { true: 'start', false: 'end' } },
+            nodes: [{ key: 'label', field: 'textAlign', values: { true: 'left', false: 'right' } }] },
     },
     slots: [
         { id: 'dotContent', name: 'Dot', description: 'A dot of your own: anything', holds: 'content', min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'dotBox', shownWhen: { prop: 'customDot', is: true }, seed: [{ template: 'antd-avatar', follow: { size: 'size' } }] },

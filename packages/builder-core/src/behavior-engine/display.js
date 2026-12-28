@@ -115,7 +115,7 @@ export const NODE_FIELDS = {
     // fontStyle: a boolean writes italic or normal. textDecoration: flags, each boolean prop that names one adds it to the one value (underline and line-through compose
     // as `underline line-through`, none is `none`).
     text: {
-        text: { kind: 'string' }, visible: { kind: 'boolean' }, width: { kind: 'number' }, heightSizing: { kind: 'enum', options: ['hug', 'fill'] },
+        text: { kind: 'string' }, visible: { kind: 'boolean' }, textAlign: { kind: 'boolean', values: { true: 'right', false: 'left' } }, width: { kind: 'number' }, heightSizing: { kind: 'enum', options: ['hug', 'fill'] },
         fontStyle: { kind: 'boolean', values: { true: 'italic', false: 'normal' } },
         textDecoration: { kind: 'boolean', flags: ['underline', 'line-through'] },
         // textTruncate clamps the text to its maxLines (a number of rows); a prop writes each.
@@ -819,6 +819,7 @@ export function fieldStyleOf(template, props, assets = {}) {
         if (field === 'layout' || field === 'layoutReverse' || field === 'justify') attrs[`data-${prop}`] = String(props[prop]);
         else if (field === 'primaryAlign') attrs[`data-${prop}-align`] = alignValueOf(writer, props[prop], props);
         else if (field === 'counterAlign') attrs[`data-${prop}-cross`] = alignValueOf(writer, props[prop], props);
+        else if (field === 'textAlign') attrs[`data-${prop}-text`] = alignValueOf(writer, props[prop], props);
         // A text style the stylesheet draws from a data attribute on the root (italic, an underline or a strike line), and a line clamp from its count.
         else if (field === 'fontStyle' || writer.flag !== undefined) { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (field === 'textTruncate') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
@@ -860,7 +861,7 @@ export function fieldStyleOf(template, props, assets = {}) {
  */
 export function fieldWritersOf(template) {
     // A nested layer's Fixed sizing is a data attribute too (its width is the layer's own `width` writer); a root's sizing is the instance's own.
-    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutReverse', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'height', 'primaryAlign', 'counterAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
+    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutReverse', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'height', 'primaryAlign', 'counterAlign', 'textAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
 }
 /**
  * The custom property a gap, width or height writer carries: `--<template>-<prop>`, and `-height` after it for a height (one prop may write a width and a height),

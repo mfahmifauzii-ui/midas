@@ -1707,6 +1707,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...fieldWritersOf(template).filter(w => w.field === 'primaryAlign').map(w => `data-${w.prop}-align={${alignExprOf(w)}}`),
         // A prop that aligns the row's content on the cross axis (top or centre) says which as a data attribute (an Alert with a description).
         ...fieldWritersOf(template).filter(w => w.field === 'counterAlign').map(w => `data-${w.prop}-cross={${alignExprOf(w)}}`),
+        ...fieldWritersOf(template).filter(w => w.field === 'textAlign').map(w => `data-${w.prop}-text={${alignExprOf(w)}}`),
         // Only some elements have a `disabled` attribute; any other root says it with aria-disabled (and the schema's state pseudo selects on it).
         ...(ctl || !disabledAttr ? [] : [DISABLEABLE.has(tag) ? `disabled={${disabledAttr}}` : `aria-disabled={${disabledAttr} || undefined}`]),
         // A root whose click a prop blocks says so, so the loading rule (see dimRules) matches in Play and in the export alike.
@@ -2931,6 +2932,7 @@ function fieldRules(template, master, childrenOf) {
             const rules = alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-cross="${side}"]${target} {\n  align-items: ${['center', 'baseline', 'stretch'].includes(side) ? side : `flex-${side}`};\n}\n`);
             return rules;
         }
+        if (field === 'textAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-text="${side}"]${target} {\n  text-align: ${side};\n}\n`);
         if (field === 'justify') return template.props[prop].options.map(side => `.${template.id}[data-${prop}="${side}"]${target} {\n  justify-content: ${side.startsWith('space-') ? side : justifyOf(side)};\n}\n`);
         if (field === 'primaryAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-align="${side}"]${target} {\n  justify-content: ${justifyOf(side)};\n}\n`);
         // A picture is drawn on the layer's own box, which clips it, over the box's own flat colour (the fallback until the picture loads, or if it fails). Its fit comes from the

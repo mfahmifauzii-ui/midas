@@ -32,6 +32,7 @@
 
 ## Decisions
 
+- A text that must wrap as in Play fills its holder (`fill: true` on the anatomy text; a hugging one stays on one line on the canvas); a prop aligns it with a `textAlign` node writer (Timeline Item).
 - Midas Design System (user decision, 2026-12-28): antd gives structure and props only; colours are the user's palette tokens, so a colour that differs from antd is no gap. A display's `gradientFrom`/`gradientTo` binds the two stops of a layer's gradient; a slot's `themeBy` gives its content the Semantic Dark mode (Layout header).
 - Fase 0 triage (2026-10-31): Button stroke/label/icon-slot/disabled code is done and tested; triage changed no product code.
 - Libraries are referenced like Figma, not copied: a file keeps `libRef`s, the library is mounted in memory from its snapshot (`libraryCopyId`, `snapshotPageOf`, `libMount`), never saved; snapshots cache in the browser (`libraryCache.js`). Variables and images are referenced the same way and never saved with the file (`persistedDocumentOf`); a missing library shows as `library-missing` (see `docs/behavior-spec.md` decision 7).

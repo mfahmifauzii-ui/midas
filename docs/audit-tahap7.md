@@ -106,5 +106,6 @@ Selisih yang ditutup (2026-12-28): item Dropdown radius 4 dan hover colorFillTer
 
 Ditutup sesudahnya (2026-12-28): progress Notification bergradasi (stop terikat variabel, canvas, Play dan export); header Layout memakai mode Semantic Dark (`headerTheme`, default dark); gambar Empty adalah placeholder yang bisa diganti. Warna mengikuti palet Midas (antd hanya untuk struktur dan props), jadi beda warna dengan antd bukan selisih.
 
-Selisih yang tersisa:
-- Timeline Item: teks hug di canvas tidak membungkus (di Play membungkus); deskripsi panjang di mode label bisa berbeda di lg/xl.
+Timeline Item (2026-12-28): judul, deskripsi dan label mengisi kolomnya sehingga membungkus di canvas seperti di Play, rata ke rail; parity teks panjang (mode label dan right) lolos di semua Size.
+
+Tidak ada selisih tercatat yang tersisa.
