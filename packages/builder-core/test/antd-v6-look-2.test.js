@@ -232,3 +232,9 @@ test('a Notification\'s progress bar is antd\'s gradient, from the primary borde
     applyBindTokens([{ key: 'progressBar', node }], [{ key: 'progressBar', varKey: 'fills.0.stop.0', itemId: 'a' }, { key: 'progressBar', varKey: 'fills.0.stop.1', itemId: 'b' }]);
     assert.deepEqual([node.fills.length, node.fills[0].type, node.fills[0].angle, node.fills[0].stops.map(s => s.pos)], [1, 'linear', 0, [0, 1]]);
 });
+
+test('a Layout\'s header is dark by default, as antd\'s: it takes the Semantic collection\'s Dark mode, so everything in it follows', () => {
+    const layout = T('antd-layout');
+    assert.deepEqual([layout.props.headerTheme.options, layout.props.headerTheme.default], [['light', 'dark'], 'dark']);
+    assert.equal(layout.slots.find(s => s.id === 'header').themeBy, 'headerTheme');
+});

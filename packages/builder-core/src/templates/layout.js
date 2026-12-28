@@ -34,6 +34,8 @@ export const LAYOUT = {
     rootWidth: 1200,
     props: {
         hasHeader: { source: 'literal', type: 'boolean', default: true },
+        // antd's Layout.Header is dark: the header takes the Semantic collection's Dark mode, so its title, breadcrumb and actions follow (light leaves it to inherit).
+        headerTheme: { source: 'literal', type: 'enum', options: ['light', 'dark'], labels: { light: 'Light', dark: 'Dark' }, default: 'dark', control: 'segmented', visibleIf: { prop: 'hasHeader', is: true } },
         hasSider: { source: 'literal', type: 'boolean', default: true },
         siderTheme: { source: 'variable', collection: 'Sider Theme', modes: ['light', 'dark'], defaultMode: 'dark' },
         hasLogo: { source: 'literal', type: 'boolean', default: true, visibleIf: { prop: 'hasSider', is: true } },
@@ -41,7 +43,7 @@ export const LAYOUT = {
         hasFooter: { source: 'literal', type: 'boolean', default: true },
     },
     slots: [
-        part('header', 'PageHeader', 'antd-page-header', 'headerBox', { shownWhen: { prop: 'hasHeader', is: true } }),
+        part('header', 'PageHeader', 'antd-page-header', 'headerBox', { shownWhen: { prop: 'hasHeader', is: true }, themeBy: 'headerTheme' }),
         // It starts with a placeholder rectangle (antd's demo logo: a 32 high bar across the sider, a lighter shade of its fill) for the designer to replace.
         { id: 'logo', name: 'Logo', description: "The app's logo or name above the menu", holds: 'content', min: 0, showEmpty: true, layout: 'horizontal', fill: true, parent: 'logoBox', seedOnCreate: true, seed: [{ shape: 'rect', name: 'Logo placeholder', h: 'logoHeight', fill: 'logoPlaceholder', radius: 'logoRadius' }] },
         part('sider', 'Sider', 'antd-menu', 'siderBox', { shownWhen: { prop: 'hasSider', is: true }, fill: false, fillCounter: false, seed: [{ template: 'antd-menu', follow: { menuTheme: 'siderTheme' } }], propagate: { collapsed: 'inlineCollapsed' } }),

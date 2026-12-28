@@ -12031,9 +12031,24 @@ function syncStatuses(inst, template) {
     }
 }
 /** A slot's `propagate` map (owner prop -> item prop): each item of the box takes the owner's value, so the items follow one prop of the owner. Runs inside the edit. */
+/**
+ * A slot's `themeBy` (a Layout's header): what it holds takes the theme collection's Dark mode while the owner's prop says dark, and inherits again on light.
+ */
+function syncSlotThemes(inst, template, values) {
+    const themed = (template.slots ?? []).filter(s => s.themeBy !== undefined);
+    if (!themed.length) return;
+    const theme = varStore().collections.find(c => c.name === THEME_COLLECTION), dark = theme?.modes.find(m => m.name.toLowerCase() === 'dark');
+    if (!dark) return;
+    for (const def of themed) {
+        const layer = slotLayerOf(inst, def.id), want = values[def.themeBy] === 'dark' ? dark.id : null;
+        for (const item of layer ? doc.children(layer.id).filter(c => c.isInstance) : [])
+            if ((item.varModes?.[theme.id] ?? null) !== want) writeVarMode([item], theme.id, want);
+    }
+}
 function syncPropagated(inst, template) {
     const values = resolveProps(template, inst.behavior?.props ?? {});
     syncComposed(inst, template, values);
+    syncSlotThemes(inst, template, values);
     const binding = componentById(inst.sourceId)?.behavior, modeNames = binding ? instanceModeNamesOf(inst, binding) : {};
     for (const def of (template.slots ?? []).filter(s => s.propagate)) {
         const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);

@@ -531,7 +531,7 @@ const RESERVED_WORDS = new Set(['await', 'break', 'case', 'catch', 'class', 'con
 /** The props every generated component has besides its own: `children` is the single slot's, the rest pass through to the root. */
 const GENERATED_PROPS = ['children', 'className', 'style', 'ref', 'key'];
 /** The fields of a content slot definition. They are the names and settings of Figma's slot property, so the generator can write them into it. */
-const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy', 'firstBy', 'maxBy', 'many', 'changeOnSelect', 'conduct', 'checkedBy', 'leading', 'parentBy', 'groupedBy'];
+const SLOT_FIELDS = ['tree', 'choices', 'id', 'name', 'description', 'min', 'max', 'accepts', 'onlyAccepts', 'showEmpty', 'required', 'fillCounter', 'fillCross', 'align', 'layout', 'fill', 'shownWhen', 'parent', 'seed', 'holds', 'box', 'separator', 'start', 'between', 'overflow', 'current', 'selected', 'propagate', 'columns', 'count', 'window', 'mirror', 'seedOnCreate', 'statusBy', 'stripeBy', 'highlightBy', 'numberBy', 'charBy', 'fillBy', 'halfBy', 'listBy', 'numbered', 'multiple', 'emptyProp', 'emptyFlag', 'suggest', 'cascade', 'sortBy', 'upload', 'compose', 'rowSpans', 'checks', 'single', 'chipsOf', 'maxTagCount', 'maxTagTextLength', 'group', 'selectedWithin', 'countBy', 'showBy', 'lastBy', 'firstBy', 'maxBy', 'many', 'changeOnSelect', 'conduct', 'checkedBy', 'leading', 'parentBy', 'groupedBy', 'themeBy'];
 
 /**
  * Problems in the content slots a template declares (`slots`): a frame of the component that instances fill with their own layers. A slot's id
@@ -702,6 +702,7 @@ function slotProblems(schema, templateIds, schemas) {
             if (sep.orient !== undefined && !(props[sep.orient]?.type === 'enum' && props[sep.orient].options?.join() === 'horizontal,vertical')) out.push(`${tag} separator orient names "${sep.orient}", which is not a horizontal | vertical prop`);
             out.push(...separatorFollowProblems(slot, props, schemas, tag));
         }
+        if (slot.themeBy !== undefined && !(props?.[slot.themeBy]?.type === 'enum' && ['light', 'dark'].every(o => props[slot.themeBy].options.includes(o)))) out.push(`${tag} themeBy must name a light | dark enum prop`);
         out.push(...propagateProblems(slot, props, schemas, tag), ...checksProblems(slot, schemas, tag));
         // The items a box starts with: a whole number of seeds (a seed is one item, so the box makes `start` of them).
         if (slot.start !== undefined && !(Number.isInteger(slot.start) && slot.start >= (slot.chipsOf === undefined ? 1 : 0))) out.push(`${tag} start must be a whole number, 1 or more`);
