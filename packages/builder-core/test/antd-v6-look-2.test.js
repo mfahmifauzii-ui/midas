@@ -40,3 +40,17 @@ test('FormItem help and extra are description text at the label\'s size', () => 
     roles('formitem', { 'fg-help': 'fg-tertiary', 'fg-extra': 'fg-tertiary' });
     assert.deepEqual(T('formitem').tokenRoles.descriptionTypography, T('formitem').tokenRoles.labelTypography);
 });
+
+test('Tag, Badge and Avatar text is antd\'s size: 12, and 14 for the Badge status and the Avatar', () => {
+    roles('antd-tag', { labelTypography: 'text-sm' });
+    roles('antd-checkable-tag', { labelTypography: 'text-sm' });
+    roles('antd-badge', { countTypography: 'text-sm', labelTypography: 'text-base' });
+    roles('antd-avatar', { labelTypography: 'text-base' });
+});
+
+test('Card, Statistic and Empty follow antd: corners of 8, description colours, one value size', () => {
+    roles('antd-card', { radius: 'radius-lg' });
+    roles('antd-statistic', { 'fg-secondary': 'fg-tertiary' });
+    assert.deepEqual(T('antd-statistic').tokenRoles.affixTypography, T('antd-statistic').tokenRoles.valueTypography);
+    roles('antd-empty', { 'fg-secondary': 'fg-tertiary' });
+});

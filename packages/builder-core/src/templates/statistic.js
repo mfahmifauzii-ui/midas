@@ -72,7 +72,7 @@ export const STATISTIC = {
         titleTypography: 'typography', valueTypography: 'typography', affixTypography: 'typography',
     },
     tokenRoles: {
-        'fg-secondary': 'fg-secondary',
+        'fg-secondary': 'fg-tertiary',
         valueFg: { default: 'fg', success: presetRole('success', 'solid'), error: presetRole('danger', 'solid') },
         gap: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-sm', 'gap']),
         affixGap: roleLadder(['gap-xs', 'gap-xs', 'gap-xs', 'gap-sm', 'gap-sm']),
@@ -80,7 +80,7 @@ export const STATISTIC = {
         // antd: a 14 px title, a 24 px value; the prefix and suffix one step under the value.
         titleTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
         valueTypography: roleLadder(['heading-5', 'heading-4', 'heading-3', 'heading-2', 'heading-1']),
-        affixTypography: roleLadder(['text-sm', 'text-base', 'text-lg', 'text-xl', 'text-xl']),
+        affixTypography: roleLadder(['heading-5', 'heading-4', 'heading-3', 'heading-2', 'heading-1']),
         loadingWidth: spaceLadder([72, 96, 120, 120, 160]),
         loadingHeight: spaceLadder([20, 24, 32, 40, 48]),
         loadingRadius: roleLadder(['radius-xs', 'radius-sm', 'radius-sm', 'radius', 'radius']),

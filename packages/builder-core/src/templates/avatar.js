@@ -66,7 +66,7 @@ export const AVATAR = {
         'color-solid-text': 'solid-text',
         bg: { filled: './color-bg', solid: './color-solid', default: './color-solid' },
         fg: { filled: './color-text', solid: './color-solid-text', default: './color-solid-text' },
-        labelTypography: 'text-sm',
+        labelTypography: 'text-base',
         border: 'transparent', 'border-group': 'bg', borderWidth: 'border-width',
     },
     persistentStates: { grouped: { prop: 'grouped', tokens: { border: 'border-group' }, marker: true } },

@@ -68,7 +68,7 @@ export const BADGE = {
         'badge-bg': presetRoleMap('solid'), 'badge-fg': 'solid-text', fg: 'fg',
         'status-dot': { success: 'badge-status-success', processing: 'badge-status-processing', default: 'badge-status-default', error: 'badge-status-error', warning: 'badge-status-warning' },
         'badge-height': 'badge-height', 'badge-dot': 'badge-dot', 'badge-padding-x': 'badge-padding-x', 'radius-full': 'radius-full', gap: 'gap-xs',
-        countTypography: 'text-xs', labelTypography: 'text-xs',
+        countTypography: 'text-sm', labelTypography: 'text-base',
     },
     // The hiding state: an attribute the stylesheet hides the root by. It replaces no token.
     cornerOffset: { x: 'offsetX', y: 'offsetY' },

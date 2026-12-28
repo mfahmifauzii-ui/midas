@@ -37,7 +37,7 @@ export const CHECKABLE_TAG = {
     },
     tokenRoles: {
         height: { xs: 'tag-height-xs', sm: 'tag-height-sm', md: 'tag-height', lg: 'tag-height-lg', xl: 'tag-height-xl', default: 'tag-height' },
-        paddingX: 'tag-padding-x', iconSize: 'tag-icon-size', radius: 'radius-sm', gap: 'gap-xs', labelTypography: 'text-xs',
+        paddingX: 'tag-padding-x', iconSize: 'tag-icon-size', radius: 'radius-sm', gap: 'gap-xs', labelTypography: 'text-sm',
         bg: 'transparent', fg: 'fg', 'fg-hover': 'brand', 'bg-checked': 'brand', 'bg-checked-hover': 'brand-hover', 'bg-checked-active': 'brand-active', 'fg-checked': 'solid-text',
         'bg-disabled': 'bg-disabled', 'fg-disabled': 'fg-disabled',
     },

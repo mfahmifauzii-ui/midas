@@ -24,13 +24,13 @@ function playOf(id, props) {
     return { root, styles, found: elementsOf(root) };
 }
 
-test('the Badge count text carries its template class and its size comes from the stylesheet (text-xs, 10px)', () => {
+test('the Badge count text carries its template class and its size comes from the stylesheet (text-sm, 12px)', () => {
     const { styles, found } = playOf('antd-badge', { type: 'count', count: 5 });
     const pill = found.find(({ el }) => el.attrs?.class === 'antd-badge-pill');
     const text = found.find(({ el, chain }) => chain.includes(pill.el) && el !== pill.el);
     assert.equal(text.el.attrs?.class, 'antd-badge-countText');
     assert.equal(text.el.style.fontSize, undefined, 'no inline size: the bound typography is the stylesheet\'s');
-    assert.equal(styleOf(styles, text.chain)['font-size'], '10px');
+    assert.equal(styleOf(styles, text.chain)['font-size'], '12px');
 });
 
 test('the Checkbox label carries its template class and no inline size of its master', () => {

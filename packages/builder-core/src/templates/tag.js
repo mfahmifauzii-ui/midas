@@ -60,7 +60,7 @@ export const TAG = {
         radius: 'radius-sm',
         gap: 'gap-xs',
         borderWidth: 'border-width',
-        labelTypography: 'text-xs',
+        labelTypography: 'text-sm',
         'color-bg': presetRoleMap('subtle'),
         'color-solid': presetRoleMap('solid'),
         'color-text': presetRoleMap('text'),

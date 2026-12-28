@@ -45,7 +45,7 @@ export const EMPTY = {
     },
     tokenKinds: { 'fg-secondary': 'color', 'image-fg': 'color', 'image-fg-simple': 'color', imageSize: 'length', imageSizeSimple: 'length', gap: 'length', labelTypography: 'typography' },
     tokenRoles: {
-        'fg-secondary': 'fg-secondary',
+        'fg-secondary': 'fg-tertiary',
         'image-fg': 'fg-secondary',
         'image-fg-simple': 'border',
         imageSize: IMAGE_SIZE,
