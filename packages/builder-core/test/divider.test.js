@@ -139,13 +139,13 @@ test('no hidden layer: the master holds none, and no instance layer is hidden, t
     }
 });
 
-test('a line takes its colour, its width and its length from tokens: the border colour, the line width, the short length', () => {
+test('a line takes its colour, its width and its length from tokens: the split colour, the line width, the short length', () => {
     const line = nodeOf({}, 'lineBefore');
     assert.equal(item(line.vars.stroke).name, 'lineColor');
     assert.equal(item(line.vars.strokeWidth).name, 'lineWidth');
-    const border = model.variables.items.find(i => i.name === 'colorBorder');
-    assert.ok(border, 'the base has the border colour');
-    assert.equal(valueOf(line.vars.stroke), variableValue(model.variables, border, modeNamed('Base')), 'the line colour is the border colour');
+    const border = model.variables.items.find(i => i.name === 'colorSplit');
+    assert.ok(border, 'the base has the split colour');
+    assert.equal(valueOf(line.vars.stroke), variableValue(model.variables, border, modeNamed('Base')), 'the line colour is the split colour');
     assert.equal(valueOf(line.vars.strokeWidth), 1);
     assert.equal(strokeIsOn({ ...line, stroke: valueOf(line.vars.stroke), strokeWidth: valueOf(line.vars.strokeWidth) }), true);
     const vertical = nodeOf({ orientation: 'vertical' }, 'lineVertical');

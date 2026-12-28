@@ -50,10 +50,10 @@ export const DESCRIPTIONS_ITEM = {
     },
     tokenRoles: {
         gap: spaceLadder([4, 4, 8, 8, 8]),
-        labelTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-base', 'text-base']),
-        contentTypography: roleLadder(['text-xs', 'text-xs', 'text-sm', 'text-base', 'text-base']),
+        labelTypography: roleLadder(['text-sm', 'text-base', 'text-base', 'text-lg', 'text-lg']),
+        contentTypography: roleLadder(['text-sm', 'text-base', 'text-base', 'text-lg', 'text-lg']),
         fg: 'fg',
-        'fg-secondary': 'fg-secondary',
+        'fg-secondary': 'fg-tertiary',
         cellBg: 'transparent', labelBg: 'transparent', contentBg: 'transparent',
         cellPaddingX: 'space-0', cellPaddingY: 'space-0', labelWidth: 'space-0',
         // Bordered (antd's table): the root's fill shows through the gap as the line between the two cells. The label column is at least this wide, so short labels line up.

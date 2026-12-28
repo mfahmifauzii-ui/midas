@@ -60,13 +60,13 @@ export const DIVIDER = {
         textGap: 'length', shortLength: 'length', verticalLength: 'length',
     },
     tokenRoles: {
-        lineColor: 'border',
+        lineColor: 'split',
         lineWidth: 'border-width',
         textGap: 'divider-space-md',
         shortLength: { none: 'space-0', sm: 'space-12', md: 'divider-short', lg: 'space-48' },
         verticalLength: 'divider-vertical-height',
         labelColor: 'fg',
-        labelTypography: roleLadder(['text-xs-strong', 'text-sm-strong', 'text-base-strong', 'text-base-strong', 'text-lg-strong']),
+        labelTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-lg-strong', 'text-xl-strong']),
         plainTypography: roleLadder(['text-xs', 'text-sm', 'text-base', 'text-base', 'text-lg']),
     },
     // A marker: plain swaps the text's typography. It says a data attribute and swaps a token; it is never the state the instance is in.

@@ -46,15 +46,15 @@ export const TREE_NODE = {
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['textTypography', 'paddingX', 'paddingY', 'paddingYLine', 'rowMin', 'rowHeight', 'lineWidth', 'gap', 'radius', 'chevronSize', 'bg', 'bg-selected', 'fg', 'fg-selected', 'fg-disabled'],
+        fromSize: ['textTypography', 'paddingX', 'paddingY', 'paddingYLine', 'rowMin', 'rowHeight', 'lineWidth', 'gap', 'radius', 'chevronSize', 'bg', 'bg-selected', 'bg-hover', 'fg', 'fg-selected', 'fg-disabled'],
         fromLevel: ['indent', 'lineColor'],
     },
     tokenKinds: {
         textTypography: 'typography', paddingX: 'length', paddingY: 'length', paddingYLine: 'length', rowMin: 'length', rowHeight: 'length', lineWidth: 'length', lineColor: 'color', gap: 'length', radius: 'length', chevronSize: 'length', indent: 'length',
-        bg: 'color', 'bg-selected': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
+        bg: 'color', 'bg-selected': 'color', 'bg-hover': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
     },
     tokenRoles: {
-        textTypography: roleLadder(['text-xs', 'text-sm', 'text-sm', 'text-base', 'text-lg']),
+        textTypography: roleLadder(['text-sm', 'text-base', 'text-base', 'text-lg', 'text-lg']),
         paddingX: spaceLadder([4, 6, 8, 10, 12]),
         paddingY: spaceLadder([2, 4, 4, 6, 8]),
         // With the guide line: no padding up and down, the row is antd's title height (24 at md), so the lines of the rows meet.
@@ -69,9 +69,10 @@ export const TREE_NODE = {
         // A root node has no parent to draw a line to.
         lineColor: { l1: 'transparent', l2: 'border', l3: 'border', l4: 'border', default: 'border' },
         bg: 'transparent',
-        'bg-selected': 'bg-subtle',
+        'bg-selected': 'brand-bg',
+        'bg-hover': 'fill-secondary',
         fg: 'fg',
-        'fg-selected': 'brand',
+        'fg-selected': 'fg',
         'fg-disabled': 'fg-disabled',
     },
     // Disabled is declared last, so it wins over selected.
@@ -82,8 +83,8 @@ export const TREE_NODE = {
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
-    previewStates: {},
-    statePseudo: { hasChildren: '[data-has-children]', showLine: '[data-show-line]', checkSelects: '[data-check-selects]', selected: '[data-selected]', disabled: ':disabled' },
+    previewStates: { hover: { bg: 'bg-hover' } },
+    statePseudo: { hasChildren: '[data-has-children]', showLine: '[data-show-line]', checkSelects: '[data-check-selects]', selected: '[data-selected]', disabled: ':disabled', hover: ':hover' },
     // Folding: the chevron's press flips the local state `collapsed`; Play hides the rows under a folded row by their depth (the Level mode, prototype/fold.js).
     fold: { level: 'level' },
     // Controlled: a TreeSelect's export keeps which nodes are open (antd's treeExpandedKeys), so it can load a node's children when it opens.

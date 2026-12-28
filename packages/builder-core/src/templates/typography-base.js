@@ -7,7 +7,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES } from './size-modes.js';
 export const TEXT_TYPES = ['default', 'secondary', 'success', 'warning', 'danger'];
 
 /** The Type colour roles, one per Type mode. */
-export const TYPE_COLOURS = { default: 'fg', secondary: 'fg-secondary', success: 'success', warning: 'warning', danger: 'danger' };
+export const TYPE_COLOURS = { default: 'fg', secondary: 'fg-tertiary', success: 'success', warning: 'warning', danger: 'danger' };
 
 /** The text style of each Size mode and its strong one (Typography is a composite variable: the Size mode holds it). */
 export const TEXT_STYLES = { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', default: 'text-base' };

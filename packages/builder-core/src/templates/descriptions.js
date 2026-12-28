@@ -49,7 +49,7 @@ export const DESCRIPTIONS = {
         gap: roleLadder(['gap-sm', 'gap-sm', 'gap', 'gap-lg', 'gap-lg']),
         columnGap: spaceLadder([8, 12, 16, 16, 16]),
         rowGap: spaceLadder([4, 8, 12, 16, 16]),
-        titleTypography: roleLadder(['text-sm-strong', 'text-sm-strong', 'text-base-strong', 'text-lg-strong', 'text-lg-strong']),
+        titleTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-lg-strong', 'text-xl-strong']),
         fg: 'fg',
         gridBg: 'transparent', gridLine: 'space-0', radius: 'space-0',
         // Bordered (antd's table): the box's fill shows through the gaps and its padding as the lines between and around the cells.

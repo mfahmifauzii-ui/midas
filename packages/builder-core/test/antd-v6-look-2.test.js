@@ -98,3 +98,20 @@ test('Steps are antd\'s filled steps: the current error filled red, rails in the
     roles('antd-step', { 'ind-bg': 'fill-tertiary', 'ind-bg-error': 'preset-danger-solid', 'ind-fg-error': 'bg', 'ind-bg-ring': 'bg', 'tail-bg': 'fg-disabled', titleTypography: 'text-lg', fgTitleWait: 'fg-tertiary', fgText: 'fg-tertiary' });
     assert.equal(T('antd-step').persistentStates.showPercent.tokens['ind-bg'], 'ind-bg-ring');
 });
+
+test('List, Descriptions, Collapse, Timeline and Upload text is antd\'s 14 with its description colours', () => {
+    roles('antd-list-item', { 'fg-secondary': 'fg-tertiary', descriptionTypography: 'text-base' });
+    roles('antd-descriptions', { titleTypography: 'text-lg-strong' });
+    roles('antd-descriptions-item', { 'fg-secondary': 'fg-tertiary', labelTypography: 'text-base', contentTypography: 'text-base' });
+    roles('antd-collapse-panel', { labelTypography: 'text-base', bodyTypography: 'text-base' });
+    roles('antd-timeline-item', { titleTypography: 'text-base', labelTypography: 'text-base', descriptionTypography: 'text-base', dotBorder: 'space-2', 'tail-bg': 'split' });
+    roles('antd-upload', { dragTextTypography: 'text-lg', hintTypography: 'text-base', fgSecondary: 'fg-tertiary' });
+    roles('antd-upload-item', { nameTypography: 'text-base', glyphFg: 'fg-tertiary', actionFg: 'fg-tertiary' });
+});
+
+test('Tree, Typography and Divider follow antd: a brand-tinted selection with plain text, the description colour, split rules', () => {
+    roles('antd-tree-node', { 'bg-selected': 'brand-bg', 'fg-selected': 'fg', textTypography: 'text-base', 'bg-hover': 'fill-secondary' });
+    assert.ok(T('antd-tree-node').previewStates.hover);
+    assert.equal(T('antd-text').tokenRoles.fg.secondary, 'fg-tertiary');
+    roles('antd-divider', { lineColor: 'split', labelTypography: 'text-lg-strong' });
+});
