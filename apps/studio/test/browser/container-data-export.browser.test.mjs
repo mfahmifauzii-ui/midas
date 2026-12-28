@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
+const IDS = ['antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -46,6 +46,8 @@ import { Button } from './Button.tsx';
 import { Dialog } from './Dialog.tsx';
 import { Drawer } from './Drawer.tsx';
 import { Avatar } from './Avatar.tsx';
+import { Anchor } from './Anchor.tsx';
+import { Breadcrumb } from './Breadcrumb.tsx';
 import { Spin } from './Spin.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { Progress } from './Progress.tsx';
@@ -82,6 +84,8 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
   <Button id="off" href="#there" disabled label="Off" />
   <Button id="cjk" label="确定" />
+  <Anchor id="anchor" items={[{ key: 'a', title: 'Alpha', href: '#a' }, { key: 'b', title: 'Beta', href: '#b' }]} onChange={k => { window.anchored = k; }} />
+  <Breadcrumb id="crumbs" items={[{ key: 'h', title: 'Home', href: '#home' }, { key: 'p', title: 'Page' }]} />
   <Spin id="nest"><p id="inner" style={{ height: 80 }}>Content</p></Spin>
   <Spin id="own" indicator={<b id="mark">o</b>} />
   <div style={{ width: 300 }}><Skeleton id="sk" type="paragraph" rows={2} paragraphWidth={[100, 50]} /><Progress id="thick" percent={50} strokeWidth={20} /></div>
@@ -290,4 +294,18 @@ test('Spin covers its content and draws its own indicator; Skeleton line widths;
     assert.deepEqual(widths, [100, 50]);
     assert.equal(await page.locator('#thick .antd-progress-railBox').evaluate(el => el.getBoundingClientRect().height), 20);
     assert.equal(await page.locator('#thick .antd-progress-fill').evaluate(el => el.getBoundingClientRect().height), 20);
+});
+
+test('Anchor and Breadcrumb from items', async () => {
+    const links = page.locator('#anchor .antd-anchor-link');
+    assert.deepEqual(await links.allTextContents(), ['Alpha', 'Beta']);
+    assert.equal(await links.nth(0).getAttribute('aria-selected'), 'true');
+    await links.nth(1).click();
+    assert.equal(await links.nth(1).getAttribute('aria-selected'), 'true');
+    assert.equal(await page.evaluate(() => window.anchored), 'b');
+    const crumbs = page.locator('#crumbs .antd-breadcrumb-item');
+    assert.deepEqual(await crumbs.allTextContents(), ['Home', 'Page']);
+    assert.equal(await crumbs.nth(0).getAttribute('href'), '#home');
+    assert.equal(await crumbs.nth(1).getAttribute('data-active'), 'true');
+    assert.equal(await page.locator('#crumbs .antd-breadcrumb-separator').count(), 1);
 });

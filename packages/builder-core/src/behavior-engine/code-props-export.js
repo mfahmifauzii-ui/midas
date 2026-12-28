@@ -11,6 +11,7 @@ export const codeParamsOf = template => [
     ...(template.element.nests ? ['indicator', 'children'] : []),
     ...(template.element.lineWidths ? ['titleWidth', 'paragraphWidth'] : []),
     ...(template.element.strokeParts ? ['strokeWidth'] : []),
+    ...(template.element.ownHref ? ['href'] : []),
 ];
 
 export const codePropNamesOf = template => codeParamsOf(template).map(p => p.split(' ')[0]);
@@ -21,6 +22,7 @@ export const codePropLinesOf = template => [
     ...(extraOf(template) ? ['  extra?: ReactNode;'] : []),
     ...(template.element.nests ? ["  /** antd's indicator: drawn in place of the built-in one. */", '  indicator?: ReactNode;', "  /** The content the spinner covers while spinning. */", '  children?: ReactNode;'] : []),
     ...(template.element.lineWidths ? ['  titleWidth?: number | string;', "  /** One width is the last line's, a list is each line's. */", '  paragraphWidth?: number | string | (number | string)[];'] : []),
+    ...(template.element.ownHref ? ['  href?: string;'] : []),
     ...(template.element.strokeParts ? ["  /** A line's thickness in pixels. */", '  strokeWidth?: number;'] : []),
 ];
 
@@ -38,7 +40,8 @@ export function codePropsJsx(template, jsx) {
             .replace('      {...rest}\n', `      role={${picture} && alt ? 'img' : undefined}\n      aria-label={${picture} ? alt : undefined}\n      {...rest}\n`);
     }
     if (extraOf(template)) out = out.replace(`        {(closable === true) && <div className="${id}-closer"`, `        {extra !== undefined && <div className="${id}-extra">{extra}</div>}\n$&`);
-    const { nests, lineWidths, strokeParts } = template.element;
+    const { nests, lineWidths, strokeParts, ownHref } = template.element;
+    if (ownHref) out = out.replace('      {...rest}\n', '      href={href}\n      {...rest}\n');
     if (lineWidths) {
         out = out.replace(`<div className="${id}-${lineWidths.title}">`, `<div className="${id}-${lineWidths.title}" style={{ width: titleWidth }}>`)
             .replace(new RegExp(`<div className="${id}-${lineWidths.rows}(\\d+)">`, 'g'), (_, n) => `<div className="${id}-${lineWidths.rows}${n}" style={{ width: Array.isArray(paragraphWidth) ? paragraphWidth[${n - 1}] : Number(rows) === ${n} ? paragraphWidth : undefined }}>`);

@@ -21,3 +21,8 @@ test('Spin covers content, Skeleton takes line widths, a line Progress its thick
     assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-skeleton')), ['titleWidth', 'paragraphWidth']);
     assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-progress')), ['strokeWidth']);
 });
+
+test('Anchor and Breadcrumb declare their items as data', () => {
+    assert.equal(TEMPLATES.get('antd-anchor').keyed.value, 'activeKey');
+    assert.equal(TEMPLATES.get('antd-breadcrumb').keyed.static, true);
+});

@@ -13,7 +13,7 @@ export const ANCHOR_LINK = {
     name: 'Anchor Link',
     primarySlot: 'label',
     sampleProps: { label: 'Section' },
-    element: { tag: 'a', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
+    element: { tag: 'a', attrs: {}, disabledState: 'disabled', blockClickProps: [], ownHref: true },
     anatomy: [
         { id: 'label', kind: 'text', fill: true, typography: 'label' },
     ],

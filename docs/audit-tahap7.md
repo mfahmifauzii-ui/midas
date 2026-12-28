@@ -159,8 +159,8 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Avatar | `gap`, `srcSet`, `crossOrigin`, `draggable`: gambar adalah background CSS (`alt`, `onError` selesai di export 2026-12-28) |
 | List | `itemLayout: 'vertical'`, `grid` |
 | Card | `Card.Grid`, `tabList` sebagai data |
-| Breadcrumb | `items`, `itemRender`, `params`, menu per item, dropdown truncated di export |
-| Anchor | link bersarang, `affix`, `offsetTop`, `targetOffset`, `items`, `getCurrentAnchor`, `onChange` |
+| Breadcrumb | `itemRender`, `params`, menu per item, dropdown truncated di export (`items` selesai di export 2026-12-28) |
+| Anchor | link bersarang, `affix`, `offsetTop`, `targetOffset`, `getCurrentAnchor`, ikut posisi gulir (`items`, `onChange`, `href` selesai di export 2026-12-28) |
 | Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, `defaultExpandAll`, DirectoryTree |
 | Typography | `editable`; ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd |
 | Dialog | `confirm`/`info`, `useModal` |

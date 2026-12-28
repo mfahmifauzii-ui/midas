@@ -10,6 +10,8 @@ export const ANCHOR = {
     id: 'antd-anchor',
     name: 'Anchor',
     element: { tag: 'nav', attrs: {}, blockClickProps: [] },
+    // The export takes antd's items too and holds the active link.
+    keyed: { slot: 'links', value: 'activeKey', initial: 'defaultActiveKey', change: 'onChange', shape: 'one', first: true, on: 'active', fields: ['label:title', 'href', 'disabled'] },
     anatomy: [{ id: 'linksBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true }],
     icons: [],
     rootLayout: 'vertical',

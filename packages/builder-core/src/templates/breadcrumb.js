@@ -14,6 +14,8 @@ export const BREADCRUMB = {
     // The text layers are the box's own (separator, ellipsis), not a label a prop writes: the primary text names one of them.
     primarySlot: 'separator',
     element: { tag: 'nav', attrs: { 'aria-label': 'Breadcrumb' }, blockClickProps: [] },
+    // The export takes antd's items too: the last is the current one.
+    keyed: { slot: 'items', static: true, on: 'active', fields: ['label:title', 'href'], last: 'active' },
     anatomy: [
         { id: 'itemsBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },
         // The layers the box makes between its items (the separators and the ellipsis): made by the studio's sync, never a stub on the instance.

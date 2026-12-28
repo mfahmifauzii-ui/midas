@@ -69,11 +69,14 @@ export const followLines = parts => parts.filter(p => p && Object.keys(p.maps).l
 
 export const keyedImports = keyed => [keyed.items, keyed.panes, keyed.nested].filter(Boolean).map(p => `import { ${p.name} } from './${p.name}';`);
 
-export const keyedProps = keyed => [...(keyed.prop === 'items' ? [] : ['items']), keyed.def.value, keyed.def.initial, keyed.def.change, ...(keyed.def.events ?? [])];
+export const keyedProps = keyed => [...(keyed.prop === 'items' ? [] : ['items']), ...(keyed.def.static ? [] : [keyed.def.value, keyed.def.initial, keyed.def.change]), ...(keyed.def.events ?? [])];
+
+/** A field of a data item: the item's prop and, when antd names it otherwise (`label:title`), the data's key. */
+const fieldOf = field => { const [prop, data = prop] = field.split(':'); return { prop, data }; };
 
 /** The type of one data item and the props the component takes for the keys. */
 export function keyedTypeLines(keyed, name) {
-    const { def } = keyed, fields = ['key: string', ...def.fields.map(f => `${f}?: ${f === 'disabled' || f === 'danger' ? 'boolean' : 'string'}`), ...(def.icon ? ['icon?: ReactNode'] : []), ...(def.body || def.panes ? ['children?: ReactNode'] : []), ...(def.nested ? [`children?: ${name}Entry[]`] : [])];
+    const { def } = keyed, fields = ['key: string', ...def.fields.map(fieldOf).map(({ data }) => `${data}?: ${data === 'disabled' || data === 'danger' ? 'boolean' : 'string'}`), ...(def.icon ? ['icon?: ReactNode'] : []), ...(def.body || def.panes ? ['children?: ReactNode'] : []), ...(def.nested ? [`children?: ${name}Entry[]`] : [])];
     return [`export type ${name}Entry = { ${fields.join('; ')} };`];
 }
 
@@ -81,7 +84,7 @@ export function keyedPropLines(keyed, name) {
     const { def } = keyed, value = VALUE_TYPES[def.shape], out = def.shape === 'one' ? 'string' : 'string[]';
     return [
         ...(keyed.prop === 'items' ? [] : [`  items?: ${name}Entry[];`]),
-        `  ${def.value}?: ${value};`, `  ${def.initial}?: ${value};`, `  ${def.change}?: (${def.info ? 'info: { key: string; selectedKeys: string[] }' : `keys: ${out}`}) => void;`,
+        ...(def.static ? [] : [`  ${def.value}?: ${value};`, `  ${def.initial}?: ${value};`, `  ${def.change}?: (${def.info ? 'info: { key: string; selectedKeys: string[] }' : `keys: ${out}`}) => void;`]),
         ...(def.events ?? []).map(e => `  ${e}?: (info: { key: string }) => void;`),
     ];
 }
@@ -93,12 +96,19 @@ export function keyedLines(keyed, name) {
     const many = def.many ? `!${def.many.unless}` : 'false';
     const itemProps = (o, extra) => [
         `key={${o}.key}`,
-        ...def.fields.map(f => `${f}={${o}.${f}}`),
+        ...def.fields.map(fieldOf).map(({ prop, data }) => `${prop}={${o}.${data}}`),
         ...(def.icon ? [`hasIcon={!!${o}.icon}`, `icon={${o}.icon}`] : []),
         def.open ? `${def.on}={chosen.includes(${o}.key)} ${def.open}={(open: boolean) => choose(${o}.key, open)}`
             : `${def.on}={chosen.includes(${o}.key)} onClick={(e) => { e.stopPropagation(); if (!${o}.disabled) press(${o}.key); }}`,
         ...extra,
     ].join(' ');
+    // A static list (a Breadcrumb) holds no keys: its data is drawn as it is.
+    if (def.static) {
+        const data = keyed.prop === 'items' ? `${keyed.prop}Prop` : 'items';
+        const fields = def.fields.map(fieldOf).map(({ prop, data: key }) => `${prop}={o.${key}}`).join(' ');
+        const last = def.last ? ` ${def.last}={i === data.length - 1}` : '';
+        return [`  const data = dataOf<${name}Entry>(${data});`, `  const ${keyed.prop} = data ? data.map((o, i) => <${items.name} key={o.key} ${fields}${last}${items.passed} />) : ${keyed.prop}Prop as ReactNode;`];
+    }
     const lines = [];
     // antd names the data `items` whatever the slot's own prop is (`children` for a single slot).
     const own = keyed.prop === 'items' ? `${keyed.prop}Prop` : 'items';
