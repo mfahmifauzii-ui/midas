@@ -56,7 +56,7 @@ Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `init
 |---|---|---|
 | Breadcrumb (`antd-breadcrumb`, item) | item dengan href, separator teks atau ikon, truncated dengan dropdown di Play | menu dropdown pada satu item dan `params` selesai di export (2026-12-28); canvas dan Play selesai 2026-12-29 (`hasMenu` pada item, terbuka saat hover) |
 | Anchor (`antd-anchor`, link) | kolom link, ink di kiri, Size | `direction: 'horizontal'` selesai (2026-12-28); link bersarang; `affix`, `offsetTop`/`targetOffset` dan gulir ke target selesai di export (2026-12-28), di Play ada di Tahap 8 item 40 |
-| Layout (`antd-layout`, Header/PageHeader, Content, Footer, Sider via Menu) | slot header, sider, footer; Sider Theme, logo | Sider `collapsed` selesai (2026-12-26, lewat inlineCollapsed Menu; logo ikut menyempit di canvas, 2026-12-29); `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; header tetap selesai (2026-12-28: `stickyHeader`, Play dan export; Layout perlu tinggi sendiri); susunan (2026-12-29): Sider kiri/kanan (`siderPosition`), header menerima Menu, Content menerima Layout (sider setinggi penuh), tombol lipat tampil di canvas, Play, export (lipat saat diklik baru di export) |
+| Layout (`antd-layout`, Header/PageHeader, Content, Footer, Sider via Menu) | slot header, sider, footer; Sider Theme, logo | Sider `collapsed` selesai (2026-12-26, lewat inlineCollapsed Menu; logo ikut menyempit di canvas, 2026-12-29); `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; header tetap selesai (2026-12-28: `stickyHeader`, Play dan export; Layout perlu tinggi sendiri); susunan (2026-12-29): Sider kiri/kanan (`siderPosition`), header menerima Menu, Content menerima Layout (sider setinggi penuh), tombol lipat tampil di canvas, Play, export (klik melipat di Play dan export; di Play item terlipat belum punya tooltip) |
 | Card (`antd-card`) | head (title, extra), cover, body, actions, Size, Variant, Type inner, hoverable | `Card.Meta` selesai (2026-12-26, `antd-card-meta`: Avatar, title, description, diisi ke body) dan `loading` selesai (2026-12-26: Skeleton paragraph di body); `tabList` selesai (2026-12-28: Tabs di bawah head; `activeTabKey` dan `tabBarExtraContent` milik Tabs/host), `Card.Grid` |
 | Divider (`antd-divider`) | orientation, teks, placement start/center/end, plain, Style dashed/dotted | `orientationMargin` selesai (2026-12-26: collection Margin none/sm/md/lg, bukan angka bebas, keputusan pengguna); Size antd small/middle/large untuk jarak (Divider tidak punya Size di Midas, keputusan 2026-11-19) |
 
@@ -173,7 +173,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |
 | Progress | Tidak ada (`percentPosition` `inner`, `strokeWidth` circle selesai di export 2026-12-29) |
 | Upload | Tidak ada (`itemRender`, `progress` selesai di export 2026-12-29) |
-| Layout Sider | Tidak ada (`zeroWidthTriggerStyle` di export; logo ikut menyempit di canvas 2026-12-29); klik tombol lipat belum melipat di Play |
+| Layout Sider | Tidak ada (`zeroWidthTriggerStyle` di export; logo ikut menyempit di canvas 2026-12-29); di Play item terlipat tanpa tooltip |
 | Contoh | demo Alert banner marquee, demo Checkbox "check all" (keduanya Tahap 9 item 41, roadmap bagian 5) |
 
 Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).

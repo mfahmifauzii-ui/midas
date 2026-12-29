@@ -466,6 +466,12 @@ function renderTemplate(n, template, parent, scope) {
         const place = collection ? collection.modes.findIndex(m => m.id === attrs[`data-${template.fold.level}`]) : -1;
         if (place >= 0) attrs['data-fold-level'] = String(place + 1);
     }
+    // A collapsible Sider's widths (folded, open), for sider.js, and what folds with it.
+    const sider = template.element.sider;
+    if (sider?.trigger !== undefined) Object.assign(attrs, { 'data-sider-fold': `${sider.width} ${sider.openWidth}`, ...(props.collapsed === true ? { 'data-sider-folded': '' } : {}) });
+    if (template.persistentStates.collapsed) attrs['data-foldable'] = '';
+    // A menu that may collapse hugs while it does, so its own drawn width gives way with the sider's.
+    if (template.props.inlineCollapsed) attrs['data-sider-width'] = '';
     // A toggleState press may start on (a prop) and may turn its siblings' state off (a prop): the root says both (see applyPress).
     for (const entry of template.press ?? []) {
         if (entry.toggleState === undefined) continue;
@@ -792,7 +798,7 @@ function renderTemplate(n, template, parent, scope) {
         }
         // A frame with no auto layout places its layers absolutely (a chart's plot), so it is what they are placed against.
         const style = group?.layout === 'none' ? { ...pic, position: 'relative' } : pic;
-        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(template, mirrored, props) : {}), ...(chips ? { 'data-chips-of': '' } : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
+        const el = { tag: listBox ? 'ol' : 'div', nodeId: group?.id, attrs: { class: `${template.id}-${slot.id}`, ...groupPressAttrsOf(template, slot.id, props), ...(template.element.sider?.trigger === slot.id ? { 'data-sider-trigger': '' } : {}), ...(windowed ? windowAttrsOf(windowed, props) : {}), ...(mirrored ? mirrorAttrsOf(template, mirrored, props) : {}), ...(chips ? { 'data-chips-of': '' } : {}), ...popupAttrs }, style, children: windowed ? indexed(inner) : inner };
         // The drop area of an upload: a click picks files, a drop brings them (upload.js).
         if ((template.slots ?? []).some(s => s.upload !== undefined && [s.upload.area].flat().includes(slot.id))) {
             el.attrs['data-upload-area'] = '';

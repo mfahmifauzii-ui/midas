@@ -156,6 +156,42 @@ test('a Layout takes a right sider, a header menu and a nested Layout, and they 
     await prop('collapsed', true);
     await measure('trigger-collapsed');
     await prop('collapsed', false);
+    // In Play the trigger folds the sider and unfolds it again, as the export does.
+    await page.evaluate(n => window.midas.select([n]), id);
+    await page.locator('#play').click();
+    await page.waitForSelector('.play-overlay');
+    const read = () => page.evaluate(() => {
+        const root = document.querySelector('.play-overlay .antd-layout'), w = q => Math.round(root.querySelector(q)?.offsetWidth ?? -1);
+        const labels = [...root.querySelectorAll('.antd-layout-siderBox .antd-menu-item-label')];
+        return { sider: w('.antd-layout-siderBox'), menu: w('.antd-layout-siderBox .antd-menu'), item: w('.antd-layout-siderBox .antd-menu-item'), logo: w('.antd-layout-logoBox'), content: w('.antd-layout-mainBox'), labels: labels.filter(l => l.getClientRects().length).length };
+    });
+    const before = await read();
+    await page.locator('.play-overlay .antd-layout-triggerBox').click();
+    await page.waitForTimeout(400);
+    const shut = await read();
+    await page.screenshot({ path: ARTIFACTS + '/layout-play-folded.png' });
+    await page.locator('.play-overlay .antd-layout-triggerBox').click();
+    await page.waitForTimeout(400);
+    const again = await read();
+    assert.equal(shut.sider, 80);
+    assert.equal(shut.labels, 0);
+    assert.ok(shut.menu <= 80 && shut.item <= 80 && shut.content > before.content, JSON.stringify(shut));
+    assert.deepEqual(again, before);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.play-overlay', { state: 'detached' });
+    // One that starts folded unfolds.
+    await prop('collapsed', true);
+    await page.evaluate(n => window.midas.select([n]), id);
+    await page.locator('#play').click();
+    await page.waitForSelector('.play-overlay');
+    await page.locator('.play-overlay .antd-layout-triggerBox').click();
+    await page.waitForTimeout(400);
+    const unfolded = await read();
+    assert.deepEqual([unfolded.sider, unfolded.menu, unfolded.labels], [240, 240, 3], JSON.stringify(unfolded));
+    // The collapsed items' tooltips take an Escape of their own first.
+    await page.mouse.move(2, 400);
+    while (await page.locator('.play-overlay').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+    await prop('collapsed', false);
     await prop('collapsible', false);
     await measure('header-menu');
 

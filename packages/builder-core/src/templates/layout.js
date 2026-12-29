@@ -5,7 +5,7 @@
 // Each slot takes its own template (PageHeader or a Menu, Menu, Content or a nested Layout, Footer) and starts with the first; the header, the sider and the footer are shown by a switch (a hidden one has
 // no layer). The sider is antd's Layout.Sider: its Sider Theme (light | dark, antd's default dark) is its fill and the Menu's Theme, and its logo slot (Show logo) holds the
 // app's logo or name above the Menu (the side navigation; it replaces the SideNavbar). Every other look is its parts'. `collapsed` is antd Sider's: its Menu folds to its
-// icons (the Menu's inlineCollapsed). `stickyHeader` is antd's fixed header. `collapsible` draws antd's trigger bar; the export folds the sider on a click, Play does not.
+// icons (the Menu's inlineCollapsed). `stickyHeader` is antd's fixed header. `collapsible` draws antd's trigger bar; a click folds the sider in Play (sider.js) and in the export.
 
 /** A part of the shell: a container that exists while its switch is on. */
 const container = (id, prop, extra = {}) => ({ id, kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', managed: true, shownWhen: { prop, is: true }, ...extra });
@@ -18,7 +18,7 @@ const part = (id, name, template, parent, extra = {}) => ({
 export const LAYOUT = {
     id: 'antd-layout',
     name: 'Layout',
-    element: { sider: { box: 'siderBox', slot: 'sider' }, tag: 'div', attrs: {}, blockClickProps: [] },
+    element: { sider: { box: 'siderBox', slot: 'sider', trigger: 'triggerBox', width: 80, openWidth: 240 }, tag: 'div', attrs: {}, blockClickProps: [] },
     anatomy: [
         container('headerBox', 'hasHeader', { fill: true }),
         { id: 'bodyBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true },

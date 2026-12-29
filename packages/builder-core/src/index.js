@@ -85,6 +85,7 @@ export * from './prototype/date-preset.js';
 export * from './prototype/overlay-place.js';
 export * from './prototype/press.js';
 export * from './prototype/filter.js';
+export * from './prototype/sider.js';
 export * from './prototype/image-preview.js';
 export * from './prototype/popup.js';
 export * from './prototype/calendar-play.js';
