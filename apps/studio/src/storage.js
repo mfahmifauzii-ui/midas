@@ -237,8 +237,11 @@ async function saveMeta(fileId, docData) {
         if (e.status === 409) throw new ConflictError();
         throw e;
     }
-    // Page yang sudah tidak ada di dokumen ikut dihapus di server.
-    const known = pagesOf(fileId), live = new Set(meta.pageMeta.map(p => p.id));
+}
+
+// Page yang sudah tidak ada di dokumen ikut dihapus di server, setelah page yang menerima isinya tersimpan.
+async function deleteGonePages(fileId, docData) {
+    const known = pagesOf(fileId), live = new Set(metaFor(fileId, docData).pageMeta.map(p => p.id));
     for (const pageId of [...known.keys()]) {
         if (live.has(pageId)) continue;
         await api('DELETE', `${fileUrl(fileId)}/pages/${enc(pageId)}`).catch(() => { });
@@ -312,6 +315,7 @@ export const projectStorage = {
             await savePage(fileId, pages[i]);
             onProgress?.({ savedPages: i + 1, totalPages: pages.length, pageName: pages[i].name });
         }
+        await deleteGonePages(fileId, docData);
     },
 
         /** The page ids a `loadProject(…, { lazy: true })` document left out, taken once: the editor streams them in. */
@@ -339,11 +343,14 @@ export const projectStorage = {
     // The changed pages, in an order a cut-off save cannot break: the meta names the file's pages, so a page the server does not
     // hold yet is stored before the meta names it, and a page the server holds is rewritten after (content moved to a new page is there first).
     async savePages(fileId, docData, changed) {
+        // A file the server does not hold yet takes no page of its own: it is created whole, in one request.
+        if (!fileVersions.has(fileId)) return this.saveProject(fileId, docData);
         await uploadNewAssets(fileId, docData);
         const known = pagesOf(fileId), fresh = changed.filter(p => !known.has(p.id)), held = changed.filter(p => known.has(p.id));
         for (const p of fresh) await savePage(fileId, p);
         await saveMeta(fileId, docData);
         for (const p of held) await savePage(fileId, p);
+        await deleteGonePages(fileId, docData);
     },
 
     // `lazy`: only the first page (the one the editor opens on) is fetched here; the other page ids are queued for

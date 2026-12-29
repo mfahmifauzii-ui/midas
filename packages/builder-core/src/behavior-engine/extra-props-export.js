@@ -117,7 +117,7 @@ export const DirectoryTree = forwardRef<HTMLElementTagNameMap['ul'], ${name}Prop
             .replace(`overflow: collapsedWidth ? undefined : 'hidden' }`, `overflow: undefined }`)
             .replace(`data-collapsed={collapsed || undefined}`, 'data-collapsed={collapsed || undefined} data-zero-width={(collapsed && !collapsedWidth) || undefined}')
             .replace(`className="${t.id}-triggerBox"`, `className="${t.id}-triggerBox" style={collapsed && !collapsedWidth ? zeroWidthTriggerStyle : undefined}`),
-        css: id => `.${id} [data-zero-width] {\n  position: relative;\n}\n.${id} [data-zero-width] > :not(.${id}-triggerBox) > :not(.${id}-triggerBox) {\n  display: none;\n}\n.${id} [data-zero-width] .${id}-triggerBox {\n  position: absolute;\n  top: 64px;\n  left: 100%;\n  width: 36px;\n  background: inherit;\n  z-index: 1;\n}\n`,
+        css: id => `.${id} [data-zero-width] {\n  position: relative;\n}\n.${id} [data-zero-width] > :not(.${id}-triggerBox) > :not(.${id}-triggerBox) {\n  display: none;\n}\n.${id} [data-zero-width] .${id}-triggerBox {\n  position: absolute;\n  top: 64px;\n  left: 100%;\n  width: 36px;\n  background: inherit;\n  z-index: 1;\n}\n.${id}[data-siderPosition="right"] > .${id}-bodyBox > [data-zero-width] > .${id}-triggerBox {\n  left: auto;\n  right: 100%;\n}\n`,
     },
     {
         on: t => !!t.element.expandIcon,

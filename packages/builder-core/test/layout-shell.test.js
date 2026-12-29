@@ -142,5 +142,21 @@ test('a Table Cell holds a CellValue instead of its label while Has content is o
 
 test('a fixed width writer leaves a filled width filled: a Menu across a header stays across it', () => {
     assert.deepEqual(nodeFieldPatch('widthSizing', 'fixed', 'frame', { layoutSizingH: 'fill', w: 600 }), {});
+    // A layer of the anatomy (a Skeleton block, a Tab's indicator) takes what its prop writes, a fill included.
+    for (const behavior of [{ group: 'buttonBlock' }, { part: 'indicator' }])
+        assert.deepEqual(nodeFieldPatch('widthSizing', 'fixed', 'frame', { layoutSizingH: 'fill', behavior }), { layoutSizingH: 'fixed' });
     assert.deepEqual(nodeFieldPatch('widthSizing', 'fixed', 'frame', { layoutSizingH: 'hug', fixedW: 240 }), { layoutSizingH: 'fixed', w: 240, fixedW: undefined });
+});
+
+test('a Layout nested in a Layout keeps its own side and header: the outer root\'s attributes reach its own boxes only', () => {
+    const css = exportOf(get('antd-layout'), 'Layout')['Layout.css'];
+    assert.match(css, /\.antd-layout\[data-[^\]]*\][^{]*antd-layout-bodyBox/);
+    const loose = css.split('\n').filter(line => /\.antd-layout\[data-[^\]]*\](\[[^\]]*\])* \.antd-layout-/.test(line));
+    assert.deepEqual(loose, []);
+});
+
+test('a right sider folds like antd\'s with reverseArrow: the arrow is not turned twice, and a zero width trigger stands on its inner side', () => {
+    const files = exportOf(get('antd-layout'), 'Layout');
+    assert.match(files['Layout.tsx'], /!!reverseArrow && siderPosition !== 'right'/);
+    assert.match(files['Layout.css'], /\.antd-layout\[data-siderPosition="right"\] > \.antd-layout-bodyBox > \[data-zero-width\] > \.antd-layout-triggerBox \{\n {2}left: auto;\n {2}right: 100%;/);
 });

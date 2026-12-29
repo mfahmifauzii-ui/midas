@@ -3586,8 +3586,20 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
     if (template.formField) blocks.push(`.${template.id}[hidden] {\n  display: none;\n}\n`);
     blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...fullscreenRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...gradientDisplayRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
     blocks.push(reducedMotion(template));
-    const css = blocks.join('\n');
+    const css = ownBoxRules(template, blocks.join('\n'));
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');
+}
+
+/**
+ * A template that takes itself (a Layout in a Layout's content) reaches its own boxes from its root's attributes child by child, along the anatomy:
+ * the one nested inside says its own attributes and must not take the outer one's.
+ */
+function ownBoxRules(template, css) {
+    if (!(template.slots ?? []).some(slot => slot.accepts?.includes(template.id))) return css;
+    const frames = new Map(template.anatomy.filter(a => a.kind === 'frame').map(a => [a.id, a]));
+    const path = id => `${frames.get(id).parent === undefined ? '' : path(frames.get(id).parent)} > .${template.id}-${id}`;
+    const loose = new RegExp(`(\\.${template.id}(?:\\[[^\\]]*\\])+) \\.${template.id}-([A-Za-z]+)(?![\\w-])`, 'g');
+    return css.replace(loose, (all, root, box) => (frames.has(box) ? `${root}${path(box)}` : all));
 }
 
 /**

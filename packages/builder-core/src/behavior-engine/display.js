@@ -795,8 +795,8 @@ export function nodeFieldPatch(field, value, type, node, assets) {
     // A width that gives way to hug comes back when the layer is fixed again (a Menu collapsed and opened keeps its 240).
     if (field === 'widthSizing' && value === 'hug' && node?.layoutSizingH === 'fixed') return { layoutSizingH: 'hug', fixedW: node.w };
     if (field === 'widthSizing' && value === 'fixed' && node?.layoutSizingH === 'hug' && node.fixedW !== undefined) return { layoutSizingH: 'fixed', w: node.fixedW, fixedW: undefined };
-    // A width the holder fills stays filled (a Menu across a header): `fixed` only answers a hug.
-    if (field === 'widthSizing' && value === 'fixed' && node?.layoutSizingH === 'fill') return {};
+    // A width the holder fills stays filled on a component's own root (a Menu across a header): `fixed` only answers a hug there.
+    if (field === 'widthSizing' && value === 'fixed' && node?.layoutSizingH === 'fill' && node.behavior?.group === undefined && node.behavior?.part === undefined) return {};
     if (field === 'widthSizing') return { layoutSizingH: value };
     if (field === 'gap') return { gap: value == null ? 0 : value };
     // A row count is at least one (the canvas never holds none).
