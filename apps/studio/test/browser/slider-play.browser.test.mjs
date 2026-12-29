@@ -51,13 +51,15 @@ test('Slider in Play: a drag reaches max and the thumb follows the pointer, on a
     await settle(page, 2);
     const end = await geometry();
     assert.equal(end.value, 100, 'the drag reaches max');
-    assert.ok(Math.abs(end.thumbRight - end.right) <= 1, `the thumb ends at the rail's end (${(end.thumbRight - end.right).toFixed(2)})`);
+    // A held thumb reaches one layout px past its resting place on each side.
+    assert.ok(Math.abs(end.thumbRight - end.right) <= 1 + end.width / end.layout, `the thumb ends at the rail's end (${(end.thumbRight - end.right).toFixed(2)})`);
     // Past the left end: min.
     await page.mouse.move(g0.left - 60, g0.y, { steps: 4 });
     await settle(page, 2);
     const start = await geometry();
     assert.equal(start.value, 0, 'the drag reaches min');
-    assert.ok(Math.abs(start.thumbLeft - start.left) <= 1, 'the thumb starts at the rail\'s start');
+    // A held thumb reaches one layout px past its resting place on each side.
+    assert.ok(Math.abs(start.thumbLeft - start.left) <= 1 + start.width / start.layout, 'the thumb starts at the rail\'s start');
     await page.mouse.up();
     assert.deepEqual(errors, []);
 });

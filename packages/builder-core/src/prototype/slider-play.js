@@ -36,6 +36,13 @@ const read = root => ({
 const railOf = root => (root.getAttribute('data-slider-rail') ? root.querySelector(`.${root.getAttribute('data-slider-rail')}`) : null) ?? root;
 /** A box's length along the slider: its width, or its height when the slider stands up (layout px, or client px from a rect). */
 const along = (s, el, rect = false) => (rect ? (s.vertical ? el.getBoundingClientRect().height : el.getBoundingClientRect().width) : (s.vertical ? el.offsetHeight ?? el.getBoundingClientRect().height : el.offsetWidth ?? el.getBoundingClientRect().width));
+/** The room a thumb takes of the rail: its size with its margins, which take back the growth of a held one (layout px, or client px from a rect, scaled with it). */
+const thumbAlong = (s, el, rect = false) => {
+    const size = along(s, el, rect), style = el.ownerDocument?.defaultView?.getComputedStyle(el);
+    if (!style) return size;
+    const margins = (parseFloat(s.vertical ? style.marginTop : style.marginLeft) || 0) + (parseFloat(s.vertical ? style.marginBottom : style.marginRight) || 0);
+    return size + margins * (rect ? size / (along(s, el) || size) : 1);
+};
 const part = (root, name) => root.querySelector(`.${String(root.getAttribute('data-slider-parts') ?? '').split(',')[name]}`);
 
 /** Draws the values: the lead's and the fill's width as the share of the rail less the thumbs. */
@@ -45,7 +52,7 @@ function render(root) {
     // The widths are written in the layers' own px (layout px): the stage may be scaled (a fit mode is a CSS scale), and client px would be the scaled size, so the fill came out too
     // short or too long and the thumb fell behind the pointer. The pointer maths (sliderValueAt) stays in client px, where both sides are scaled alike.
     const size = s.vertical ? 'height' : 'width';
-    const total = along(s, railOf(root)), reserve = along(s, thumb) * (s.range ? 2 : 1);
+    const total = along(s, railOf(root)), reserve = thumbAlong(s, thumb) * (s.range ? 2 : 1);
     if (fill) fill.style[size] = `${ratioPx({ from: s.range ? s.start : s.min, to: s.value, min: s.min, max: s.max, total, reserve })}px`;
     if (lead && s.range) lead.style[size] = `${ratioPx({ from: s.min, to: s.start, min: s.min, max: s.max, total, reserve })}px`;
     root.setAttribute('aria-valuenow', String(s.value));
@@ -81,7 +88,7 @@ function set(root, name, value) {
 export function startSliderDrag(target, clientX, clientY = 0) {
     const root = target.closest?.('[data-slider]');
     if (!root || root.hasAttribute('aria-disabled')) return null;
-    const s = read(root), rail = railOf(root), thumbW = () => (part(root, 3) ? along(s, part(root, 3), true) : 0);
+    const s = read(root), rail = railOf(root), thumbW = () => (part(root, 3) ? thumbAlong(s, part(root, 3), true) : 0);
     // Along the rail from its minimum: x from its left, or (standing up) the distance up from its bottom edge; reversed (antd's reverse), from the other end.
     const fromMin = (x, y) => { const r = rail.getBoundingClientRect(); return s.vertical ? (s.reverse ? y - r.top : r.bottom - y) : (s.reverse ? r.right - x : x - r.left); };
     const at = (x, y) => ({ x: fromMin(x, y), left: 0, width: s.vertical ? rail.getBoundingClientRect().height : rail.getBoundingClientRect().width });

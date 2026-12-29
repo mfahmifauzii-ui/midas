@@ -841,3 +841,12 @@ test('a 12-hour panel writes hh:mm:ss and its AM | PM, once both are chosen', ()
     assert.equal(t.text.textContent, '09:05:30 PM');
     assert.equal(am.hasAttribute('data-selected'), false);
 });
+
+test('a held thumb grown inside negative margins leaves the rail\'s room as at rest', () => {
+    const s = playSlider();
+    s.thumb.getBoundingClientRect = () => ({ left: 0, width: 24 });
+    s.thumb.ownerDocument = { defaultView: { getComputedStyle: () => ({ marginLeft: '-2px', marginRight: '-2px' }) } };
+    startSliderDrag(s.thumb, 120);
+    assert.equal(s.root.getAttribute('data-slider-value'), '50');
+    assert.equal(s.fill.style.width, '110px');
+});
