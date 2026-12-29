@@ -216,6 +216,7 @@ const CASES = [
     { name: 'List load more', id: 'list', deps: ['antd-avatar', 'antd-link', 'button', 'antd-list-item', 'antd-divider', 'antd-pagination-item', 'antd-pagination', 'antd-skeleton'], props: { hasLoadMore: true }, pixelShare: 0.08, frameFill: true },
     { name: 'List Item extra', id: 'antd-list-item', deps: ['antd-avatar', 'antd-link', 'button'], props: { hasExtra: true }, pixelShare: 0.08 },
     { name: 'List Item vertical', id: 'antd-list-item', deps: ['antd-avatar', 'antd-link', 'button'], props: { itemLayout: 'vertical', hasAvatar: true, hasActions: true, description: 'A description' }, pixelShare: 0.08 },
+    { name: 'Breadcrumb Item menu', id: 'antd-breadcrumb-item', deps: ['antd-menu-item'], props: { hasMenu: true }, pixelShare: 0.08 },
     { name: 'Card tabs', id: 'antd-card', deps: ['button', 'antd-link', 'icon-button', 'antd-skeleton', 'antd-badge', 'antd-tab', 'antd-tab-pane', 'antd-tabs'], props: { hasTabs: true }, pixelShare: 0.08, frameFill: true },
     { name: 'Dialog loading', id: 'antd-dialog', deps: ['button', 'antd-skeleton'], props: { loading: true }, pixelShare: 0.08 },
     { name: 'Table plain header, numbers, highlight', id: 'antd-table', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell', 'antd-table-row'], props: { plainHeader: true, rowNumbers: true, highlightRows: 1 } },

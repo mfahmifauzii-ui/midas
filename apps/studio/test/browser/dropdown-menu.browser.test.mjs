@@ -141,3 +141,32 @@ test('Dropdown Menu: hover, click and right click open the menu at its placement
     await close();
     assert.deepEqual(errors, [], 'no page errors');
 });
+
+test('Breadcrumb Item with a menu: hidden at rest, the pointer over it shows the Menu Items under it', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'crumb-menu.midas', allIcons: true }));
+    await templateAlone(page, 'antd-menu-item', { name: 'antd-menu-item' });
+    const id = await templateAlone(page, 'antd-breadcrumb-item');
+    await page.evaluate(id => window.midas.select([id]), id);
+    await setProp(page, 'hasMenu', true);
+    await settle(page, 6);
+    await frameComponent(page, id, { fill: '#ffffff', room: 200 });
+    await page.evaluate(id => window.midas.select([id]), id);
+    await page.locator('#play').click();
+    const root = `.play-overlay [data-node-id="${id}"]`;
+    await page.waitForSelector(`${root} [data-popup]`, { state: 'attached' });
+    await settle(page, 6);
+    const items = page.locator(`${root} [data-popup] > .antd-menu-item`);
+    assert.equal(await items.count(), 2);
+    assert.equal(await items.first().isVisible(), false, 'hidden at rest');
+    await page.locator(`${root} .antd-breadcrumb-item-label`).hover();
+    await settle(page, 6);
+    assert.equal(await items.first().isVisible(), true, 'the pointer opens it');
+    const [menu, crumb] = [await items.first().boundingBox(), await page.locator(root).boundingBox()];
+    assert.ok(menu.y >= crumb.y + crumb.height - 1, 'under the crumb');
+    await page.screenshot({ path: `${ARTIFACTS}/breadcrumb-menu-play.png` });
+    assert.deepEqual(errors, []);
+});
