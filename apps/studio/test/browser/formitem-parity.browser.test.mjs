@@ -58,7 +58,7 @@ test('a created FormItem with an Input measures the same on the canvas and in Pl
         await settle(page, 4);
     }
     const status = await page.evaluate(({ id, inputId }) => {
-        const doc = window.midas.doc, all = doc.data.pages.flatMap(p => p.nodes), input = doc.get(inputId), coll = doc.get(input.sourceId).behavior.variables.status;
+        const doc = window.midas.doc, all = doc.data.pages.flatMap(p => p.nodes), input = doc.get(inputId), coll = window.midas.componentById(input.sourceId).behavior.variables.status;
         return doc.data.variables.collections.find(c => c.id === coll).modes.find(m => m.id === input.varModes?.[coll])?.name;
     }, { id, inputId });
     assert.equal(status?.toLowerCase(), 'error', 'the Input took the status');

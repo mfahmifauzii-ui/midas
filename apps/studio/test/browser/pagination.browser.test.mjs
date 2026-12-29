@@ -267,8 +267,8 @@ test('Pagination in Play: a page size picked in the size changer sets the page c
     // The canvas: the Select holds the four sizes, 10 / page chosen, and the total text says the range of page 3.
     const canvas = await page.evaluate(id => {
         const doc = window.midas.doc, all = doc.descendants(id);
-        const sel = all.find(n => n.isInstance && window.midas.doc.get(n.sourceId)?.behavior?.templateId === 'antd-select');
-        const options = doc.descendants(sel.id).filter(n => n.isInstance && doc.get(n.sourceId)?.behavior?.templateId === 'antd-select-option');
+        const sel = all.find(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-select');
+        const options = doc.descendants(sel.id).filter(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-select-option');
         return { labels: options.map(o => o.behavior?.props?.label), active: options.map(o => o.behavior?.props?.active === true), trigger: doc.descendants(sel.id).find(n => n.name === 'triggerText')?.text, total: all.find(n => n.name === 'totalText')?.text };
     }, id);
     if (JSON.stringify(canvas.labels) !== JSON.stringify(['10 / page', '20 / page', '50 / page', '100 / page']) || JSON.stringify(canvas.active) !== JSON.stringify([true, false, false, false]) || canvas.trigger !== '10 / page') failures.push(`canvas sizes: ${JSON.stringify(canvas)}`);

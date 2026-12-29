@@ -26,7 +26,7 @@ test('Popconfirm: the composed Buttons follow its props, and Play opens and clos
 
     const look = await page.evaluate(id => {
         const ok = window.midas.doc.descendants(id).filter(n => n.isInstance && n.behavior?.props?.label === 'Yes')[0];
-        const master = window.midas.doc.get(ok.sourceId) ?? window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.id === ok.sourceId);
+        const master = window.midas.componentById(ok.sourceId) ?? window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.id === ok.sourceId);
         return Object.fromEntries(['variant', 'color'].map(prop => { const c = window.midas.doc.data.variables.collections.find(x => x.id === master.behavior.variables[prop]); return [prop, c.modes.find(m => m.id === ok.varModes?.[c.id])?.name]; }));
     }, id);
     assert.deepEqual(look, { variant: 'Dashed', color: 'Default' }, 'okType sets the OK Button\'s Variant and Color');

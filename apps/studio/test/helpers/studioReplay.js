@@ -93,7 +93,7 @@ export class FakeDoc {
 
 /** The functions of midas.js the replay runs, in no particular order (function declarations hoist). */
 const FUNCTIONS = [
-    'runDesignSystem', 'buildDesignSystemPage', 'sectionFor', 'nodeFromSpec', 'fixMaster', 'placeDemoInstance', 'applyTemplateNodes', 'pageMasterLayers', 'bindMasterTokens', 'applyAutoFixPlan',
+    'runDesignSystem', 'designSystemRoot', 'moveSections', 'designSystemSections', 'gatherSections', 'spreadSections', 'designSystemNodes', 'designSystemContent', 'bySiblings', 'buildDesignSystemPage', 'sectionFor', 'nodeFromSpec', 'fixMaster', 'placeDemoInstance', 'applyTemplateNodes', 'pageMasterLayers', 'bindMasterTokens', 'applyAutoFixPlan',
     'syncInstance', 'syncParts', 'anatomyPlanOf', 'managedLayersOf', 'containerOf', 'managedTextLayersOf', 'managedTemplateOf', 'placeAmongChildren', 'depthFirstOf',
     'applyStateBindings', 'stateBindingsOf', 'applyVariantStroke', 'copyPairsOf', 'masterDescendantsOf', 'instanceLabelOf', 'applyManagedTextBindings', 'literalTargetsOf', 'applyLiteralFields', 'placePinned', 'instanceModesOf', 'partLayersOf', 'groupLayersOf',
     'textSlotLayersOf', 'applyIconSlotBindings', 'setIconVars', 'iconVariableId', 'iconOfSlot', 'setSlotIcon', 'placeIconInSlot', 'defaultIconId', 'roleIconIds', 'setInstanceValueTo', 'exclusiveScopeOf', 'ancestorInstancesOf', 'syncSelectedWithin', 'syncBoxItemSizing', 'syncShownBy', 'syncMaxBy', 'syncSliderMarks', 'syncSegments', 'instanceModeNamesOf', 'applyTypeGlyph', 'onPage', 'componentById',
@@ -124,7 +124,7 @@ export function studioReplay(extra = {}) {
         writeVarMode: () => {},
         instantiate: (masterId, _at, parent) => doc.add({ id: `i-${Math.random().toString(36).slice(2)}`, name: 'Divider', type: 'frame', sourceId: masterId, parentId: parent.id, w: 100, h: 1, visible: true, fills: [], layoutSizingH: 'hug', layoutSizingV: 'hug' }),
         node: (type, props) => ({ id: `n-${Math.random().toString(36).slice(2)}`, name: type, type, x: 0, y: 0, w: 100, h: 100, rotation: 0, visible: true, locked: false, fills: [], ...props }),
-        hugText: () => {}, layoutText: () => ({ height: 0 }), ensureGlobalIndexes: () => {},
+        hugText: () => {}, applyAllLayouts: () => {}, layoutText: () => ({ height: 0 }), ensureGlobalIndexes: () => {},
         // The document-wide indexes midas.js keeps (components, instances, pages, children), read live from the pages.
         _compMap: { get: id => doc.data.pages.flatMap(p => p.nodes).find(n => n.id === id && n.component) },
         _instMap: { get: id => doc.data.pages.flatMap(p => p.nodes).filter(n => n.isInstance && n.sourceId === id) },

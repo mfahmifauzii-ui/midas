@@ -49,8 +49,8 @@ export function isolatedStage({ icons = true, allIcons = false, name = 'strict-p
 }
 
 /**
- * Builds the template components with the Assets tab's one button (Generate Design System: every registered template on the Design System page, each with a
- * demo instance) the first time, then selects the demo instance of `templateId`. A second call finds the page built and only selects.
+ * Builds the template components with the Assets tab's one button (Generate Design System: every registered template on its component's page under Design System,
+ * each with a demo instance) the first time, then selects the demo instance of `templateId`. A second call finds the pages built and only selects.
  */
 export async function createFromPanel(page, templateId) {
     await page.getByRole('button', { name: 'Components' }).first().click();
@@ -58,12 +58,15 @@ export async function createFromPanel(page, templateId) {
     const built = await page.evaluate(() => window.midas.doc.data.pages.some(p => p.name === 'Design System'));
     if (!built) {
         await page.locator('[data-generate-design-system]').click();
-        await page.waitForFunction(() => window.midas.doc.page?.name === 'Design System', null, { timeout: 30000 });
+        await page.waitForFunction(() => { const r = window.midas.doc.data.pages.find(p => p.name === 'Design System'); return !!r && window.midas.doc.page?.parentId === r.id; }, null, { timeout: 30000 });
         await settle(page, 8);
     }
     return page.evaluate(templateId => {
-        const nodes = window.midas.doc.data.pages.find(p => p.name === 'Design System').nodes;
-        const master = nodes.find(n => n.component && n.behavior?.templateId === templateId);
+        const isMaster = n => n.component && n.behavior?.templateId === templateId;
+        const { pages } = window.midas.doc.data, root = pages.find(p => p.name === 'Design System');
+        const { id: pageId, nodes } = pages.find(p => p.parentId === root.id && p.nodes.some(isMaster));
+        const master = nodes.find(isMaster);
+        window.midas.switchPage(pageId);
         const instance = nodes.find(n => n.isInstance && n.sourceId === master.id);
         window.midas.select([instance.id]);
         return instance.id;

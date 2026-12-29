@@ -17,7 +17,7 @@ const DIR = resolve(ARTIFACTS, 'export-layout');
 /** The export of a component from the live document, and what an instance of it says. */
 async function exportOf(page, id) {
     const data = await page.evaluate(id => {
-        const { doc } = window.midas, instance = doc.get(id), master = doc.get(instance.sourceId);
+        const { doc } = window.midas, instance = doc.get(id), master = window.midas.componentById(instance.sourceId);
         const first = Object.fromEntries(doc.data.variables.collections.map(c => [c.id, c.modes[0]?.id]));
         return { master, nodes: doc.descendants(master.id), variables: doc.data.variables, modes: { ...first, ...master.varModes, ...instance.varModes }, props: instance.behavior.props, templateId: master.behavior.templateId };
     }, id);

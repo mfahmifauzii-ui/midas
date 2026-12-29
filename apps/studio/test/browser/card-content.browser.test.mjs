@@ -36,10 +36,10 @@ test('the head follows the Size ladder, the actions and the extra start with ins
     await page.waitForTimeout(500);
     const seeded = await page.evaluate(id => {
         const doc = window.midas.doc;
-        const iconButtons = doc.descendants(id).filter(n => n.isInstance && doc.get(n.sourceId)?.behavior?.templateId === 'icon-button');
-        const links = doc.descendants(id).filter(n => n.isInstance && doc.get(n.sourceId)?.behavior?.templateId === 'antd-link');
+        const iconButtons = doc.descendants(id).filter(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'icon-button');
+        const links = doc.descendants(id).filter(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-link');
         const collections = doc.data.variables.collections;
-        const modeOf = (n, prop) => { const master = doc.get(n.sourceId); const coll = collections.find(c => c.id === master.behavior.variables[prop]); return coll.modes.find(m => m.id === n.varModes?.[coll.id])?.name; };
+        const modeOf = (n, prop) => { const master = window.midas.componentById(n.sourceId); const coll = collections.find(c => c.id === master.behavior.variables[prop]); return coll.modes.find(m => m.id === n.varModes?.[coll.id])?.name; };
         return {
             buttons: iconButtons.map(n => ({ icon: doc.get(n.behavior.props.icon)?.name, size: modeOf(n, 'size'), variant: modeOf(n, 'variant') })),
             links: links.map(n => ({ label: n.behavior.props.label, size: modeOf(n, 'size') })),

@@ -20,7 +20,7 @@ test('List starts with two List Items and a Divider, Plus adds one with its Divi
     const rows = () => page.evaluate(id => {
         const doc = window.midas.doc;
         const box = doc.descendants(id).find(n => n.propBind?.slot === 'items');
-        return doc.children(box.id).map(c => doc.get(c.sourceId)?.behavior?.templateId);
+        return doc.children(box.id).map(c => window.midas.componentById(c.sourceId)?.behavior?.templateId);
     }, id);
     assert.deepEqual(await rows(), ['antd-list-item', 'antd-divider', 'antd-list-item'], 'a new List starts with two List Items, and the Separator (on) puts a Divider between them');
 

@@ -1,7 +1,7 @@
 // Midas editor engine (ported from midas.html). Runs once, after the React shell has mounted.
 import { errorBoundaryHtml, guarded } from './errorBoundary.js';
 import { mountFloatingWindow } from './floatingWindow.js';
-import { editRules, moveStopKeys, gradientColorAt, BLEND_MODES, contrastRatio, wcagLevels, patternStepOf, patternCellOf, gradientStops, gradientReverse, gradientAddStop, gradientRemoveStop, gradientSetStop, colorFormats, colorFromFormat, documentColors, imageAdjustFilter, imageRotationOf, isGradientFill, patternTileOf, patternPhaseOf, patternSvgUrl, patternTileId, imageSvgUrl, gradientCss, remapFillKeys, moveFillKeys, shiftStopKeys, stopBindingKey, parseStopKey, fillParamType, parseCssColor, gradientHandlePoints, gradientHandleMove, cropZoomFor, cropRotateFor, patternLayout, videoPosterOf, PLACEHOLDER_IMAGE, PLACEHOLDER_IMAGE_ID, VIDEO_PENDING, IMAGE_PENDING, slotListOf, composedWrites, choicesOf, modeNamed, betweenPlan, countPlan, windowCountOf, pageWindowOf, clampPage, planInstanceEdit, inheritedDisabled, syncOpKindOf, selectedAtStart, holdsMany, chipEntries, variableKey, slotRefusal, slotRestricts, textWriteBacks, decorationLinesOf, pinnedFrame, joinedCorners, liftedPartFrame, popupOffsetOf, markManagedContainers, multilineLayerBounds, nodeFieldPatch, sidedPartOrder, variantStrokePatch, boxBorderStyleOf, activateDocumentTemplates, withDocumentTemplates, applyCustomSchema, remapCprops, templateIdsOf,layoutPads, layoutGap, layoutGapCross, sizingOf, fixBoundAxes, isContentSlot, diagnoseSlots, introducedSlotProblems, slotNotice, withoutFreshMinimums, slotVisible, slotFillPatch, releaseSlot, claimSlot, slotKeepsContent, slotOwnerOf, selectableThroughSlot, emptySlotFloor, canBeSlot as isSlotCandidate, slotCounts, slotFullMessage, slotAccepts, slotPreferredWith, slotPreferredWithout, slotLimitFrom, slotOptionPatch, uniqueSlotName, newSlotProp, slotPropsWithout, slotBadgeCenter, slotBadgeAt as findSlotBadge, layoutOrder, strokeOutside, operandPolygons, combine, resultPathOf, assertBehaviorData, restoreStrokePaint, setStrokeSide, setStrokeSides, strokeSidesOf, setStrokeWeight, strokeWeightOf, swatchPaint, variableValue, typographyOf, WEIGHT_NUMBER, INTER_FONT_STACK, DEFAULT_TYPOGRAPHY, applyTemplateToFrame, childOrderAfterBind, slotShown, newlyShownIconDefaults, createdIconDefaults, DESIGN_SYSTEM_PAGE, ICONS_SECTION, defaultIconOf, roleIconsOf, iconRolesOf, iconNodes, planIcons, designSystemSummary, planDesignSystem, rootSpec, sectionSpecs, iconBoundKeysOf, instanceOf, setMasterTemplate, fontFamilyCss, summaryOf, setMember, weightNamesOf, weightForFamily, unaliasMember, isAliasMember, attachedVars, detachedVars, nodeFieldsOf, withInstanceBehavior, masterPanel, instancePanel, themeRow, THEME_COLLECTION, setInstanceValue, clearsPreview, forgetCollection, planTemplateChange, planCollectionChange, applyPlan, pruneBehaviorData, resolveSelectTarget, planInstanceAnatomy, managedBehavior, managedSlotLayer, managedPartLayer, managedTextLayer, planManagedTextBindings, BEHAVIOR_DATA_VERSION, detachBehavior, managedRefusal, iconPickerEntries, iconEntryMatches, iconSlotBindings, iconColourTokenOf, iconFillSizing, partColourTargets, isIconSlotVarKey, iconSlotTargets, variableIdNamed, missingIconVariable, behaviorProblem, isManagedLayer, isSlotIconInstance, orderChildren, TEMPLATES as BEHAVIOR_TEMPLATES, previewOf, generateComponent, componentNameOf, diagnoseDocument, planAutoMatch, assertPagesBehavior, managedPasteRefusal, planStateBindings, resolveProps, resolveMode, activeStateOf, literalFields, partWrites, canvasPartsOf, planBindTokens, ownedVarKeys, literalFieldNames, withoutOwnedVars, mergeCopiedVars, sameVars, fieldsBoundBy, isCopiedField, isLayoutOwnedField, canvasColorsOf, previewStateOf, cssVarOf, labelLayerOf, masterLayersByKey, assertPrototypeData, saveBlockedBy, validatePrototype, introducedProblems, assertCanOwnInteractions, planNodeRemoval, planCopiedInteractions, withInteractions, withFlowStart, flowStartOf, destinationLabel, planDetach, removeInteraction, moveAction, addInteraction, editInteraction, setOverflow, overflowWarnings, playStartOf, interactionPatch, nestedPatch, navigateTo, conditionalOp, defaultVariableOf, CONDITION_OPERATORS, destinationOptions,nextInteractionId, defaultNavigate, transitionFieldsOf, flowFrames, varsWithOp, varModesWith, applyBindTokens, collectionOfProp, RECT_LIKE, hasRadii, cornerRadii, roundRectD, strokeIsOn, strokeClosed, pathSegments, strokeSideWidths, strokeSidesUniform, strokeDashArray, strokeMiterLimit, svgShapeEl, svgStrokeAttrs, svgStrokeExtra, strokeAreaOf, strokeWithPaintLayer, gradientRaster, pictureExtent, arcActive, arcParams, arcPoly, pathCommands, svgPathD, getFills, replayCommands, clamp, paintOf, topColorOf, topOpacityOf, topFillOf, withTopColor, cssBackgroundOf, displayFills, colorWithAlpha, svgNumber as f, escapeAttr as e, borderStyleOf, BASE_SNAPSHOT, planFromSnapshot, applyBasePlan, planAutoFix, applyAutoFix, pathCurveBounds, pathContours, normalizeVectorGeometry } from '@midas/builder-core';
+import { editRules, moveStopKeys, gradientColorAt, BLEND_MODES, contrastRatio, wcagLevels, patternStepOf, patternCellOf, gradientStops, gradientReverse, gradientAddStop, gradientRemoveStop, gradientSetStop, colorFormats, colorFromFormat, documentColors, imageAdjustFilter, imageRotationOf, isGradientFill, patternTileOf, patternPhaseOf, patternSvgUrl, patternTileId, imageSvgUrl, gradientCss, remapFillKeys, moveFillKeys, shiftStopKeys, stopBindingKey, parseStopKey, fillParamType, parseCssColor, gradientHandlePoints, gradientHandleMove, cropZoomFor, cropRotateFor, patternLayout, videoPosterOf, PLACEHOLDER_IMAGE, PLACEHOLDER_IMAGE_ID, VIDEO_PENDING, IMAGE_PENDING, slotListOf, composedWrites, choicesOf, modeNamed, betweenPlan, countPlan, windowCountOf, pageWindowOf, clampPage, planInstanceEdit, inheritedDisabled, syncOpKindOf, selectedAtStart, holdsMany, chipEntries, variableKey, slotRefusal, slotRestricts, textWriteBacks, decorationLinesOf, pinnedFrame, joinedCorners, liftedPartFrame, popupOffsetOf, markManagedContainers, multilineLayerBounds, nodeFieldPatch, sidedPartOrder, variantStrokePatch, boxBorderStyleOf, activateDocumentTemplates, withDocumentTemplates, applyCustomSchema, remapCprops, templateIdsOf,layoutPads, layoutGap, layoutGapCross, sizingOf, fixBoundAxes, isContentSlot, diagnoseSlots, introducedSlotProblems, slotNotice, withoutFreshMinimums, slotVisible, slotFillPatch, releaseSlot, claimSlot, slotKeepsContent, slotOwnerOf, selectableThroughSlot, emptySlotFloor, canBeSlot as isSlotCandidate, slotCounts, slotFullMessage, slotAccepts, slotPreferredWith, slotPreferredWithout, slotLimitFrom, slotOptionPatch, uniqueSlotName, newSlotProp, slotPropsWithout, slotBadgeCenter, slotBadgeAt as findSlotBadge, layoutOrder, strokeOutside, operandPolygons, combine, resultPathOf, assertBehaviorData, restoreStrokePaint, setStrokeSide, setStrokeSides, strokeSidesOf, setStrokeWeight, strokeWeightOf, swatchPaint, variableValue, typographyOf, WEIGHT_NUMBER, INTER_FONT_STACK, DEFAULT_TYPOGRAPHY, applyTemplateToFrame, childOrderAfterBind, slotShown, newlyShownIconDefaults, createdIconDefaults, DESIGN_SYSTEM_PAGE, ICONS_SECTION, defaultIconOf, roleIconsOf, iconRolesOf, iconNodes, planIcons, designSystemSummary, planDesignSystem, rootSpec, sectionSpecs, designSystemPageName, designSystemPageRank, iconBoundKeysOf, instanceOf, setMasterTemplate, fontFamilyCss, summaryOf, setMember, weightNamesOf, weightForFamily, unaliasMember, isAliasMember, attachedVars, detachedVars, nodeFieldsOf, withInstanceBehavior, masterPanel, instancePanel, themeRow, THEME_COLLECTION, setInstanceValue, clearsPreview, forgetCollection, planTemplateChange, planCollectionChange, applyPlan, pruneBehaviorData, resolveSelectTarget, planInstanceAnatomy, managedBehavior, managedSlotLayer, managedPartLayer, managedTextLayer, planManagedTextBindings, BEHAVIOR_DATA_VERSION, detachBehavior, managedRefusal, iconPickerEntries, iconEntryMatches, iconSlotBindings, iconColourTokenOf, iconFillSizing, partColourTargets, isIconSlotVarKey, iconSlotTargets, variableIdNamed, missingIconVariable, behaviorProblem, isManagedLayer, isSlotIconInstance, orderChildren, TEMPLATES as BEHAVIOR_TEMPLATES, previewOf, generateComponent, componentNameOf, diagnoseDocument, planAutoMatch, assertPagesBehavior, managedPasteRefusal, planStateBindings, resolveProps, resolveMode, activeStateOf, literalFields, partWrites, canvasPartsOf, planBindTokens, ownedVarKeys, literalFieldNames, withoutOwnedVars, mergeCopiedVars, sameVars, fieldsBoundBy, isCopiedField, isLayoutOwnedField, canvasColorsOf, previewStateOf, cssVarOf, labelLayerOf, masterLayersByKey, assertPrototypeData, saveBlockedBy, validatePrototype, introducedProblems, assertCanOwnInteractions, planNodeRemoval, planCopiedInteractions, withInteractions, withFlowStart, flowStartOf, destinationLabel, planDetach, removeInteraction, moveAction, addInteraction, editInteraction, setOverflow, overflowWarnings, playStartOf, interactionPatch, nestedPatch, navigateTo, conditionalOp, defaultVariableOf, CONDITION_OPERATORS, destinationOptions,nextInteractionId, defaultNavigate, transitionFieldsOf, flowFrames, varsWithOp, varModesWith, applyBindTokens, collectionOfProp, RECT_LIKE, hasRadii, cornerRadii, roundRectD, strokeIsOn, strokeClosed, pathSegments, strokeSideWidths, strokeSidesUniform, strokeDashArray, strokeMiterLimit, svgShapeEl, svgStrokeAttrs, svgStrokeExtra, strokeAreaOf, strokeWithPaintLayer, gradientRaster, pictureExtent, arcActive, arcParams, arcPoly, pathCommands, svgPathD, getFills, replayCommands, clamp, paintOf, topColorOf, topOpacityOf, topFillOf, withTopColor, cssBackgroundOf, displayFills, colorWithAlpha, svgNumber as f, escapeAttr as e, borderStyleOf, BASE_SNAPSHOT, planFromSnapshot, applyBasePlan, planAutoFix, applyAutoFix, pathCurveBounds, pathContours, normalizeVectorGeometry } from '@midas/builder-core';
 import { behaviorPanelHtml, codeBundle, codeDownloads } from './behaviorPanel.js';
 import { icon } from './uiIcons.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
@@ -157,8 +157,12 @@ function joinItems(d, kids) {
     }
     for (const n of d.nodes) {
         const corners = squared.get(n);
-        if (corners?.length) n.squareCorners = corners;
-        else if (n.squareCorners) delete n.squareCorners;
+        // Touched on a change: the drawing caches are keyed by the layer's version.
+        if (String(corners ?? '') !== String(n.squareCorners ?? '')) {
+            if (corners?.length) n.squareCorners = corners;
+            else delete n.squareCorners;
+            d.touch(n, { structure: false, record: false });
+        }
         if (onTop.has(n)) n.stackTop = true;
         else if (n.stackTop) delete n.stackTop;
     }
@@ -8211,7 +8215,8 @@ function strokeNeedsRaster(n) {
 function needsRasterShape(n) {
     if (['text', 'group'].includes(n.type))
         return false;
-    return hasRadii(n) || strokeNeedsRaster(n) || arcActive(n);
+    // The shader draws one radius for the four corners: a squared (joined) corner needs the raster.
+    return hasRadii(n) || !!(n.squareCorners?.length && n.radius) || strokeNeedsRaster(n) || arcActive(n);
 }
 // A layer's stroke is the area the Rust core outlines: inside, centre and outside, per-side widths, dashes, joins and caps are all in that one path, filled with the stroke's paint.
 const strokeAreaPaths = new WeakMap();
@@ -23226,15 +23231,15 @@ function seedSlotPreferred(master, template) {
     for (const slot of (template.slots ?? []).filter(s => s.onlyAccepts === true && s.accepts?.length)) {
         const prop = master.cprops?.find(p => p.id === slot.id);
         if (!prop) continue;
-        const masters = doc.nodes.filter(n => n.component && slot.accepts.includes(n.behavior?.templateId)).map(n => n.id);
+        const masters = designSystemNodes().filter(n => n.component && slot.accepts.includes(n.behavior?.templateId)).map(n => n.id);
         Object.assign(prop, { onlyPreferred: true, preferred: masters });
     }
 }
 function buildDesignSystemPage(counts) {
-    const plan = planDesignSystem({ templates: [...BEHAVIOR_TEMPLATES.values()], nodes: doc.nodes });
+    const plan = planDesignSystem({ templates: [...BEHAVIOR_TEMPLATES.values()], nodes: designSystemNodes() });
     counts.problems += plan.cycles.length;
     if (plan.cycles.length) toast(`Templates that accept each other cannot be ordered: ${plan.cycles.map(c => c.join(', ')).join('; ')}.`);
-    const root = doc.nodes.find(n => !n.parentId && n.type === 'frame' && !n.component && n.name === DESIGN_SYSTEM_PAGE) ?? nodeFromSpec(rootSpec(), null);
+    const root = designSystemRoot() ?? nodeFromSpec(rootSpec(), null);
     // The icons come first, so the default icon exists when the masters are completed: the set's icons the file lacks (by name, or by a default icon it already has),
     // in the Icons section before the template sections. An icon that is there is never touched.
     const iconPlan = planIcons({ pages: doc.data.pages, roles: iconRolesOf([...BEHAVIOR_TEMPLATES.values()]) });
@@ -23259,8 +23264,11 @@ function buildDesignSystemPage(counts) {
             if (master) {
                 // A master that is there is completed through the generator with its own binding (its missing parts) and Auto Fix; nothing of it is replaced.
                 counts.present++;
-                applyTemplateNodes(master, template, master.behavior);
-                counts.variables += fixMaster(master, template);
+                // One the designer moved or renamed out of the gathered sections is completed where it is.
+                onPage(pageOfNode(master.id)?.id, () => {
+                    applyTemplateNodes(master, template, master.behavior);
+                    counts.variables += fixMaster(master, template);
+                });
                 continue;
             }
             counts.created++;
@@ -23291,8 +23299,8 @@ function buildDesignSystemPage(counts) {
     counts.problems += diagnoseDocument(doc.data).filter(f => ids.has(f.nodeId) && (f.severity === 'error' || f.severity === 'warning')).length;
 }
 /**
- * Generate Design System: the base variables, then a master of every registered template on the "Design System" page (made when missing), each completed and
- * bound by Auto Fix. Running it again adds only what is missing. One undo step.
+ * Generate Design System: the base variables, then a master of every registered template on its component's page under the "Design System" page (both made when
+ * missing), each completed and bound by Auto Fix. Running it again adds only what is missing. One undo step.
  */
 let designSystemRunning = false;
 async function generateDesignSystem() {
@@ -23325,10 +23333,73 @@ async function generateDesignSystem() {
     }
 }
 const DESIGN_SYSTEM_LABEL = 'Generate Design System';
-/** What a Design System run can change: the variables and the Design System page, without the layer version counters. */
+/** A page's layers grouped by parent, siblings in their order: how the flat list interleaves them is no change. */
+function bySiblings(nodes) {
+    return [...nodes].sort((a, b) => String(a.parentId).localeCompare(String(b.parentId)));
+}
+/** What a Design System run can change: the variables, the Design System page and its pages, without the layer version counters. */
 function designSystemContent() {
     const page = doc.data.pages.find(p => p.name === DESIGN_SYSTEM_PAGE);
-    return JSON.stringify([doc.data.variables, page?.nodes ?? null], (key, value) => (key === 'version' ? undefined : value));
+    const pages = page ? [page, ...doc.data.pages.filter(p => p.parentId === page.id)].map(p => [p.name, bySiblings(p.nodes)]) : null;
+    return JSON.stringify([doc.data.variables, pages], (key, value) => (key === 'version' ? undefined : value));
+}
+/** The layers of the Design System page (the current one) and of its pages: where its masters are looked for. */
+function designSystemNodes() {
+    return doc.data.pages.filter(p => p.id === doc.data.pageId || p.parentId === doc.data.pageId).flatMap(p => p.nodes);
+}
+/** The root frame of the Design System on the current page, when it is there. */
+function designSystemRoot() {
+    return doc.nodes.find(n => !n.parentId && n.type === 'frame' && !n.component && n.name === DESIGN_SYSTEM_PAGE);
+}
+/** Moves sections, with all they hold, from one page to a frame on another; the layers keep their order. */
+function moveSections(from, sectionIds, to, parentId) {
+    if (!sectionIds.length) return;
+    const moved = new Set(onPage(from.id, () => sectionIds.flatMap(id => [id, ...doc.descendants(id).map(n => n.id)])));
+    const layers = from.nodes.filter(n => moved.has(n.id));
+    for (const n of layers) if (sectionIds.includes(n.id)) n.parentId = parentId;
+    from.nodes = from.nodes.filter(n => !moved.has(n.id));
+    to.nodes.push(...layers);
+    // Each page's indexes and undo snapshot are renewed.
+    for (const page of [from, to]) onPage(page.id, () => doc.refresh());
+}
+/** The section frames under the current page's root that are the Design System's, with the page each belongs on. */
+function designSystemSections() {
+    const root = designSystemRoot();
+    if (!root) return [];
+    const templates = [...BEHAVIOR_TEMPLATES.values()];
+    return doc.children(root.id).filter(c => c.type === 'frame' && !c.component)
+        .map(c => ({ id: c.id, page: designSystemPageName(templates, c.name) })).filter(c => c.page);
+}
+/** Before a run: every section comes back to the Design System page, where the whole run works on one page. */
+function gatherSections(work) {
+    for (const page of doc.data.pages.filter(p => p.parentId === work.id)) {
+        const ids = onPage(page.id, () => designSystemSections().map(c => c.id));
+        if (!ids.length) continue;
+        const root = onPage(work.id, () => designSystemRoot() ?? nodeFromSpec(rootSpec(), null));
+        moveSections(page, ids, work, root.id);
+    }
+}
+/** After a run: each section goes to its component's page, a child of the Design System page; the emptied root goes. */
+function spreadSections(work) {
+    const sections = onPage(work.id, designSystemSections);
+    const names = [...new Set(sections.map(c => c.page))].sort((a, b) => designSystemPageRank(a) - designSystemPageRank(b));
+    for (const name of names) {
+        let page = doc.data.pages.find(p => p.parentId === work.id && p.name === name);
+        if (!page) {
+            page = { id: uid(), name, nodes: [], parentId: work.id };
+            doc.data.pages.push(page);
+        }
+        const root = onPage(page.id, () => designSystemRoot() ?? nodeFromSpec(rootSpec(), null));
+        moveSections(work, sections.filter(c => c.page === name).map(c => c.id), page, root.id);
+        onPage(page.id, applyAllLayouts);
+    }
+    onPage(work.id, () => {
+        const root = designSystemRoot();
+        if (root && !doc.children(root.id).length) {
+            work.nodes = work.nodes.filter(n => n !== root);
+            doc.refresh();
+        }
+    });
 }
 function runDesignSystem() {
     const counts = { variables: 0, icons: 0, iconsPresent: 0, created: 0, present: 0, problems: 0 };
@@ -23340,11 +23411,15 @@ function runDesignSystem() {
             doc.data.pages.push(page);
         }
         counts.variables += applyBasePlan(varStore(), planFromSnapshot(BASE_SNAPSHOT), uid).items;
-        onPage(page.id, () => buildDesignSystemPage(counts));
+        gatherSections(page);
+        // Laid out before the sections leave: only the page a commit is on is laid out by it.
+        onPage(page.id, () => { buildDesignSystemPage(counts); applyAllLayouts(); });
+        spreadSections(page);
+        doc.refresh();
     });
     // An edit the commit backstop rolled back has said why ("Not applied: ..."): the page is gone, and no summary or page switch may cover that reason.
     if (!page || !doc.data.pages.some(p => p.id === page.id)) return;
-    switchPage(page.id);
+    switchPage((doc.data.pages.find(p => p.parentId === page.id) ?? page).id);
     toast(designSystemSummary(counts));
 }
 document.addEventListener('click', e => {
@@ -25941,7 +26016,7 @@ invalidate();
 // Explicit, inspectable automation surface. This is the same model and command path used by the UI.
 // A file opened at start is mounted with its libraries too (the boot path builds the document without loadIntoEditor).
 libMountUsed(doc.data).catch(e => console.warn('Mounting the libraries failed', e));
-window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, ready: true, version: '0.1.0' };
+window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, ready: true, version: '0.1.0' };
 
 $('#open-variables')?.addEventListener('click', () => toggleVarsWindow());
 $('#go-home').addEventListener('click', () => showHome());

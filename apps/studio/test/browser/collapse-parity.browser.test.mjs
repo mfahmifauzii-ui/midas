@@ -22,7 +22,7 @@ async function frameWithRoom(page, id, room) {
     await page.evaluate(id => window.midas.select([id]), id);
 }
 
-const itemsOf = (page, id) => page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.isInstance && window.midas.doc.get(n.sourceId)?.behavior?.templateId === 'antd-collapse-panel').map(n => n.id), id);
+const itemsOf = (page, id) => page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-collapse-panel').map(n => n.id), id);
 
 test('a created Collapse measures the same on the canvas and in Play at every Size, closed, within 0.5px', async t => {
     const stop = await ensureDevServers();

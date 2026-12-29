@@ -12,7 +12,7 @@ const boxRows = (page, id) => page.evaluate(id => {
     const collections = doc.data.variables?.collections ?? [];
     const box = doc.descendants(id).find(n => n.propBind?.slot === 'items');
     return doc.children(box.id).map(c => {
-        const master = doc.get(c.sourceId) ?? null;
+        const master = window.midas.componentById(c.sourceId) ?? null;
         const sizeCollection = master?.behavior?.variables?.size;
         const modeId = c.varModes?.[sizeCollection];
         return {

@@ -196,3 +196,37 @@ test('a master gets a rest fill only when its template maps one: the rest are tr
         if (template.display.root?.fill === undefined) assert.deepEqual(master.fills, [], `${template.id} root has no fill`);
     }
 });
+
+// ---- a page per component ----
+test('each component has its page under the Design System page, every layer keeps its parent, and a second run changes nothing', () => {
+    const replay = run();
+    const { doc } = replay;
+    const root = doc.data.pages.find(p => p.name === DESIGN_SYSTEM_PAGE);
+    const pages = doc.data.pages.filter(p => p.parentId === root.id);
+    assert.equal(pages[0].name, 'Icons');
+    assert.deepEqual(root.nodes, [], 'nothing stays on the parent page');
+    const all = doc.data.pages.flatMap(p => p.nodes);
+    assert.equal(new Set(all.map(n => n.id)).size, all.length, 'no id twice');
+    for (const page of pages) {
+        const ids = new Set(page.nodes.map(n => n.id));
+        for (const n of page.nodes) assert.ok(!n.parentId || ids.has(n.parentId), `${page.name}: ${n.name} lost its parent`);
+    }
+    for (const template of TEMPLATES.values()) {
+        const holding = pages.filter(p => p.nodes.some(n => n.component && n.behavior?.templateId === template.id));
+        assert.deepEqual(holding.map(p => p.name), [core.designSystemPageName([...TEMPLATES.values()], template.name)], template.id);
+    }
+    const before = replay.designSystemContent();
+    replay.runDesignSystem();
+    assert.ok(replay.designSystemContent() === before, 'the second run changed something');
+});
+
+test('a master the designer moved or renamed out of its section is not built a second time', () => {
+    const replay = run();
+    const { doc } = replay;
+    const button = doc.data.pages.find(p => p.name === 'Button');
+    button.nodes.find(n => !n.parentId).name = 'My board';
+    button.nodes.find(n => n.component && n.behavior?.templateId === 'button').parentId = null;
+    replay.runDesignSystem();
+    const masters = doc.data.pages.flatMap(p => p.nodes).filter(n => n.component && n.behavior?.templateId);
+    assert.equal(masters.length, TEMPLATES.size);
+});
