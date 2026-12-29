@@ -78,14 +78,14 @@ export const DIALOG = {
         { id: 'skeleton', name: 'Skeleton', description: 'The Skeleton shown while loading', holds: 'instance', min: 0, max: 1, accepts: ['antd-skeleton'], onlyAccepts: true, fill: true, layout: 'vertical', parent: 'loadingBox', seed: [{ template: 'antd-skeleton', props: { type: 'paragraph' }, fill: true }] },
     ],
     tokens: {
-        fromSize: ['maskBg', 'bg', 'fg', 'fgSecondary', 'closeFg', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography', ...COLOUR.tokens],
+        fromSize: ['maskBg', 'bg', 'fg', 'fgSecondary', 'closeFg', 'shadow', 'padding', 'paddingY', 'gap', 'radius', 'iconSize', 'closeSize', 'titleTypography', 'bodyTypography', 'bodyIndent', 'bodyIndentOn', ...COLOUR.tokens],
     },
     tokenKinds: {
         ...COLOUR.kinds,
         maskBg: 'color',
         bg: 'color', fg: 'color', fgSecondary: 'color', closeFg: 'color', shadow: 'effect',
         padding: 'length', paddingY: 'length', gap: 'length', radius: 'length', iconSize: 'length', closeSize: 'length',
-        titleTypography: 'typography', bodyTypography: 'typography',
+        titleTypography: 'typography', bodyTypography: 'typography', bodyIndent: 'length', bodyIndentOn: 'length',
     },
     // The metrics are the Size ladder (xs to xl): padding, gap, the close icon and the typography. Font and radius follow the same Midas steps as Card and Alert.
     tokenRoles: {
@@ -102,13 +102,16 @@ export const DIALOG = {
         radius: roleLadder(['radius-sm', 'radius', 'radius-lg', 'radius-lg', 'radius-xl']),
         iconSize: roleLadder(['icon-xs', 'icon-sm', 'icon-md', 'icon-lg', 'icon-xl']),
         // The close is as big as the title's font size at each step (title: 14, 14, 16, 20, 20), so it reads as part of the title line.
+        // antd indents the content under the title while a type's icon leads it (the icon and its gap).
+        bodyIndent: 'padding-none',
+        bodyIndentOn: spaceLadder([16, 20, 24, 28, 32]),
         closeSize: roleLadder(['icon-md', 'icon-md', 'icon-lg', 'icon-xl', 'icon-xl']),
         titleTypography: roleLadder(['text-base-strong', 'text-base-strong', 'text-lg-strong', 'text-xl-strong', 'text-xl-strong']),
         bodyTypography: roleLadder(['text-sm', 'text-sm', 'text-base', 'text-lg', 'text-xl']),
     },
-    persistentStates: { loading: { prop: 'loading', tokens: {}, marker: true }, ...COLOUR.states },
+    persistentStates: { loading: { prop: 'loading', tokens: {}, marker: true }, iconShown: { prop: 'iconShown', marker: true, tokens: { bodyIndent: 'bodyIndentOn' } }, ...COLOUR.states },
     previewStates: {},
-    statePseudo: { loading: '[data-loading]', ...COLOUR.pseudo },
+    statePseudo: { loading: '[data-loading]', iconShown: '[data-icon-shown]', ...COLOUR.pseudo },
     parts: [],
     playOnly: [],
     press: [{ slot: 'closer', dismiss: true }],
@@ -121,6 +124,7 @@ export const DIALOG = {
     // The export's `open` draws the panel over this mask (modal-export.js).
     modal: { mask: 'maskBg', place: 'center' },
     display: {
+        body: { paddingStart: 'bodyIndent' },
         root: { fill: 'bg', radius: 'radius', shadow: 'shadow', paddingX: 'padding', paddingY: 'paddingY', gap: 'gap' },
         header: { gap: 'gap' },
         // The gap between the footer's buttons is the Size step, as the header's is.

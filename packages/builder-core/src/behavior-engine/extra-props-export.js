@@ -61,14 +61,6 @@ const FEATURES = [
             out.replace('onChange?.(next === "" ? null : Number(next));', 'onChange?.(next === "" ? null : stringMode ? next : Number(next));').replace(/onChange\?: \(value: number \| null\) => void;/, 'onChange?: (value: any) => void;')),
     },
     {
-        // antd's confirm: under a type's icon the content starts where the title does.
-        on: t => t.modal?.place === 'center' && t.props.type !== undefined,
-        params: [],
-        lines: [],
-        jsx: (t, out) => out,
-        css: id => `.${id}:has(.${id}-icon) .${id}-body {\n  padding-inline-start: 34px;\n}\n`,
-    },
-    {
         // antd's ellipsis extras, on the text that expands.
         on: t => !!t.element.editable,
         params: ['symbol', 'suffix', 'tooltip', 'collapsible'],
