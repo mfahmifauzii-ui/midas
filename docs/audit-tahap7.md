@@ -147,8 +147,8 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Komponen | Belum ada |
 |---|---|
 | Button | Tidak ada (`href`, `target`, `block`, `autoInsertSpace` selesai di export 2026-12-28) |
-| Input / Search | `count`, Search dengan tombol berteks. Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
-| InputNumber | `stringMode`, ikon stepper (`formatter`, `parser`, `decimalSeparator`, `changeOnBlur`, `changeOnWheel` selesai di export 2026-12-28) |
+| Input / Search | Tidak ada (`count` selesai di export 2026-12-29; tombol Search berteks = Button yang diisi host lewat `children`). Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
+| InputNumber | Tidak ada (`stringMode`, `upIcon`, `downIcon` selesai di export 2026-12-29) |
 | Autocomplete | TextArea, opsi berkelompok (`options`, `filterOption`, `onSearch`, `onSelect`, `notFoundContent`, `defaultActiveFirstOption`, `backfill`, buka/tutup dan keyboard selesai di export 2026-12-28) |
 | Select | Tidak ada (`popupRender`, `defaultOpen`, `fieldNames`, `labelInValue`, `labelRender`, `optionLabelProp` selesai di export 2026-12-28) |
 | Cascader | `Cascader.Panel`, `expandIcon` (`popupRender`, `fieldNames`, `loadData` selesai di export 2026-12-28) |
@@ -156,18 +156,18 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` (`renderExtraFooter` selesai di export 2026-12-29) |
 | Calendar | `cellRender`, `headerRender`, `showWeek` (`validRange` selesai di export 2026-12-28, `disabledDate` sudah ada) |
 | FormItem | (`hidden`, `valuePropName`, `normalize`, `dependencies`, `noStyle`, `labelCol`/`wrapperCol` selesai di export 2026-12-28; `validator` sinkron mengembalikan true/false, bukan Promise) |
-| Avatar | `gap`, `srcSet`, `crossOrigin`, `draggable`: gambar adalah background CSS (`alt`, `onError` selesai di export 2026-12-28) |
+| Avatar | Tidak ada (`gap`, `srcSet`, `crossOrigin`, `draggable` selesai di export 2026-12-29: `<img>` di atas latar) |
 | List | `grid` di canvas dan Play, breakpoint `grid` (`itemLayout` selesai 2026-12-28) |
-| Card | `Card.Grid`, `tabList` sebagai data |
+| Card | Tidak ada (`tabList`, `activeTabKey`, `tabBarExtraContent`, `CardGrid` selesai di export 2026-12-29) |
 | Breadcrumb | (`items`, `params`, `itemRender`, `path`, menu per item, dropdown truncated selesai di export 2026-12-28) |
-| Anchor | link bersarang (`items`, `onChange`, `href`, `affix`, `offsetTop`, `targetOffset`, `bounds`, `getContainer`, `getCurrentAnchor`, ikut posisi gulir selesai di export 2026-12-28) |
+| Anchor | Tidak ada (link bersarang lewat `items[].children` selesai di export 2026-12-29) |
 | Tree (tampilan) | `blockNode`, `draggable`, garis leluhur, DirectoryTree (`defaultExpandAll` sudah ada di export) |
 | Typography | ellipsis `suffix`, `tooltip`, `symbol`, `collapsible`; tepi bawah kbd (`editable` selesai di export 2026-12-28) |
-| Dialog | isi belum menjorok di bawah judul seperti `Modal.confirm` (ikon per `type`, `Dialog.confirm` statis dan `useDialog()` selesai 2026-12-28) |
-| Drawer | `push`, `resizable` (`loading` selesai 2026-12-28 di canvas, Play, export; `extra` di export) |
+| Dialog | Tidak ada di export (isi menjorok di bawah judul saat ber-`type`, 2026-12-29; canvas dan Play belum) |
+| Drawer | Tidak ada (`push`, `resizable` selesai di export 2026-12-29) |
 | Spin | Tidak ada (`percent` 'auto', `indicator`, membungkus isi selesai di export 2026-12-28) |
 | Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |
-| Progress | `percentPosition` type `inner`; `strokeWidth` baru untuk line, circle belum (`percentPosition.align` selesai di export 2026-12-28) |
+| Progress | Tidak ada (`percentPosition` `inner`, `strokeWidth` circle selesai di export 2026-12-29) |
 | Upload | `itemRender`, `progress` (tampilan) (`fileList`, `onChange`, `beforeUpload`, `action`, `customRequest`, `onRemove`, `withCredentials` selesai di export 2026-12-28) |
 | Layout Sider | logo belum menyempit di canvas; `zeroWidthTriggerStyle` (`collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`, `onCollapse` selesai di export 2026-12-28) |
 | Contoh | demo Alert banner marquee, demo Checkbox "check all" |

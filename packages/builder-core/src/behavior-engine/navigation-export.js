@@ -142,7 +142,12 @@ export function anchorJsx(jsx) {
         "    window.history.pushState(null, '', href);",
         '  };',
     ].join('\n');
-    return jsx
+    // antd's nested links: drawn flat in order, each a step in.
+    const nested = jsx
+        .replace('export type AnchorEntry = { ', 'export type AnchorEntry = { children?: AnchorEntry[]; level?: number; ')
+        .replace('const data = dataOf<AnchorEntry>(items);', "const flat = (list: AnchorEntry[], level: number): AnchorEntry[] => list.flatMap(o => [{ ...o, level }, ...flat(o.children ?? [], level + 1)]);\n  const tree = dataOf<AnchorEntry>(items);\n  const data = tree ? flat(tree, 0) : undefined;")
+        .replace('<AnchorLink key={o.key} ', '<AnchorLink key={o.key} style={o.level ? { paddingInlineStart: o.level * 16 } : undefined} ');
+    return nested
         .replace(chosen[0], () => `  const current = ${chosen[1]};\n  const chosen = getCurrentAnchor ? (data ?? []).filter(o => o.href === getCurrentAnchor(data?.find(d => d.key === current[0])?.href ?? '')).map(o => o.key) : current;\n`)
         .replace(choose[0], () => `${choose[0]}${follow}\n`)
         .replace('if (!o.disabled) press(o.key);', 'if (!o.disabled) { press(o.key); scrollToTarget(o.href, e); }')

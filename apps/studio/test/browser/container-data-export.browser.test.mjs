@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list', 'antd-select-option', 'antd-select'];
+const IDS = ['antd-card', 'inputnumber', 'antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list', 'antd-select-option', 'antd-select'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -46,6 +46,8 @@ import { Button } from './Button.tsx';
 import { Dialog, useDialog } from './Dialog.tsx';
 import { Drawer } from './Drawer.tsx';
 import { Avatar } from './Avatar.tsx';
+import { Card, CardGrid } from './Card.tsx';
+import { InputNumber } from './InputNumber.tsx';
 import { Upload } from './Upload.tsx';
 import { Layout } from './Layout.tsx';
 import { Text } from './Text.tsx';
@@ -61,6 +63,17 @@ window.Dialog = Dialog;
 function Asker() {
   const [modal, holder] = useDialog();
   return <>{holder}<button id="ask" onClick={() => modal.confirm({ title: 'Delete it?', content: 'For good.', onOk: () => { window.asked = 'ok'; }, onCancel: () => { window.asked = 'cancel'; } })}>ask</button><button id="tell" onClick={() => modal.info({ title: 'Done' })}>tell</button></>;
+}
+function More() {
+  return (<div style={{ width: 400 }}>
+    <Card id="tabbed" tabList={[{ key: 'a', label: 'First tab' }, { key: 'b', label: 'Second tab' }]} onTabChange={(k) => say('tab:' + k)} />
+    <Card id="grids" body={<><CardGrid>one</CardGrid><CardGrid>two</CardGrid><CardGrid>three</CardGrid></>} />
+    <Input id="counted" defaultValue="abcd" count={{ show: true, max: 3 }} />
+    <InputNumber id="stringy" defaultValue="1.5" stringMode upIcon={<b>up</b>} onChange={(v) => say(typeof v + ':' + v)} />
+    <Progress id="inner" type="line" percent={60} percentPosition={{ type: 'inner' }} />
+    <Anchor id="nestedAnchor" items={[{ key: '1', title: 'Parent', href: '#p', children: [{ key: '2', title: 'Child', href: '#c' }] }]} />
+    <Avatar id="draggy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" draggable={false} content="image" />
+  </div>);
 }
 function Modals() {
   const [dialog, setDialog] = useState(false);
@@ -92,6 +105,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
     <FormItem name="city" normalize={v => String(v).toUpperCase()} label="City" rules={[{ required: true, message: 'Say where' }]}><Input id="city" /></FormItem>
     <FormItem id="hid" hidden label="Secret"><Input /></FormItem>
   </Form>
+  <More />
   <Modals />
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
   <Button id="off" href="#there" disabled label="Off" />
@@ -483,3 +497,21 @@ test('Spin percent auto creeps up; Progress percentPosition centres the text und
     assert.ok(Math.abs((text.left + text.right) / 2 - (rail.left + rail.right) / 2) < 1);
     assert.deepEqual(page.errors, []);
 });
+
+test('Card tabList and Grid, Input count, InputNumber stringMode, Progress inner, nested Anchor, Avatar draggable', async () => {
+    await page.locator('#tabbed [role="tab"]').nth(1).click();
+    assert.equal(await page.locator('#tabbed [role="tab"]').nth(1).getAttribute('aria-selected'), 'true');
+    const tops = await page.locator('#grids .antd-card-grid').evaluateAll(n => n.map(x => Math.round(x.getBoundingClientRect().top)));
+    assert.equal(new Set(tops).size, 1, String(tops));
+    assert.equal(await page.locator('#counted .input-count').textContent(), '4 / 3');
+    assert.equal(await page.locator('#counted .input-count').getAttribute('data-exceed'), 'true');
+    assert.equal(await page.locator('#stringy b').first().textContent(), 'up');
+    await page.locator('#stringy input').fill('2.50');
+    await page.locator('#stringy input').blur();
+    assert.equal(await page.locator('#inner .antd-progress-innerText').textContent(), '60%');
+    const x = i => page.locator('#nestedAnchor a').nth(i).evaluate(n => parseFloat(getComputedStyle(n).paddingInlineStart));
+    assert.equal(await x(1), 16);
+    assert.equal(await page.locator('#draggy .antd-avatar-img').getAttribute('draggable'), 'false');
+    assert.deepEqual(page.errors, []);
+});
+

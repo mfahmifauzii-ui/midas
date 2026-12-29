@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { TEMPLATES } from '../src/behavior-engine/registry.js';
+import { generateComponent, componentNameOf } from '../src/behavior-engine/codegen.js';
+import { modelFor } from './helpers/box-template.js';
+
+const exportOf = id => {
+    const t = TEMPLATES.get(id), m = modelFor(t), name = componentNameOf(t);
+    const out = generateComponent(m.template, m.binding, m.variables, name, m.frame, x => m.created.filter(n => n.parentId === x), { composed: o => modelFor(TEMPLATES.get(o)).binding });
+    return { tsx: out.files[`${name}.tsx`], css: out.files[`${name}.css`] };
+};
+
+const CASES = {
+    'antd-avatar': [/gap = 4, srcSet, crossOrigin, draggable/, /className="antd-avatar-img"/, /scale\(/],
+    'antd-card': [/className="antd-card-tabList" role="tablist"/, /export function CardGrid/, /onTabChange\?\.\(o\.key\)/],
+    'antd-progress': [/antd-progress-innerText/, /100 - 2 \* strokeWidth/, /data-percent-inner/],
+    input: [/count\?\.exceedFormatter/, /data-exceed=/],
+    inputnumber: [/stringMode \? next : Number\(next\)/, /upIcon \?\? <svg/, /downIcon \?\? <svg/],
+    'antd-drawer': [/antd-drawer-resizer/, /--antd-drawer-push/, /data-no-push/],
+    'antd-anchor': [/children\?: AnchorEntry\[\]/, /paddingInlineStart: o\.level \* 16/],
+};
+
+for (const [id, patterns] of Object.entries(CASES)) {
+    test(`${id} exports its extra antd props`, () => {
+        const { tsx, css } = exportOf(id);
+        for (const pattern of patterns) assert.match(tsx, pattern);
+        assert.ok(css.length > 0);
+    });
+}

@@ -100,6 +100,7 @@ export const INPUT = inputFamily({
         },
         press: [{ slot: 'eyeBox', toggleState: 'revealed' }, { slot: 'resizeHandle', resize: true }],
         // The export also carries Input.Password and Input.TextArea, as antd does.
+        element: { ...INPUT_BASE.element, count: true },
         subcomponents: [{ name: 'Password', props: { kind: 'password' } }, { name: 'TextArea', props: { kind: 'textarea' } }],
     },
 });

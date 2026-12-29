@@ -37,6 +37,7 @@ export const INPUTNUMBER = inputFamily({
         display: { root: ['paddingX'] },
     },
     added: {
+        element: { ...INPUT.element, stepper: true },
         isControl: true,
         anatomy: [
             { id: 'minusBox', ...SIDE, strokeSides: 'right' },

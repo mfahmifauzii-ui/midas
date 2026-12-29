@@ -5,9 +5,12 @@
 // `element.grid` the items box antd's List grid lays out in columns, `element.strokeParts` the parts a line's strokeWidth sizes, `element.editable` the text label antd's editable turns into a field.
 import { anchorJsx, anchorPropLines, ANCHOR_PARAMS, crumbsCss, crumbsJsx, CRUMB_PARAMS, crumbPropLines } from './navigation-export.js';
 
+import { extraJsx, extraParamsOf, extraPropLinesOf, extraRules } from './extra-props-export.js';
+
 const extraOf = template => template.modal?.place === 'side';
 
 export const codeParamsOf = template => [
+    ...extraParamsOf(template),
     ...(template.element.autoSpace ? ['autoInsertSpace = true'] : []),
     ...(template.element.picture ? ['alt', 'onError'] : []),
     ...(extraOf(template) ? ['extra'] : []),
@@ -29,6 +32,7 @@ export const codeParamsOf = template => [
 export const codePropNamesOf = template => codeParamsOf(template).map(p => p.split(/[ :]/)[0]);
 
 export const codePropLinesOf = template => [
+    ...extraPropLinesOf(template),
     ...(template.element.autoSpace ? ["  /** antd's autoInsertSpace: a space between a label's two Chinese characters. */", '  autoInsertSpace?: boolean;'] : []),
     ...(template.element.picture ? ['  alt?: string;', '  /** The picture did not load. */', '  onError?: () => void;'] : []),
     ...(extraOf(template) ? ['  extra?: ReactNode;'] : []),
@@ -51,7 +55,9 @@ export const codePropLinesOf = template => [
     ...(template.element.scrollSpy ? anchorPropLines : []),
 ];
 
-export function codePropsJsx(template, jsx) {
+export const codePropsJsx = (template, jsx) => extraJsx(template, ownJsx(template, jsx));
+
+function ownJsx(template, jsx) {
     const { autoSpace, picture } = template.element, id = template.id;
     let out = jsx;
     if (autoSpace) {
@@ -141,7 +147,9 @@ export function codePropsJsx(template, jsx) {
 }
 
 /** The rules those props need beside the component's own. */
-export function codePropRules(template, css) {
+export const codePropRules = (template, css) => extraRules(template, ownRules(template, css));
+
+function ownRules(template, css) {
     const id = template.id;
     const footer = template.element.extraFooter;
     if (footer) return [css, `.${id}-${footer}:has(> .${id}-extraFooter) {\n  flex-wrap: wrap;\n}\n.${id}-extraFooter {\n  flex-basis: 100%;\n  box-sizing: border-box;\n  padding: 4px 12px;\n}\n`].join('\n');

@@ -79,7 +79,7 @@ function sourceOf(template) {
 }
 
 test('the export passes the placeholder only while the value is empty and not readOnly', () => {
-    assert.match(sourceOf(input), /<Control className="input-value" value=\{value\} onChange=\{\(e\) => \{ setInnerValue\(e\.target\.value\); onChange\?\.\(e\); \}\} placeholder=\{String\(value \?\? ""\) === "" && readOnly !== true \? placeholder : undefined\}/);
+    assert.match(sourceOf(input), /<Control className="input-value" value=\{value\} onChange=\{\(e\) => \{ [^\n]*?setInnerValue\(e\.target\.value\); onChange\?\.\(e\); \}\} placeholder=\{String\(value \?\? ""\) === "" && readOnly !== true \? placeholder : undefined\}/);
 });
 
 test('without the rule the export passes the placeholder plainly: the rule is the schema\'s, not the engine\'s', () => {

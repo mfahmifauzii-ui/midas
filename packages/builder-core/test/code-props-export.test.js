@@ -6,8 +6,8 @@ import { TEMPLATES } from '../src/behavior-engine/registry.js';
 
 test('each template asks for its own props', () => {
     assert.deepEqual(codeParamsOf(TEMPLATES.get('button')), ['autoInsertSpace = true']);
-    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-avatar')), ['alt', 'onError']);
-    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-drawer')), ['extra']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-avatar')), ['gap = 4', 'srcSet', 'crossOrigin', 'draggable', 'alt', 'onError']);
+    assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-drawer')), ['push = true', 'resizable', 'extra']);
     assert.deepEqual(codeParamsOf(TEMPLATES.get('antd-dialog')), []);
 });
 

@@ -35,7 +35,7 @@ export const CARD = {
     name: 'Card',
     primarySlot: 'title',
     sampleProps: { title: 'Card title' },
-    element: { tag: 'div', attrs: {}, blockClickProps: [] },
+    element: { tag: 'div', attrs: {}, blockClickProps: [], tabList: true },
     // The box's containers, in render order: the head, the cover, the body, the actions bar. Each optional container is made while its prop is on.
     anatomy: [
         // The cover is a frame drawn as a picture (an image slot), above the head or below it: one container for each place, there while Cover is on and its position holds.
