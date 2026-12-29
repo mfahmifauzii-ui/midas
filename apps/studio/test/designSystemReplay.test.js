@@ -230,3 +230,25 @@ test('a master the designer moved or renamed out of its section is not built a s
     const masters = doc.data.pages.flatMap(p => p.nodes).filter(n => n.component && n.behavior?.templateId);
     assert.equal(masters.length, TEMPLATES.size);
 });
+
+test('the Layout has a Full Sider example beside its demo: the sider alone, a Layout with the header and footer in its content; a second run adds no other', () => {
+    const replay = run();
+    const { doc } = replay;
+    const nodes = () => doc.data.pages.flatMap(p => p.nodes);
+    const master = nodes().find(n => n.component && n.behavior?.templateId === 'antd-layout');
+    const examples = () => nodes().filter(n => n.isInstance && n.sourceId === master.id && n.name === 'Full Sider');
+    assert.equal(examples().length, 1);
+    const [outer] = examples();
+    assert.equal(outer.behavior.props.hasHeader, false);
+    assert.equal(outer.behavior.props.hasFooter, false);
+    const under = id => nodes().filter(n => n.parentId === id).flatMap(n => [n, ...under(n.id)]);
+    const inner = under(outer.id).filter(n => n.isInstance && n.sourceId === master.id);
+    assert.equal(inner.length, 1, 'one Layout in the content');
+    assert.equal(inner[0].behavior.props.hasSider, false);
+    assert.equal(inner[0].layoutSizingH, 'fill');
+    const content = nodes().find(n => n.id === inner[0].parentId);
+    assert.equal(content.propBind?.slot, 'content');
+    assert.equal(nodes().filter(n => n.parentId === content.id).length, 1, 'the Content it was seeded with is gone');
+    replay.runDesignSystem();
+    assert.equal(examples().length, 1);
+});

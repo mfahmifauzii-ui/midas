@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
+import { createFromPanel, frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
 
 // The canvas shows about 840px between its panels, so the 1200 wide parts are made 600 wide (their width is the node's own).
 const WIDTH = 600;
@@ -215,4 +215,30 @@ test('a Layout takes a right sider, a header menu and a nested Layout, and they 
     await measure('nested');
     assert.deepEqual(errors, [], 'console errors');
     assert.deepEqual(failures, [], 'canvas and Play differ');
+});
+
+// Generate Design System itself: its ready-made Full Sider beside the Layout's demo (antd's full height sider, a Layout in a Layout).
+test('Generate Design System makes a Full Sider Layout: the sider stands beside the header, the content and the footer', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'full-sider.midas' }));
+    await createFromPanel(page, 'antd-layout');
+    const at = await page.evaluate(() => {
+        const home = window.midas.doc.data.pages.find(p => p.nodes.some(n => n.name === 'Full Sider'));
+        window.midas.switchPage(home.id);
+        const d = window.midas.doc, outer = d.nodes.find(n => n.name === 'Full Sider'), all = d.descendants(outer.id);
+        const inner = all.find(n => n.isInstance && n.sourceId === outer.sourceId), under = d.descendants(inner.id);
+        window.midas.select([outer.id]);
+        const h = (list, name) => Math.round(list.find(n => n.name === name)?.h ?? -1);
+        return { id: outer.id, sider: h(all, 'siderBox'), column: Math.round(inner.h), header: h(under, 'headerBox'), footer: h(under, 'footerBox'), siders: all.filter(n => n.name === 'siderBox').length };
+    });
+    await settle(page, 8);
+    await page.screenshot({ path: `${ARTIFACTS}/full-sider.png` });
+    assert.equal(at.siders, 1, JSON.stringify(at));
+    assert.ok(at.header > 0 && at.footer > 0, `the header and footer are beside the sider: ${JSON.stringify(at)}`);
+    assert.equal(at.sider, at.column, `the sider stands the full height: ${JSON.stringify(at)}`);
+    assert.deepEqual(errors, [], 'console errors');
 });

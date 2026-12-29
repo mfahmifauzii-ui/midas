@@ -93,7 +93,7 @@ export class FakeDoc {
 
 /** The functions of midas.js the replay runs, in no particular order (function declarations hoist). */
 const FUNCTIONS = [
-    'runDesignSystem', 'designSystemRoot', 'moveSections', 'designSystemSections', 'gatherSections', 'spreadSections', 'designSystemNodes', 'designSystemContent', 'bySiblings', 'buildDesignSystemPage', 'sectionFor', 'nodeFromSpec', 'fixMaster', 'placeDemoInstance', 'applyTemplateNodes', 'pageMasterLayers', 'bindMasterTokens', 'applyAutoFixPlan',
+    'runDesignSystem', 'designSystemRoot', 'moveSections', 'designSystemSections', 'gatherSections', 'spreadSections', 'designSystemNodes', 'designSystemContent', 'bySiblings', 'buildDesignSystemPage', 'sectionFor', 'nodeFromSpec', 'fixMaster', 'placeDemoInstance', 'placeExamples', 'applyTemplateNodes', 'pageMasterLayers', 'bindMasterTokens', 'applyAutoFixPlan',
     'syncInstance', 'syncParts', 'anatomyPlanOf', 'managedLayersOf', 'containerOf', 'managedTextLayersOf', 'managedTemplateOf', 'placeAmongChildren', 'depthFirstOf',
     'applyStateBindings', 'stateBindingsOf', 'applyVariantStroke', 'copyPairsOf', 'masterDescendantsOf', 'instanceLabelOf', 'applyManagedTextBindings', 'literalTargetsOf', 'applyLiteralFields', 'placePinned', 'instanceModesOf', 'partLayersOf', 'groupLayersOf',
     'textSlotLayersOf', 'applyIconSlotBindings', 'setIconVars', 'iconVariableId', 'iconOfSlot', 'setSlotIcon', 'placeIconInSlot', 'defaultIconId', 'roleIconIds', 'setInstanceValueTo', 'exclusiveScopeOf', 'ancestorInstancesOf', 'syncSelectedWithin', 'syncBoxItemSizing', 'syncShownBy', 'syncMaxBy', 'syncSliderMarks', 'syncSegments', 'instanceModeNamesOf', 'applyTypeGlyph', 'onPage', 'componentById',

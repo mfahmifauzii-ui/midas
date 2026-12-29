@@ -84,5 +84,7 @@ export const LAYOUT = {
         chevron: { size: 'triggerIcon' },
         logoBox: { paddingX: 'logoPadding', paddingY: 'logoPadding' },
     },
+    // antd's full height sider is a Layout in a Layout: Generate Design System makes one beside the demo.
+    examples: [{ name: 'Full Sider', props: { hasHeader: false, hasFooter: false }, nest: { slot: 'content', props: { hasSider: false } } }],
     events: [],
 };

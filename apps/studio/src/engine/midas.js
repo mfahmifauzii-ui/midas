@@ -23210,7 +23210,7 @@ function fixMaster(master, template) {
     return plan.fixable ? applyAutoFixPlan(master, plan).items : 0;
 }
 /** The demo instance of a master the run created, in the master's row: the default icon in a slot that is on from the start, its layers synced. */
-function placeDemoInstance(master, template, row) {
+function placeDemoInstance(master, template, row, values = {}) {
     const varModes = {};
     for (const [prop, cid] of Object.entries(master.behavior.variables)) {
         const modes = varColl(cid)?.modes ?? [];
@@ -23218,13 +23218,31 @@ function placeDemoInstance(master, template, row) {
         const mode = modes.find(mo => mo.id === wanted || mo.name === wanted) ?? modes[0];
         if (mode) varModes[cid] = mode.id;
     }
-    const copies = instanceOf(template, master, doc.descendants(master.id), { ...template.sampleProps, ...createdIconDefaults(template, {}, defaultIconId(), roleIconIds()) }, { id: () => uid(), varModes });
+    const copies = instanceOf(template, master, doc.descendants(master.id), { ...template.sampleProps, ...values, ...createdIconDefaults(template, values, defaultIconId(), roleIconIds()) }, { id: () => uid(), varModes });
     copies[0].parentId = row.id;
     for (const n of copies) doc.add(n);
     doc.refresh();
     doc.touch(copies[0]);
     syncInstance(copies[0]);
     seedBoxes(copies[0], template);
+    return copies[0];
+}
+/** A template's ready-made arrangements (`examples`), beside its demo: an instance with the example's props, whose named slot holds an instance of the same template in place of what it was seeded with. */
+function placeExamples(master, template, row) {
+    for (const example of template.examples ?? []) {
+        const outer = placeDemoInstance(master, template, row, example.props);
+        outer.name = example.name;
+        const layer = slotLayerOf(outer, example.nest.slot);
+        const seeded = doc.children(layer.id).map(n => n.id);
+        doc.remove(seeded);
+        const inner = placeDemoInstance(master, template, layer, example.nest.props);
+        // It fills the slot as a component put there by hand does: an override, so the sync from the main component keeps it.
+        const fill = slotFillPatch(cpropOf(layer, example.nest.slot), isAutoLayout(layer) ? layer.layout : null);
+        Object.assign(inner, fill);
+        inner.overrides = { ...(inner.overrides || {}), ...fill };
+        claimSlot(layer);
+        doc.touch(inner);
+    }
 }
 /** Builds the page's content for every template of the registry, in dependency order. The page is the open one (see generateDesignSystem). */
 /** A restricted slot (its template lists the templates it accepts) starts with those masters as its preferred instances, set in the slot's own settings. */
@@ -23282,6 +23300,7 @@ function buildDesignSystemPage(counts) {
             seedSlotPreferred(master, template);
             made.push([master, template]);
             placeDemoInstance(master, template, row);
+            placeExamples(master, template, row);
         }
         catch (err) {
             throw new Error(`${template.id}: ${err?.message ?? err}`, { cause: err });

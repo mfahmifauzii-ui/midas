@@ -450,7 +450,7 @@ export function instanceOf(template, master, subtree, props, { id, varModes = {}
     const slotShownWhen = slotId => template.slots?.find(s => s.id === slotId)?.shownWhen;
     for (const n of subtree) if (n.propBind?.slot !== undefined && slotShownWhen(n.propBind.slot) !== undefined && !conditionHolds(slotShownWhen(n.propBind.slot), resolved)) hiddenGroups.add(n.id);
     for (const n of subtree) {
-        if (hiddenGroups.has(n.id) || hiddenGroups.has(n.parentId)) continue;
+        if (hiddenGroups.has(n.id) || hiddenGroups.has(n.parentId)) { hiddenGroups.add(n.id); continue; }
         // A part copy takes its visibility and text from the writes for its key; a text layer takes the text its prop writes.
         // A conditional part the props hide is not copied (parts are leaves): the instance makes it while they show it (see below).
         const skipped = n.behavior?.part !== undefined && (template.parts ?? []).some(p => p.id === n.behavior.part && p.shownWhen !== undefined) && !subtree.some(c => c.parentId === n.id) && writes.find(w => w.key === n.behavior.part && w.field === 'visible')?.value !== true;
