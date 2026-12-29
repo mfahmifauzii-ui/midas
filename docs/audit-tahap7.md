@@ -150,10 +150,10 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Input / Search | `count`, Search dengan tombol berteks. Password `visibilityToggle` sengaja tidak dibuat (ikon mata selalu ada) |
 | InputNumber | `stringMode`, ikon stepper (`formatter`, `parser`, `decimalSeparator`, `changeOnBlur`, `changeOnWheel` selesai di export 2026-12-28) |
 | Autocomplete | TextArea, opsi berkelompok (`options`, `filterOption`, `onSearch`, `onSelect`, `notFoundContent`, `defaultActiveFirstOption`, `backfill`, buka/tutup dan keyboard selesai di export 2026-12-28) |
-| Select | `popupRender` (`defaultOpen`, `fieldNames`, `labelInValue`, `labelRender`, `optionLabelProp` selesai di export 2026-12-28) |
-| Cascader | `Cascader.Panel`, `expandIcon`, `popupRender` (`fieldNames`, `loadData` selesai di export 2026-12-28) |
-| Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `renderExtraFooter`, `inputReadOnly`, `cellRender` |
-| Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` |
+| Select | Tidak ada (`popupRender`, `defaultOpen`, `fieldNames`, `labelInValue`, `labelRender`, `optionLabelProp` selesai di export 2026-12-28) |
+| Cascader | `Cascader.Panel`, `expandIcon` (`popupRender`, `fieldNames`, `loadData` selesai di export 2026-12-28) |
+| Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `cellRender` (`renderExtraFooter` selesai di export 2026-12-29; `inputReadOnly` tidak berlaku: trigger bukan input) |
+| Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` (`renderExtraFooter` selesai di export 2026-12-29) |
 | Calendar | `cellRender`, `headerRender`, `showWeek` (`validRange` selesai di export 2026-12-28, `disabledDate` sudah ada) |
 | FormItem | (`hidden`, `valuePropName`, `normalize`, `dependencies`, `noStyle`, `labelCol`/`wrapperCol` selesai di export 2026-12-28; `validator` sinkron mengembalikan true/false, bukan Promise) |
 | Avatar | `gap`, `srcSet`, `crossOrigin`, `draggable`: gambar adalah background CSS (`alt`, `onError` selesai di export 2026-12-28) |

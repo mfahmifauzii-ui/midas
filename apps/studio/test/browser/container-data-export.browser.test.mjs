@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list'];
+const IDS = ['antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list', 'antd-select-option', 'antd-select'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -55,6 +55,7 @@ import { Spin } from './Spin.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { Progress } from './Progress.tsx';
 import { List } from './List.tsx';
+import { Select } from './Select.tsx';
 
 window.Dialog = Dialog;
 function Asker() {
@@ -79,9 +80,10 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   <Collapse id="folds" defaultActiveKey="x" items={[{ key: 'x', label: 'Head X', children: 'body X' }, { key: 'y', label: 'Head Y', children: 'body Y' }]} onChange={k => say('folds', k)} />
   <Menu id="menu" items={[{ key: 'm1', label: 'Alpha' }, { key: 'm2', label: 'Beta' }, { key: 's', label: 'More', children: [{ key: 'm3', label: 'Gamma' }] }]} onClick={i => say('click', i.key)} onSelect={i => say('select', i.selectedKeys)} />
   <List id="grid" grid={{ column: 2, gutter: 10 }} items={['g1', 'g2', 'g3'].map(x => <div key={x} className="cell">{x}</div>)} />
+  <Select id="pick" options={[{ value: 'p1', label: 'First pick' }]} popupRender={menu => <>{menu}<i className="under">under</i></>} />
   <Rate id="rate" defaultValue={1} count={5} onChange={v => say('rate', v)} />
   <Pagination id="pager" total={200} defaultCurrent={2} onChange={(p, size) => say('page', p, size)} />
-  <DatePicker id="date" defaultValue="2026-03-10" onChange={v => say('date', v)} />
+  <DatePicker id="date" renderExtraFooter={() => <i className="note">note</i>} defaultValue="2026-03-10" onChange={v => say('date', v)} />
   <TimePicker id="time" onChange={v => say('time', v)} />
   <Table id="table" dataSource={people} columns={[{ title: 'Name', dataIndex: 'name' }, { title: 'Age', dataIndex: 'age', sorter: (a, b) => a.age - b.age, render: v => <b>{v} years</b> }]} rowSelection={{ onChange: keys => say('keys', keys) }} onChange={(p, f, sorter) => say('table', p.current, sorter.order ?? '')} />
   <Tree id="tree" checkable defaultExpandedKeys={['root']} treeData={[{ key: 'root', title: 'Root', children: [{ key: 'one', title: 'One' }, { key: 'two', title: 'Two', children: [{ key: 'deep', title: 'Deep' }] }] }]} onSelect={k => say('select', k)} onCheck={k => say('check', k)} onExpand={k => say('expand', k)} />
@@ -191,11 +193,20 @@ test('Pagination draws its pages and moves by a number and the arrows', async ()
     assert.deepEqual(page.errors, []);
 });
 
+test('Select popupRender draws around the options', async () => {
+    await page.locator('#pick .antd-select-trigger').click();
+    const [option, under] = [await page.locator('#pick').getByText('First pick').boundingBox(), await page.locator('#pick .under').boundingBox()];
+    assert.ok(under.y >= option.y + option.height - 0.5, JSON.stringify([option, under]));
+    await page.keyboard.press('Escape');
+});
+
 test('DatePicker holds its value and draws a Calendar in its popup', async () => {
     await log();
     const text = page.locator('#date .antd-date-picker-trigger');
     assert.match(await text.innerText(), /2026-03-10/);
     await text.click();
+    const [panel, note] = [await page.locator('#date .antd-calendar').boundingBox(), await page.locator('#date .note').boundingBox()];
+    assert.ok(note.y >= panel.y + panel.height - 0.5, JSON.stringify([panel, note]));
     await page.locator('#date .antd-day-cell', { hasText: /^18$/ }).click();
     assert.match(await text.innerText(), /2026-03-18/);
     assert.deepEqual(await log(), [['date', '2026-03-18']]);

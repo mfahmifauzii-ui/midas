@@ -20,7 +20,7 @@ export const SELECT = {
     formControl: true,
     // Tells its FormItem its value in the export.
     reportsValue: true,
-    element: { tag: 'div', attrs: { role: 'listbox' }, disabledState: 'disabled', blockClickProps: [] },
+    element: { tag: 'div', attrs: { role: 'listbox' }, disabledState: 'disabled', blockClickProps: [], popupRender: 'optionsBox' },
     anatomy: [
         { id: 'trigger', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true },
         // antd's prefix: text or an icon before the value.
