@@ -52,7 +52,7 @@ Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `init
 |---|---|---|
 | Breadcrumb (`antd-breadcrumb`, item) | item dengan href, separator teks atau ikon, truncated dengan dropdown di Play | menu dropdown pada satu item dan `params` selesai di export (2026-12-28); di canvas dan Play belum |
 | Anchor (`antd-anchor`, link) | kolom link, ink di kiri, Size | `direction: 'horizontal'` selesai (2026-12-28); link bersarang; `affix`, `offsetTop`/`targetOffset` dan gulir ke target selesai di export (2026-12-28), di Play ada di Tahap 8 item 40 |
-| Layout (`antd-layout`, Header/PageHeader, Content, Footer, Sider via Menu) | slot header, sider, footer; Sider Theme, logo | Sider `collapsed` selesai (2026-12-26, lewat inlineCollapsed Menu; logo yang mengisi lebar belum ikut menyempit di canvas); `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; header tetap selesai (2026-12-28: `stickyHeader`, Play dan export; Layout perlu tinggi sendiri) |
+| Layout (`antd-layout`, Header/PageHeader, Content, Footer, Sider via Menu) | slot header, sider, footer; Sider Theme, logo | Sider `collapsed` selesai (2026-12-26, lewat inlineCollapsed Menu; logo ikut menyempit di canvas, 2026-12-29); `collapsible`, `collapsedWidth`, `breakpoint`, `trigger`, `reverseArrow`; header tetap selesai (2026-12-28: `stickyHeader`, Play dan export; Layout perlu tinggi sendiri) |
 | Card (`antd-card`) | head (title, extra), cover, body, actions, Size, Variant, Type inner, hoverable | `Card.Meta` selesai (2026-12-26, `antd-card-meta`: Avatar, title, description, diisi ke body) dan `loading` selesai (2026-12-26: Skeleton paragraph di body); `tabList` selesai (2026-12-28: Tabs di bawah head; `activeTabKey` dan `tabBarExtraContent` milik Tabs/host), `Card.Grid` |
 | Divider (`antd-divider`) | orientation, teks, placement start/center/end, plain, Style dashed/dotted | `orientationMargin` selesai (2026-12-26: collection Margin none/sm/md/lg, bukan angka bebas, keputusan pengguna); Size antd small/middle/large untuk jarak (Divider tidak punya Size di Midas, keputusan 2026-11-19) |
 
@@ -157,7 +157,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Calendar | Tidak ada di export (`cellRender`, `headerRender`, `showWeek` selesai 2026-12-29) |
 | FormItem | (`hidden`, `valuePropName`, `normalize`, `dependencies`, `noStyle`, `labelCol`/`wrapperCol` selesai di export 2026-12-28; `validator` sinkron mengembalikan true/false, bukan Promise) |
 | Avatar | Tidak ada (`gap`, `srcSet`, `crossOrigin`, `draggable` selesai di export 2026-12-29: `<img>` di atas latar) |
-| List | `grid` di canvas dan Play, breakpoint `grid` (`itemLayout` selesai 2026-12-28) |
+| List | Tidak ada (`grid` di canvas, Play dan export selesai 2026-12-29: props `columns` + per breakpoint, 1/2/3/4/6/8; `column` bebas tetap lewat prop export `grid`) |
 | Card | Tidak ada (`tabList`, `activeTabKey`, `tabBarExtraContent`, `CardGrid` selesai di export 2026-12-29) |
 | Breadcrumb | (`items`, `params`, `itemRender`, `path`, menu per item, dropdown truncated selesai di export 2026-12-28) |
 | Anchor | Tidak ada (link bersarang lewat `items[].children` selesai di export 2026-12-29) |
@@ -169,11 +169,11 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |
 | Progress | Tidak ada (`percentPosition` `inner`, `strokeWidth` circle selesai di export 2026-12-29) |
 | Upload | Tidak ada (`itemRender`, `progress` selesai di export 2026-12-29) |
-| Layout Sider | logo belum menyempit di canvas (`zeroWidthTriggerStyle` selesai di export 2026-12-29) |
+| Layout Sider | Tidak ada (`zeroWidthTriggerStyle` di export; logo ikut menyempit di canvas 2026-12-29) |
 | Contoh | demo Alert banner marquee, demo Checkbox "check all" |
 
 Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
-Sisa setelah 2026-12-29: `grid` List di canvas dan Play (beserta breakpoint), logo Sider yang belum menyempit di canvas, dan dua demo (Alert marquee, Checkbox "check all"). Prop 2026-12-29 hanya ada di export; yang diuji di browser lewat `container-data-export`, bukan per prop satu-satu (`srcSet`, `crossOrigin`, `disabledTime` menit/detik, `showTime`, `draggable` Avatar di luar atribut, `resizable`/`push` Drawer hanya unit test).
+Sisa setelah 2026-12-29: dua demo (Alert marquee, Checkbox "check all"), serta canvas/Play untuk menu item Breadcrumb, `blockNode`/`draggable`/garis leluhur/`DirectoryTree` Tree, dan isi menjorok Dialog ber-`type` (ketiganya sudah ada di export). Prop 2026-12-29 hanya ada di export; yang diuji di browser lewat `container-data-export`, bukan per prop satu-satu (`srcSet`, `crossOrigin`, `disabledTime` menit/detik, `showTime`, `draggable` Avatar di luar atribut, `resizable`/`push` Drawer hanya unit test).
 
 Belum diverifikasi untuk pekerjaan prop 2026-12-28: seluruh suite browser dan `code-review`. Hanya dicek unit test (belum di browser): Skeleton `loading`, Alert `afterClose`, Cascader `displayRender`; delay Tooltip/Popover di export.

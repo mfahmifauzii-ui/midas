@@ -100,6 +100,22 @@ test('a created Layout measures the same on the canvas and in Play, with each sw
         const m = await measurePair(page, browser, id, `layout ${name}`, `pair-layout-${name}`, { outline: false, maskEdges: true });
         failures.push(...m.failures);
     }
+    // Collapsed, the logo placeholder does not hold the sider at its old width: the sider is as wide as the folded Menu.
+    for (const [prop, value] of [['collapsed', false], ['hasSider', true], ['hasLogo', true], ['hasHeader', true], ['hasFooter', true], ['collapsed', true]]) await setProp(page, prop, value);
+    await settle(page, 6);
+    const widths = await page.evaluate(id => {
+        const d = window.midas.doc, all = d.descendants(id);
+        const logo = all.find(x => x.name === 'Logo placeholder'), menu = all.find(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-menu');
+        let sider = menu; while (sider && sider.name !== 'siderBox') sider = d.get(sider.parentId);
+        if (!logo || !menu || !sider) return { missing: [!!logo, !!menu, !!sider, all.map(n => n.name).join()] };
+        return { logo: logo.w, menu: menu.w, sider: sider.w };
+    }, id);
+    assert.equal(widths.missing, undefined, JSON.stringify(widths.missing));
+    assert.ok(widths.menu < 100, `the Menu folds: ${widths.menu}`);
+    assert.equal(widths.sider, widths.menu, 'the sider is as wide as its Menu');
+    assert.ok(widths.logo <= widths.menu, `the logo follows: ${widths.logo}`);
+    const folded = await measurePair(page, browser, id, 'layout collapsed with logo', 'pair-layout-collapsed-logo', { outline: false, maskEdges: true });
+    failures.push(...folded.failures);
     assert.deepEqual(errors, [], 'console errors while measuring');
     assert.deepEqual(failures, [], 'canvas and Play differ');
 });

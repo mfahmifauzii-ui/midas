@@ -328,8 +328,13 @@ const columnsAt = (row, cols) => {
             const lines = breakLines(at ? orderedCols(fl, c => at.get(c.id)) : fl, rowInner, gap, horiz, at ? c => colLead(at.get(c.id), rowInner, gap) : undefined);
             total = lines.reduce((s, l) => s + Math.max(0, ...l.map(c => sizeOn(c, axis))), 0) + (lyGapCross(n, gap)) * Math.max(0, lines.length - 1);
         }
-        else
-            total = Math.max(0, ...fl.map(c => sizeOn(c, axis)));
+        else {
+            // A fill child with no content of its own (a placeholder rectangle) holds no hugging box open, as an empty box in CSS does not:
+            // else it keeps the width it was last given (a Layout's logo held the folded sider at its old width).
+            const bare = c => sizingOf(c, axis) === 'fill' && (c.type === 'rect' || (c.type === 'frame' && isAutoLayout(c) && (kids.get(c.id) || []).every(bare)));
+            const solid = fl.filter(c => !bare(c));
+            total = solid.length ? Math.max(...solid.map(c => sizeOn(c, axis)), ...fl.filter(bare).map(c => (c.type === 'frame' ? lyPads(c)[axis === 'h' ? 'l' : 't'] + lyPads(c)[axis === 'h' ? 'r' : 'b'] : 0))) : Math.max(0, ...fl.map(c => sizeOn(c, axis)));
+        }
         total += pad;
         if (axis === 'h')
             n.w = total;
