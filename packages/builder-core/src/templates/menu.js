@@ -12,7 +12,7 @@ import { MENU_MODES, MENU_PARTS, menuPropagate } from './submenu.js';
 export const MENU = {
     id: 'antd-menu',
     name: 'Menu',
-    element: { tag: 'nav', attrs: { role: 'menu' }, blockClickProps: [] },
+    element: { openKeys: true, tag: 'nav', attrs: { role: 'menu' }, blockClickProps: [] },
     anatomy: [
         { id: 'itemsBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
     ],

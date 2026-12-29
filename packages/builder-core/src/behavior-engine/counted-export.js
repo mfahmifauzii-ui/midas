@@ -8,20 +8,24 @@ export function countedOf(template, binding, variables, bindingOf, deps) {
     const item = itemPartOf(template, binding, variables, bindingOf, deps, slot.id);
     if (!item) return null;
     const prop = deps.slotPropsOf(template).find(s => s.slot.id === slot.id).prop;
-    return { slot, item, prop };
+    // A Pagination's size changer (the slot that says its choices): a Select the export fills and holds the page size for.
+    const changer = template.slots.find(s => s.choices !== undefined);
+    const part = changer && itemPartOf(template, binding, variables, bindingOf, deps, changer.id);
+    const sizer = part ? { ...part, slot: changer, prop: deps.slotPropsOf(template).find(s => s.slot.id === changer.id).prop } : null;
+    return { slot, item, prop, sizer };
 }
 
 const isPage = counted => counted.slot.window !== undefined;
 
-export const countedImports = counted => [`import { ${counted.item.name} } from './${counted.item.name}';`];
+export const countedImports = counted => [counted.item, counted.sizer].filter(Boolean).map(p => `import { ${p.name} } from './${p.name}';`);
 
-export const countedProps = counted => (isPage(counted) ? ['current', 'defaultCurrent', 'onChange'] : ['defaultValue', 'onHoverChange']);
+export const countedProps = counted => (isPage(counted) ? ['current', 'defaultCurrent', 'onChange', ...(counted.sizer ? ['defaultPageSize', 'onShowSizeChange'] : [])] : ['defaultValue', 'onHoverChange']);
 
 /** The prop the component holds, which the host's type drops or keeps. */
 export const countedHeld = counted => (isPage(counted) ? counted.slot.window.page : null);
 
 export function countedPropLines(counted) {
-    if (isPage(counted)) return ['  current?: number;', '  defaultCurrent?: number;', '  onChange?: (page: number, pageSize: number) => void;'];
+    if (isPage(counted)) return ['  current?: number;', '  defaultCurrent?: number;', '  onChange?: (page: number, pageSize: number) => void;', ...(counted.sizer ? ['  defaultPageSize?: number;', '  onShowSizeChange?: (current: number, pageSize: number) => void;'] : [])];
     return ['  defaultValue?: number;', '  onHoverChange?: (value: number | undefined) => void;'];
 }
 
@@ -33,7 +37,15 @@ export function countedStateLines(counted, params) {
     if (isPage(counted)) {
         params[at] = 'current';
         params.push('defaultCurrent', 'onChange');
-        return [`  const [innerPage, setInnerPage] = useState<number>(defaultCurrent ?? ${initial});`, `  const ${name} = current ?? innerPage;`];
+        const size = [];
+        if (counted.sizer) {
+            const of = counted.sizer.slot.choices.selected, i = params.findIndex(x => x === of || x.startsWith(`${of} = `));
+            const start = params[i].slice(params[i].indexOf(' = ') + 3);
+            params[i] = `${of}: ${of}Prop`;
+            params.push('defaultPageSize', 'onShowSizeChange');
+            size.push(`  const [innerSize, setInnerSize] = useState<number>(defaultPageSize ?? ${start});`, `  const ${of} = ${of}Prop ?? innerSize;`);
+        }
+        return [...size, `  const [innerPage, setInnerPage] = useState<number>(defaultCurrent ?? ${initial});`, `  const ${name} = current ?? innerPage;`];
     }
     params[at] = `${name}: valueProp`;
     params.push('defaultValue', 'onHoverChange', ...(params.includes('onChange') ? [] : ['onChange']));
@@ -50,7 +62,17 @@ export function countedItemLines(template, counted) {
     const { slot, item, prop } = counted, disabled = template.props.disabled ? 'disabled' : 'false';
     if (isPage(counted)) {
         const page = slot.window.page, count = slot.count;
+        const sizer = counted.sizer;
+        const changer = [];
+        if (sizer) {
+            const { from, format, selected } = sizer.slot.choices, [before, after] = format.split('{n}');
+            changer.push(
+                `  const resize = (size: number) => { const last = Math.max(1, Math.ceil((Number(total) || 0) / size)), to = Math.min(${page}, last); setInnerSize(size); if (to !== ${page}) setInnerPage(to); onShowSizeChange?.(to, size); onChange?.(to, size); };`,
+                `  const ${sizer.prop} = ${sizer.prop}Prop ?? <${sizer.name} value={String(${selected})} options={String(${from}).split(',').map(s => s.trim()).filter(Boolean).map(s => ({ value: s, label: ${JSON.stringify(before)} + s + ${JSON.stringify(after ?? '')} }))}${sizer.passed} onChange={(v: unknown) => resize(Number(v))} />;`,
+            );
+        }
         return [
+            ...changer,
             `  const goTo = (n: number) => { const next = Math.min(Math.max(1, n), ${count}); if (next === ${page}) return; setInnerPage(next); onChange?.(next, Number(pageSize)); };`,
             `  const step = (to: number | 'first' | 'prev' | 'next' | 'last') => { onStep?.(to); goTo(to === 'first' ? 1 : to === 'last' ? ${count} : to === 'prev' ? ${page} - 1 : to === 'next' ? ${page} + 1 : to); };`,
             `  const ${prop} = ${prop}Prop ?? pageWindowOf(${count}, ${page}).map((n, i) => <${item.name} key={i} label={n === null ? '\u2026' : String(n)} active={n === ${page}} disabled={n === null} muted={${disabled}}${item.passed.replace(/ (label|active|disabled|muted)=\{[^}]*\}/g, '')} onClick={() => { if (!${disabled} && n !== null) goTo(n); }} />);`,
@@ -72,5 +94,5 @@ export function countedItemLines(template, counted) {
 export const countedAttrs = counted => (counted && !isPage(counted) ? ['onMouseLeave={() => { setHover(null); onHoverChange?.(undefined); }}'] : []);
 
 export function countedModuleLines(counted, sources) {
-    return [...followLines([counted.item]), ...(isPage(counted) ? ['', 'const WINDOW_MAX = 7;', ...sources] : [])];
+    return [...followLines([counted.item, counted.sizer]), ...(isPage(counted) ? ['', 'const WINDOW_MAX = 7;', ...sources] : [])];
 }

@@ -2,6 +2,7 @@
 // (Card's tabList and Card.Grid), `element.percentPlace` (Progress text inside the bar and a ring's strokeWidth), `element.count` (Input's count),
 // `element.stepper` (InputNumber's stringMode and stepper icons) and a side panel (Drawer's push and resizable).
 import { DATE_FEATURES } from './date-props-export.js';
+import { GAP_FEATURES } from './gap-export.js';
 
 const side = template => template.modal?.place === 'side';
 
@@ -172,7 +173,7 @@ export const DirectoryTree = forwardRef<HTMLElementTagNameMap['ul'], ${name}Prop
     },
 ];
 
-const featuresOf = template => [...FEATURES, ...DATE_FEATURES].filter(f => f.on(template));
+const featuresOf = template => [...FEATURES, ...DATE_FEATURES, ...GAP_FEATURES].filter(f => f.on(template));
 
 export const extraParamsOf = template => featuresOf(template).flatMap(f => f.params);
 export const extraPropLinesOf = template => featuresOf(template).flatMap(f => f.lines);

@@ -11,7 +11,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, spaceLadder } from './size-modes.js';
 export const TABS = {
     id: 'antd-tabs',
     name: 'Tabs',
-    element: { tag: 'div', attrs: { role: 'tablist' }, blockClickProps: [] },
+    element: { editableCard: true, tag: 'div', attrs: { role: 'tablist' }, blockClickProps: [] },
     anatomy: [
         // antd's nav: the tabs over the baseline, which overlaps their bottom edge (a gap of -1); the tabs paint over it (first on top).
         { id: 'navBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, reverseZ: true },

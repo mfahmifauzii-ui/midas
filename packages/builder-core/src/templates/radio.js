@@ -21,7 +21,7 @@ export const RADIO = {
     sampleProps: { label: 'Radio label' },
     // Tells its FormItem its value in the export.
     reportsValue: true,
-    element: { tag: 'label', attrs: { role: 'radio', tabindex: '0' }, disabledState: 'disabled', blockClickProps: [] },
+    element: { nativeInput: 'radio', tag: 'label', attrs: { role: 'radio', tabindex: '0' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'box', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', hideWhen: 'button' },
         // The dot is a built-in outline (see glyphs.js), not an icon: a managed layer made while Checked is on, drawn in a colour token at a token's size.
