@@ -93,7 +93,7 @@ export const DATE_FEATURES = [
                     `  const calendar = ${calendar.replace(/value=\{value\.split\(' – '\)\[0\]\}/, "value={picker === 'week' ? weekDays(shownValue)[0] ?? '' : day}").replace(/valueEnd=\{value\.split\(' – '\)\[1\] \?\? ''\}/, "valueEnd={shownValue.split(' – ')[1] ?? ''}").replace(/year=\{Number\(value\.slice\(0, 4\)\) \|\| undefined\} month=\{Number\(value\.slice\(5, 7\)\) \|\| undefined\}/, "year={Number((picker === 'week' ? weekDays(shownValue)[0] ?? '' : day).slice(0, 4)) || undefined} month={Number((picker === 'week' ? weekDays(shownValue)[0] ?? '' : day).slice(5, 7)) || undefined}")} values={picker === 'week' ? weekDays(shownValue) : multiple ? (shownValue ? shownValue.split(', ') : []) : undefined} showWeek={showWeek || picker === 'week'} cellRender={cellRender} onChange={pickDay} />;`,
                     "  const children = childrenProp ?? (picker === 'quarter' ? <QuarterPanel value={shownValue} onPick={(q) => settle(q, true)} /> : calendar);",
                 ].join('\n'))
-                .replace('{value || placeholder}', "{value ? (format ? value.split(', ').map(v => formatStamp(v, format)).join(', ') : value) : placeholder}")
+                .replace('{value || placeholder}', "{value ? (format ? value.split(', ').map(v => v.split(' – ').map(one => (/Q\\d$/.test(one) ? one : formatStamp(weekDays(one)[0] ?? one, format))).join(' – ')).join(', ') : value) : placeholder}")
                 .replace('      {...rest}\n    >\n', '      data-placement={placement}\n      {...rest}\n    >\n')
                 .replace(/^( +)(\{renderExtraFooter && )/m, (_, pad, line) => [
                     `${pad}{showTime && <input type="time" step="1" className="${id}-time" aria-label="Time" value={time} onChange={(e) => { const at = e.target.value.length === 5 ? \`\${e.target.value}:00\` : e.target.value; setTime(at); if (day) setDraft(\`\${day} \${at}\`); }} />}`,
@@ -126,7 +126,6 @@ export const DATE_FEATURES = [
                 .replace('showSecond={format === "HH:mm:ss"}', "showSecond={format.includes('ss')} disabledTime={disabledTime}")
                 .replace('{value || placeholder}', "{value ? (format === 'HH:mm:ss' || format === 'HH:mm' ? value : formatStamp(value, format)) : placeholder}")
                 .replace(/^( +)(\{renderExtraFooter && )/m, (_, pad, line) => `${pad}{showNow && <button type="button" className="${id}-now" onClick={() => { const now = new Date(), two = (n: number) => String(n).padStart(2, '0'), h = now.getHours(); commit(use12Hours ? \`\${two(h % 12 || 12)}:\${two(now.getMinutes())}\${format.includes('ss') ? \`:\${two(now.getSeconds())}\` : ''} \${h < 12 ? 'AM' : 'PM'}\` : \`\${two(h)}:\${two(now.getMinutes())}\${format.includes('ss') ? \`:\${two(now.getSeconds())}\` : ''}\`); setOpen(false); }}>Now</button>}\n${pad}${line}`);
-            next = next.replace(/^( {2}const blocked = [^\n]*\n)/m, '$1');
             return before(next, STAMP);
         },
         after: true,

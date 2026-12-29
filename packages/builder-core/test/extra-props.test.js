@@ -39,7 +39,7 @@ const MORE = {
     'checkbox': [/<input className="checkbox-input" type="checkbox" name=\{name\} required=\{required\}/],
     'radio': [/<input className="radio-input" type="radio"/],
     'antd-tabs': [/onEdit\?: \(targetKey: string \| undefined, action: 'add' \| 'remove'\) => void;/, /className="antd-tabs-add"/],
-    'antd-menu': [/openKeys\?: string\[\];/, /onOpenChange=\{\(v: boolean\) => toggleOpen\(o\.key, v\)\}/],
+    'antd-menu': [/depth === 1 && inlineCollapsed/, /openKeys\?: string\[\];/, /onOpenChange=\{\(v: boolean\) => toggleOpen\(o\.key, v\)\}/],
     'antd-submenu': [/const open = openProp \?\? openLocal;/, /if \(!open \|\| inline\) return;/],
     'antd-pagination': [/onShowSizeChange\?: \(current: number, pageSize: number\) => void;/, /sizeChangerProp \?\? <Select/],
     'antd-table': [/expandedRowRender/, /onFilterConfirm=\{\(\) => filterBy\(key, draft\[key\] \?\? \[\]\)\}/],
@@ -58,7 +58,7 @@ for (const [id, patterns] of Object.entries(MORE)) {
 const DATES = {
     'antd-calendar': [/cellRender\?: \(date: string/, /headerRender\?\.\(/, /isoWeekOf\(cells/, /values\.includes\(c\.value\)/],
     'antd-day-cell': [/className="antd-day-cell-extra"/],
-    'antd-date-picker': [/picker\?: 'date' \| 'week' \| 'month' \| 'quarter' \| 'year';/, /QuarterPanel/, /weekText\(v\)/, /needConfirm \|\| showTime/, /data-placement=\{placement\}/, /formatStamp\(v, format\)/],
+    'antd-date-picker': [/picker\?: 'date' \| 'week' \| 'month' \| 'quarter' \| 'year';/, /QuarterPanel/, /weekText\(v\)/, /needConfirm \|\| showTime/, /data-placement=\{placement\}/, /formatStamp\(weekDays\(one\)/],
     'antd-time-panel': [/disabled=\{\(disabledTime\?\.disabledHours/],
     'antd-time-picker': [/showNow && <button/, /export function TimePickerRangePicker/, /disabledTime=\{disabledTime\}/, /format\.includes\('ss'\)/],
 };

@@ -26,8 +26,6 @@ export function tableExportOf(template, binding, variables, bindingOf, deps) {
 const partsOf = plan => [plan.row, plan.cell, plan.check, plan.pagination, plan.loading, plan.empty].filter(Boolean);
 export const tableImports = plan => [...new Set(partsOf(plan).map(p => p.name))].map(n => `import { ${n} } from './${n}';`);
 export const tableProps = () => ['columns', 'dataSource', 'rowKey', 'rowSelection', 'onChange', 'loading'];
-/** `expandable` is the Table's own prop widened; its type line is the data one. */
-export const tableWidens = template => (template.props.expandable ? ['expandable'] : []);
 export const tableRenamed = plan => [plan.head, plan.rows, plan.pager, plan.loadingProp, plan.emptyProp];
 
 export function tableTypeLines(name) {
@@ -90,8 +88,9 @@ export function tableItemLines(template, plan, name) {
         "  const sorted = column && sort.order ? [...filtered].sort((a, b) => (sort.order === 'ascend' ? 1 : -1) * compare(a, b)) : filtered;",
         `  const total = paging?.total ?? sorted.length;`,
         `  const current = Math.min(paging?.current ?? pageLocal, Math.max(1, Math.ceil(total / pageSize)));`,
-        `  const whole = ${pager}Prop === false || (paging === undefined && sorted.length <= pageSize) || sorted.length <= pageSize;`,
-        '  const shown = whole ? sorted : sorted.slice((current - 1) * pageSize, current * pageSize);',
+        `  const whole = ${pager}Prop === false || total <= pageSize;`,
+        // A server's page is shown as it came: dataSource holds that page alone.
+        '  const shown = whole || sorted.length <= pageSize ? sorted : sorted.slice((current - 1) * pageSize, current * pageSize);',
         '  const keys = rowSelection?.selectedRowKeys ?? keysLocal;',
         '  const select = (next: string[]) => { setKeysLocal(next); rowSelection?.onChange?.(next, (dataSource ?? []).filter((r, i) => next.includes(keyOf(r, i)))); };',
         `  const sortBy = (key: string) => { const next: ${name}Sort = sort.columnKey !== key ? { columnKey: key, order: 'ascend' } : sort.order === 'ascend' ? { columnKey: key, order: 'descend' } : {}; setSort(next); onChange?.({ current, pageSize }, applied, next); };`,

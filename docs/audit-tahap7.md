@@ -5,6 +5,10 @@ Tanggal: 2026-12-25. Pembanding: API dan demo antd v5 dari dokumentasi antd. Sum
 Pengecualian sama dengan definisi selesai (roadmap bagian 2): `className`, `style`, `prefixCls`, `classNames`, `styles`, `rootClassName`; demo `debug`, `_semantic`, `component-token`, `style-class`. Callback antd (`onChange` dan sejenisnya) dicatat hanya bila export belum melaporkannya.
 
 Status (2026-12-28): ringkasan yang belum ada di bagian "Masih terbuka" (paling bawah). Audit selesai; urutan kerja 1 sampai 12 dibangun (2026-12-26 sampai 27), lalu cek tampilan terhadap source antd v6 per komponen (bagian Outline), selesai untuk semua komponen 2026-12-28. Selisih yang masih terbuka tertulis di kolom kanan tiap tabel.
+- Dari `code-review` 2026-12-29: CSS bagian yang hanya ada di export (`extra-props-export.js`, `code-props-export.js`, `date-props-export.js`) masih memakai warna dan ukuran literal, jadi tidak ikut token dan tema.
+- Dari `code-review`: file `*-export.js` itu menulis bagian per komponen dan menambal teks hasil codegen; melanggar aturan "tanpa kode per komponen di engine". Belum dirombak.
+- Dari `code-review`: `showWeek` memakai minggu ISO sel pertama tiap baris; belum diperiksa untuk grid yang tidak mulai Senin.
+
 
 ## Form dan input
 
@@ -176,5 +180,4 @@ Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
 Sisa setelah 2026-12-29: prop dan event yang tercatat di atas sudah habis; tinggal dua demo (Tahap 9 item 41). Belum ditutup:
 
-- Menu dari `items` tidak meneruskan `menuTheme` dan Size ke item dan sub menu yang digambarnya (terlihat di hasil export, belum diperbaiki).
 - Suite browser penuh (dijalankan per file) dan `code-review`.

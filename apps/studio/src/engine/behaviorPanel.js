@@ -3,7 +3,7 @@
 // caller from the data-bp attributes written here. Markup uses the Design panel's classes (section-heading, cmp-props,
 // cmp-prop2, cmp-ctl, cmp-input, vsw, empty-state, small-label, badge), so both tabs look the same.
 
-import { checkOf } from '@midas/builder-core';
+import { checkOf, componentNameOf } from '@midas/builder-core';
 import { icon } from './uiIcons.js';
 
 /** The preview-only states the instance can be shown in, as [state, label]. Preview only; it never changes the document.
@@ -274,5 +274,26 @@ export function stateFindings(unresolved, stateTokens) {
 /** The files a generated component downloads as, in order. Nothing when the generator refused. */
 export function codeDownloads(result) {
     return result.files ? Object.entries(result.files).map(([name, text]) => ({ name, text })) : [];
+}
+
+/**
+ * The generated code of a template and of every component it imports, theirs too. `generate` returns a template's code, or null when the file has no master of it.
+ * @param {object} template
+ * @param {{ values: () => Iterable<object> }} templates
+ * @param {(template: object) => (object | null)} generate
+ */
+export function codeBundle(template, templates, generate) {
+    const byName = new Map([...templates.values()].map(t => [componentNameOf(t), t]));
+    const results = [], seen = new Set([template]), queue = [template];
+    while (queue.length) {
+        const result = generate(queue.shift());
+        if (!result) continue;
+        results.push(result);
+        for (const file of codeDownloads(result)) for (const [, from] of file.text.matchAll(/from '\.\/(\w+)'/g)) {
+            const next = byName.get(from);
+            if (next && !seen.has(next)) { seen.add(next); queue.push(next); }
+        }
+    }
+    return results;
 }
 

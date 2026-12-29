@@ -35,7 +35,7 @@ export const MENU = {
         size: { source: 'variable', collection: 'Size', modes: SIZE_MODES, defaultMode: DEFAULT_SIZE_MODE, standard: true },
     },
     // The export takes antd's items too ({ key, label, icon, children }): a child list is a SubMenu, and selectedKeys holds the chosen item.
-    keyed: { slot: 'items', value: 'selectedKeys', initial: 'defaultSelectedKeys', change: 'onSelect', shape: 'list', events: ['onClick'], info: true, guard: 'selectable', on: 'selected', fields: ['label', 'extra', 'disabled', 'danger'], icon: true, nested: { template: 'antd-submenu', slot: 'items', level: 'level' } },
+    keyed: { slot: 'items', value: 'selectedKeys', initial: 'defaultSelectedKeys', change: 'onSelect', shape: 'list', events: ['onClick'], info: true, guard: 'selectable', on: 'selected', fields: ['label', 'extra', 'disabled', 'danger'], icon: true, nested: { template: 'antd-submenu', slot: 'items', level: 'level' }, group: { template: 'antd-menu-group', label: 'title' }, divider: 'antd-divider' },
     slots: [
         {
             id: 'items', name: 'Item', description: 'The items of the menu', holds: 'instance', accepts: MENU_PARTS, onlyAccepts: true, min: 0, showEmpty: true,
