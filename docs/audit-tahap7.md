@@ -174,4 +174,6 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 
 Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
+Sisa setelah 2026-12-29: `grid` List di canvas dan Play (beserta breakpoint), logo Sider yang belum menyempit di canvas, dan dua demo (Alert marquee, Checkbox "check all"). Prop 2026-12-29 hanya ada di export; yang diuji di browser lewat `container-data-export`, bukan per prop satu-satu (`srcSet`, `crossOrigin`, `disabledTime` menit/detik, `showTime`, `draggable` Avatar di luar atribut, `resizable`/`push` Drawer hanya unit test).
+
 Belum diverifikasi untuk pekerjaan prop 2026-12-28: seluruh suite browser dan `code-review`. Hanya dicek unit test (belum di browser): Skeleton `loading`, Alert `afterClose`, Cascader `displayRender`; delay Tooltip/Popover di export.
