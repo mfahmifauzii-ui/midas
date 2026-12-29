@@ -67,14 +67,14 @@ test('an overlay opens below its button in Play, stays on a click inside it, and
     await settle(page, 6);
     assert.equal(await page.locator('.play-overlay-frame').count(), 1, 'the click opens the overlay');
     const shot = resolve(ARTIFACTS, 'overlay-play.png');
-    await page.locator('.play-overlay .play-stage').screenshot({ path: shot });
+    await page.locator('.play-overlay .play-stage:not(.play-notice-layer)').screenshot({ path: shot });
 
     await page.locator(`.play-overlay-frame [data-node-id="${ids.item}"]`).click();
     await settle(page, 4);
     assert.equal(await page.locator('.play-overlay-frame').count(), 1, 'a click on the overlay keeps it open');
 
     // The empty stage at the bottom right of the base frame is no layer: a click there is outside the overlay.
-    const stage = await page.locator('.play-overlay .play-stage').boundingBox();
+    const stage = await page.locator('.play-overlay .play-stage:not(.play-notice-layer)').boundingBox();
     await page.mouse.click(stage.x + stage.width - 20, stage.y + stage.height - 20);
     await settle(page, 4);
     assert.equal(await page.locator('.play-overlay-frame').count(), 0, 'a click outside closes it');

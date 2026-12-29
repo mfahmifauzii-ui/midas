@@ -56,6 +56,6 @@ test('an interaction with two actions: the panel shows both in order, and Play r
     await page.locator(`.play-overlay [data-node-id="${ids.button}"]`).click();
     await settle(page, 6);
     assert.equal(await page.locator('.play-overlay-frame').count(), 1, 'the second action opens the overlay');
-    await page.locator('.play-overlay .play-stage').screenshot({ path: resolve(ARTIFACTS, 'overlay-list-play.png') });
+    await page.locator('.play-overlay .play-stage:not(.play-notice-layer)').screenshot({ path: resolve(ARTIFACTS, 'overlay-list-play.png') });
     assert.deepEqual(errors, [], 'console errors');
 });

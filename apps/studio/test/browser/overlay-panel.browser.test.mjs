@@ -68,7 +68,7 @@ test('an overlay made in the Prototype panel opens below its button in Play and 
     await page.locator(`.play-overlay [data-node-id="${ids.button}"]`).click();
     await settle(page, 6);
     assert.equal(await page.locator('.play-overlay-frame').count(), 1, 'the panel\'s overlay opens');
-    await page.locator('.play-overlay .play-stage').screenshot({ path: resolve(ARTIFACTS, 'overlay-panel-play.png') });
+    await page.locator('.play-overlay .play-stage:not(.play-notice-layer)').screenshot({ path: resolve(ARTIFACTS, 'overlay-panel-play.png') });
 
     await page.locator(`.play-overlay-frame [data-node-id="${ids.close}"]`).click();
     await settle(page, 4);

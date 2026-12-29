@@ -79,6 +79,6 @@ test('a conditional opens an overlay only after Set variable has written the var
     await page.locator(`.play-overlay [data-node-id="${ids.show}"]`).click();
     await settle(page, 6);
     assert.equal(await page.locator('.play-overlay-frame').count(), 1, 'after the write the condition holds and the overlay opens');
-    await page.locator('.play-overlay .play-stage').screenshot({ path: resolve(ARTIFACTS, 'set-variable-play.png') });
+    await page.locator('.play-overlay .play-stage:not(.play-notice-layer)').screenshot({ path: resolve(ARTIFACTS, 'set-variable-play.png') });
     assert.deepEqual(errors, [], 'console errors');
 });
