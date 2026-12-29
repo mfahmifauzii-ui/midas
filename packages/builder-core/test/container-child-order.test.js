@@ -62,7 +62,7 @@ test('the behaviour backstop names the expected and the actual index', () => {
 test('a slot layer left outside its container goes, and the slot is made in its container (a Layout Sider shown again)', () => {
     const layout = TEMPLATES.get('antd-layout');
     const children = kids(['hb', 'headerBox', 'headerBox'], ['ph', 'header', 'PageHeader', 'headerBox'], ['lost', 'logo', 'Logo'], ['body', null, 'bodyBox'],
-        ['sb', 'siderBox', 'siderBox', 'bodyBox'], ['lb', 'logoBox', 'logoBox', 'siderBox'], ['sd', 'sider', 'Sider', 'siderBox'], ['main', null, 'mainBox', 'bodyBox'], ['ct', 'content', 'Content', 'mainBox'], ['fb', 'footerBox', 'footerBox'], ['ft', 'footer', 'Footer', 'footerBox']);
+        ['sb', 'siderBox', 'siderBox', 'bodyBox'], ['lb', 'logoBox', 'logoBox', 'siderBox'], ['mb', null, 'menuBox', 'siderBox'], ['sd', 'sider', 'Sider', 'menuBox'], ['main', null, 'mainBox', 'bodyBox'], ['ct', 'content', 'Content', 'mainBox'], ['fb', 'footerBox', 'footerBox'], ['ft', 'footer', 'Footer', 'footerBox']);
     const { ops } = planInstanceAnatomy({ binding: modelFor(layout).binding, masterRoot, masterTree, stored: {}, children });
     assert.deepEqual(ops, [{ op: 'remove', id: 'lost' }, { op: 'insert', slot: 'logo', index: 0, parent: 'logoBox' }]);
 });

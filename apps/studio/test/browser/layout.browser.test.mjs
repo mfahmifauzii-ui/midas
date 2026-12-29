@@ -150,6 +150,13 @@ test('a Layout takes a right sider, a header menu and a nested Layout, and they 
     at = await boxes();
     assert.deepEqual(at.header, ['horizontal'], JSON.stringify(at));
     assert.equal(await page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-page-header').length, id), 0, 'the Menu took the PageHeader\'s place');
+    const prop = async (name, value) => { await page.evaluate(n => window.midas.select([n]), id); await setProp(page, name, value); await settle(page, 6); };
+    await prop('collapsible', true);
+    await measure('trigger');
+    await prop('collapsed', true);
+    await measure('trigger-collapsed');
+    await prop('collapsed', false);
+    await prop('collapsible', false);
     await measure('header-menu');
 
     // antd's full height sider: the outer Layout keeps the sider alone, its content is a Layout with the header and footer.

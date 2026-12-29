@@ -510,10 +510,10 @@ test('Layout collapsible: the trigger folds the sider to collapsedWidth and back
     const box = page.locator('#shell .antd-layout-siderBox');
     const width = () => box.evaluate(n => n.getBoundingClientRect().width);
     await page.evaluate(() => { window.siderFolds = []; });
-    await page.locator('#shell .antd-layout-trigger').click();
+    await page.locator('#shell .antd-layout-triggerBox').click();
     assert.equal(await box.getAttribute('data-collapsed'), 'true');
     assert.equal(await width(), 80);
-    await page.locator('#shell .antd-layout-trigger').click();
+    await page.locator('#shell .antd-layout-triggerBox').click();
     assert.equal(await box.getAttribute('data-collapsed'), null);
     assert.deepEqual(await page.evaluate(() => window.siderFolds), ['clickTrigger:true', 'clickTrigger:false']);
     assert.deepEqual(page.errors, []);
@@ -564,7 +564,7 @@ test('ellipsis extras, DirectoryTree, draggable Tree, Cascader.Panel, Autocomple
     assert.equal(await page.locator('#panel b').first().textContent(), '>>');
     assert.equal(await page.locator('#grouped textarea').getAttribute('rows'), '3');
     assert.equal(await page.locator('#rendered [data-wrapped="a.txt"]').count(), 1);
-    assert.equal(await page.locator('#folded .antd-layout-trigger').isVisible(), true);
+    assert.equal(await page.locator('#folded .antd-layout-triggerBox').isVisible(), true);
     const log = await page.evaluate(() => JSON.stringify(window.log));
     assert.match(log, /drop:readme>src/);
     assert.deepEqual(page.errors, []);

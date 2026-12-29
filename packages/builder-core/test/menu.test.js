@@ -67,7 +67,7 @@ test('the Layout Sider is antd\'s: a Sider Theme (dark by default) is its fill a
     const logo = layout.slots.find(s => s.id === 'logo');
     assert.equal(logo.parent, 'logoBox');
     const order = layout.anatomy.filter(a => a.parent === 'siderBox').map(a => a.id);
-    assert.deepEqual(order, ['logoBox']);
+    assert.deepEqual(order, ['logoBox', 'menuBox', 'triggerBox']);
     assert.ok(layout.slots.findIndex(s => s.id === 'logo') < layout.slots.findIndex(s => s.id === 'sider'), 'the logo comes before the menu');
 });
 

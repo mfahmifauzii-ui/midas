@@ -26,7 +26,7 @@ export const codeParamsOf = template => [
     ...(template.element.percentPlace ? ['percentPosition'] : []),
     ...(template.element.routes ? CRUMB_PARAMS : []),
     ...(template.element.scrollSpy ? ANCHOR_PARAMS : []),
-    ...(template.element.sider ? ['collapsible', 'defaultCollapsed', 'onCollapse', 'collapsedWidth = 80', 'trigger', 'reverseArrow', 'breakpoint', 'onBreakpoint'] : []),
+    ...(template.element.sider ? ['defaultCollapsed', 'onCollapse', 'collapsedWidth = 80', 'trigger', 'reverseArrow', 'breakpoint', 'onBreakpoint'] : []),
 ];
 
 export const codePropNamesOf = template => codeParamsOf(template).map(p => p.split(/[ :]/)[0]);
@@ -40,7 +40,7 @@ export const codePropLinesOf = template => [
     ...(template.element.lineWidths ? ['  titleWidth?: number | string;', "  /** One width is the last line's, a list is each line's. */", '  paragraphWidth?: number | string | (number | string)[];'] : []),
     ...(template.element.ownHref ? ['  href?: string;'] : []),
     ...(template.element.sider ? [
-        "  /** antd's Layout.Sider: a trigger under the sider folds it; `collapsed` given keeps the state the host's. */", '  collapsible?: boolean;', '  defaultCollapsed?: boolean;',
+        "  /** antd's Layout.Sider: a trigger under the sider folds it; `collapsed` given keeps the state the host's. */", '  defaultCollapsed?: boolean;',
         "  onCollapse?: (collapsed: boolean, type: 'clickTrigger' | 'responsive') => void;", '  collapsedWidth?: number;', "  /** The trigger's content; null draws none. */", '  trigger?: ReactNode;',
         '  reverseArrow?: boolean;', "  breakpoint?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';", '  onBreakpoint?: (broken: boolean) => void;',
     ] : []),
@@ -110,7 +110,6 @@ function ownJsx(template, jsx) {
             "    return () => media.removeEventListener('change', apply);",
             '  }, [breakpoint]);',
         ].join('\n');
-        const button = `{collapsible && trigger !== null && <button type="button" className="${id}-trigger" aria-label="Collapse" aria-expanded={!collapsed} onClick={() => collapse(!collapsed, 'clickTrigger')}>{trigger ?? (collapsed !== !!reverseArrow ? '›' : '‹')}</button>}`;
         out = out
             .replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), 'useState', 'useEffect', 'useRef', 'isValidElement', 'cloneElement'])].join(', ')} } from 'react';`)
             .replace(/^import type \{ ([^}]*) \} from 'react';/m, (_, names) => `import type { ${[...new Set([...names.split(', '), 'ReactElement'])].join(', ')} } from 'react';`)
@@ -118,7 +117,8 @@ function ownJsx(template, jsx) {
             .replace(/^( {2}const blocked = [^\n]*\n)/m, `$1${state}\n`)
             .replace(`{${sider.slot}}</div>}`, () => `{collapsed && isValidElement(${sider.slot}) && typeof ${sider.slot}.type !== 'string' ? cloneElement(${sider.slot} as ReactElement<{ inlineCollapsed?: boolean }>, { inlineCollapsed: true }) : ${sider.slot}}</div>}`)
             .replace(`<div className="${id}-${sider.box}">`, () => `<div className="${id}-${sider.box}" data-collapsed={collapsed || undefined} style={collapsed ? { width: collapsedWidth, minWidth: 0, overflow: collapsedWidth ? undefined : 'hidden' } : undefined}>`)
-            .replace(new RegExp(`(<div className="${id}-${sider.slot}">.*\\n)( +)(</div>\\})`), (_, line, pad, close) => `${line}${pad}  ${button}\n${pad}${close}`);
+            // The drawn trigger bar is the button; `trigger` replaces its arrow, null takes the bar away.
+            .replace(new RegExp(`\\{(\\(?collapsible[^\\n]*?) && <div className="${id}-triggerBox">([\\s\\S]*?)</div>\\}`), (_, when, inside) => `{${when} && trigger !== null && <div className="${id}-triggerBox" role="button" tabIndex={0} aria-label="Collapse" aria-expanded={!collapsed} onClick={() => collapse(!collapsed, 'clickTrigger')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); collapse(!collapsed, 'clickTrigger'); } }}>{trigger ?? <>${inside.replace('String(triggerPointsRight) === "true"', '(String(triggerPointsRight) === "true") !== !!reverseArrow')}</>}</div>}`);
     }
     if (editable) {
         const field = `<textarea className="${id}-edit" autoFocus rows={1} maxLength={edit.maxLength} value={draft ?? ''} onChange={(e) => setDraft(e.target.value)} onBlur={() => endEdit(true)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); endEdit(true); } else if (e.key === 'Escape') endEdit(false); }} />`;
@@ -165,7 +165,7 @@ function ownRules(template, css) {
     if (template.element.sider) {
         const { box } = template.element.sider;
         // The difference blend reads on the dark sider and on the light one.
-        return `${css}\n.${id}-${box} {\n  position: relative;\n}\n.${id}-trigger {\n  margin-top: auto;\n  height: 48px;\n  flex: none;\n  border: 0;\n  background: none;\n  cursor: pointer;\n  font: inherit;\n  color: #fff;\n  mix-blend-mode: difference;\n}\n.${id}-${box}[data-collapsed] > .${id}-logoBox {\n  overflow: hidden;\n}\n`;
+        return `${css}\n.${id}-${box} {\n  position: relative;\n}\n.${id}-triggerBox {\n  cursor: pointer;\n}\n.${id}-${box}[data-collapsed] > .${id}-logoBox {\n  overflow: hidden;\n}\n`;
     }
     if (template.element.routes) return `${css}\n${crumbsCss(id)}`;
     if (template.element.scrollSpy) return `${css}\n.${id}[data-affix] {\n  position: sticky;\n  top: var(--${id}-offset-top, 0);\n}\n`;
