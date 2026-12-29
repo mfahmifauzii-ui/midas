@@ -11,6 +11,7 @@ import { roleLadder } from './size-modes.js';
 /** @type {TemplateSchema} */
 export const CASCADER_OPTION = {
     ...SELECT_OPTION,
+    element: { ...SELECT_OPTION.element, expandIcon: 'glyph' },
     id: 'antd-cascader-option',
     name: 'Cascader Option',
     anatomy: [

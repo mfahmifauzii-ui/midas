@@ -27,3 +27,20 @@ for (const [id, patterns] of Object.entries(CASES)) {
         assert.ok(css.length > 0);
     });
 }
+
+const MORE = {
+    'antd-paragraph': [/title=\{ellipsis && !expanded && tooltip/, /className="antd-paragraph-suffix"/, /symbol\(expanded\)/, /collapsible === false/],
+    'antd-tree': [/data-block-node=/, /draggable=\{draggable && !node\.disabled/, /export const DirectoryTree/],
+    'antd-upload': [/itemRender \? <Fragment/, /strokeWidth=\{progress\?\.strokeWidth\}/],
+    'antd-layout': [/zeroWidthTriggerStyle : undefined/, /data-zero-width/],
+    'antd-cascader': [/export function CascaderPanel/, /<CascaderOption expandIcon=\{expandIcon\}/],
+    'antd-cascader-option': [/\{expandIcon \?\? <svg/],
+    'antd-autocomplete': [/<Field \{\.\.\./, /heading=\{o\.heading\}/],
+};
+
+for (const [id, patterns] of Object.entries(MORE)) {
+    test(`${id} exports its extra antd props (second batch)`, () => {
+        const { tsx } = exportOf(id);
+        for (const pattern of patterns) assert.match(tsx, pattern);
+    });
+}

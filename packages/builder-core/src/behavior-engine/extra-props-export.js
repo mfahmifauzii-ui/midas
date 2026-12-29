@@ -67,6 +67,105 @@ const FEATURES = [
         css: id => `.${id}:has(.${id}-icon) .${id}-body {\n  padding-inline-start: 34px;\n}\n`,
     },
     {
+        // antd's ellipsis extras, on the text that expands.
+        on: t => !!t.element.editable,
+        params: ['symbol', 'suffix', 'tooltip', 'collapsible'],
+        lines: ["  /** The expand control's own content. */", '  symbol?: ReactNode | ((expanded: boolean) => ReactNode);', '  /** Kept after the cut text. */', '  suffix?: ReactNode;', '  /** The whole text on hover while cut (true), or your own. */', '  tooltip?: boolean | string;', '  /** false: once expanded the text cannot be folded again. */', '  collapsible?: boolean;'],
+        jsx: (t, out) => {
+            const id = t.id;
+            return out
+                .replace(new RegExp(`<span className="${id}-label">\\{label\\}</span>`), `<span className="${id}-label" title={ellipsis && !expanded && tooltip ? (typeof tooltip === 'string' ? tooltip : String(label ?? '')) : undefined}>{label}</span>`)
+                .replace(new RegExp(`^( +)(\\{.*\\(expandable === true\\)\\) && <div className="${id}-expander")`, 'm'), (_, pad, line) => `${pad}{suffix !== undefined && <span className="${id}-suffix">{suffix}</span>}\n${pad}${line.replace('(expandable === true))', '(expandable === true) && !(expanded && collapsible === false))')}`)
+                .replace(new RegExp(`(<span className="${id}-expandText">)\\{expandText\\}(</span>)`), "$1{typeof symbol === 'function' ? symbol(expanded) : symbol ?? expandText}$2");
+        },
+        css: id => `.${id}[data-keyboard] .${id}-label {\n  border-bottom-width: 2px;\n}\n`,
+    },
+    {
+        on: t => !!t.element.blockNode,
+        params: ['blockNode = true', 'draggable', 'onDrop'],
+        lines: ['  /** false: only the title takes the selected fill. */', '  blockNode?: boolean;', '  draggable?: boolean;', '  onDrop?: (info: { dragKey: string; dropKey: string }) => void;'],
+        jsx: (t, out, name) => {
+            const item = /^ {4}<(\w+) key=\{node\.key\} /m.exec(out);
+            if (!item) return out;
+            return out
+                .replace('      {...rest}\n', "      data-block-node={blockNode || undefined}\n      data-show-line={showLine || undefined}\n      {...rest}\n")
+                .replace(/^( {4}<\w+ key=\{node\.key\} )/m, "$1draggable={draggable && !node.disabled || undefined} onDragStart={(e: DragEvent) => { e.stopPropagation(); e.dataTransfer.setData('text/plain', node.key); }} onDragOver={(e: DragEvent) => { if (draggable) e.preventDefault(); }} onDrop={(e: DragEvent) => { e.preventDefault(); e.stopPropagation(); const from = e.dataTransfer.getData('text/plain'); if (from && from !== node.key) onDrop?.({ dragKey: from, dropKey: node.key }); }} style={{ '--depth': depth } as CSSProperties} ")
+                .replace('.map(({ node, depth }) => (', '.map(({ node, depth }) => (')
+                .replace(/^import type \{ ([^}]*) \} from 'react';/m, (_, names) => `import type { ${[...new Set([...names.split(', '), 'DragEvent', 'CSSProperties'])].join(', ')} } from 'react';`)
+                .replace(/(Omit<HTMLAttributes<\w+(?:\['\w+'\])?>, )/, "$1'onDrop' | ");
+        },
+        tail: (t, name) => `/** antd's DirectoryTree: folders and files with their glyphs; a click on a folder opens or closes it. */
+export const DirectoryTree = forwardRef<HTMLElementTagNameMap['ul'], ${name}Props>(function DirectoryTree({ treeData, expandedKeys, defaultExpandedKeys, onExpand, onSelect, className, ...rest }, ref) {
+  const [local, setLocal] = useState<string[]>(defaultExpandedKeys ?? []);
+  const open = expandedKeys ?? local;
+  const glyph = (folder: boolean, on: boolean) => <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d={!folder ? 'M6 2h8l6 6v14H6zm8 1v6h6' : on ? 'M3 6h7l2 2h9v3H7l-4 8z M8 12h15l-4 8H4z' : 'M3 5h7l2 2h9v13H3z'} fill="currentColor" /></svg>;
+  const iconed = (list: ${name}Node[]): ${name}Node[] => list.map(n => ({ ...n, icon: n.icon ?? glyph(!!n.children?.length, open.includes(n.key)), children: n.children && iconed(n.children) }));
+  const toggle = (key: string) => { const next = open.includes(key) ? open.filter(k => k !== key) : [...open, key]; setLocal(next); return next; };
+  return <${name} ref={ref} {...rest} showIcon treeData={treeData && iconed(treeData)} className={['${t.id}-directory', className].filter(Boolean).join(' ')} expandedKeys={open}
+    onExpand={(keys, info) => { setLocal(keys); onExpand?.(keys, info); }}
+    onSelect={(keys, info) => { if (info.node.children?.length) { const next = toggle(info.node.key); onExpand?.(next, { expanded: next.includes(info.node.key), node: info.node }); } onSelect?.(keys, info); }} />;
+});
+`,
+        after: true,
+        css: id => `.${id}[data-block-node='true'] .${id}-node {\n  width: 100%;\n}\n.${id}:not([data-block-node]) .${id}-node {\n  width: max-content;\n}\n.${id}[data-show-line] .${id}-node {\n  background-image: repeating-linear-gradient(to right, transparent 0 11px, rgb(0 0 0 / 0.15) 11px 12px, transparent 12px 24px);\n  background-repeat: no-repeat;\n  background-size: calc(var(--depth, 0) * 24px) 100%;\n}\n`,
+    },
+    {
+        on: t => !!t.element.itemRender,
+        params: ['itemRender', 'progress'],
+        lines: ['  /** Draws each item around the one it would be. */', '  itemRender?: (originNode: ReactNode, file: any, fileList: any[], actions: { remove: () => void; preview: () => void; download: () => void }) => ReactNode;', '  /** The bar of a file being sent. */', '  progress?: { strokeWidth?: number; format?: string };'],
+        jsx: (t, out) => out
+            .replace(/files\.map\(f => \(\n( {4}<\w+ key=[\s\S]*?\n {4}<\/\w+>)\n {2}\)\);/, (_, item) => `files.map(f => {\n    const node = (\n${item}\n    );\n    return itemRender ? <Fragment key={f.uid}>{itemRender(node, f, files, { remove: () => void remove(f), preview: () => onPreview?.(f), download: () => onDownload?.(f) })}</Fragment> : node;\n  });`)
+            .replace(/percent=\{Math\.round\(f\.percent \?\? 0\)\} showInfo=\{false\}/, 'percent={Math.round(f.percent ?? 0)} showInfo={progress?.format !== undefined} format={progress?.format} strokeWidth={progress?.strokeWidth}')
+            .replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), 'Fragment'])].join(', ')} } from 'react';`),
+    },
+    {
+        // antd's zeroWidthTriggerStyle: a sider folded to nothing keeps its trigger beside it.
+        on: t => !!t.element.sider,
+        params: ['zeroWidthTriggerStyle'],
+        lines: ["  zeroWidthTriggerStyle?: CSSProperties;"],
+        jsx: (t, out) => out
+            .replace(`overflow: collapsedWidth ? undefined : 'hidden' }`, `overflow: undefined }`)
+            .replace(`data-collapsed={collapsed || undefined}`, 'data-collapsed={collapsed || undefined} data-zero-width={(collapsed && !collapsedWidth) || undefined}')
+            .replace(`className="${t.id}-trigger"`, `className="${t.id}-trigger" style={collapsed && !collapsedWidth ? zeroWidthTriggerStyle : undefined}`),
+        css: id => `.${id} [data-zero-width] {\n  position: relative;\n}\n.${id} [data-zero-width] > :not(.${id}-trigger) > :not(.${id}-trigger) {\n  display: none;\n}\n.${id} [data-zero-width] .${id}-trigger {\n  position: absolute;\n  top: 64px;\n  left: 100%;\n  width: 36px;\n  z-index: 1;\n}\n`,
+    },
+    {
+        on: t => !!t.element.expandIcon,
+        params: ['expandIcon'],
+        lines: ["  /** The arrow of an option with children. */", '  expandIcon?: ReactNode;'],
+        jsx: (t, out) => t.element.expandIcon === 'glyph'
+            ? out.replace(new RegExp(`(<span className="${t.id}-expandIcon">)(<svg.*</svg>)(</span>)`), '$1{expandIcon ?? $2}$3')
+            : out.replaceAll('<CascaderOption key=', '<CascaderOption expandIcon={expandIcon} key='),
+    },
+    {
+        on: t => !!t.element.panel,
+        params: [],
+        lines: [],
+        jsx: (t, out) => out,
+        tail: (t, name) => `/** antd's Cascader.Panel: the columns in place, with no trigger. */\nexport function ${name}Panel(props: ${name}Props) {\n  return <${name} {...props} open className={['${t.id}-panel', props.className].filter(Boolean).join(' ')} />;\n}\n`,
+        after: true,
+        css: id => `.${id}.${id}-panel {\n  border: 0;\n  background: none;\n  box-shadow: none;\n  padding: 0;\n  height: auto;\n  width: max-content;\n}\n.${id}.${id}-panel > :not(.${id}-optionsBox) {\n  display: none;\n}\n.${id}.${id}-panel > .${id}-optionsBox {\n  position: static;\n}\n`,
+    },
+    {
+        on: t => !!t.element.textArea,
+        params: ['textArea', 'rows'],
+        lines: ['  /** A text area as the field (antd: an Input.TextArea child). */', '  textArea?: boolean;', '  rows?: number;'],
+        jsx: (t, out) => out
+            .replace('<input role="combobox"', '<Field {...(textArea ? { rows } : {})} role="combobox"')
+            .replace(/^( {2}return \(\n {4}<)/m, "  const Field = (textArea ? 'textarea' : 'input') as 'input';\n$1"),
+        css: id => `.${id} textarea.${id}-value {\n  resize: vertical;\n  font: inherit;\n}\n`,
+    },
+    {
+        // antd's grouped options: a heading per group.
+        on: t => !!t.element.optionGroups,
+        params: [],
+        lines: [],
+        jsx: (t, out, name) => out
+            .replace(`export type ${name}Option = { value: string; label?: string; disabled?: boolean };`, `export type ${name}Option = { value: string; label?: string; disabled?: boolean; heading?: boolean; options?: ${name}Option[] };`)
+            .replace(`const found: ${name}Option[] = options?.filter(matches) ?? [];`, `const found: ${name}Option[] = (options ?? []).flatMap((o): ${name}Option[] => { if (!o.options) return matches(o) ? [o] : []; const under = o.options.filter(matches); return under.length ? [{ value: \`group-\${o.label ?? o.value}\`, label: o.label ?? o.value, heading: true, disabled: true }, ...under] : []; });`)
+            .replace('disabled={o.disabled} data-cursor=', 'heading={o.heading} disabled={o.disabled && !o.heading} data-cursor='),
+    },
+    {
         on: side,
         params: ['push = true', 'resizable'],
         lines: ["  /** A drawer opened inside pushes this one aside, by 180px or the distance given. */", '  push?: boolean | { distance: number | string };', "  /** A handle on the inner edge resizes the panel. */", '  resizable?: boolean | { onResizeStart?: () => void; onResize?: (size: number) => void; onResizeEnd?: () => void };'],
@@ -91,10 +190,11 @@ export const extraPropLinesOf = template => featuresOf(template).flatMap(f => f.
 
 export function extraJsx(template, jsx) {
     return featuresOf(template).reduce((out, f) => {
-        let next = f.jsx(template, out);
+        const name = /export const (\w+) = forwardRef/.exec(out)?.[1];
+        let next = f.jsx(template, out, name);
         if (f.state) next = next.replace(/^( {2}const blocked = [^\n]*\n)/m, (_, line) => `${line}${f.state.join('\n')}\n`);
         if (f.imports) next = next.replace(/^import \{ ([^}]*) \} from 'react';/m, (_, names) => `import { ${[...new Set([...names.split(', '), ...f.imports])].join(', ')} } from 'react';`);
-        if (f.tail) next = next.replace(/^export const /m, () => `${f.tail(template)}\nexport const `);
+        if (f.tail) next = f.after ? `${next.trimEnd()}\n\n${f.tail(template, name)}` : next.replace(/^export const /m, () => `${f.tail(template, name)}\nexport const `);
         return next;
     }, jsx);
 }

@@ -10,7 +10,7 @@ export const TREE = {
     id: 'antd-tree',
     treeData: { slot: 'items', level: 'level', parent: 'hasChildren' },
     name: 'Tree',
-    element: { tag: 'ul', attrs: { role: 'tree' }, blockClickProps: [] },
+    element: { tag: 'ul', attrs: { role: 'tree' }, blockClickProps: [], blockNode: true },
     anatomy: [
         { id: 'itemsBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start' },
     ],

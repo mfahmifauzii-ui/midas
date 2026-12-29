@@ -3685,10 +3685,12 @@ export function generateComponent(template, binding, variables, name, master, ch
     // The clear button of a Cascader drawn from data empties its value too.
     if (counted && !counted.slot.window) jsx = jsx.replaceAll('e.preventDefault(); onChange?.(Math.min(', 'e.preventDefault(); pick(Math.min(');
     if (counted?.slot.window) jsx = jsx.replaceAll('onStep?.(', 'step(').replace('const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { step(to);', 'const step = (to: number | \'first\' | \'prev\' | \'next\' | \'last\') => { onStep?.(to);');
-    jsx = modalApiJsx(template, codePropsJsx(template, modalJsx(template, jsx)));
+    jsx = modalApiJsx(template, modalJsx(template, jsx));
     const suggest = options.cssOnly === true ? null : suggestExportOf(template, binding, variables, options.composed, { registry: TEMPLATES, componentNameOf, modeNamed }, itemPartOf);
     jsx = suggestExportJsx(template, jsx, suggest);
     if (options.cssOnly !== true) jsx = uploadExportJsx(jsx, uploadExportOf(template, binding, variables, options.composed, { registry: TEMPLATES, componentNameOf, modeNamed }, itemPartOf));
+    // After the suggestion and upload passes: some props rewrite what they wrote.
+    jsx = codePropsJsx(template, jsx);
     if (picker?.placeholder !== undefined) jsx = jsx.replace(`{value || ${JSON.stringify(picker.placeholder)}}`, '{value || placeholder}');
     jsx = formJsx(template, jsx);
     if (table) jsx = jsx.replace('(hasPagination === true) && <div', `(hasPagination === true || (data && ${table.pager} !== undefined)) && <div`);

@@ -116,5 +116,5 @@ test('antd Tree draws its nodes from treeData', () => {
     assert.deepEqual(out.problems, []);
     const tsx = out.files['C.tsx'];
     for (const prop of ['treeData?: CNode[]', 'checkedKeys?: string[]', 'defaultExpandAll?: boolean']) assert.ok(tsx.includes(prop), prop);
-    assert.match(tsx, /<TreeNode key=\{node\.key\} level=/);
+    assert.match(tsx, /<TreeNode key=\{node\.key\} [^\n]*?level=/);
 });

@@ -16,7 +16,7 @@ export const UPLOAD = {
     id: 'antd-upload',
     name: 'Upload',
     primarySlot: 'dragText',
-    element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [] },
+    element: { tag: 'div', attrs: {}, disabledState: 'disabled', blockClickProps: [], itemRender: true },
     anatomy: [
         // antd's Upload: the Button is the trigger.
         { id: 'selectBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: { all: [{ prop: 'type', is: 'select' }, { prop: 'isCard', is: false }] } },

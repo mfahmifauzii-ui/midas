@@ -1,3 +1,4 @@
+import { INPUT_BASE } from './input-base.js';
 import { inputFamily } from './input-family.js';
 import { PANEL_KINDS, PANEL_ROLES, PANEL_TOKENS, panelDisplay } from './popup-panel.js';
 import { roleLadder } from './size-modes.js';
@@ -16,6 +17,7 @@ export const AUTOCOMPLETE = inputFamily({
     sampleProps: { placeholder: 'Type to search' },
     dropped: {},
     added: {
+        element: { ...INPUT_BASE.element, textArea: true, optionGroups: true },
         anatomy: [{ id: 'optionsBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true, startHidden: true }],
         slots: [
             {

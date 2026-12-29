@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-card', 'inputnumber', 'antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree-node', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list', 'antd-select-option', 'antd-select'];
+const IDS = ['antd-paragraph', 'antd-tree-node', 'antd-cascader-option', 'antd-cascader', 'antd-autocomplete', 'antd-card', 'inputnumber', 'antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list', 'antd-select-option', 'antd-select'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -48,6 +48,10 @@ import { Drawer } from './Drawer.tsx';
 import { Avatar } from './Avatar.tsx';
 import { Card, CardGrid } from './Card.tsx';
 import { InputNumber } from './InputNumber.tsx';
+import { Paragraph } from './Paragraph.tsx';
+import { Cascader, CascaderPanel } from './Cascader.tsx';
+import { Autocomplete } from './Autocomplete.tsx';
+import { DirectoryTree } from './Tree.tsx';
 import { Upload } from './Upload.tsx';
 import { Layout } from './Layout.tsx';
 import { Text } from './Text.tsx';
@@ -63,6 +67,18 @@ window.Dialog = Dialog;
 function Asker() {
   const [modal, holder] = useDialog();
   return <>{holder}<button id="ask" onClick={() => modal.confirm({ title: 'Delete it?', content: 'For good.', onOk: () => { window.asked = 'ok'; }, onCancel: () => { window.asked = 'cancel'; } })}>ask</button><button id="tell" onClick={() => modal.info({ title: 'Done' })}>tell</button></>;
+}
+const files = [{ key: 'src', title: 'src', children: [{ key: 'main', title: 'main.js' }] }, { key: 'readme', title: 'readme' }];
+function Second() {
+  return (<div style={{ width: 400 }}>
+    <Paragraph id="cut" ellipsis expandable tooltip suffix={<i>end</i>} symbol={(on) => (on ? 'less' : 'more')} collapsible={false} label={'A long sentence. '.repeat(30)} />
+    <DirectoryTree id="dir" treeData={files} />
+    <Tree id="drag" draggable defaultExpandAll treeData={files} onDrop={(i) => say('drop:' + i.dragKey + '>' + i.dropKey)} />
+    <CascaderPanel id="panel" expandIcon={<b>&gt;&gt;</b>} options={[{ value: 'a', label: 'Alpha', children: [{ value: 'b', label: 'Beta' }] }]} />
+    <Autocomplete id="grouped" textArea rows={3} defaultOpen options={[{ label: 'Fruit', options: [{ value: 'apple' }] }]} />
+    <Upload id="rendered" defaultFileList={[{ uid: '1', name: 'a.txt', status: 'done' }]} itemRender={(node, file) => <div data-wrapped={file.name}>{node}</div>} />
+    <Layout id="folded" collapsible defaultCollapsed collapsedWidth={0} zeroWidthTriggerStyle={{ top: 10 }} sider={<div>menu</div>} content={<div>body</div>} />
+  </div>);
 }
 function More() {
   return (<div style={{ width: 400 }}>
@@ -106,6 +122,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
     <FormItem id="hid" hidden label="Secret"><Input /></FormItem>
   </Form>
   <More />
+  <Second />
   <Modals />
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
   <Button id="off" href="#there" disabled label="Off" />
@@ -512,6 +529,28 @@ test('Card tabList and Grid, Input count, InputNumber stringMode, Progress inner
     const x = i => page.locator('#nestedAnchor a').nth(i).evaluate(n => parseFloat(getComputedStyle(n).paddingInlineStart));
     assert.equal(await x(1), 16);
     assert.equal(await page.locator('#draggy .antd-avatar-img').getAttribute('draggable'), 'false');
+    assert.deepEqual(page.errors, []);
+});
+
+test('ellipsis extras, DirectoryTree, draggable Tree, Cascader.Panel, Autocomplete groups, Upload itemRender, zero width sider', async () => {
+    assert.equal(await page.locator('#cut .antd-paragraph-suffix').textContent(), 'end');
+    assert.ok((await page.locator('#cut .antd-paragraph-label').getAttribute('title')).startsWith('A long sentence.'));
+    assert.equal(await page.locator('#cut .antd-paragraph-expandText').textContent(), 'more');
+    await page.locator('#cut .antd-paragraph-expander').click();
+    assert.equal(await page.locator('#cut .antd-paragraph-expander').count(), 0);
+    assert.equal(await page.locator('#dir .antd-tree-node').count(), 2);
+    await page.locator('#dir .antd-tree-node').first().click();
+    assert.equal(await page.locator('#dir .antd-tree-node').count(), 3);
+    await page.locator('#drag .antd-tree-node').nth(2).dragTo(page.locator('#drag .antd-tree-node').first());
+    assert.equal(await page.locator('#panel .antd-cascader-trigger').isVisible(), false);
+    await page.locator('#panel .antd-cascader-option').first().click();
+    assert.equal(await page.locator('#panel .antd-cascader-option').count(), 2);
+    assert.equal(await page.locator('#panel b').first().textContent(), '>>');
+    assert.equal(await page.locator('#grouped textarea').getAttribute('rows'), '3');
+    assert.equal(await page.locator('#rendered [data-wrapped="a.txt"]').count(), 1);
+    assert.equal(await page.locator('#folded .antd-layout-trigger').isVisible(), true);
+    const log = await page.evaluate(() => JSON.stringify(window.log));
+    assert.match(log, /drop:readme>src/);
     assert.deepEqual(page.errors, []);
 });
 

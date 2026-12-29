@@ -11,6 +11,7 @@ import { SELECT } from './select.js';
 /** @type {TemplateSchema} */
 export const CASCADER = {
     ...SELECT,
+    element: { ...SELECT.element, expandIcon: 'option', panel: true },
     id: 'antd-cascader',
     name: 'Cascader',
     // Its own many: the chosen path, not antd's mode.

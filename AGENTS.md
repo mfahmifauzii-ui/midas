@@ -240,7 +240,7 @@
 - `popupRender` (Select, TreeSelect, Cascader, AutoComplete excluded) and `renderExtraFooter` (pickers) are export only (`element.popupRender`/`extraFooter`, `code-props-export.js`).
 - Navigation export (2026-12-28, `navigation-export.js`): Breadcrumb (`element.routes`: `params`, `path`, `itemRender`, item `menu`, the ellipsis opens the hidden items; class `-drop`, `-menu` is Play's) and Anchor (`element.scrollSpy`: affix, offsetTop, targetOffset, scroll follow). Literal popup colours, export only.
 
-- More export-only props (2026-12-29, `extra-props-export.js`, asked for by `element.picture|tabList|percentPlace|count|stepper` or a side `modal`): Avatar `gap`/`srcSet`/`crossOrigin`/`draggable`, Card `tabList` and `CardGrid`, Anchor `items[].children`, Progress inner text and circle `strokeWidth`, Input `count`, InputNumber `stringMode`/`upIcon`/`downIcon`, Drawer `push`/`resizable`, Dialog content indent. Canvas and Play do not draw them.
+- More export-only props (2026-12-29, `extra-props-export.js`, asked for by `element.picture|tabList|percentPlace|count|stepper` or a side `modal`): Avatar `gap`/`srcSet`/`crossOrigin`/`draggable`, Card `tabList` and `CardGrid`, Anchor `items[].children`, Progress inner text and circle `strokeWidth`, Input `count`, InputNumber `stringMode`/`upIcon`/`downIcon`, Drawer `push`/`resizable`, Dialog content indent. Canvas and Play do not draw them. Also there: Typography `symbol`/`suffix`/`tooltip`/`collapsible`, Tree `blockNode`/`draggable`/`DirectoryTree`, Upload `itemRender`/`progress`, Sider `zeroWidthTriggerStyle`, `expandIcon`/`CascaderPanel`, AutoComplete `textArea`/groups. `codePropsJsx` runs after the suggest and upload passes (codegen.js).
 
 ## Code map
 
