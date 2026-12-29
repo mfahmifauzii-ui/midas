@@ -163,7 +163,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Anchor | Tidak ada (link bersarang lewat `items[].children` selesai di export 2026-12-29) |
 | Tree (tampilan) | Tidak ada di export (`blockNode`, `draggable`/`onDrop`, garis leluhur, `DirectoryTree` selesai 2026-12-29; canvas dan Play juga selesai 2026-12-29) |
 | Typography | Tidak ada di export (`symbol`, `suffix`, `tooltip`, `collapsible`, tepi bawah kbd selesai 2026-12-29) |
-| Dialog | Tidak ada di export (isi menjorok di bawah judul saat ber-`type`, 2026-12-29; canvas dan Play belum) |
+| Dialog | Tidak ada (isi menjorok di bawah judul saat ber-`type`, di canvas, Play dan export 2026-12-29) |
 | Drawer | Tidak ada (`push`, `resizable` selesai di export 2026-12-29) |
 | Spin | Tidak ada (`percent` 'auto', `indicator`, membungkus isi selesai di export 2026-12-28) |
 | Skeleton | Tidak ada (`titleWidth`, `paragraphWidth` selesai di export 2026-12-28) |
@@ -174,6 +174,17 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 
 Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
-Sisa setelah 2026-12-29: hanya dua demo (Alert marquee, Checkbox "check all"), dipindah ke Tahap 9 item 41. Menu item Breadcrumb, `blockNode`/`draggable`/garis leluhur/`directory` Tree dan isi menjorok Dialog ber-`type` kini juga di canvas dan Play. Drag Tree di Play tidak mengubah level dan tidak disimpan. Prop 2026-12-29 hanya ada di export; yang diuji di browser lewat `container-data-export`, bukan per prop satu-satu (`srcSet`, `crossOrigin`, `disabledTime` menit/detik, `showTime`, `draggable` Avatar di luar atribut, `resizable`/`push` Drawer hanya unit test).
+Sisa setelah 2026-12-29 (dicek ulang ke hasil export): tabel "Prop yang belum ada" sudah kosong selain dua demo (Tahap 9 item 41), tetapi bagian 1 (state dan event) dan Form masih terbuka:
+
+- Form: `useForm`, `onReset`, `scrollToFirstError`, `Form.List`, `requiredMark` di Form (FormItem sudah)
+- Checkbox dan Radio: `<input>` native (`name`, `required`)
+- Tabs: `onEdit`
+- Menu: `openKeys`, `onOpenChange`
+- Pagination: `onShowSizeChange`; size changer masih slot
+- Table: filter per kolom dan expandable dari data
+
+Kolom "Selisih" di tabel bagian atas adalah catatan per komponen dan sebagian sudah basi; bagian ini yang berlaku.
+
+Menu item Breadcrumb, `blockNode`/`draggable`/garis leluhur/`directory` Tree dan isi menjorok Dialog ber-`type` kini juga di canvas dan Play. Drag Tree di Play tidak mengubah level dan tidak disimpan. Prop 2026-12-29 hanya ada di export; yang diuji di browser lewat `container-data-export`, bukan per prop satu-satu (`srcSet`, `crossOrigin`, `disabledTime` menit/detik, `showTime`, `draggable` Avatar di luar atribut, `resizable`/`push` Drawer hanya unit test).
 
 Belum diverifikasi untuk pekerjaan prop 2026-12-28: seluruh suite browser dan `code-review`. Hanya dicek unit test (belum di browser): Skeleton `loading`, Alert `afterClose`, Cascader `displayRender`; delay Tooltip/Popover di export.
