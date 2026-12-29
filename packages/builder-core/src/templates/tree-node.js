@@ -16,15 +16,23 @@ export const TREE_NODE = {
     element: { tag: 'li', attrs: { role: 'treeitem' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         // antd's showLine: a guide line down the row before the chevron (clear at l1), as tall as the row: while it shows, the row has no padding up and down and is its row height instead.
-        { id: 'guide', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, shownWhen: { prop: 'showLine', is: true } },
+        { id: 'guide', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', managed: true, fillV: true, clip: true, shownWhen: { prop: 'showLine', is: true } },
+        // A line per level above (antd's ancestor lines): the guide is as wide as the levels above and clips the rest.
+        ...[1, 2, 3].map(k => ({ id: `rail${k}`, kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', parent: 'guide', fillV: true, strokeSides: 'left', managed: true, shownWhen: { prop: 'showLine', is: true } })),
         { id: 'chevron', kind: 'glyph', glyph: 'chevronDown', optional: true, managed: true, shownWhen: { prop: 'hasChildren', is: true } },
         // The checkbox's box, between the chevron and the label (antd's switcher, checkbox, title), there while Checkable is on.
         { id: 'checkBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: { prop: 'checkable', is: true } },
         // antd's showIcon: the node's icon, before its title.
-        { id: 'nodeIcon', kind: 'icon', optional: true, managed: true },
-        { id: 'label', kind: 'text', optional: true, managed: true, typography: 'text', shownWhen: { prop: 'label', empty: false } },
+        // The title (its icons and label): what takes the selected fill when the row is not a block node (antd's default).
+        { id: 'titleBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },
+        { id: 'nodeIcon', kind: 'icon', parent: 'titleBox', optional: true, managed: true },
+        { id: 'dirIcon', kind: 'icon', parent: 'titleBox', optional: true, managed: true },
+        { id: 'label', kind: 'text', parent: 'titleBox', optional: true, managed: true, typography: 'text', shownWhen: { prop: 'label', empty: false } },
     ],
-    icons: [{ show: 'showIcon', slot: 'nodeIcon', component: 'nodeIcon', role: 'default', tokens: { colour: 'fg', disabledColour: 'fg-disabled', size: 'chevronSize' } }],
+    icons: [
+        { show: 'showIcon', slot: 'nodeIcon', component: 'nodeIcon', role: 'default', tokens: { colour: 'fg', disabledColour: 'fg-disabled', size: 'chevronSize' } },
+        { show: 'directory', slot: 'dirIcon', component: 'dirIcon', role: { prop: 'hasChildren', map: { true: 'folder', false: 'fileDoc' } }, tokens: { colour: 'fg', disabledColour: 'fg-disabled', size: 'chevronSize' } },
+    ],
     slots: [
         // The node's checkbox (Tree Checkable): a label-less Checkbox in its box between the chevron and the label, put in by the sync while the prop holds. In a Tree it is its own
         // state (checking it does not select the row); in a TreeSelect with treeCheckable it is the node's pick (`link`).
@@ -47,16 +55,21 @@ export const TREE_NODE = {
         showIcon: { source: 'literal', type: 'boolean', default: false },
         nodeIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'showIcon', is: true }, remembered: true },
         // Set by a TreeSelect with treeCheckable (propagate): the checkbox is the node's pick, so checking it selects the node and a click on the node checks it (Play, link.js).
+        directory: { source: 'literal', type: 'boolean', default: false },
+        dirIcon: { source: 'literal', type: 'iconComponent', default: null, visibleIf: { prop: 'directory', is: true }, remembered: true },
+        blockNode: { source: 'literal', type: 'boolean', default: true },
+        titleSelected: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'selected', is: true }, { prop: 'blockNode', is: false }] } } },
+        dirSelected: { source: 'literal', type: 'boolean', default: false, derived: { when: { all: [{ prop: 'selected', is: true }, { prop: 'directory', is: true }] } } },
         checkSelects: { source: 'literal', type: 'boolean', default: false },
         disabled: { source: 'literal', type: 'boolean', default: false },
     },
     tokens: {
-        fromSize: ['textTypography', 'paddingX', 'paddingY', 'paddingYLine', 'rowMin', 'rowHeight', 'lineWidth', 'gap', 'radius', 'chevronSize', 'bg', 'bg-selected', 'bg-hover', 'fg', 'fg-selected', 'fg-disabled'],
-        fromLevel: ['indent', 'lineColor'],
+        fromSize: ['textTypography', 'paddingX', 'paddingY', 'paddingYLine', 'rowMin', 'rowHeight', 'lineWidth', 'lineColor', 'railWidth', 'gap', 'radius', 'chevronSize', 'bg', 'bg-selected', 'bg-hover', 'fg', 'fg-selected', 'titleBg', 'bg-directory', 'fg-directory', 'bg-clear', 'fg-disabled'],
+        fromLevel: ['indent', 'guideWidth', 'indentLine'],
     },
     tokenKinds: {
-        textTypography: 'typography', paddingX: 'length', paddingY: 'length', paddingYLine: 'length', rowMin: 'length', rowHeight: 'length', lineWidth: 'length', lineColor: 'color', gap: 'length', radius: 'length', chevronSize: 'length', indent: 'length',
-        bg: 'color', 'bg-selected': 'color', 'bg-hover': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
+        textTypography: 'typography', paddingX: 'length', paddingY: 'length', paddingYLine: 'length', rowMin: 'length', rowHeight: 'length', lineWidth: 'length', guideWidth: 'length', railWidth: 'length', lineColor: 'color', indentLine: 'length', titleBg: 'color', gap: 'length', radius: 'length', chevronSize: 'length', indent: 'length',
+        bg: 'color', 'bg-selected': 'color', 'bg-hover': 'color', 'bg-directory': 'color', 'fg-directory': 'color', 'bg-clear': 'color', fg: 'color', 'fg-selected': 'color', 'fg-disabled': 'color',
     },
     tokenRoles: {
         textTypography: roleLadder(['text-sm', 'text-base', 'text-base', 'text-lg', 'text-lg']),
@@ -72,7 +85,14 @@ export const TREE_NODE = {
         chevronSize: roleLadder(['icon-xs', 'icon-xs', 'icon-sm', 'icon-md', 'icon-lg']),
         indent: { l1: 'space-8', l2: 'space-24', l3: 'space-40', l4: 'space-56', default: 'space-8' },
         // A root node has no parent to draw a line to.
-        lineColor: { l1: 'transparent', l2: 'border', l3: 'border', l4: 'border', default: 'border' },
+        guideWidth: { l1: 'space-0', l2: 'space-16', l3: 'space-32', l4: 'space-48', default: 'space-0' },
+        railWidth: 'space-16',
+        lineColor: 'border',
+        indentLine: 'space-12',
+        titleBg: 'transparent',
+        'bg-clear': 'transparent',
+        'bg-directory': 'brand',
+        'fg-directory': 'solid-text',
         bg: 'transparent',
         'bg-selected': 'brand-bg',
         'bg-hover': 'fill-tertiary',
@@ -84,12 +104,15 @@ export const TREE_NODE = {
     persistentStates: {
         hasChildren: { prop: 'hasChildren', tokens: {}, marker: true },
         checkSelects: { prop: 'checkSelects', tokens: {}, marker: true },
-        showLine: { prop: 'showLine', tokens: { paddingY: 'paddingYLine', rowMin: 'rowHeight' }, marker: true },
+        showLine: { prop: 'showLine', tokens: { paddingY: 'paddingYLine', rowMin: 'rowHeight', indent: 'indentLine' }, marker: true },
         selected: { prop: 'selected', tokens: { bg: 'bg-selected', fg: 'fg-selected' } },
+        // Declared after Selected, so they rewrite its fill: the title alone, or a directory's solid row.
+        titleSelected: { prop: 'titleSelected', tokens: { bg: 'bg-clear', titleBg: 'bg-selected' } },
+        dirSelected: { prop: 'dirSelected', tokens: { bg: 'bg-directory', fg: 'fg-directory' } },
         disabled: { prop: 'disabled', tokens: { fg: 'fg-disabled' } },
     },
     previewStates: { hover: { bg: 'bg-hover' } },
-    statePseudo: { hasChildren: '[data-has-children]', showLine: '[data-show-line]', checkSelects: '[data-check-selects]', selected: '[data-selected]', disabled: ':disabled', hover: ':hover' },
+    statePseudo: { titleSelected: '[data-title-selected]', dirSelected: '[data-dir-selected]', hasChildren: '[data-has-children]', showLine: '[data-show-line]', checkSelects: '[data-check-selects]', selected: '[data-selected]', disabled: ':disabled', hover: ':hover' },
     // Folding: the chevron's press flips the local state `collapsed`; Play hides the rows under a folded row by their depth (the Level mode, prototype/fold.js).
     fold: { level: 'level' },
     // Controlled: a TreeSelect's export keeps which nodes are open (antd's treeExpandedKeys), so it can load a node's children when it opens.
@@ -101,9 +124,12 @@ export const TREE_NODE = {
     playOnly: [{ id: 'hover', reason: 'pointer state; the canvas shows the rest state and the Preview panel shows hover' }],
     display: {
         root: { fill: 'bg', radius: 'radius', paddingX: 'paddingX', paddingStart: 'indent', paddingY: 'paddingY', minHeight: 'rowMin', gap: 'gap' },
-        guide: { fill: 'lineColor', width: 'lineWidth' },
+        guide: { width: 'guideWidth' },
+        ...Object.fromEntries([1, 2, 3].map(k => [`rail${k}`, { width: 'railWidth', stroke: 'lineColor', strokeWidth: 'lineWidth' }])),
+        titleBox: { fill: 'titleBg', radius: 'radius', gap: 'gap' },
         chevron: { fill: 'fg', size: 'chevronSize' },
         nodeIcon: { size: 'chevronSize' },
+        dirIcon: { size: 'chevronSize' },
         label: { fill: 'fg', typography: 'textTypography' },
     },
     events: [],

@@ -343,6 +343,8 @@
 - Known flaky (2026-12-23): `table-sort` and `table-views` can time out on `#play` in a long run (Generate Design System keeps the page busy); they pass alone.
 
 - Fullscreen (2026-12-28, antd Spin): a template's `fullscreen: { when, layer }` fixes the root over the window (the Play frame: `styles.css` `[data-covers-screen]`); a canvas part a state recolours keeps its tokens through the sync (`ownedVarsOf`, `ownedVarKeys(template, part)`).
+- Breadcrumb Item `hasMenu` (2026-12-29): a hover popup of Menu Items under the crumb, so Breadcrumb Item comes after Menu Item in the Design System order.
+- Tree extras (2026-12-29): `directory` (`dirIcon`: folder or fileDoc glyph, solid selected row), `blockNode` off (the title alone is filled), `draggable` (Play only, `prototype/tree-drag.js`; levels stay), ancestor lines (`guide` as wide as the levels above, clipping three rails). Export-only CSS in `extra-props-export.js` reaches Play too: never add a rule there for something a template draws.
 
 ## Maintenance
 

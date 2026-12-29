@@ -773,6 +773,8 @@ function renderTemplate(n, template, parent, scope) {
         if ((template.slots ?? []).some(s => s.upload !== undefined && s.box === slot.id)) popupAttrs['data-upload'] = '';
         // A box whose items select several while a prop holds (a Tree's multiple): its toggles leave each other alone.
         if ((template.slots ?? []).some(s => s.box === slot.id && s.many !== undefined && props[s.many] === true)) popupAttrs['data-select-many'] = '';
+        // A box whose rows Play lets be dragged (a draggable Tree, prototype/tree-drag.js).
+        if ((template.slots ?? []).some(s => s.box === slot.id && s.dragBy !== undefined && props[s.dragBy] === true)) popupAttrs['data-tree-drag'] = '';
         // A box whose rows' checkboxes follow each other (a Tree without checkStrictly, prototype/conduct.js).
         const conduct = (template.slots ?? []).find(s => s.box === slot.id && s.conduct !== undefined && props[s.conduct.unless] !== true)?.conduct;
         if (conduct) Object.assign(popupAttrs, { 'data-check-conduct': '', ...(conduct.show ? { 'data-check-show': String(props[conduct.show]) } : {}) });

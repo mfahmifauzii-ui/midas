@@ -170,13 +170,13 @@ test('Goal Card: a head with an optional status Tag, the figures, a seeded Progr
 
 test('Tree Checkable: the Tree propagates it to its nodes, which hold a label-less Checkbox slot while it holds', () => {
     const [items] = get('antd-tree').slots;
-    assert.deepEqual(items.propagate, { checkable: 'checkable', showLine: 'showLine', showIcon: 'showIcon' });
+    assert.deepEqual(items.propagate, { blockNode: 'blockNode', directory: 'directory', checkable: 'checkable', showLine: 'showLine', showIcon: 'showIcon' });
     const check = get('antd-tree-node').slots.find(sl => sl.id === 'check');
     assert.deepEqual(check.accepts, ['checkbox']);
     // It sits in its own box before the label (antd's order), which holds while Checkable does.
     assert.equal(check.parent, 'checkBox');
     assert.deepEqual(get('antd-tree-node').anatomy.find(a => a.id === 'checkBox').shownWhen, { prop: 'checkable', is: true });
-    assert.deepEqual(get('antd-tree-node').anatomy.map(a => a.id), ['guide', 'chevron', 'checkBox', 'nodeIcon', 'label']);
+    assert.deepEqual(get('antd-tree-node').anatomy.map(a => a.id), ['guide', 'rail1', 'rail2', 'rail3', 'chevron', 'checkBox', 'titleBox', 'nodeIcon', 'dirIcon', 'label']);
     assert.deepEqual(check.seed[0].props, { hasLabel: false });
 });
 
@@ -205,7 +205,8 @@ test("antd Tree's showLine and checkStrictly: a guide line before each nested no
     const tree = get('antd-tree'), node = get('antd-tree-node');
     const guide = node.anatomy.find(a => a.id === 'guide');
     assert.deepEqual([guide.shownWhen, guide.fillV], [{ prop: 'showLine', is: true }, true]);
-    assert.equal(node.tokenRoles.lineColor.l1, 'transparent');
-    assert.deepEqual(node.persistentStates.showLine.tokens, { paddingY: 'paddingYLine', rowMin: 'rowHeight' });
+    assert.equal(node.tokenRoles.guideWidth.l1, 'space-0');
+    assert.equal(node.tokenRoles.guideWidth.l3, 'space-32');
+    assert.deepEqual(node.persistentStates.showLine.tokens, { paddingY: 'paddingYLine', rowMin: 'rowHeight', indent: 'indentLine' });
     assert.deepEqual(tree.slots[0].conduct, { unless: 'checkStrictly' });
 });

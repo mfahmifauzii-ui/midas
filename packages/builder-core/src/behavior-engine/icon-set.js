@@ -42,6 +42,9 @@ export const ICON_SET = [
     // A close cross: one closed polygon of straight edges (no handles), the close of a dismissible element (Tag).
     { name: 'upload', role: 'upload', closed: true, points: [[12, 3], [17.5, 8.5], [16.1, 9.9], [13, 6.8], [13, 16], [11, 16], [11, 6.8], [7.9, 9.9], [6.5, 8.5]].map(([x, y]) => ({ x, y })), contours: [{ points: [[4, 14], [6, 14], [6, 19], [18, 19], [18, 14], [20, 14], [20, 21], [4, 21]].map(([x, y]) => ({ x, y })), closed: true }] },
     { name: 'close', role: 'close', closed: true, points: [[5.293, 6.707], [6.707, 5.293], [12, 10.586], [17.293, 5.293], [18.707, 6.707], [13.414, 12], [18.707, 17.293], [17.293, 18.707], [12, 13.414], [6.707, 18.707], [5.293, 17.293], [10.586, 12]].map(([x, y]) => ({ x, y })) },
+    // A folder and a page with a folded corner: the glyphs of a directory Tree's rows.
+    { name: 'folder', role: 'folder', closed: true, points: [[2, 5], [9, 5], [11, 7.5], [22, 7.5], [22, 19], [2, 19]].map(([x, y]) => ({ x, y })) },
+    { name: 'file-doc', role: 'fileDoc', closed: true, points: [[5, 2], [14, 2], [19, 7], [19, 22], [5, 22]].map(([x, y]) => ({ x, y })) },
     // The sort carets of a sortable column: a solid triangle up and one down (antd's CaretUp and CaretDown). Each fills its own 24 box, so its frame (a 12 x 6
     // token box, see Table Cell) draws the whole triangle; Play and the export stretch it to that frame. Play lights the one of the direction and dims the other.
     { name: 'sort-up', role: 'sortUp', closed: true, points: [{ x: 12, y: 0 }, { x: 24, y: 24 }, { x: 0, y: 24 }] },

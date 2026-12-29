@@ -29,10 +29,13 @@ export const TREE = {
         // antd's checkStrictly: off, a node's checkbox checks the nodes under it and a parent follows its children (Play, conduct.js); on, each checkbox is its own.
         // antd's showLine: a guide line before each nested node (propagated to the nodes).
         showLine: { source: 'literal', type: 'boolean', default: false },
+        blockNode: { source: 'literal', type: 'boolean', default: true },
+        directory: { source: 'literal', type: 'boolean', default: false },
+        draggable: { source: 'literal', type: 'boolean', default: false },
         checkStrictly: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'checkable', is: true } },
     },
     slots: [
-        { id: 'items', name: 'Node', description: 'The rows of the tree', holds: 'instance', accepts: ['antd-tree-node'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-tree-node', props: { label: 'Node' }, follow: { size: 'size' } }], start: 4, selected: 'selected', many: 'multiple', conduct: { unless: 'checkStrictly' }, propagate: { checkable: 'checkable', showLine: 'showLine', showIcon: 'showIcon' } },
+        { id: 'items', name: 'Node', description: 'The rows of the tree', holds: 'instance', accepts: ['antd-tree-node'], onlyAccepts: true, min: 1, showEmpty: true, layout: 'vertical', box: 'itemsBox', seed: [{ template: 'antd-tree-node', props: { label: 'Node' }, follow: { size: 'size' } }], start: 4, selected: 'selected', many: 'multiple', conduct: { unless: 'checkStrictly' }, dragBy: 'draggable', propagate: { blockNode: 'blockNode', directory: 'directory', checkable: 'checkable', showLine: 'showLine', showIcon: 'showIcon' } },
     ],
     tokens: {},
     tokenKinds: {},
