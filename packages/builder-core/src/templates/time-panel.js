@@ -12,7 +12,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, roleLadder, spaceLadder } from './size-m
 export const TIME_PANEL = {
     id: 'antd-time-panel',
     name: 'Time Panel',
-    element: { tag: 'div', attrs: { role: 'group', 'data-time-panel': '' }, blockClickProps: [] },
+    element: { tag: 'div', attrs: { role: 'group', 'data-time-panel': '' }, blockClickProps: [], disabledTime: true },
     anatomy: [
         { id: 'columns', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start' },
         { id: 'hoursBox', kind: 'frame', parent: 'columns', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', clip: true },

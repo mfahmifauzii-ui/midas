@@ -22,6 +22,7 @@ const BASE = pickerSchema({
 // antd's hourStep, minuteStep, secondStep and use12Hours: the Time Panel in the popup takes them.
 export const TIME_PICKER = {
     ...BASE,
+    element: { ...BASE.element, timeExtras: true },
     dateField: { ...BASE.dateField, default: 'antd-time-panel' },
     props: {
         ...BASE.props,

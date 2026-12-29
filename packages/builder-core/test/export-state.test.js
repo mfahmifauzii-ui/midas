@@ -93,7 +93,7 @@ test('antd DatePicker and TimePicker hold their value and draw their own popup',
         assert.deepEqual(out.problems, []);
         return out.files['C.tsx'];
     };
-    assert.match(tsxOf('antd-date-picker'), /childrenProp \?\? <Calendar /);
+    assert.match(tsxOf('antd-date-picker'), /const calendar = <Calendar /);
     assert.match(tsxOf('antd-time-picker'), /childrenProp \?\? <TimePanel /);
     assert.match(tsxOf('antd-time-panel'), /\n  defaultValue\?: string;/);
 });

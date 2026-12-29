@@ -23,7 +23,7 @@ export const DAY_CELL = {
     name: 'Day Cell',
     primarySlot: 'label',
     sampleProps: { label: '1' },
-    element: { tag: 'div', attrs: { role: 'gridcell', 'data-cal-cell': '' }, disabledState: 'disabled', blockClickProps: [] },
+    element: { tag: 'div', attrs: { role: 'gridcell', 'data-cal-cell': '' }, disabledState: 'disabled', blockClickProps: [], cellExtra: true },
     anatomy: [
         { id: 'bandStart', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, managed: true, shownWhen: SMALL },
         { id: 'dayInner', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center', managed: true, shownWhen: SMALL },

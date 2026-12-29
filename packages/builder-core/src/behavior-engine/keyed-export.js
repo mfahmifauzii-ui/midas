@@ -50,6 +50,8 @@ export function itemPartOf(template, binding, variables, bindingOf, { registry, 
     for (const [key, spec] of Object.entries(def.followOnly ? {} : slot.propagate ?? {})) {
         if (spec.only && !spec.only.includes(child.id)) continue;
         const from = typeof spec === 'string' ? key : spec.from ?? key, to = typeof spec === 'string' ? spec : spec.prop;
+        // A constant the owner always says (a picker's Calendar is embedded).
+        if (spec.value !== undefined) { if (child.props[spec.prop] && !(spec.prop in maps)) passed.push(` ${spec.prop}={${JSON.stringify(spec.value)}}`); continue; }
         const source = template.props[from];
         if (!source || !child.props[to] || to in maps || (def.icon && to === 'hasIcon')) continue;
         if (source.source === 'variable') {

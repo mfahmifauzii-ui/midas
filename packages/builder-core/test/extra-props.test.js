@@ -44,3 +44,18 @@ for (const [id, patterns] of Object.entries(MORE)) {
         for (const pattern of patterns) assert.match(tsx, pattern);
     });
 }
+
+const DATES = {
+    'antd-calendar': [/cellRender\?: \(date: string/, /headerRender\?\.\(/, /isoWeekOf\(cells/, /values\.includes\(c\.value\)/],
+    'antd-day-cell': [/className="antd-day-cell-extra"/],
+    'antd-date-picker': [/picker\?: 'date' \| 'week' \| 'month' \| 'quarter' \| 'year';/, /QuarterPanel/, /weekText\(v\)/, /needConfirm \|\| showTime/, /data-placement=\{placement\}/, /formatStamp\(v, format\)/],
+    'antd-time-panel': [/disabled=\{\(disabledTime\?\.disabledHours/],
+    'antd-time-picker': [/showNow && <button/, /export function TimePickerRangePicker/, /disabledTime=\{disabledTime\}/, /format\.includes\('ss'\)/],
+};
+
+for (const [id, patterns] of Object.entries(DATES)) {
+    test(`${id} exports its date and time props`, () => {
+        const { tsx } = exportOf(id);
+        for (const pattern of patterns) assert.match(tsx, pattern);
+    });
+}

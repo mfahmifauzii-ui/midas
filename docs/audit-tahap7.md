@@ -134,8 +134,8 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Tree | selesai (2026-12-28): `treeData`, `selectedKeys`, `checkedKeys`, `expandedKeys`, `defaultExpandAll`, `onSelect`, `onCheck`, `onExpand`, `loadData` |
 | Table | `columns` (title, dataIndex, render, width, sorter), `dataSource`, `rowKey`, `rowSelection`, `pagination`, `loading`, `onChange` selesai (2026-12-28). Belum: filter per kolom dan expandable dari data |
 | Pagination | `current`, `defaultCurrent`, `onChange(page, pageSize)`, nomor halaman selesai (2026-12-28). Belum: `onShowSizeChange`, size changer masih slot |
-| Time Picker | `value`, `defaultValue`, `onChange`, `open`/`onOpenChange` selesai (2026-12-28) |
-| Date Picker | `value`, `defaultValue`, `onChange`, `open`/`onOpenChange` selesai (2026-12-28) |
+| Time Picker | Tidak ada di export (format bebas, `showNow`, `disabledTime`, `TimePickerRangePicker` selesai 2026-12-29) |
+| Date Picker | Tidak ada di export (week, quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `cellRender`, `showWeek` selesai 2026-12-29; `showTime` memakai input waktu native, bukan Time Panel; `inputReadOnly` tidak berlaku: trigger bukan input) |
 
 ### 2. Komponen antd yang belum ada
 
@@ -152,9 +152,9 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Autocomplete | Tidak ada (`textArea`, `rows`, opsi berkelompok selesai di export 2026-12-29) |
 | Select | Tidak ada (`popupRender`, `defaultOpen`, `fieldNames`, `labelInValue`, `labelRender`, `optionLabelProp` selesai di export 2026-12-28) |
 | Cascader | Tidak ada (`CascaderPanel`, `expandIcon` selesai di export 2026-12-29) |
-| Date Picker | week dan quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `cellRender` (`renderExtraFooter` selesai di export 2026-12-29; `inputReadOnly` tidak berlaku: trigger bukan input) |
-| Time Picker | format selain HH:mm(:ss), `showNow`, RangePicker, `disabledTime` (`renderExtraFooter` selesai di export 2026-12-29) |
-| Calendar | `cellRender`, `headerRender`, `showWeek` (`validRange` selesai di export 2026-12-28, `disabledDate` sudah ada) |
+| Date Picker | Tidak ada di export (week, quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `cellRender`, `showWeek` selesai 2026-12-29; `showTime` memakai input waktu native, bukan Time Panel; `inputReadOnly` tidak berlaku: trigger bukan input) |
+| Time Picker | Tidak ada di export (format bebas, `showNow`, `disabledTime`, `TimePickerRangePicker` selesai 2026-12-29) |
+| Calendar | Tidak ada di export (`cellRender`, `headerRender`, `showWeek` selesai 2026-12-29) |
 | FormItem | (`hidden`, `valuePropName`, `normalize`, `dependencies`, `noStyle`, `labelCol`/`wrapperCol` selesai di export 2026-12-28; `validator` sinkron mengembalikan true/false, bukan Promise) |
 | Avatar | Tidak ada (`gap`, `srcSet`, `crossOrigin`, `draggable` selesai di export 2026-12-29: `<img>` di atas latar) |
 | List | `grid` di canvas dan Play, breakpoint `grid` (`itemLayout` selesai 2026-12-28) |

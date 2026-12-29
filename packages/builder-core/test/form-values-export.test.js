@@ -27,7 +27,7 @@ test('a picker takes the chosen value and shows it in its trigger', () => {
     const code = source('antd-date-picker');
     assert.match(code, /value\?: string;/);
     assert.match(code, /placeholder = "[^"]+"/);
-    assert.match(code, /\{value \|\| placeholder\}/);
+    assert.match(code, /\{value \? \(format \? [^\n]*\) : placeholder\}/);
 });
 
 test('a Radio Group takes options, holds the one chosen value and reports it', () => {

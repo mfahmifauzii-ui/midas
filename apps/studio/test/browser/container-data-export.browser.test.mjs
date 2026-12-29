@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'container-data-export');
-const IDS = ['antd-paragraph', 'antd-tree-node', 'antd-cascader-option', 'antd-cascader', 'antd-autocomplete', 'antd-card', 'inputnumber', 'antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list', 'antd-select-option', 'antd-select'];
+const IDS = ['antd-day-cell', 'antd-calendar-row', 'antd-calendar', 'antd-select-option', 'antd-select', 'radio', 'antd-radio-group', 'antd-paragraph', 'antd-tree-node', 'antd-cascader-option', 'antd-cascader', 'antd-autocomplete', 'antd-card', 'inputnumber', 'antd-layout', 'antd-text', 'antd-upload', 'antd-upload-item', 'antd-anchor-link', 'antd-anchor', 'antd-breadcrumb-item', 'antd-breadcrumb', 'antd-skeleton', 'antd-progress', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-collapse-panel', 'antd-collapse', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-rate-star', 'antd-rate', 'antd-pagination-item', 'antd-pagination', 'antd-date-picker', 'antd-time-panel', 'antd-time-option', 'antd-time-picker', 'antd-table-cell', 'antd-table-row', 'antd-table', 'checkbox', 'antd-cell-value', 'antd-spin', 'antd-empty', 'button', 'antd-tree', 'input', 'formitem', 'antd-form', 'antd-dialog', 'antd-avatar', 'antd-drawer', 'list'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -51,6 +51,8 @@ import { InputNumber } from './InputNumber.tsx';
 import { Paragraph } from './Paragraph.tsx';
 import { Cascader, CascaderPanel } from './Cascader.tsx';
 import { Autocomplete } from './Autocomplete.tsx';
+import { Calendar } from './Calendar.tsx';
+import { TimePickerRangePicker } from './TimePicker.tsx';
 import { DirectoryTree } from './Tree.tsx';
 import { Upload } from './Upload.tsx';
 import { Layout } from './Layout.tsx';
@@ -69,6 +71,17 @@ function Asker() {
   return <>{holder}<button id="ask" onClick={() => modal.confirm({ title: 'Delete it?', content: 'For good.', onOk: () => { window.asked = 'ok'; }, onCancel: () => { window.asked = 'cancel'; } })}>ask</button><button id="tell" onClick={() => modal.info({ title: 'Done' })}>tell</button></>;
 }
 const files = [{ key: 'src', title: 'src', children: [{ key: 'main', title: 'main.js' }] }, { key: 'readme', title: 'readme' }];
+function Third() {
+  return (<div style={{ width: 600 }}>
+    <Calendar id="cal" year={2026} month={3} showWeek cellRender={(d) => (d === '2026-03-10' ? <em>due</em> : undefined)} headerRender={() => <b>mine</b>} />
+    <DatePicker id="quarter" picker="quarter" defaultValue="2026-Q1" placement="topRight" />
+    <DatePicker id="week" picker="week" defaultValue="2026-W11" />
+    <DatePicker id="confirm" needConfirm defaultValue="2026-03-02" format="DD MMM YYYY" onChange={(v) => say('confirmed:' + v)} />
+    <DatePicker id="many" multiple defaultValue="2026-03-02" />
+    <TimePicker id="now" showNow defaultValue="13:05:00" format="h:mm A" disabledTime={{ disabledHours: () => [0] }} />
+    <TimePickerRangePicker defaultValue={['08:00:00', '09:00:00']} />
+  </div>);
+}
 function Second() {
   return (<div style={{ width: 400 }}>
     <Paragraph id="cut" ellipsis expandable tooltip suffix={<i>end</i>} symbol={(on) => (on ? 'less' : 'more')} collapsible={false} label={'A long sentence. '.repeat(30)} />
@@ -123,6 +136,7 @@ createRoot(document.getElementById('app')).render(<div style={{ padding: 40, dis
   </Form>
   <More />
   <Second />
+  <Third />
   <Modals />
   <div style={{ width: 300 }}><Button id="go" href="#there" target="_blank" block label="Go" /></div>
   <Button id="off" href="#there" disabled label="Off" />
@@ -551,6 +565,36 @@ test('ellipsis extras, DirectoryTree, draggable Tree, Cascader.Panel, Autocomple
     assert.equal(await page.locator('#folded .antd-layout-trigger').isVisible(), true);
     const log = await page.evaluate(() => JSON.stringify(window.log));
     assert.match(log, /drop:readme>src/);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Calendar extras, quarter, week, needConfirm, multiple, showNow, disabledTime, RangePicker', async () => {
+    assert.equal(await page.locator('#cal em').textContent(), 'due');
+    assert.equal(await page.locator('#cal b').first().textContent(), 'mine');
+    assert.equal(await page.locator('#cal .antd-calendar-week').first().textContent(), '9');
+    await page.locator('#quarter .antd-date-picker-trigger').click();
+    await page.locator('#quarter button[aria-pressed="false"]').nth(1).click();
+    assert.equal(await page.locator('#quarter .antd-date-picker-triggerText').textContent(), '2026-Q3');
+    await page.locator('#week .antd-date-picker-trigger').click();
+    await page.locator('#week [data-value="2026-03-17"], #week [aria-checked]').first().waitFor();
+    assert.equal(await page.locator('#week .antd-day-cell[aria-checked="true"]').count(), 7);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#confirm .antd-date-picker-triggerText').textContent(), '02 Mar 2026');
+    await page.locator('#confirm .antd-date-picker-trigger').click();
+    await page.locator('#confirm .antd-day-cell-label', { hasText: /^18$/ }).first().click();
+    assert.equal(await page.locator('#confirm .antd-date-picker-triggerText').textContent(), '02 Mar 2026');
+    await page.locator('#confirm .antd-date-picker-ok').click();
+    assert.equal(await page.locator('#confirm .antd-date-picker-triggerText').textContent(), '18 Mar 2026');
+    await page.locator('#many .antd-date-picker-trigger').click();
+    await page.locator('#many .antd-day-cell-label', { hasText: /^19$/ }).first().click();
+    assert.equal(await page.locator('#many .antd-date-picker-triggerText').textContent(), '2026-03-02, 2026-03-19');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#now .antd-time-picker-triggerText').textContent(), '1:05 PM');
+    await page.locator('#now .antd-time-picker-trigger').click();
+    assert.equal(await page.locator('#now .antd-time-option[aria-disabled="true"]').count(), 1);
+    await page.locator('#now .antd-time-picker-now').click();
+    assert.notEqual(await page.locator('#now .antd-time-picker-triggerText').textContent(), '1:05 PM');
+    assert.equal(await page.locator('.antd-time-picker-range .antd-time-picker').count(), 2);
     assert.deepEqual(page.errors, []);
 });
 

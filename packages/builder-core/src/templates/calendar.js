@@ -40,7 +40,7 @@ export const CALENDAR = {
     // The first weekday label: a text every view of a calendar alone or in a picker has (the title is the picker's header only, written from its own prop).
     primarySlot: 'weekdayText0',
     sampleProps: { title: 'December 2026', value: '2026-12-13', today: '2026-12-13' },
-    element: { tag: 'div', attrs: { role: 'grid' }, blockClickProps: [] },
+    element: { tag: 'div', attrs: { role: 'grid' }, blockClickProps: [], calendarExtras: true },
     anatomy: [
         { id: 'header', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', strokeSides: 'bottom', fill: true, managed: true, shownWhen: EMBEDDED },
         ...arrow('superPrev', false),
