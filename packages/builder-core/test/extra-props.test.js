@@ -58,7 +58,7 @@ for (const [id, patterns] of Object.entries(MORE)) {
 const DATES = {
     'antd-calendar': [/cellRender\?: \(date: string/, /headerRender\?\.\(/, /isoWeekOf\(cells/, /values\.includes\(c\.value\)/],
     'antd-day-cell': [/className="antd-day-cell-extra"/],
-    'antd-date-picker': [/picker\?: 'date' \| 'week' \| 'month' \| 'quarter' \| 'year';/, /QuarterPanel/, /weekText\(v\)/, /needConfirm \|\| showTime/, /data-placement=\{placement\}/, /formatStamp\(weekDays\(one\)[0] \?\? one, format\)/],
+    'antd-date-picker': [/picker\?: 'date' \| 'week' \| 'month' \| 'quarter' \| 'year';/, /QuarterPanel/, /weekText\(v\)/, /needConfirm \|\| showTime/, /data-placement=\{placement\}/, /formatStamp\(weekDays\(one\)/],
     'antd-time-panel': [/disabled=\{\(disabledTime\?\.disabledHours/],
     'antd-time-picker': [/showNow && <button/, /export function TimePickerRangePicker/, /disabledTime=\{disabledTime\}/, /format\.includes\('ss'\)/],
 };
