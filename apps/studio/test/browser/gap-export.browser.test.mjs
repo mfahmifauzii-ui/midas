@@ -10,7 +10,7 @@ import { TEMPLATES } from '../../../../packages/builder-core/src/behavior-engine
 import { modelFor } from '../../../../packages/builder-core/test/helpers/box-template.js';
 
 const DIR = resolve(ARTIFACTS, 'gap-export');
-const IDS = ['checkbox', 'radio', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-menu-item', 'antd-submenu', 'antd-menu', 'antd-select-option', 'antd-select', 'antd-pagination-item', 'antd-pagination', 'antd-cell-value', 'antd-table-cell', 'antd-table-row', 'antd-table', 'antd-spin', 'antd-empty', 'button', 'input', 'formitem', 'antd-form'];
+const IDS = ['checkbox', 'radio', 'antd-tab', 'antd-tab-pane', 'antd-tabs', 'antd-divider', 'antd-menu-item', 'antd-menu-group', 'antd-submenu', 'antd-menu', 'antd-select-option', 'antd-select', 'antd-pagination-item', 'antd-pagination', 'antd-cell-value', 'antd-table-cell', 'antd-table-row', 'antd-table', 'antd-spin', 'antd-empty', 'button', 'input', 'formitem', 'antd-form'];
 const models = Object.fromEntries(IDS.map(id => [id, modelFor(TEMPLATES.get(id))]));
 const variables = { collections: IDS.flatMap(id => models[id].variables.collections), items: IDS.flatMap(id => models[id].variables.items) };
 
@@ -67,19 +67,41 @@ function Filled() {
     <button id="read" onClick={() => say('read', form.getFieldsValue())}>read</button>
   </div>);
 }
+const INIT = { users: [{ first: 'a' }, { first: 'b' }] };
+const rows = (list) => (fields, { add, remove }) => (<div id={'list-' + list}>
+  {fields.map(f => <div key={f.key}><FormItem name={list + '.' + f.name + '.first'} label="Given"><Input /></FormItem><button type="button" className="drop" onClick={() => remove(f.name)}>drop</button></div>)}
+  <button type="button" className="twice" onClick={() => { add(); add(); }}>twice</button>
+</div>);
+function Lists() {
+  const [form] = useForm();
+  return (<div>
+    <Form id="lists" form={form} initialValues={INIT} actions={<Button id="back2" htmlType="reset" label="Back" />}>
+      <FormItem name="typed" label="Typed"><Input /></FormItem>
+      <FormItem name="other" label="Other"><Input /></FormItem>
+      <FormList name="users">{rows('users')}</FormList>
+      <FormList name="seeded" initialValue={[{ first: 'x' }]}>{rows('seeded')}</FormList>
+    </Form>
+    <button id="set2" onClick={() => form.setFieldValue('other', 'o')}>set</button>
+    <button id="read2" onClick={() => say('read', form.getFieldsValue(), INIT)}>read</button>
+  </div>);
+}
+const many = Array.from({ length: 10 }, (_, i) => ({ key: 'r' + i, name: 'Row ' + i }));
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'grid', gap: 12, width: 500 }}>
   <form id="plain" onSubmit={e => e.preventDefault()}><Checkbox id="check" name="agree" label="Agree" /><Radio id="radio" name="one" label="One" required /></form>
   <Editable />
   <Menu id="dark" menuTheme={DARK} size={LARGE} defaultOpenKeys={['s']} items={[{ key: 'd1', label: 'Delta' }, { key: 's', label: 'Under', children: [{ key: 'd2', label: 'Epsilon' }] }]} />
+  <Menu id="grouped" items={[{ key: 'g', type: 'group', label: 'Team', children: [{ key: 'g1', label: 'Zeta' }] }, { key: 'x', type: 'divider' }, { key: 'g2', label: 'Theta' }]} onSelect={(k) => say('grouped', k)} />
   <Menu id="menu" defaultOpenKeys={['s']} items={[{ key: 'm1', label: 'Alpha' }, { key: 's', label: 'More', children: [{ key: 'm3', label: 'Gamma' }] }]} onOpenChange={k => say('open', k)} />
   <Pagination id="pager" total={95} showSizeChanger onShowSizeChange={(p, s) => say('size', p, s)} onChange={(p, s) => say('page', p, s)} />
   <Table id="table" dataSource={people} expandable={{ expandedRowRender: r => <i className="more">about {r.name}</i>, rowExpandable: r => r.key !== 'c', onExpand: (open, r) => say('expand', open, r.key) }} columns={[{ title: 'Name', dataIndex: 'name', sorter: true }, { title: 'City', dataIndex: 'city', filters: [{ text: 'Solo', value: 'Solo' }, { text: 'Bali', value: 'Bali' }] }]} onChange={(p, f) => say('filter', f.city ?? [])} />
   <Filled />
+  <Lists />
+  <Table id="remote" dataSource={many} columns={[{ title: 'Name', dataIndex: 'name' }]} pagination={{ current: 2, pageSize: 10, total: 100 }} />
 </div>);
 `);
     const bundle = await build({ entryPoints: [resolve(DIR, 'entry.jsx')], bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', loader: { '.jsx': 'jsx', '.tsx': 'tsx', '.ts': 'ts', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: ROOT });
     browser = await launchBrowser();
-    page = await browser.newPage({ viewport: { width: 600, height: 2200 } });
+    page = await browser.newPage({ viewport: { width: 600, height: 3600 } });
     page.errors = [];
     page.on('pageerror', e => page.errors.push(e.message));
     await page.setContent('<!doctype html><html><body style="margin:0;font-family:Inter,sans-serif"><div id="app"></div></body></html>');
@@ -175,5 +197,41 @@ test('Form: useForm, reset, requiredMark and List', async () => {
     assert.ok((await log()).some(x => x[0] === 'reset'));
     await page.locator('#send').click();
     assert.equal((await log()).at(-1)[0], 'finish');
+    assert.deepEqual(page.errors, []);
+});
+
+test('Form keeps typed values, and a List adds, removes, seeds and resets its rows', async () => {
+    const values = sel => page.locator(sel + ' input').evaluateAll(all => all.map(e => e.value));
+    const read = async () => { await log(); await page.locator('#read2').click(); return (await log()).at(-1); };
+    assert.deepEqual(await values('#list-seeded'), ['x']);
+    await page.locator('#lists input').first().fill('hello');
+    await page.locator('#set2').click();
+    assert.deepEqual((await values('#lists')).slice(0, 2), ['hello', 'o']);
+    await page.locator('#list-users .drop').first().click();
+    const [, got, init] = await read();
+    assert.deepEqual(got.users, [{ first: 'b' }]);
+    assert.deepEqual(got.seeded, [{ first: 'x' }]);
+    assert.deepEqual(init, { users: [{ first: 'a' }, { first: 'b' }] });
+    await page.locator('#list-users .twice').click();
+    assert.equal((await values('#list-users')).length, 3);
+    await page.locator('#back2').click();
+    assert.deepEqual(await values('#list-users'), ['a', 'b']);
+    assert.deepEqual(await values('#list-seeded'), ['x']);
+    assert.deepEqual(page.errors, []);
+});
+
+test('Table with a total from the server draws its pages', async () => {
+    assert.equal(await page.locator('#remote').getByText(/^Row \d$/).count(), 10);
+    assert.equal(await page.locator('#remote .antd-pagination-item').getByText('10', { exact: true }).count(), 1);
+    assert.deepEqual(page.errors, []);
+});
+
+test('A Menu from items draws groups and dividers', async () => {
+    assert.equal(await page.locator('#grouped .antd-menu-group').getByText('Zeta', { exact: true }).isVisible(), true);
+    assert.equal(await page.locator('#grouped .antd-menu-group-title').textContent(), 'Team');
+    assert.equal(await page.locator('#grouped .antd-divider').count(), 1);
+    await log();
+    await page.locator('#grouped').getByText('Zeta', { exact: true }).click();
+    assert.deepEqual((await log())[0][1].selectedKeys, ['g1']);
     assert.deepEqual(page.errors, []);
 });

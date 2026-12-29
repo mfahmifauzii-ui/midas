@@ -76,6 +76,8 @@ function Third() {
     <Calendar id="cal" year={2026} month={3} showWeek cellRender={(d) => (d === '2026-03-10' ? <em>due</em> : undefined)} headerRender={() => <b>mine</b>} />
     <DatePicker id="quarter" picker="quarter" defaultValue="2026-Q1" placement="topRight" />
     <DatePicker id="week" picker="week" defaultValue="2026-W11" />
+    <DatePicker id="span" range defaultValue="2026-03-02 – 2026-03-09" format="DD/MM/YYYY" />
+    <DatePicker id="weekShown" picker="week" defaultValue="2026-W11" format="DD MMM YYYY" />
     <DatePicker id="confirm" needConfirm defaultValue="2026-03-02" format="DD MMM YYYY" onChange={(v) => say('confirmed:' + v)} />
     <DatePicker id="many" multiple defaultValue="2026-03-02" />
     <TimePicker id="now" showNow defaultValue="13:05:00" format="h:mm A" disabledTime={{ disabledHours: () => [0] }} />
@@ -572,6 +574,8 @@ test('Calendar extras, quarter, week, needConfirm, multiple, showNow, disabledTi
     assert.equal(await page.locator('#cal em').textContent(), 'due');
     assert.equal(await page.locator('#cal b').first().textContent(), 'mine');
     assert.equal(await page.locator('#cal .antd-calendar-week').first().textContent(), '9');
+    assert.equal(await page.locator('#span .antd-date-picker-triggerText').textContent(), '02/03/2026 – 09/03/2026');
+    assert.equal(await page.locator('#weekShown .antd-date-picker-triggerText').textContent(), '09 Mar 2026');
     await page.locator('#quarter .antd-date-picker-trigger').click();
     await page.locator('#quarter button[aria-pressed="false"]').nth(1).click();
     assert.equal(await page.locator('#quarter .antd-date-picker-triggerText').textContent(), '2026-Q3');

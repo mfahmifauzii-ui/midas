@@ -9,7 +9,7 @@ export type FormValues = Record<string, unknown>;
 export type FormCol = { span?: number; offset?: number };
 
 /** What a Form tells its items, and what they tell it. A name with dots is a path (\`users.0.first\`). */
-export const FormContext = createContext<{ initial?: FormValues; layout?: 'vertical' | 'horizontal'; labelAlign?: 'left' | 'right'; labelCol?: FormCol; wrapperCol?: FormCol; requiredMark?: boolean | 'optional'; epoch: number; initialOf: (name: string) => unknown; fill: (values: FormValues) => void; arrange: (list: string, change: (rows: FormValues[]) => FormValues[]) => void; set: (name: string, value: unknown) => void; get: (name: string) => unknown; subscribe: (listener: (name: string) => void) => () => void } | null>(null);
+export const FormContext = createContext<{ initial?: FormValues; layout?: 'vertical' | 'horizontal'; labelAlign?: 'left' | 'right'; labelCol?: FormCol; wrapperCol?: FormCol; requiredMark?: boolean | 'optional'; epoch: number; initialOf: (name: string) => unknown; fill: (values: FormValues) => void; arrange: (list: string, change: (rows: FormValues[]) => FormValues[]) => void; seed: (values: FormValues) => void; resets: number; set: (name: string, value: unknown) => void; get: (name: string) => unknown; subscribe: (listener: (name: string) => void) => () => void } | null>(null);
 
 export const valueAt = (values: unknown, name: string): unknown => {
   const flat = (values ?? {}) as FormValues;
@@ -22,7 +22,8 @@ export function nestValues(flat: FormValues): FormValues {
   for (const [name, value] of Object.entries(flat)) {
     const path = name.split('.');
     let at = out as Record<string, unknown>;
-    path.slice(0, -1).forEach((key, i) => { at = (at[key] ??= /^\d+$/.test(path[i + 1] as string) ? [] : {}) as Record<string, unknown>; });
+    // Each container on the way is copied: a value given whole (initialValues) stays the caller's.
+    path.slice(0, -1).forEach((key, i) => { const held = at[key]; at = (at[key] = Array.isArray(held) ? [...held] : held ? { ...(held as object) } : /^\\d+$/.test(path[i + 1] as string) ? [] : {}) as Record<string, unknown>; });
     at[path[path.length - 1] as string] = value;
   }
   return out;
@@ -51,18 +52,34 @@ export function useForm(): [FormInstance] {
 type ListFields = { key: number; name: number }[];
 type ListOperation = { add: (value?: unknown) => void; remove: (index: number) => void; move: (from: number, to: number) => void };
 
+const isRow = (value: unknown): value is FormValues => !!value && Object.getPrototypeOf(value) === Object.prototype;
+/** A row of a list as the values of its fields. */
+const rowValues = (at: string, row: unknown): FormValues => (isRow(row) ? Object.fromEntries(Object.entries(row).map(([k, v]) => [\`\${at}.\${k}\`, v])) : { [at]: row });
+
 /** antd's Form.List: the fields of a list, keyed so each keeps its control. Name an item \`\${name}.\${field.name}.first\`. */
 export function FormList({ name, initialValue, children }: { name: string; initialValue?: unknown[]; children: (fields: ListFields, operation: ListOperation) => ReactNode }) {
   const form = useContext(FormContext);
   const next = useRef(0);
-  const [keys, setKeys] = useState<number[]>(() => ((valueAt(form?.initial, name) as unknown[] | undefined) ?? initialValue ?? []).map(() => next.current++));
-  const rearrange = <T,>(list: T[], from: number, to: number) => { const out = [...list]; out.splice(to, 0, ...out.splice(from, 1)); return out; };
-  const operation: ListOperation = {
-    add: value => { if (value !== undefined) form?.fill(value && Object.getPrototypeOf(value) === Object.prototype ? Object.fromEntries(Object.entries(value).map(([k, v]) => [\`\${name}.\${keys.length}.\${k}\`, v])) : { [\`\${name}.\${keys.length}\`]: value }); setKeys([...keys, next.current++]); },
-    remove: index => { form?.arrange(name, rows => rows.filter((_, i) => i !== index)); setKeys(keys.filter((_, i) => i !== index)); },
-    move: (from, to) => { form?.arrange(name, rows => rearrange(rows, from, to)); setKeys(rearrange(keys, from, to)); },
+  const resets = form?.resets ?? 0;
+  const start = () => {
+    const given = valueAt(form?.initial, name) as unknown[] | undefined;
+    if (!given) initialValue?.forEach((row, i) => form?.seed(rowValues(\`\${name}.\${i}\`, row)));
+    return (given ?? initialValue ?? []).map(() => next.current++);
   };
-  return children(keys.map((key, index) => ({ key, name: index })), operation) as never;
+  const [list, setList] = useState(() => ({ resets, keys: start() }));
+  // A reset gives the list its first rows again.
+  if (list.resets !== resets) setList({ resets, keys: start() });
+  // The rows as they are now, so two changes in one event both count.
+  const held = useRef(list.keys);
+  held.current = list.keys;
+  const change = (keys: number[]) => { held.current = keys; setList({ resets, keys }); };
+  const rearrange = <T,>(items: T[], from: number, to: number) => { const out = [...items]; out.splice(to, 0, ...out.splice(from, 1)); return out; };
+  const operation: ListOperation = {
+    add: value => { const at = \`\${name}.\${held.current.length}\`; if (value !== undefined) form?.fill(rowValues(at, value)); change([...held.current, next.current++]); },
+    remove: index => { form?.arrange(name, rows => rows.filter((_, i) => i !== index)); change(held.current.filter((_, i) => i !== index)); },
+    move: (from, to) => { form?.arrange(name, rows => rearrange(rows, from, to)); change(rearrange(held.current, from, to)); },
+  };
+  return children(list.keys.map((key, index) => ({ key, name: index })), operation) as never;
 }
 `;
 
@@ -77,6 +94,7 @@ export function formStateLines(template, params) {
         return [
             '  const values = useRef<FormValues>({ ...initialValues });',
             '  const overrides = useRef<FormValues>({});',
+            '  const [resets, setResets] = useState(0);',
             '  const dropped = useRef(new Set<string>());',
             '  const formRef = useRef<HTMLFormElement | null>(null);',
             '  const [epoch, setEpoch] = useState(0);',
@@ -84,12 +102,16 @@ export function formStateLines(template, params) {
             '  const listeners = useRef(new Set<(name: string) => void>());',
             '  const get = (name: string) => valueAt(values.current, name) ?? valueAt(nestValues(values.current), name);',
             '  const subscribe = (listener: (name: string) => void) => { listeners.current.add(listener); return () => { listeners.current.delete(listener); }; };',
-            "  const initialOf = (name: string) => (name in overrides.current ? overrides.current[name] : [...dropped.current].some(list => name.startsWith(`${list}.`)) ? undefined : valueAt(initialValues, name));",
+            "  const initialOf = (name: string) => (name in values.current ? values.current[name] : name in overrides.current ? overrides.current[name] : [...dropped.current].some(list => name.startsWith(`${list}.`)) ? undefined : valueAt(initialValues, name));",
             '  const fill = (next: FormValues) => { overrides.current = { ...overrides.current, ...next }; values.current = { ...values.current, ...next }; setEpoch(n => n + 1); Object.keys(next).forEach(name => listeners.current.forEach(l => l(name))); };',
-            '  const reset = () => { overrides.current = {}; dropped.current.clear(); values.current = { ...initialValues }; setEpoch(n => n + 1); };',
+            '  const reset = () => { overrides.current = {}; dropped.current.clear(); values.current = { ...initialValues }; setResets(n => n + 1); setEpoch(n => n + 1); };',
+            '  const seed = (next: FormValues) => { values.current = { ...next, ...values.current }; };',
             '  // A list whose rows moved: its values follow their rows.',
             '  const arrange = (list: string, change: (rows: FormValues[]) => FormValues[]) => {',
             "    const rows: FormValues[] = [];",
+            '    // Rows given whole (initialValues) are spread into their fields first.',
+            '    const whole = values.current[list];',
+            "    if (Array.isArray(whole)) { delete values.current[list]; whole.forEach((row, i) => { for (const [key, value] of Object.entries(row && Object.getPrototypeOf(row) === Object.prototype ? row as FormValues : { '': row })) { const at = key ? `${list}.${i}.${key}` : `${list}.${i}`; if (!(at in values.current)) values.current[at] = value; } }); }",
             "    for (const [name, value] of Object.entries(values.current)) { if (!name.startsWith(`${list}.`)) continue; const [index, ...rest] = name.slice(list.length + 1).split('.'); (rows[Number(index)] ??= {})[rest.join('.')] = value; delete values.current[name]; delete overrides.current[name]; }",
             "    change(Array.from(rows, row => row ?? {})).forEach((row, i) => { for (const [rest, value] of Object.entries(row)) values.current[rest ? `${list}.${i}.${rest}` : `${list}.${i}`] = value; });",
             '    dropped.current.add(list);',
@@ -134,7 +156,7 @@ export function formJsx(template, jsx) {
     ].join('\n') + '\n';
     return jsx
         .replace('      ref={ref}\n', "      ref={(node) => { formRef.current = node; if (typeof ref === 'function') ref(node); else if (ref) ref.current = node; }}\n")
-        .replace(open, `    <FormContext.Provider value={{ layout: layout === 'horizontal' ? 'horizontal' : 'vertical', labelAlign, labelCol, wrapperCol, requiredMark, epoch, initial: initialValues, initialOf, fill, arrange, set, get, subscribe }}>\n${open}`)
+        .replace(open, `    <FormContext.Provider value={{ layout: layout === 'horizontal' ? 'horizontal' : 'vertical', labelAlign, labelCol, wrapperCol, requiredMark, epoch, initial: initialValues, initialOf, fill, arrange, seed, resets, set, get, subscribe }}>\n${open}`)
         .replace('      {...rest}\n', `      {...rest}\n      noValidate\n${submit}`)
         .replace('    </form>\n', '    </form>\n    </FormContext.Provider>\n')
         .replace(/(<form[\s\S]*?>\n)([\s\S]*)(    <\/form>)/, (_, head, body, tail) => `${head}      <fieldset disabled={disabled} style={{ display: 'contents' }}>\n${body}      </fieldset>\n${tail}`);

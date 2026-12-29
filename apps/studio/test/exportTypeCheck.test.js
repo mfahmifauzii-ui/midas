@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentNameOf, generateComponent, TEMPLATES } from '@midas/builder-core';
+import { codeBundle, codeDownloads } from '../src/engine/behaviorPanel.js';
 import { modelFor } from '../../../packages/builder-core/test/helpers/box-template.js';
 
 const require = createRequire(import.meta.url);
@@ -34,4 +35,18 @@ test('every template exports a .tsx that type-checks', () => {
     const errors = ts.getPreEmitDiagnostics(ts.createProgram([...virtual.keys()], options, host))
         .map(d => `${d.file ? path.basename(d.file.fileName) : ''}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`);
     assert.deepEqual({ missing, errors }, { missing: [], errors: [] });
+});
+
+test('Generate hands out every component the code imports', () => {
+    const generate = template => {
+        const { variables, binding, frame, created } = modelFor(template);
+        return generateComponent(template, binding, variables, componentNameOf(template), frame, id => created.filter(n => n.parentId === id), { themes: true, composed: id => modelFor(TEMPLATES.get(id)).binding });
+    };
+    const missing = [];
+    for (const template of TEMPLATES.values()) {
+        const files = codeBundle(template, TEMPLATES, generate).flatMap(codeDownloads);
+        const names = new Set(files.map(f => f.name.replace(/\.tsx?$/, '')));
+        for (const file of files) for (const [, from] of file.text.matchAll(/from '\.\/([\w-]+)'/g)) if (!names.has(from)) missing.push(`${componentNameOf(template)}: ${from}`);
+    }
+    assert.deepEqual([...new Set(missing)], []);
 });

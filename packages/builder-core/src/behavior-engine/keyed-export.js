@@ -3,7 +3,7 @@
 
 /**
  * @typedef {{ slot: string, value: string, initial: string, change: string, shape: 'one' | 'list' | 'either', many?: { unless: string }, first?: boolean, events?: string[],
- *   on: string, open?: string, info?: boolean, guard?: string, fields: string[], body?: boolean, icon?: boolean, last?: string, nested?: { template: string, slot: string, level: string }, panes?: { slot: string } }} KeyedDef
+ *   on: string, open?: string, info?: boolean, guard?: string, fields: string[], body?: boolean, icon?: boolean, last?: string, nested?: { template: string, slot: string, level: string }, group?: { template: string, label: string }, divider?: string, panes?: { slot: string } }} KeyedDef
  */
 
 const VALUE_TYPES = { one: 'string', list: 'string[]', either: 'string | string[]' };
@@ -26,9 +26,14 @@ export function keyedOf(template, binding, variables, bindingOf, { registry, com
         // A sub menu takes what the items take, by its own mode ids.
         if (own) nested = { ...itemPartOf(template, binding, variables, bindingOf, { registry, componentNameOf, modeNamed }, def.slot, { ...def, child: child.id, as: 'nested' }), prop: slotPropsOf(child).find(s => s.slot.id === def.nested.slot).prop };
     }
+    // antd's `type: 'group'` and `type: 'divider'` entries, drawn while the file has their components.
+    const extra = (id, as) => (nested && id && bindingOf?.(id) ? itemPartOf(template, binding, variables, bindingOf, { registry, componentNameOf, modeNamed }, def.slot, { ...def, child: id, as }) : null);
+    let group = extra(def.group?.template, 'group');
+    if (group) group = { ...group, prop: slotPropsOf(registry.get(def.group.template))[0].prop };
+    const divider = extra(def.divider, 'divider');
     // The names the component's own props give the slots (`children` for a single slot).
     const propOf = id => slotPropsOf(template).find(s => s.slot.id === id).prop;
-    return { def, items, panes, nested, prop: propOf(def.slot), panesProp: def.panes ? propOf(def.panes.slot) : null };
+    return { def, items, panes, nested, group, divider, prop: propOf(def.slot), panesProp: def.panes ? propOf(def.panes.slot) : null };
 }
 
 /**
@@ -70,7 +75,7 @@ export function itemPartOf(template, binding, variables, bindingOf, { registry, 
 /** The mode maps of the item parts, as module constants. */
 export const followLines = parts => parts.filter(p => p && Object.keys(p.maps).length).map(p => `const FOLLOW_${p.id}: Record<string, Record<string, string | undefined>> = ${JSON.stringify(p.maps)};`);
 
-export const keyedImports = keyed => [keyed.items, keyed.panes, keyed.nested].filter(Boolean).map(p => `import { ${p.name} } from './${p.name}';`);
+export const keyedImports = keyed => [keyed.items, keyed.panes, keyed.nested, keyed.group, keyed.divider].filter(Boolean).map(p => `import { ${p.name} } from './${p.name}';`);
 
 export const keyedProps = keyed => [...(keyed.prop === 'items' ? [] : ['items']), ...(keyed.def.static ? [] : [keyed.def.value, keyed.def.initial, keyed.def.change]), ...(keyed.def.events ?? [])];
 
@@ -79,7 +84,7 @@ const fieldOf = field => { const [prop, data = prop] = field.split(':'); return 
 
 /** The type of one data item and the props the component takes for the keys. */
 export function keyedTypeLines(keyed, name) {
-    const { def } = keyed, fields = ['key: string', ...def.fields.map(fieldOf).map(({ data }) => `${data}?: ${data === 'disabled' || data === 'danger' ? 'boolean' : 'string'}`), ...(def.icon ? ['icon?: ReactNode'] : []), ...(def.body || def.panes ? ['children?: ReactNode'] : []), ...(def.nested ? [`children?: ${name}Entry[]`] : [])];
+    const { def } = keyed, fields = ['key: string', ...def.fields.map(fieldOf).map(({ data }) => `${data}?: ${data === 'disabled' || data === 'danger' ? 'boolean' : 'string'}`), ...(def.icon ? ['icon?: ReactNode'] : []), ...(def.group || def.divider ? [`type?: ${[def.group && "'group'", def.divider && "'divider'"].filter(Boolean).join(' | ')}`] : []), ...(def.body || def.panes ? ['children?: ReactNode'] : []), ...(def.nested ? [`children?: ${name}Entry[]`] : [])];
     return [`export type ${name}Entry = { ${fields.join('; ')} };`];
 }
 
@@ -94,7 +99,7 @@ export function keyedPropLines(keyed, name) {
 
 /** The lines that hold the chosen keys and draw the items of data, under the names the slots' JSX reads. */
 export function keyedLines(keyed, name) {
-    const { def, items, panes, nested } = keyed;
+    const { def, items, panes, nested, group, divider } = keyed;
     const list = `(x: ${VALUE_TYPES[def.shape]} | undefined) => (x === undefined ? undefined : ([] as string[]).concat(x))`;
     const many = def.many ? `!${def.many.unless}` : 'false';
     const itemProps = (o, extra) => [
@@ -129,9 +134,12 @@ export function keyedLines(keyed, name) {
     const passed = items.passed;
     if (def.nested && nested) {
         const sub = def.nested;
-        lines.push(`  const draw = (list: ${name}Entry[], depth: number): ReactNode => list.map(o => o.children?.length`);
         // Under a sub menu that floats (vertical, horizontal or collapsed), antd's items stand in a vertical panel and none is collapsed.
         const deeper = text => text.replaceAll('String(mode)', "String(depth > 1 && (mode !== 'inline' || inlineCollapsed) ? 'vertical' : mode)").replaceAll('String(inlineCollapsed)', 'String(depth === 1 && inlineCollapsed)');
+        const level = `${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}`;
+        const ofDivider = divider ? `o.type === 'divider' ? <${divider.name} key={o.key}${divider.passed} />\n    : ` : '';
+        const ofGroup = group ? `o.type === 'group' ? <${group.name} key={o.key} ${def.group.label}={o.label} ${level}${deeper(group.passed)} ${group.prop}={draw(o.children ?? [], depth)} />\n    : ` : '';
+        lines.push(`  const draw = (list: ${name}Entry[], depth: number): ReactNode => list.map(o => ${ofDivider}${ofGroup}o.children?.length`);
         lines.push(`    ? <${nested.name} key={o.key} label={o.label} ${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}${deeper(nested.passed)} ${nested.prop}={draw(o.children, depth + 1)} />`);
         lines.push(`    : <${items.name} ${itemProps('o', [`${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}`])}${deeper(passed)} />);`);
         lines.push(`  const ${keyed.prop} = data ? draw(data, 1) : ${data} as ReactNode;`);
@@ -147,7 +155,7 @@ export function keyedLines(keyed, name) {
 /** The module-level lines: the mode maps and how data is told from elements. */
 export function keyedModuleLines(keyed) {
     return [
-        ...followLines([keyed.items, keyed.panes, keyed.nested]),
+        ...followLines([keyed.items, keyed.panes, keyed.nested, keyed.group, keyed.divider]),
         '',
         'function dataOf<T>(x: unknown): T[] | undefined {',
         "  return Array.isArray(x) && x.length > 0 && x.every(o => o !== null && typeof o === 'object' && !isValidElement(o) && 'key' in o) ? (x as T[]) : undefined;",
