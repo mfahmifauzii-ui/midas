@@ -28,7 +28,8 @@ test('Spin: every Type at every Size measures the same on the canvas and in Play
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'spin-types-parity.midas', allIcons: true }));
     const id = await templateAlone(page, 'antd-spin');
-    await frameComponent(page, id);
+    // A white frame: the root is transparent, and Play's backdrop is white.
+    await frameComponent(page, id, { fill: '#ffffff' });
     const master = await page.evaluate(id => window.midas.doc.get(window.midas.doc.get(id).sourceId), id);
     const sizeColl = master.behavior.variables.size;
     const modes = await page.evaluate(sizeColl => window.midas.doc.data.variables.collections.find(x => x.id === sizeColl).modes, sizeColl);
