@@ -3555,9 +3555,15 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
         const base = previewOf(template, binding, now, variables, defaults, 'default', index).vars;
         const baseDelta = differs(base, previewOf(template, binding, first, variables, defaults, 'default', index).vars);
         if (Object.keys(baseDelta).length) blocks.push(`${selector} {\n${declarations(baseDelta)}}\n`);
+        // A theme rule outweighs every rule without the theme, so a later state restates what an earlier one set here (a horizontal item stays unfilled when selected).
+        const written = new Set();
         for (const state of stateNames) {
             const drawn = changedOf(state, now);
-            emitState(state, selector, { ...differs(drawn, base), ...differs(drawn, changedOf(state, first)) });
+            const own = Object.keys(template.persistentStates[state]?.tokens ?? {}).map(token => cssVarOf(template.id, token));
+            const again = Object.fromEntries(own.filter(name => written.has(name) && drawn[name] !== undefined).map(name => [name, drawn[name]]));
+            const delta = { ...differs(drawn, base), ...differs(drawn, changedOf(state, first)), ...again };
+            if (template.persistentStates[state]) for (const name of Object.keys(delta)) written.add(name);
+            emitState(state, selector, delta);
         }
     }
     // A hiding state takes the root out of Play and the export while it holds (the canvas keeps the node).

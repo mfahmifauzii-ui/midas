@@ -1,4 +1,5 @@
 // Layout (antd Layout): a shell of four slots, each taking its own template (Header, Menu, Content, Footer). Content lays its children on the 12 column grid.
+import { nodeFieldPatch } from '../src/behavior-engine/display.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES } from '../src/behavior-engine/registry.js';
@@ -20,15 +21,16 @@ test('the four schemas are valid and the Layout\'s one variable is its Sider The
     assert.deepEqual(get('antd-layout').display.siderBox, { fill: 'siderBg' });
 });
 
-test('each slot of the Layout takes its own template only, and starts with it', () => {
+test('each slot of the Layout takes its own templates only, and starts with the first', () => {
     const slots = Object.fromEntries(get('antd-layout').slots.filter(s => s.id !== 'logo').map(s => [s.id, s]));
-    assert.deepEqual(Object.fromEntries(Object.entries(slots).map(([id, s]) => [id, s.accepts])), { header: ['antd-page-header'], sider: ['antd-menu'], content: ['antd-content'], footer: ['antd-footer'] });
+    assert.deepEqual(Object.fromEntries(Object.entries(slots).map(([id, s]) => [id, s.accepts])), { header: ['antd-page-header', 'antd-menu'], sider: ['antd-menu'], content: ['antd-content', 'antd-layout'], footer: ['antd-footer'] });
     for (const s of Object.values(slots)) {
         assert.equal(s.onlyAccepts, true);
         assert.equal(s.max, 1);
         assert.equal(s.seedOnCreate, true);
         assert.deepEqual(s.seed, [{ template: s.accepts[0], ...(s.id === 'sider' ? { follow: { menuTheme: 'siderTheme' } } : {}) }]);
     }
+    // A Layout in a Layout is no dependency of its own.
     assert.deepEqual(templateDependencies(get('antd-layout'), [...TEMPLATES.values()]).sort(), ['antd-content', 'antd-footer', 'antd-menu', 'antd-page-header']);
 });
 
@@ -136,4 +138,9 @@ test('a Table Cell holds a CellValue instead of its label while Has content is o
     assert.equal(table.slots.find(s => s.id === 'head').seed[0].props.cellValues, false);
     assert.equal(table.slots.find(s => s.id === 'rows').seed[0].props.cellValues, undefined);
     assert.ok(templateDependencies(cell, [...TEMPLATES.values()]).includes('antd-cell-value'));
+});
+
+test('a fixed width writer leaves a filled width filled: a Menu across a header stays across it', () => {
+    assert.deepEqual(nodeFieldPatch('widthSizing', 'fixed', 'frame', { layoutSizingH: 'fill', w: 600 }), {});
+    assert.deepEqual(nodeFieldPatch('widthSizing', 'fixed', 'frame', { layoutSizingH: 'hug', fixedW: 240 }), { layoutSizingH: 'fixed', w: 240, fixedW: undefined });
 });

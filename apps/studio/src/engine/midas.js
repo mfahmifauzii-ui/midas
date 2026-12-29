@@ -11306,8 +11306,12 @@ function iconLayerOf(n, getNode) {
 }
 /** The managed slot a layer belongs to (the layer itself, or the slot above it), or null. Its icon's layers are managed through it. */
 function managedOwnerOf(n) {
-    for (let p = n; p; p = doc.get(p.parentId))
+    for (let p = n; p; p = doc.get(p.parentId)) {
         if (isManagedLayer(p)) return p;
+        // What a content slot holds is the designer's, even where the slot itself sits in a managed container (a Layout's header).
+        const holder = doc.get(p.parentId);
+        if (holder && isContentSlot(holder)) return null;
+    }
     return null;
 }
 /**

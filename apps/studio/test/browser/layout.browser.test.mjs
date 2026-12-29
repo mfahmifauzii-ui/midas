@@ -119,3 +119,57 @@ test('a created Layout measures the same on the canvas and in Play, with each sw
     assert.deepEqual(errors, [], 'console errors while measuring');
     assert.deepEqual(failures, [], 'canvas and Play differ');
 });
+
+// antd's other arrangements: the sider on the right, a Menu across the header, and a Layout inside the content (the sider then stands the full height).
+test('a Layout takes a right sider, a header menu and a nested Layout, and they measure the same in Play', async t => {
+    const { page, browser, id, errors } = await open(t, 'antd-layout');
+    await page.evaluate(() => window.midas.setProperty('fill', '#ffffff'));
+    const boxes = () => page.evaluate(id => {
+        const d = window.midas.doc, all = d.descendants(id), tpl = n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId;
+        const of = name => all.find(n => n.name === name);
+        return { sider: of('siderBox')?.x, main: of('mainBox')?.x, siderH: of('siderBox')?.h, mainH: of('mainBox')?.h, header: all.filter(n => tpl(n) === 'antd-menu' && d.get(d.get(n.parentId)?.parentId)?.name === 'headerBox').map(n => n.behavior.props.mode), headerDirection: all.filter(n => n.name === 'itemsBox').map(n => n.layout) };
+    }, id);
+    const failures = [];
+    const measure = async name => { await settle(page, 6); failures.push(...(await measurePair(page, browser, id, `layout ${name}`, `pair-layout-${name}`, { outline: false, maskEdges: true })).failures); };
+
+    await setProp(page, 'siderPosition', 'right');
+    let at = await boxes();
+    assert.ok(at.sider > at.main, `the sider is on the right: ${JSON.stringify(at)}`);
+    await measure('sider-right');
+    await setProp(page, 'siderPosition', 'left');
+
+    // The PageHeader gives way to a Menu, which lies across the header.
+    await page.evaluate(id => {
+        const d = window.midas.doc, header = d.descendants(id).find(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-page-header');
+        const slot = d.get(header.parentId), menu = d.data.pages.flatMap(p => p.nodes).find(n => n.component && n.behavior?.templateId === 'antd-menu');
+        window.midas.select([header.id]);
+        window.midas.actions.delete();
+        window.midas.instantiate(menu.id, null, slot);
+    }, id);
+    await settle(page, 6);
+    at = await boxes();
+    assert.deepEqual(at.header, ['horizontal'], JSON.stringify(at));
+    assert.equal(await page.evaluate(id => window.midas.doc.descendants(id).filter(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-page-header').length, id), 0, 'the Menu took the PageHeader\'s place');
+    await measure('header-menu');
+
+    // antd's full height sider: the outer Layout keeps the sider alone, its content is a Layout with the header and footer.
+    for (const [prop, value] of [['hasHeader', false], ['hasFooter', false]]) await setProp(page, prop, value);
+    await page.evaluate(id => {
+        const d = window.midas.doc, content = d.descendants(id).find(n => n.isInstance && window.midas.componentById(n.sourceId)?.behavior?.templateId === 'antd-content');
+        const slot = d.get(content.parentId), layout = d.data.pages.flatMap(p => p.nodes).find(n => n.component && n.behavior?.templateId === 'antd-layout');
+        window.midas.select([content.id]);
+        window.midas.actions.delete();
+        window.midas.instantiate(layout.id, null, slot);
+        const inner = d.descendants(slot.id).find(n => n.isInstance && n.sourceId === layout.id);
+        window.midas.select([inner.id]);
+    }, id);
+    await setProp(page, 'hasSider', false);
+    await page.evaluate(id => window.midas.select([id]), id);
+    await settle(page, 6);
+    at = await boxes();
+    assert.ok(at.mainH > 200, `the nested Layout is in the content: ${JSON.stringify(at)}`);
+    assert.equal(at.siderH, at.mainH, 'the sider stands the full height');
+    await measure('nested');
+    assert.deepEqual(errors, [], 'console errors');
+    assert.deepEqual(failures, [], 'canvas and Play differ');
+});
