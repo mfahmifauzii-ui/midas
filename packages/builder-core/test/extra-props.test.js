@@ -39,7 +39,7 @@ const MORE = {
     'checkbox': [/<input className="checkbox-input" type="checkbox" name=\{name\} required=\{required\}/],
     'radio': [/<input className="radio-input" type="radio"/],
     'antd-tabs': [/onEdit\?: \(targetKey: string \| undefined, action: 'add' \| 'remove'\) => void;/, /className="antd-tabs-add"/],
-    'antd-menu': [/openKeys\?: string\[\];/, /onOpenChange=\{\(v: boolean\) => toggleOpen\(o\.key, v\)\}/],
+    'antd-menu': [/depth === 1 && inlineCollapsed/, /openKeys\?: string\[\];/, /onOpenChange=\{\(v: boolean\) => toggleOpen\(o\.key, v\)\}/],
     'antd-submenu': [/const open = openProp \?\? openLocal;/, /if \(!open \|\| inline\) return;/],
     'antd-pagination': [/onShowSizeChange\?: \(current: number, pageSize: number\) => void;/, /sizeChangerProp \?\? <Select/],
     'antd-table': [/expandedRowRender/, /onFilterConfirm=\{\(\) => filterBy\(key, draft\[key\] \?\? \[\]\)\}/],

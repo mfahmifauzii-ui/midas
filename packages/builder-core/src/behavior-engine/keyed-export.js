@@ -23,7 +23,8 @@ export function keyedOf(template, binding, variables, bindingOf, { registry, com
     let nested = null;
     if (def.nested) {
         const child = registry.get(def.nested.template), own = bindingOf?.(child.id);
-        if (own) nested = { name: componentNameOf(child), prop: slotPropsOf(child).find(s => s.slot.id === def.nested.slot).prop };
+        // A sub menu takes what the items take, by its own mode ids.
+        if (own) nested = { ...itemPartOf(template, binding, variables, bindingOf, { registry, componentNameOf, modeNamed }, def.slot, { ...def, child: child.id, as: 'nested' }), prop: slotPropsOf(child).find(s => s.slot.id === def.nested.slot).prop };
     }
     // The names the component's own props give the slots (`children` for a single slot).
     const propOf = id => slotPropsOf(template).find(s => s.slot.id === id).prop;
@@ -40,10 +41,10 @@ export function itemPartOf(template, binding, variables, bindingOf, { registry, 
     if (!own) return null;
     const passed = [];
     const maps = {};
-    const follow = (to, from) => {
+    const follow = (to, from, names) => {
         const mine = collectionOf(binding.variables?.[from]), theirs = collectionOf(own.variables?.[to]);
         if (!mine || !theirs) return;
-        maps[to] = Object.fromEntries(mine.modes.map(m => [m.id, modeNamed(theirs, m.name)?.id]));
+        maps[to] = Object.fromEntries(mine.modes.map(m => [m.id, modeNamed(theirs, names?.[m.name.toLowerCase()] ?? m.name)?.id]));
         passed.push(` ${to}={FOLLOW_${def.as ?? slotId}.${to}[${from} ?? ""]}`);
     };
     for (const [to, from] of Object.entries(slot.seed?.[0]?.follow ?? {})) follow(to, from);
@@ -55,7 +56,7 @@ export function itemPartOf(template, binding, variables, bindingOf, { registry, 
         const source = template.props[from];
         if (!source || !child.props[to] || to in maps || (def.icon && to === 'hasIcon')) continue;
         if (source.source === 'variable') {
-            if (typeof spec === 'string') follow(to, from);
+            if (typeof spec === 'string' || spec.map !== undefined) follow(to, from, spec.map);
             else if (spec.is !== undefined) { const mode = modeNamed(collectionOf(binding.variables?.[from]), spec.is); if (mode) passed.push(` ${to}={${from} === ${JSON.stringify(mode.id)}}`); }
             continue;
         }
@@ -129,8 +130,10 @@ export function keyedLines(keyed, name) {
     if (def.nested && nested) {
         const sub = def.nested;
         lines.push(`  const draw = (list: ${name}Entry[], depth: number): ReactNode => list.map(o => o.children?.length`);
-        lines.push(`    ? <${nested.name} key={o.key} label={o.label} ${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}${passed} ${nested.prop}={draw(o.children, depth + 1)} />`);
-        lines.push(`    : <${items.name} ${itemProps('o', [`${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}`])}${passed} />);`);
+        // Under a sub menu that floats (vertical, horizontal or collapsed), antd's items stand in a vertical panel and none is collapsed.
+        const deeper = text => text.replaceAll('String(mode)', "String(depth > 1 && (mode !== 'inline' || inlineCollapsed) ? 'vertical' : mode)").replaceAll('String(inlineCollapsed)', 'String(depth === 1 && inlineCollapsed)');
+        lines.push(`    ? <${nested.name} key={o.key} label={o.label} ${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}${deeper(nested.passed)} ${nested.prop}={draw(o.children, depth + 1)} />`);
+        lines.push(`    : <${items.name} ${itemProps('o', [`${sub.level}={String(Math.min(depth, 3)) as '1' | '2' | '3'}`])}${deeper(passed)} />);`);
         lines.push(`  const ${keyed.prop} = data ? draw(data, 1) : ${data} as ReactNode;`);
     } else {
         const last = def.last ? [`${def.last}={i === data.length - 1}`] : [];
@@ -144,7 +147,7 @@ export function keyedLines(keyed, name) {
 /** The module-level lines: the mode maps and how data is told from elements. */
 export function keyedModuleLines(keyed) {
     return [
-        ...followLines([keyed.items, keyed.panes]),
+        ...followLines([keyed.items, keyed.panes, keyed.nested]),
         '',
         'function dataOf<T>(x: unknown): T[] | undefined {',
         "  return Array.isArray(x) && x.length > 0 && x.every(o => o !== null && typeof o === 'object' && !isValidElement(o) && 'key' in o) ? (x as T[]) : undefined;",

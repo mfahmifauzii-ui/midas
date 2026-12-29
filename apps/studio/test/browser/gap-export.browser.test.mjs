@@ -29,7 +29,10 @@ test.before(async () => {
     const files = Object.assign({}, ...IDS.map(exportOf));
     const css = Object.entries(files).filter(([f]) => f.endsWith('.css')).map(([, text]) => text).join('\n');
     for (const [file, text] of Object.entries(files)) writeFileSync(resolve(DIR, file), file.endsWith('.css') ? '' : text);
-    writeFileSync(resolve(DIR, 'entry.jsx'), `import React, { useState } from 'react';
+    // The Menu's Theme and Size modes, by name.
+    const modeOf = (prop, name) => variables.collections.find(c => c.id === models['antd-menu'].binding.variables[prop]).modes.find(m => m.name.toLowerCase() === name).id;
+    writeFileSync(resolve(DIR, 'entry.jsx'), `const DARK = '${modeOf('menuTheme', 'dark')}', LARGE = '${modeOf('size', 'lg')}';
+import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Checkbox } from './Checkbox.tsx';
 import { Radio } from './Radio.tsx';
@@ -67,6 +70,7 @@ function Filled() {
 createRoot(document.getElementById('app')).render(<div style={{ padding: 40, display: 'grid', gap: 12, width: 500 }}>
   <form id="plain" onSubmit={e => e.preventDefault()}><Checkbox id="check" name="agree" label="Agree" /><Radio id="radio" name="one" label="One" required /></form>
   <Editable />
+  <Menu id="dark" menuTheme={DARK} size={LARGE} defaultOpenKeys={['s']} items={[{ key: 'd1', label: 'Delta' }, { key: 's', label: 'Under', children: [{ key: 'd2', label: 'Epsilon' }] }]} />
   <Menu id="menu" defaultOpenKeys={['s']} items={[{ key: 'm1', label: 'Alpha' }, { key: 's', label: 'More', children: [{ key: 'm3', label: 'Gamma' }] }]} onOpenChange={k => say('open', k)} />
   <Pagination id="pager" total={95} showSizeChanger onShowSizeChange={(p, s) => say('size', p, s)} onChange={(p, s) => say('page', p, s)} />
   <Table id="table" dataSource={people} expandable={{ expandedRowRender: r => <i className="more">about {r.name}</i>, rowExpandable: r => r.key !== 'c', onExpand: (open, r) => say('expand', open, r.key) }} columns={[{ title: 'Name', dataIndex: 'name', sorter: true }, { title: 'City', dataIndex: 'city', filters: [{ text: 'Solo', value: 'Solo' }, { text: 'Bali', value: 'Bali' }] }]} onChange={(p, f) => say('filter', f.city ?? [])} />
@@ -107,6 +111,17 @@ test('Tabs onEdit removes and adds, Menu openKeys folds', async () => {
     await page.getByText('More', { exact: true }).click();
     await page.getByText('Gamma', { exact: true }).waitFor({ state: 'hidden', timeout: 5000 });
     assert.deepEqual(await log(), [['open', []]]);
+    assert.deepEqual(page.errors, []);
+});
+
+test('A Menu from items hands its Theme and Size to its items and sub menus', async () => {
+    const said = await page.evaluate(() => [...document.querySelectorAll('#dark .antd-menu-item, #dark .antd-submenu')].map(e => [e.getAttribute('data-menuTheme'), e.getAttribute('data-size')]));
+    assert.equal(said.length, 3);
+    const colours = await page.evaluate(() => ['Delta', 'Epsilon'].map(t => getComputedStyle([...document.querySelectorAll('#dark .antd-menu-item-label')].find(e => e.textContent === t)).color));
+    const light = await page.evaluate(() => getComputedStyle([...document.querySelectorAll('#menu .antd-menu-item-label')][0]).color);
+    assert.equal(colours[0], colours[1]);
+    assert.notEqual(colours[0], light);
+    assert.equal(new Set(said.map(x => x.join())).size, 2, 'the items share their mode ids, the sub menu has its own');
     assert.deepEqual(page.errors, []);
 });
 

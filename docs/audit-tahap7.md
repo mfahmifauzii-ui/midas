@@ -176,5 +176,4 @@ Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
 Sisa setelah 2026-12-29: prop dan event yang tercatat di atas sudah habis; tinggal dua demo (Tahap 9 item 41). Belum ditutup:
 
-- Menu dari `items` tidak meneruskan `menuTheme` dan Size ke item dan sub menu yang digambarnya (terlihat di hasil export, belum diperbaiki).
 - Suite browser penuh (dijalankan per file) dan `code-review`.
