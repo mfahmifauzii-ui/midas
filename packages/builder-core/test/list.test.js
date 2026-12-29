@@ -26,7 +26,7 @@ test('the Items box holds List Items and the Divider (its preferred separator), 
 test('Separator is a boolean prop that puts a Divider between the items', () => {
     assert.deepEqual(LIST.props.separator, { source: 'literal', type: 'boolean', default: true });
     const items = LIST.slots.find(s => s.id === 'items');
-    assert.deepEqual(items.separator, { template: 'antd-divider', prop: 'separator', follow: { size: 'size' } }, 'the Dividers follow the List Size');
+    assert.deepEqual(items.separator, { template: 'antd-divider', prop: 'separator', unless: 'gridded', follow: { size: 'size' } }, 'the Dividers follow the List Size');
 });
 
 test('the validator refuses a Separator that names no template or no boolean prop', () => {
@@ -79,4 +79,13 @@ test('a frame bound to a template takes its clip with the auto layout: off unles
     let k = 0;
     applyTemplateToFrame(divider, { frame, children: [], binding: { variables: {} }, variables: { collections: [], items: [] }, idOf: key => `${key}-${k++}` });
     assert.equal(frame.clip, false);
+});
+
+test('the columns props lay the items out as a grid: each item spans its share, per breakpoint too, and the Dividers go', async () => {
+    const { columnSpansOf } = await import('../src/geometry/grid.js');
+    assert.equal(columnSpansOf({ columns: '2', columnsMd: '4' }, 'columns').colSpan, 12);
+    assert.equal(columnSpansOf({ columns: '2', columnsMd: '4' }, 'columns').colSpanMd, 6);
+    assert.equal(columnSpansOf({ columns: 'none' }, 'columns').colSpan, undefined);
+    assert.equal(LIST.slots.find(s => s.id === 'items').spanBy, 'columns');
+    assert.ok(LIST.props.gridded.derived.when.any.some(c => c.prop === 'columnsXxl' && c.is === '3'));
 });

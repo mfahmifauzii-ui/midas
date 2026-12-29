@@ -21,7 +21,7 @@ import { boot } from '../boot.js';
 import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQuad, fullQuad, hasDrawableArea, snapQuad, edgePadding, rasterMargin, placeQuad } from './atlasPacker.js';
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, groupedByHeading, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, yearChoices, monthChoices, CALENDAR_MODES, numberedLabel } from '@midas/builder-core';
-import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
+import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, columnSpansOf, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
 import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
@@ -11538,7 +11538,7 @@ function syncSeparators(inst, template) {
         const orient = def.separator.orient;
         const dividers = doc.children(layer.id).filter(c => c.sourceId === master.id && (orient === undefined || c.slotSeparator === def.id));
         if (dividers.length) doc.remove(dividers.map(c => c.id));
-        if (values[def.separator.prop] !== true) continue;
+        if (values[def.separator.prop] !== true || (def.separator.unless !== undefined && values[def.separator.unless] === true)) continue;
         const items = doc.children(layer.id);
         for (let i = items.length - 1; i >= 1; i--) {
             const before = new Set(doc.children(layer.id).map(c => c.id));
@@ -12012,6 +12012,7 @@ function syncStatuses(inst, template) {
         listBy: (by, own) => listByIndex(values[by.value], own.length),
     };
     syncRowSpans(inst, template, values);
+    syncColumnSpans(inst, template, values);
     for (const def of template.slots ?? []) {
         for (const [kind, write] of Object.entries(writers).filter(([kind]) => def[kind] !== undefined)) {
             const layer = slotLayerOf(inst, def.id), itemMaster = templateMasterOf(def.seed?.[0]?.template ?? def.accepts?.[0]);
@@ -12027,6 +12028,22 @@ function syncStatuses(inst, template) {
                 doc.touch(item);
                 syncInstance(item);
             });
+        }
+    }
+}
+/** A slot's `spanBy` (a List's grid): each item of the box spans the columns the owner's props say, per breakpoint too. */
+function syncColumnSpans(inst, template, values) {
+    for (const def of (template.slots ?? []).filter(s => s.spanBy !== undefined)) {
+        const layer = slotLayerOf(inst, def.id);
+        if (!layer) continue;
+        const spans = columnSpansOf(values, def.spanBy);
+        for (const item of doc.children(layer.id)) {
+            const changed = Object.entries(spans).filter(([key, value]) => item[key] !== value);
+            for (const [key, value] of changed) {
+                if (value === undefined) { delete item[key]; if (item.overrides) delete item.overrides[key]; }
+                else { item[key] = value; item.overrides = { ...(item.overrides || {}), [key]: value }; }
+            }
+            if (changed.length) doc.touch(item);
         }
     }
 }

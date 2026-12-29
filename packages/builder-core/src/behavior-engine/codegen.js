@@ -2462,8 +2462,9 @@ function listResetRules(template) {
  * @param {import('../templates/schema.js').TemplateSchema} template
  */
 function columnRules(template) {
-    return template.anatomy.filter(slot => slot.columnRow === true).map(slot => {
-        const cols = `.${template.id}-${slot.id} > *`;
+    return template.anatomy.filter(slot => slot.columnRow === true || slot.columnsBy !== undefined).map(slot => {
+        // A box that is a row of columns only while its columns are said (List grid); a host's own grid lays it out instead.
+        const cols = slot.columnRow ? `.${template.id}-${slot.id} > *` : `.${template.id}[data-grid] .${template.id}-${slot.id}:not([data-host-grid]) > *`;
         const share = k => `calc((100% + var(--col-gutter)) * ${k} / ${GRID_COLUMNS})`;
         const width = `calc((100% + var(--col-gutter)) * var(--col-span-now) / ${GRID_COLUMNS} - var(--col-gutter))`;
         // Each value in this window: the last breakpoint the column says, else its own.
@@ -2477,7 +2478,13 @@ function columnRules(template) {
             const range = [...(min ? [`(min-width: ${min}px)`] : []), ...(next ? [`(max-width: ${next - 0.02}px)`] : [])].join(' and ');
             return `@media ${range} {\n${cols.slice(0, -1)}[data-hide-${name.toLowerCase()}] {\n  display: none !important;\n}\n}\n`;
         }).join('');
-        return `${cols} {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  ${at(1)}\n  flex: var(--col-flex-now, 0 0 ${width});\n  max-width: var(--col-max-now, ${width});\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset-now)')};\n  order: var(--col-order-now);\n  position: relative;\n  left: ${share('(var(--col-push-now) - var(--col-pull-now))')};\n}\n${media}${hidden}`;
+        // Each option of the columns props says its span.
+        const counts = slot.columnRow ? '' : [['', 0], ...BREAKPOINTS].map(([name, min]) => {
+            const prop = `${slot.columnsBy}${name}`;
+            const rules = template.props[prop].options.filter(o => Number(o) > 0).map(o => `.${template.id}[data-${kebabCase(prop)}="${o}"] .${template.id}-${slot.id}:not([data-host-grid]) > * {\n  --col-span${name && `-${name.toLowerCase()}`}: ${GRID_COLUMNS / Number(o)};\n}\n`).join('');
+            return min ? `@media (min-width: ${min}px) {\n${rules}}\n` : rules;
+        }).join('');
+        return `${counts}${cols} {\n  --col-gutter: var(${cssVarOf(template.id, template.display[slot.id].gap)});\n  ${at(1)}\n  flex: var(--col-flex-now, 0 0 ${width});\n  max-width: var(--col-max-now, ${width});\n  min-width: 0px;\n  margin-left: ${share('var(--col-offset-now)')};\n  order: var(--col-order-now);\n  position: relative;\n  left: ${share('(var(--col-push-now) - var(--col-pull-now))')};\n}\n${media}${hidden}`;
     });
 }
 

@@ -180,3 +180,15 @@ export function colWidths(items, inner, gutter, wrap) {
         return items.map(i => Math.max(0, i.size + (total ? (free * weight(i)) / total : 0)));
     });
 }
+
+/**
+ * The column spans a box's items take from its owner's columns props (antd List grid): `prop` and `prop` + a breakpoint name, each a number
+ * of columns as text, 'none' meaning none of its own.
+ * @param {Record<string, unknown>} values the owner's resolved props
+ * @param {string} prop
+ * @returns {Record<string, number | undefined>} `colSpan`, `colSpanXs` … (undefined: not said)
+ */
+export function columnSpansOf(values, prop) {
+    const span = raw => (Number(raw) > 0 ? GRID_COLUMNS / Number(raw) : undefined);
+    return Object.fromEntries([['', ''], ...BREAKPOINTS.map(([name]) => [name, name])].map(([name]) => [`colSpan${name}`, span(values[prop + name])]));
+}

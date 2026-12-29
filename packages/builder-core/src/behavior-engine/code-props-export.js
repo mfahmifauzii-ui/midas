@@ -75,7 +75,7 @@ function ownJsx(template, jsx) {
     const boxOf = slot => new RegExp(`^( *)(<div className="${id}-${slot}"[^\\n]*>\\n)([\\s\\S]*?)(\\n\\1</div>)`, 'm');
     if (popupRender) out = out.replace(boxOf(popupRender), (_, pad, open, inner, close) => `${pad}${open}${pad}  {(popupRender ?? ((menu: ReactNode) => menu))(<>\n${inner}\n${pad}  </>)}${close}`);
     if (extraFooter) out = out.replace(boxOf(extraFooter), (_, pad, open, inner, close) => `${pad}${open}${inner}\n${pad}  {renderExtraFooter && <div className="${id}-extraFooter">{renderExtraFooter()}</div>}${close}`);
-    if (grid) out = out.replace(`<div className="${id}-${grid}">`, `<div className="${id}-${grid}" style={grid && { display: 'grid', gridTemplateColumns: \`repeat(\${grid.column ?? 1}, minmax(0, 1fr))\`, gap: grid.gutter ?? 0 }}>`);
+    if (grid) out = out.replace(`<div className="${id}-${grid}">`, `<div className="${id}-${grid}" data-host-grid={grid ? '' : undefined} style={grid && { display: 'grid', gridTemplateColumns: \`repeat(\${grid.column ?? 1}, minmax(0, 1fr))\`, gap: grid.gutter ?? 0 }}>`);
     if (extraOf(template)) out = out.replace(`        {(closable === true) && <div className="${id}-closer"`, `        {extra !== undefined && <div className="${id}-extra">{extra}</div>}\n$&`);
     const { nests, lineWidths, strokeParts, ownHref, editable, sider, autoPercent, percentPlace } = template.element;
     if (autoPercent) {
