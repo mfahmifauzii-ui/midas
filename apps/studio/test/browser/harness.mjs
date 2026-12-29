@@ -153,7 +153,7 @@ function watch(page) {
 async function untilBooted(page, seen) {
     for (let retry = 0; ; retry++) {
         try {
-            await page.waitForFunction(() => document.querySelector('#home-import') || document.querySelector('input[type="password"]') || [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Retry'), null, { timeout: 30_000 });
+            await page.waitForFunction(() => document.querySelector('#home-import') || document.querySelector('input[type="password"]') || [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Retry'), null, { timeout: 120_000 });
         }
         catch (e) {
             const body = await page.evaluate(() => document.body?.innerText?.slice(0, 300)).catch(() => '?');

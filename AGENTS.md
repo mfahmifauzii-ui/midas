@@ -348,7 +348,7 @@
 - Breadcrumb Item `hasMenu` (2026-12-29): a hover popup of Menu Items under the crumb, so Breadcrumb Item comes after Menu Item in the Design System order.
 - Tree extras (2026-12-29): `directory` (`dirIcon`: folder or fileDoc glyph, solid selected row), `blockNode` off (the title alone is filled), `draggable` (Play only, `prototype/tree-drag.js`; levels stay), ancestor lines (`guide` as wide as the levels above, clipping three rails). Export-only CSS in `extra-props-export.js` reaches Play too: never add a rule there for something a template draws.
 - Joined corners (Space Compact, 2026-12-29): the canvas shader draws one radius for four corners, so a layer with `squareCorners` goes through the raster path (`needsRasterShape`), and `joinItems` touches a layer whose corners change.
-- Open (2026-12-29): with a page per component, 30 browser tests that build through `createFromPanel` fail (they pass on the old single page); see `docs/behavior-spec.md` Status.
+- A save stores pages the server does not hold before the meta names them (`savePages`, storage.js); the lazy stubs belong to the adopted document (`loadIntoEditor(data, id, pending)` clears them); Generate Design System loads the Inter faces first (only the open page is measured again when a face arrives). Tests read masters and icons across `doc.data.pages`.
 
 ## Maintenance
 

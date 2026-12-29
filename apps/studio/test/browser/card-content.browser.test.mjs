@@ -41,7 +41,7 @@ test('the head follows the Size ladder, the actions and the extra start with ins
         const collections = doc.data.variables.collections;
         const modeOf = (n, prop) => { const master = window.midas.componentById(n.sourceId); const coll = collections.find(c => c.id === master.behavior.variables[prop]); return coll.modes.find(m => m.id === n.varModes?.[coll.id])?.name; };
         return {
-            buttons: iconButtons.map(n => ({ icon: doc.get(n.behavior.props.icon)?.name, size: modeOf(n, 'size'), variant: modeOf(n, 'variant') })),
+            buttons: iconButtons.map(n => ({ icon: doc.data.pages.flatMap(p => p.nodes).find(i => i.id === n.behavior.props.icon)?.name, size: modeOf(n, 'size'), variant: modeOf(n, 'variant') })),
             links: links.map(n => ({ label: n.behavior.props.label, size: modeOf(n, 'size') })),
         };
     }, id);

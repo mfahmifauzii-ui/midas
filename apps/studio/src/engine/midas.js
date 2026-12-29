@@ -4183,8 +4183,13 @@ async function makeThumb() {
         return null;
     }
 }
-async function loadIntoEditor(data, id) {
+async function loadIntoEditor(data, id, pending = []) {
     finishText();
+    // The stubs are the adopted document's alone: what the last one had not streamed yet is never asked of this one.
+    lazyPages.clear();
+    failedPages.clear();
+    pageFills.clear();
+    claimLazyPages(pending);
     data.variables = cleanVariables(data.variables);
     history.pending = null;
     history.undoStack = [];
@@ -4240,12 +4245,9 @@ async function libOpen(id) {
             toast('This file could not be opened: ' + e.message);
             return;
         }
-        lazyPages.clear();
-        failedPages.clear();
-        const lazyIds = claimLazyPages(pending);
-        await loadIntoEditor(data, id);
-        if (lazyIds.length)
-            streamPages(id, lazyIds).catch(e => console.warn('Streaming pages failed', e));
+        await loadIntoEditor(data, id, pending);
+        if (pending.length)
+            streamPages(id, pending).catch(e => console.warn('Streaming pages failed', e));
     }
     meta.opened = Date.now();
     delete meta.hiddenRecent;
@@ -9546,8 +9548,7 @@ async function save() {
             lib.index.unshift(m);
         }
         const changedPages = persistedPages(doc.data.pages).filter(p => !failedPages.has(p.id) && !lazyPages.has(p.id) && (p === doc.page || savedPageSigs.get(p.id) !== pageSig(p)));
-        for (const p of changedPages)
-            await projectStorage.saveActivePage(lib.fileId, persistedDocumentOf(doc.data), p);
+        await projectStorage.savePages(lib.fileId, persistedDocumentOf(doc.data), changedPages);
         for (const p of changedPages)
             savedPageSigs.set(p.id, pageSig(p));
         m.name = doc.data.name;
@@ -23314,6 +23315,9 @@ async function generateDesignSystem() {
             toast(`Loading the other ${lazyPages.size} page${lazyPages.size === 1 ? '' : 's'} first, then the Design System is generated.`);
         if (!(await waitForAllPages()))
             return;
+        // Text is measured while the pages are built, and only the open page is measured again when a face arrives: the faces the
+        // templates set are loaded first. A face that cannot be fetched leaves the stand-in, as anywhere in the editor.
+        await Promise.all([400, 500, 600, 700].map(w => gfLoadFace('Inter', w)));
         // The run may touch layers without changing them (the version counters move): an undo step is kept only for a real change.
         const before = designSystemContent();
         runDesignSystem();

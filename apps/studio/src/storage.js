@@ -314,8 +314,7 @@ export const projectStorage = {
         }
     },
 
-    // Simpan satu page yang berubah + metadata dokumen.
-    /** The page ids a `loadProject(…, { lazy: true })` document left out, taken once: the editor streams them in. */
+        /** The page ids a `loadProject(…, { lazy: true })` document left out, taken once: the editor streams them in. */
     takePendingPages(doc) {
         const ids = pendingPagesOf.get(doc) ?? [];
         pendingPagesOf.delete(doc);
@@ -337,10 +336,14 @@ export const projectStorage = {
         }
     },
 
-    async saveActivePage(fileId, docData, activePage) {
+    // The changed pages, in an order a cut-off save cannot break: the meta names the file's pages, so a page the server does not
+    // hold yet is stored before the meta names it, and a page the server holds is rewritten after (content moved to a new page is there first).
+    async savePages(fileId, docData, changed) {
         await uploadNewAssets(fileId, docData);
+        const known = pagesOf(fileId), fresh = changed.filter(p => !known.has(p.id)), held = changed.filter(p => known.has(p.id));
+        for (const p of fresh) await savePage(fileId, p);
         await saveMeta(fileId, docData);
-        await savePage(fileId, activePage);
+        for (const p of held) await savePage(fileId, p);
     },
 
     // `lazy`: only the first page (the one the editor opens on) is fetched here; the other page ids are queued for

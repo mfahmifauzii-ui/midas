@@ -60,12 +60,12 @@ test('a Type change in the Design panel swaps the type icon to the glyph of the 
     const browser = await launchBrowser();
     t.after(() => browser.close());
     const { page, errors } = await openImportedFile(browser, isolatedStage({ name: 'alert-type.midas' }));
-    // Generate Design System makes the icon set this test reads (the error glyph in the Design System page), so it stays on createFromPanel.
+    // Generate Design System makes the icon set this test reads (the error glyph on the Icons page), so it stays on createFromPanel.
     const id = await createFromPanel(page, 'antd-alert');
     const { typeColl, errorId, errorGlyph } = await page.evaluate(id => {
         const master = window.midas.doc.get(window.midas.doc.get(id).sourceId);
         const coll = window.midas.doc.data.variables.collections.find(c => c.id === master.behavior.variables.type);
-        return { typeColl: coll.id, errorId: coll.modes.find(m => m.name === 'error').id, errorGlyph: window.midas.doc.nodes.find(n => n.component === true && n.name === 'Icon/alert-error')?.id ?? null };
+        return { typeColl: coll.id, errorId: coll.modes.find(m => m.name === 'error').id, errorGlyph: window.midas.doc.data.pages.flatMap(p => p.nodes).find(n => n.component === true && n.name === 'Icon/alert-error')?.id ?? null };
     }, id);
     assert.ok(errorGlyph, 'the Design System has the error glyph');
     await page.locator('[data-inspector-tab="design"]').click();

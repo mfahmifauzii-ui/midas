@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { createFromPanel, isolatedStage, setProp } from './parity-helpers.mjs';
+import { createFromPanel, frameComponent, isolatedStage, setProp } from './parity-helpers.mjs';
 
 test('List starts with two List Items and a Divider, Plus adds one with its Divider, Separator toggles the Dividers, and the minus removes an item with its Divider', async t => {
     const stop = await ensureDevServers();
@@ -82,6 +82,8 @@ test('a List grid lays the items out in columns on the canvas as in Play, per br
     const { page } = await openImportedFile(browser, isolatedStage({ name: 'list-grid.midas' }));
     const id = await createFromPanel(page, 'list');
     await settle(page, 4);
+    // The breakpoints read the top-level frame's width: a wide one, as the component's page only hugs the List.
+    await frameComponent(page, id);
     await page.evaluate(id => window.midas.select([id]), id);
     await page.locator('#inspector-tab-behavior').click();
     await page.locator('[data-bp-action="slot-add"]').click();
@@ -121,7 +123,7 @@ test('a List grid lays the items out in columns on the canvas as in Play, per br
     now = await boxes();
     assert.equal(now.layout, 'vertical');
     assert.equal(now.items.length, 5, 'the Dividers come back');
-    // The breakpoints read the width of the top-level frame that holds the List (the stage, past md): the last one that holds wins.
+    // The breakpoints read the width of the top-level frame that holds the List (960 wide here, past md): the last one that holds wins.
     await setProp(page, 'columnsXs', '2');
     await setProp(page, 'columnsMd', '3');
     await settle(page, 8);

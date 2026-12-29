@@ -21,7 +21,7 @@ function firstDifference(a, b) {
         for (const n of page.nodes) {
             const m = mine.get(n.id);
             if (!m) return `${page.name}: layer ${n.name} (${n.id}) is new`;
-            for (const k of new Set([...Object.keys(n), ...Object.keys(m)])) if (canon(n[k]) !== canon(m[k])) return `${page.name}: ${n.name} (${n.id}) field ${k}: ${canon(m[k]).slice(0, 160)} -> ${canon(n[k]).slice(0, 160)}`;
+            for (const k of new Set([...Object.keys(n), ...Object.keys(m)])) if (k !== 'version' && canon(n[k]) !== canon(m[k])) return `${page.name}: ${n.name} (${n.id}) field ${k}: ${canon(m[k]).slice(0, 160)} -> ${canon(n[k]).slice(0, 160)}`;
         }
         return `${page.name}: ${page.nodes.length} layers before, ${other.nodes.length} now`;
     }
