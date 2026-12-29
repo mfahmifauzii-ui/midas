@@ -8,7 +8,7 @@ Status (2026-12-28): ringkasan yang belum ada di bagian "Masih terbuka" (paling 
 
 ## Form dan input
 
-Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `initialValues`, `onFinish`, `onFinishFailed`, `onValuesChange`, `name` di FormItem. Belum: `Form.useForm` (instance), `onReset`, `scrollToFirstError`, `Form.List`, `requiredMark` di Form.
+Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `initialValues`, `onFinish`, `onFinishFailed`, `onValuesChange`, `name` di FormItem. `useForm` (instance), `onReset`, `scrollToFirstError`, `Form.List` (`FormList`), `requiredMark` di Form selesai di export 2026-12-29.
 
 
 | Komponen (template) | Sudah ada | Selisih dari antd |
@@ -124,16 +124,16 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Komponen | Belum ada |
 |---|---|
 | Input, AutoComplete, InputNumber | selesai (2026-12-28): `value`, `defaultValue`, `onChange` |
-| Checkbox, Radio, Switch | `onChange`, `defaultChecked` selesai (2026-12-28). Belum: `<input>` native di Checkbox dan Radio (`name`, `required`) |
+| Checkbox, Radio, Switch | `onChange`, `defaultChecked` selesai (2026-12-28). `<input>` native (`name`, `required`) selesai 2026-12-29 |
 | Segmented | selesai (2026-12-28): `options`, `value`, `defaultValue`, `onChange` |
 | Slider | selesai (2026-12-28): `value`, `defaultValue`, `onChange`, `onChangeComplete`, geser dan keyboard |
 | Rate | selesai (2026-12-28): `value`, `defaultValue`, `onChange`, `onHoverChange`, bintang digambar sendiri |
-| Tabs | `items`, `activeKey`, `defaultActiveKey`, `onChange` selesai (2026-12-28). Belum: `onEdit` |
+| Tabs | `items`, `activeKey`, `defaultActiveKey`, `onChange` selesai (2026-12-28). `onEdit`, `hideAdd` selesai 2026-12-29 |
 | Collapse | selesai (2026-12-28): `items`, `activeKey`, `defaultActiveKey`, `onChange` |
-| Menu | `items`, `selectedKeys`, `onClick`, `onSelect` selesai (2026-12-28). Belum: `openKeys`, `onOpenChange` |
+| Menu | `items`, `selectedKeys`, `onClick`, `onSelect` selesai (2026-12-28). `openKeys`, `defaultOpenKeys`, `onOpenChange` selesai 2026-12-29 |
 | Tree | selesai (2026-12-28): `treeData`, `selectedKeys`, `checkedKeys`, `expandedKeys`, `defaultExpandAll`, `onSelect`, `onCheck`, `onExpand`, `loadData` |
-| Table | `columns` (title, dataIndex, render, width, sorter), `dataSource`, `rowKey`, `rowSelection`, `pagination`, `loading`, `onChange` selesai (2026-12-28). Belum: filter per kolom dan expandable dari data |
-| Pagination | `current`, `defaultCurrent`, `onChange(page, pageSize)`, nomor halaman selesai (2026-12-28). Belum: `onShowSizeChange`, size changer masih slot |
+| Table | `columns` (title, dataIndex, render, width, sorter), `dataSource`, `rowKey`, `rowSelection`, `pagination`, `loading`, `onChange` selesai (2026-12-28). filter per kolom (`filters`, `onFilter`) dan `expandable` dari data selesai 2026-12-29 |
+| Pagination | `current`, `defaultCurrent`, `onChange(page, pageSize)`, nomor halaman selesai (2026-12-28). `onShowSizeChange` dan size changer yang digambar sendiri selesai 2026-12-29 |
 | Time Picker | Tidak ada di export (format bebas, `showNow`, `disabledTime`, `TimePickerRangePicker` selesai 2026-12-29) |
 | Date Picker | Tidak ada di export (week, quarter, `format`, `showTime`, `needConfirm`, `multiple`, `placement`, `cellRender`, `showWeek` selesai 2026-12-29; `showTime` memakai input waktu native, bukan Time Panel; `inputReadOnly` tidak berlaku: trigger bukan input) |
 
@@ -174,17 +174,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 
 Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
-Sisa setelah 2026-12-29 (dicek ulang ke hasil export): tabel "Prop yang belum ada" sudah kosong selain dua demo (Tahap 9 item 41), tetapi bagian 1 (state dan event) dan Form masih terbuka:
+Sisa setelah 2026-12-29: prop dan event yang tercatat di atas sudah habis; tinggal dua demo (Tahap 9 item 41). Belum ditutup:
 
-- Form: `useForm`, `onReset`, `scrollToFirstError`, `Form.List`, `requiredMark` di Form (FormItem sudah)
-- Checkbox dan Radio: `<input>` native (`name`, `required`)
-- Tabs: `onEdit`
-- Menu: `openKeys`, `onOpenChange`
-- Pagination: `onShowSizeChange`; size changer masih slot
-- Table: filter per kolom dan expandable dari data
-
-Kolom "Selisih" di tabel bagian atas adalah catatan per komponen dan sebagian sudah basi; bagian ini yang berlaku.
-
-Menu item Breadcrumb, `blockNode`/`draggable`/garis leluhur/`directory` Tree dan isi menjorok Dialog ber-`type` kini juga di canvas dan Play. Drag Tree di Play tidak mengubah level dan tidak disimpan. Prop 2026-12-29 hanya ada di export; yang diuji di browser lewat `container-data-export`, bukan per prop satu-satu (`srcSet`, `crossOrigin`, `disabledTime` menit/detik, `showTime`, `draggable` Avatar di luar atribut, `resizable`/`push` Drawer hanya unit test).
-
-Belum diverifikasi untuk pekerjaan prop 2026-12-28: seluruh suite browser dan `code-review`. Hanya dicek unit test (belum di browser): Skeleton `loading`, Alert `afterClose`, Cascader `displayRender`; delay Tooltip/Popover di export.
+- Menu dari `items` tidak meneruskan `menuTheme` dan Size ke item dan sub menu yang digambarnya (terlihat di hasil export, belum diperbaiki).
+- Suite browser penuh (dijalankan per file) dan `code-review`.

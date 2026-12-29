@@ -27,7 +27,7 @@ import { countedAttrs, countedHeld, countedImports, countedItemLines, countedMod
 import { pickerExportOf, pickerImports, pickerItemLines, pickerModuleLines, pickerPropLines, pickerProps, pickerStateLines } from './picker-export.js';
 import { tableExportOf, tableImports, tableItemLines, tableModuleLines, tablePaginationType, tablePropLines, tableProps, tableRenamed, tableStateLines, tableTypeLines } from './table-export.js';
 import { treeExportOf, treeImports, treeItemLines, treeModuleLines, treePropLines, treeProps, treeRenamed, treeStateLines, treeTypeLines } from './tree-export.js';
-import { FORM_CONTEXT_FILE, formFieldCss, formImports, formJsx, formPropLines, formProps, formReport, formStateLines } from './form-export.js';
+import { FORM_CONTEXT_FILE, formFieldCss, formExports, formImports, formJsx, formPropLines, formProps, formReport, formStateLines } from './form-export.js';
 import { codeParamsOf, codePropLinesOf, codePropNamesOf, codePropRules, codePropsJsx } from './code-props-export.js';
 import { suggestExportJsx, suggestExportOf, suggestRules } from './suggest-export.js';
 import { uploadExportJsx, uploadExportOf } from './upload-export.js';
@@ -1092,7 +1092,7 @@ function uploadAreaJsx(disabled) {
 function propsTypeOf(template, name, elementType, attrType, themed = false, callbacks = [], composed = [], rows = [], choice = null, code = null, formStatus = null, cascade = null, keyed = null, counted = null, picker = null, table = null, tree = null) {
     const toggleChange = heldToggleOf(template) && heldToggleOf(template).change !== 'value';
     const lines = [];
-    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal && prop !== template.slider?.value && prop !== (counted ? countedHeld(counted) : null) && !(validatesOf(template) && RULE_PROPS.includes(prop))) lines.push(`  ${prop}?: ${prop === textBetweenOf(template) ? 'ReactNode | ((index: number) => ReactNode)' : prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
+    for (const [prop, def] of Object.entries(template.props)) if (def.derived === undefined && !def.internal && !(table && prop === "expandable") && prop !== template.slider?.value && prop !== (counted ? countedHeld(counted) : null) && !(validatesOf(template) && RULE_PROPS.includes(prop))) lines.push(`  ${prop}?: ${prop === textBetweenOf(template) ? 'ReactNode | ((index: number) => ReactNode)' : prop === nodeSeparatorOf(template) ? 'ReactNode' : typeOfProp(def)};`);
     if (themed) lines.push('  theme?: string;');
     for (const event of template.events) lines.push(`  ${event.name}?: ${EVENT_TYPE[event.name]}<${elementType}>;`);
     for (const { prop, slot } of slotPropsOf(template)) lines.push(`  ${prop}?: ${rows.some(r => r.slot === slot) ? `${name}Item[]` : keyed && prop === 'items' && slot.id === keyed.def.slot ? `${name}Entry[] | ReactNode` : table && slot.id === table.data.pagination ? tablePaginationType : 'ReactNode'};`);
@@ -1161,7 +1161,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(heldToggleOf(template) ? ['MouseEvent'] : []), ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name])), ...(controlOf(template) ? ['KeyboardEventHandler'] : [])];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) || heldToggleOf(template) ? ['useState'] : []), ...(controlOf(template)?.number ? ['useRef'] : []), ...(template.slider ? ['useState', 'useRef'] : []), ...(keyed ? [...(keyed.def.static ? [] : ['useState']), 'isValidElement'] : []), ...(counted ? ['useState'] : []), ...(picker ? ['useState'] : []), ...(table ? ['useState', 'isValidElement'] : []), ...(tree ? ['useState'] : []), ...(template.form ? ['useRef'] : []), ...(template.formField ? ['useContext', 'cloneElement', 'isValidElement'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(template.form ? ['useState', 'useEffect', 'useRef'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) || heldToggleOf(template) ? ['useState'] : []), ...(controlOf(template)?.number ? ['useRef'] : []), ...(template.slider ? ['useState', 'useRef'] : []), ...(keyed ? [...(keyed.def.static ? [] : ['useState']), 'isValidElement'] : []), ...(counted ? ['useState'] : []), ...(picker ? ['useState'] : []), ...(table ? ['useState', 'isValidElement'] : []), ...(tree ? ['useState'] : []), ...(template.form ? ['useRef'] : []), ...(template.formField ? ['useContext', 'cloneElement', 'isValidElement'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set([...used, ...(template.formField ? ['ReactElement'] : []), ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : controlOf(template) && !controlOf(template).number ? ['ChangeEvent as ReactChangeEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -1171,6 +1171,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
         ...(table ? tableImports(table) : []),
         ...(tree ? treeImports(tree) : []),
         ...formImports(template),
+        ...formExports(template),
         ...(rows.length ? ["import { descriptionsRuntime } from './descriptionsRuntime';"] : []),
         `import './${name}.css';`,
         '',
@@ -1964,7 +1965,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     ].filter((attr, i, all) => { const name = /^([\w-]+)=/.exec(attr)?.[1]; return !name || all.findIndex(a => /^([\w-]+)=/.exec(a)?.[1] === name) === i; });
     const indent = (/** @type {string} */ text, /** @type {number} */ n) => text.split('\n').map(line => ' '.repeat(n) + line).join('\n');
     const [attrType, elementType] = ELEMENT_TYPES[fixedTag] ?? ['HTMLAttributes', `HTMLElementTagNameMap['${fixedTag}']`];
-    const renamed = new Set([...(keyed ? keyedRenames(keyed) : []), ...(counted ? [counted.prop] : []), ...(picker ? picker.renamed : []), ...(table ? tableRenamed(table) : []), ...(tree ? treeRenamed(tree) : []), ...(template.formField ? [template.formField.children] : [])]);
+    const renamed = new Set([...(keyed ? keyedRenames(keyed) : []), ...(counted ? [counted.prop, ...(counted.sizer ? [counted.sizer.prop] : [])] : []), ...(picker ? picker.renamed : []), ...(table ? tableRenamed(table) : []), ...(tree ? treeRenamed(tree) : []), ...(template.formField ? [template.formField.children] : [])]);
     const allParams = [...params, ...slotPropsOf(template).map(s => (renamed.has(s.prop) ? `${s.prop}: ${s.prop}Prop` : s.prop)), ...(template.element.codeProps ? ['component', 'flex'] : []), ...(template.element.link ? ['href', 'target', 'block'] : []), ...(template.element.wraps ? ['loading = true', 'children'] : []), 'className', 'style', '...rest'];
     const needsFilled = (template.slots ?? []).some(slot => slot.showEmpty !== true);
     // A template with sub-components is exported as the component with them on it, which needs the plain one under its own name first.

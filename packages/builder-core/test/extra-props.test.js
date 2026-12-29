@@ -36,6 +36,16 @@ const MORE = {
     'antd-cascader': [/export function CascaderPanel/, /<CascaderOption expandIcon=\{expandIcon\}/],
     'antd-cascader-option': [/\{expandIcon \?\? <svg/],
     'antd-autocomplete': [/<Field \{\.\.\./, /heading=\{o\.heading\}/],
+    'checkbox': [/<input className="checkbox-input" type="checkbox" name=\{name\} required=\{required\}/],
+    'radio': [/<input className="radio-input" type="radio"/],
+    'antd-tabs': [/onEdit\?: \(targetKey: string \| undefined, action: 'add' \| 'remove'\) => void;/, /className="antd-tabs-add"/],
+    'antd-menu': [/openKeys\?: string\[\];/, /onOpenChange=\{\(v: boolean\) => toggleOpen\(o\.key, v\)\}/],
+    'antd-submenu': [/const open = openProp \?\? openLocal;/, /if \(!open \|\| inline\) return;/],
+    'antd-pagination': [/onShowSizeChange\?: \(current: number, pageSize: number\) => void;/, /sizeChangerProp \?\? <Select/],
+    'antd-table': [/expandedRowRender/, /onFilterConfirm=\{\(\) => filterBy\(key, draft\[key\] \?\? \[\]\)\}/],
+    'antd-table-row': [/onExpand\?\.\(!open\)/],
+    'antd-form': [/export \{ useForm, FormList \} from '\.\/formContext';/, /scrollToFirstError/, /onReset\?\.\(\)/],
+    'formitem': [/data-unmarked/],
 };
 
 for (const [id, patterns] of Object.entries(MORE)) {

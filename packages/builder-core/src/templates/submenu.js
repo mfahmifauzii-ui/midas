@@ -39,7 +39,7 @@ export const SUBMENU = {
     name: 'SubMenu',
     primarySlot: 'label',
     sampleProps: { label: 'Sub menu' },
-    element: { tag: 'div', attrs: { role: 'none' }, disabledState: 'disabled', blockClickProps: [] },
+    element: { controlledOpen: true, tag: 'div', attrs: { role: 'none' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         // Its bottom side is the underline of a horizontal menu's sub menu (0 wide off that mode).
         { id: 'titleBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', fill: true, strokeSides: 'bottom' },

@@ -19,7 +19,7 @@ export const CHECKBOX = {
     sampleProps: { label: 'Checkbox label' },
     // Tells its FormItem its value in the export.
     reportsValue: true,
-    element: { tag: 'label', attrs: { role: 'checkbox', tabindex: '0' }, disabledState: 'disabled', blockClickProps: [] },
+    element: { nativeInput: 'checkbox', tag: 'label', attrs: { role: 'checkbox', tabindex: '0' }, disabledState: 'disabled', blockClickProps: [] },
     anatomy: [
         { id: 'box', kind: 'frame', layout: 'horizontal', primaryAlign: 'center', counterAlign: 'center' },
         // The glyphs are built-in outlines (see glyphs.js), not icons: each is a managed layer made while its state is on, drawn in a colour token at a token's size.

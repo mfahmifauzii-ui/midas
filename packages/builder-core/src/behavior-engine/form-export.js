@@ -1,19 +1,74 @@
 // A Form's export is a <form>: its Form Items write their values into it by `name`, start from `initialValues` and take its layout, and a submit that every rule passes
 // calls onFinish (antd's Form). A template's `form` marks the Form; `formField` marks the Form Item.
-export const FORM_CONTEXT_FILE = `import { createContext } from 'react';
+export const FORM_CONTEXT_FILE = `import { createContext, useContext, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 export type FormValues = Record<string, unknown>;
 
 /** A column of the Form's 24 (antd labelCol, wrapperCol). */
 export type FormCol = { span?: number; offset?: number };
 
-/** What a Form tells its items, and what they tell it. */
-export const FormContext = createContext<{ initial?: FormValues; layout?: 'vertical' | 'horizontal'; labelAlign?: 'left' | 'right'; labelCol?: FormCol; wrapperCol?: FormCol; set: (name: string, value: unknown) => void; get: (name: string) => unknown; subscribe: (listener: (name: string) => void) => () => void } | null>(null);
+/** What a Form tells its items, and what they tell it. A name with dots is a path (\`users.0.first\`). */
+export const FormContext = createContext<{ initial?: FormValues; layout?: 'vertical' | 'horizontal'; labelAlign?: 'left' | 'right'; labelCol?: FormCol; wrapperCol?: FormCol; requiredMark?: boolean | 'optional'; epoch: number; initialOf: (name: string) => unknown; fill: (values: FormValues) => void; arrange: (list: string, change: (rows: FormValues[]) => FormValues[]) => void; set: (name: string, value: unknown) => void; get: (name: string) => unknown; subscribe: (listener: (name: string) => void) => () => void } | null>(null);
+
+export const valueAt = (values: unknown, name: string): unknown => {
+  const flat = (values ?? {}) as FormValues;
+  return name in flat ? flat[name] : name.split('.').reduce<unknown>((at, key) => (at as FormValues | undefined)?.[key], values);
+};
+
+/** The dotted names as objects and lists, as antd's values are. */
+export function nestValues(flat: FormValues): FormValues {
+  const out: FormValues = {};
+  for (const [name, value] of Object.entries(flat)) {
+    const path = name.split('.');
+    let at = out as Record<string, unknown>;
+    path.slice(0, -1).forEach((key, i) => { at = (at[key] ??= /^\d+$/.test(path[i + 1] as string) ? [] : {}) as Record<string, unknown>; });
+    at[path[path.length - 1] as string] = value;
+  }
+  return out;
+}
+
+export type FormApi = { getFieldValue: (name: string) => unknown; getFieldsValue: () => FormValues; setFieldValue: (name: string, value: unknown) => void; setFieldsValue: (values: FormValues) => void; resetFields: () => void; submit: () => void };
+export type FormInstance = FormApi & { attach: (api: FormApi) => () => void };
+
+/** antd's Form.useForm: \`const [form] = useForm()\`, then \`<Form form={form}>\`. */
+export function useForm(): [FormInstance] {
+  const [form] = useState<FormInstance>(() => {
+    let api: FormApi | null = null;
+    return {
+      attach: next => { api = next; return () => { api = null; }; },
+      getFieldValue: name => api?.getFieldValue(name),
+      getFieldsValue: () => api?.getFieldsValue() ?? {},
+      setFieldValue: (name, value) => api?.setFieldValue(name, value),
+      setFieldsValue: values => api?.setFieldsValue(values),
+      resetFields: () => api?.resetFields(),
+      submit: () => api?.submit(),
+    };
+  });
+  return [form];
+}
+
+type ListFields = { key: number; name: number }[];
+type ListOperation = { add: (value?: unknown) => void; remove: (index: number) => void; move: (from: number, to: number) => void };
+
+/** antd's Form.List: the fields of a list, keyed so each keeps its control. Name an item \`\${name}.\${field.name}.first\`. */
+export function FormList({ name, initialValue, children }: { name: string; initialValue?: unknown[]; children: (fields: ListFields, operation: ListOperation) => ReactNode }) {
+  const form = useContext(FormContext);
+  const next = useRef(0);
+  const [keys, setKeys] = useState<number[]>(() => ((valueAt(form?.initial, name) as unknown[] | undefined) ?? initialValue ?? []).map(() => next.current++));
+  const rearrange = <T,>(list: T[], from: number, to: number) => { const out = [...list]; out.splice(to, 0, ...out.splice(from, 1)); return out; };
+  const operation: ListOperation = {
+    add: value => { if (value !== undefined) form?.fill(value && Object.getPrototypeOf(value) === Object.prototype ? Object.fromEntries(Object.entries(value).map(([k, v]) => [\`\${name}.\${keys.length}.\${k}\`, v])) : { [\`\${name}.\${keys.length}\`]: value }); setKeys([...keys, next.current++]); },
+    remove: index => { form?.arrange(name, rows => rows.filter((_, i) => i !== index)); setKeys(keys.filter((_, i) => i !== index)); },
+    move: (from, to) => { form?.arrange(name, rows => rearrange(rows, from, to)); setKeys(rearrange(keys, from, to)); },
+  };
+  return children(keys.map((key, index) => ({ key, name: index })), operation) as never;
+}
 `;
 
-export const formImports = template => (template.form ? ["import { FormContext, type FormCol, type FormValues } from './formContext';"] : template.formField ? ["import { FormContext, type FormCol } from './formContext';"] : []);
-export const formProps = template => (template.form ? ['initialValues', 'onFinish', 'onFinishFailed', 'onValuesChange', 'labelCol', 'wrapperCol'] : template.formField ? ['normalize', 'valuePropName', 'dependencies', 'noStyle', 'labelCol', 'wrapperCol'] : []);
-export const formPropLines = template => (template.formField ? ['  normalize?: (value: unknown) => unknown;', "  valuePropName?: string;", '  /** Fields whose change checks this one again. */', '  dependencies?: string[];', '  /** The control alone, with no label or help. */', '  noStyle?: boolean;', '  labelCol?: FormCol;', '  wrapperCol?: FormCol;'] : template.form ? ['  labelCol?: FormCol;', '  wrapperCol?: FormCol;', '  initialValues?: FormValues;', '  onFinish?: (values: FormValues) => void;', '  onFinishFailed?: (info: { values: FormValues }) => void;', '  onValuesChange?: (changed: FormValues, values: FormValues) => void;'] : []);
+export const formImports = template => (template.form ? ["import { FormContext, nestValues, valueAt, type FormCol, type FormInstance, type FormValues } from './formContext';"] : template.formField ? ["import { FormContext, type FormCol } from './formContext';"] : []);
+export const formProps = template => (template.form ? ['initialValues', 'onFinish', 'onFinishFailed', 'onValuesChange', 'labelCol', 'wrapperCol', 'form', 'onReset', 'scrollToFirstError', 'requiredMark'] : template.formField ? ['normalize', 'valuePropName', 'dependencies', 'noStyle', 'labelCol', 'wrapperCol'] : []);
+export const formPropLines = template => (template.formField ? ['  normalize?: (value: unknown) => unknown;', "  valuePropName?: string;", '  /** Fields whose change checks this one again. */', '  dependencies?: string[];', '  /** The control alone, with no label or help. */', '  noStyle?: boolean;', '  labelCol?: FormCol;', '  wrapperCol?: FormCol;'] : template.form ? ['  labelCol?: FormCol;', '  wrapperCol?: FormCol;', '  initialValues?: FormValues;', '  onFinish?: (values: FormValues) => void;', '  onFinishFailed?: (info: { values: FormValues }) => void;', '  onValuesChange?: (changed: FormValues, values: FormValues) => void;', "  /** From \`useForm\`. */", '  form?: FormInstance;', '  onReset?: () => void;', '  scrollToFirstError?: boolean;', "  /** false: no required marks; 'optional': the others say so instead. */", "  requiredMark?: boolean | 'optional';"] : []);
 
 /** The lines the component starts with; a Form's also takes its props out of the rest. */
 export function formStateLines(template, params) {
@@ -21,10 +76,26 @@ export function formStateLines(template, params) {
         params.push(...formProps(template));
         return [
             '  const values = useRef<FormValues>({ ...initialValues });',
-            '  const set = (name: string, value: unknown) => { const first = !(name in values.current); if (values.current[name] === value) return; values.current = { ...values.current, [name]: value }; if (!first) onValuesChange?.({ [name]: value }, values.current); if (!first) listeners.current.forEach(l => l(name)); };',
+            '  const overrides = useRef<FormValues>({});',
+            '  const dropped = useRef(new Set<string>());',
+            '  const formRef = useRef<HTMLFormElement | null>(null);',
+            '  const [epoch, setEpoch] = useState(0);',
+            '  const set = (name: string, value: unknown) => { const first = !(name in values.current); if (values.current[name] === value) return; values.current = { ...values.current, [name]: value }; if (!first) onValuesChange?.(nestValues({ [name]: value }), nestValues(values.current)); if (!first) listeners.current.forEach(l => l(name)); };',
             '  const listeners = useRef(new Set<(name: string) => void>());',
-            '  const get = (name: string) => values.current[name];',
+            '  const get = (name: string) => valueAt(values.current, name) ?? valueAt(nestValues(values.current), name);',
             '  const subscribe = (listener: (name: string) => void) => { listeners.current.add(listener); return () => { listeners.current.delete(listener); }; };',
+            "  const initialOf = (name: string) => (name in overrides.current ? overrides.current[name] : [...dropped.current].some(list => name.startsWith(`${list}.`)) ? undefined : valueAt(initialValues, name));",
+            '  const fill = (next: FormValues) => { overrides.current = { ...overrides.current, ...next }; values.current = { ...values.current, ...next }; setEpoch(n => n + 1); Object.keys(next).forEach(name => listeners.current.forEach(l => l(name))); };',
+            '  const reset = () => { overrides.current = {}; dropped.current.clear(); values.current = { ...initialValues }; setEpoch(n => n + 1); };',
+            '  // A list whose rows moved: its values follow their rows.',
+            '  const arrange = (list: string, change: (rows: FormValues[]) => FormValues[]) => {',
+            "    const rows: FormValues[] = [];",
+            "    for (const [name, value] of Object.entries(values.current)) { if (!name.startsWith(`${list}.`)) continue; const [index, ...rest] = name.slice(list.length + 1).split('.'); (rows[Number(index)] ??= {})[rest.join('.')] = value; delete values.current[name]; delete overrides.current[name]; }",
+            "    change(Array.from(rows, row => row ?? {})).forEach((row, i) => { for (const [rest, value] of Object.entries(row)) values.current[rest ? `${list}.${i}.${rest}` : `${list}.${i}`] = value; });",
+            '    dropped.current.add(list);',
+            '    onValuesChange?.(nestValues(values.current), nestValues(values.current));',
+            '  };',
+            "  useEffect(() => form?.attach({ getFieldValue: get, getFieldsValue: () => nestValues(values.current), setFieldValue: (name, value) => fill({ [name]: value }), setFieldsValue: fill, resetFields: reset, submit: () => formRef.current?.requestSubmit() }));",
         ];
     }
     if (!template.formField) return [];
@@ -39,15 +110,17 @@ export function formStateLines(template, params) {
         `  const layout = layoutProp ?? form?.layout ?? 'vertical';`,
         `  const labelAlign = labelAlignProp ?? form?.labelAlign ?? 'left';`,
         '  const columns = { label: labelCol ?? form?.labelCol, field: wrapperCol ?? form?.wrapperCol };',
-        `  const initial = ${name} ? form?.initial?.[${name}] : undefined;`,
-        `  const ${children} = initial !== undefined && isValidElement(${children}Prop) ? cloneElement(${children}Prop as ReactElement<Record<string, unknown>>, { ['default' + String(valuePropName ?? (typeof initial === 'boolean' ? 'checked' : 'value')).replace(/^./, c => c.toUpperCase())]: initial }) : ${children}Prop;`,
+        `  const initial = ${name} ? form?.initialOf(${name}) : undefined;`,
+        `  const ${children} = form && ${name} && isValidElement(${children}Prop) ? cloneElement(${children}Prop as ReactElement<Record<string, unknown>>, { key: form.epoch, ...(initial !== undefined && { ['default' + String(valuePropName ?? (typeof initial === 'boolean' ? 'checked' : 'value')).replace(/^./, c => c.toUpperCase())]: initial }) }) : ${children}Prop;`,
     ];
 }
 
 /** The lines that follow a Form Item's report: the value goes to the form under the item's name. */
 export function formReport(template, lines) {
     if (!template.formField) return lines;
-    return lines.map(line => line.replace('const report = (value: unknown) => { ', `const report = (value: unknown) => { if (${template.formField.name}) form?.set(${template.formField.name}, normalize ? normalize(value) : value); `));
+    // A reset or a set value checks nothing until the control changes again.
+    const forget = lines.some(line => line.includes('const [checked, setChecked]')) ? ['  useEffect(() => { setChecked(null); started.current = false; held.current = undefined; }, [form?.epoch]);'] : [];
+    return [...lines, ...forget].map(line => line.replace('const report = (value: unknown) => { ', `const report = (value: unknown) => { if (${template.formField.name}) form?.set(${template.formField.name}, normalize ? normalize(value) : value); `));
 }
 
 /** The <form>'s own handlers and the context around its items. */
@@ -55,9 +128,13 @@ export function formJsx(template, jsx) {
     if (template.formField) return fieldJsx(template, jsx);
     if (!template.form) return jsx;
     const open = '    <form\n';
-    const submit = '      onSubmit={(e) => { rest.onSubmit?.(e); const failed = e.defaultPrevented; e.preventDefault(); if (failed) onFinishFailed?.({ values: values.current }); else onFinish?.(values.current); }}\n';
+    const submit = [
+        '      onSubmit={(e) => { rest.onSubmit?.(e); const failed = e.defaultPrevented; e.preventDefault(); if (failed) { onFinishFailed?.({ values: nestValues(values.current) }); if (scrollToFirstError) setTimeout(() => formRef.current?.querySelector(\'[data-is-error]\')?.scrollIntoView({ block: \'nearest\', behavior: \'smooth\' }), 0); } else onFinish?.(nestValues(values.current)); }}',
+        '      onReset={(e) => { e.preventDefault(); reset(); onReset?.(); }}',
+    ].join('\n') + '\n';
     return jsx
-        .replace(open, `    <FormContext.Provider value={{ initial: initialValues, layout: layout === 'horizontal' ? 'horizontal' : 'vertical', labelAlign, labelCol, wrapperCol, set, get, subscribe }}>\n${open}`)
+        .replace('      ref={ref}\n', "      ref={(node) => { formRef.current = node; if (typeof ref === 'function') ref(node); else if (ref) ref.current = node; }}\n")
+        .replace(open, `    <FormContext.Provider value={{ layout: layout === 'horizontal' ? 'horizontal' : 'vertical', labelAlign, labelCol, wrapperCol, requiredMark, epoch, initial: initialValues, initialOf, fill, arrange, set, get, subscribe }}>\n${open}`)
         .replace('      {...rest}\n', `      {...rest}\n      noValidate\n${submit}`)
         .replace('    </form>\n', '    </form>\n    </FormContext.Provider>\n')
         .replace(/(<form[\s\S]*?>\n)([\s\S]*)(    <\/form>)/, (_, head, body, tail) => `${head}      <fieldset disabled={disabled} style={{ display: 'contents' }}>\n${body}      </fieldset>\n${tail}`);
@@ -67,10 +144,15 @@ export function formJsx(template, jsx) {
 function fieldJsx(template, jsx) {
     const id = template.id;
     const style = (col) => `style={columns.${col} && { flex: '0 0 auto', width: columns.${col}.span === undefined ? undefined : \`\${(columns.${col}.span / 24) * 100}%\`, marginInlineStart: columns.${col}.offset === undefined ? undefined : \`\${(columns.${col}.offset / 24) * 100}%\`, minWidth: 0 }}`;
+    // The Form says whether required marks show, or whether the others are called optional (the stylesheet draws both).
     return jsx
+        .replace('      {...rest}\n', "      data-mark={form?.requiredMark === false ? 'none' : form?.requiredMark === 'optional' ? 'optional' : undefined}\n      data-unmarked={required !== true || undefined}\n      {...rest}\n")
         .replace('      {...rest}\n', '      data-nostyle={noStyle || undefined}\n      {...rest}\n')
         .replace(`<div className="${id}-labelBox"`, () => `<div className="${id}-labelBox" ${style('label')}`)
         .replace(`<div className="${id}-fieldBox"`, () => `<div className="${id}-fieldBox" ${style('field')}`);
 }
 
-export const formFieldCss = template => (template.formField ? `.${template.id}[data-nostyle], .${template.id}[data-nostyle] > .${template.id}-fieldBox, .${template.id}[data-nostyle] .${template.id}-controlBox {\n  display: contents;\n}\n.${template.id}[data-nostyle] > .${template.id}-labelBox, .${template.id}[data-nostyle] > .${template.id}-fieldBox > :not(.${template.id}-controlBox) {\n  display: none;\n}\n` : '');
+export const formFieldCss = template => (template.formField ? `.${template.id}[data-mark] .${template.id}-requiredMark {\n  display: none;\n}\n.${template.id}[data-mark='optional'][data-unmarked] .${template.id}-label::after {\n  content: ' (optional)';\n  opacity: 0.45;\n}\n.${template.id}[data-nostyle], .${template.id}[data-nostyle] > .${template.id}-fieldBox, .${template.id}[data-nostyle] .${template.id}-controlBox {\n  display: contents;\n}\n.${template.id}[data-nostyle] > .${template.id}-labelBox, .${template.id}[data-nostyle] > .${template.id}-fieldBox > :not(.${template.id}-controlBox) {\n  display: none;\n}\n` : '');
+
+/** The Form file also hands out antd's useForm and Form.List. */
+export const formExports = template => (template.form ? ["export { useForm, FormList } from './formContext';", ''] : []);

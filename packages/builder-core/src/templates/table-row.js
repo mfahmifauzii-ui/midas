@@ -12,7 +12,7 @@ import { DEFAULT_SIZE_MODE, SIZE_MODES, spaceLadder } from './size-modes.js';
 export const TABLE_ROW = {
     id: 'antd-table-row',
     name: 'Table Row',
-    element: { tag: 'div', attrs: { role: 'row' }, blockClickProps: [] },
+    element: { expandReport: true, tag: 'div', attrs: { role: 'row' }, blockClickProps: [] },
     anatomy: [
         // The line: the columns of the row, side by side.
         { id: 'lineBox', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'start', fill: true },
