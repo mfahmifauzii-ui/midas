@@ -95,7 +95,7 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
-2026-12-29 (after Design System pages): the failing browser tests had three app causes, fixed: a cut-off save left the file naming pages never stored (404); pages left unstreamed by one file were asked of the next one (blocking Generate and agent batches); pages built before the Inter faces arrived kept stand-in widths. Canvas squares the joined corners of Space Compact (a squared corner is drawn by the raster path); not looked at in a browser. Not started: Layout Full Sider, Layout Header default Light.
+2026-12-29 (after Design System pages): the failing browser tests had three app causes, fixed: a cut-off save left the file naming pages never stored (404); pages left unstreamed by one file were asked of the next one (blocking Generate and agent batches); pages built before the Inter faces arrived kept stand-in widths. Canvas squares the joined corners of Space Compact (a squared corner is drawn by the raster path); checked in a browser 2026-12-29 (`template-parity`, plain, vertical and nested, every Size). Layout's `headerTheme` defaults to light (user decision; antd's is dark). Not started: Layout Full Sider.
 
 2026-12-29 (Design System pages): Generate Design System puts each component's section on its own page under the "Design System" page (`design-system-pages.js`, related components together); "Design System" itself stays empty.
 

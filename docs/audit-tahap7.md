@@ -111,7 +111,7 @@ Dicek terhadap source antd v6 (6.7.5): border, shadow, sudut, dan latar. Diperba
 
 Selisih yang ditutup (2026-12-28): item Dropdown radius 4 dan hover colorFillTertiary; garis pemisah antar sel header Table; ring 1px Badge (effect `shadow/badge-ring`, gelap di Dark); handle Slider membesar dengan halo 6px saat ditahan; bintang Rate 1.1 saat hover; tombol InputNumber 60% saat hover dan teks merah di luar min/max; Footer 24 x 48 (50 bukan step ukuran). Sekaligus: state turunan beratribut root (panah InputNumber di batas) kini benar berubah warna di Play dan export.
 
-Ditutup sesudahnya (2026-12-28): progress Notification bergradasi (stop terikat variabel, canvas, Play dan export); header Layout memakai mode Semantic Dark (`headerTheme`, default dark); gambar Empty adalah placeholder yang bisa diganti. Warna mengikuti palet Midas (antd hanya untuk struktur dan props), jadi beda warna dengan antd bukan selisih.
+Ditutup sesudahnya (2026-12-28): progress Notification bergradasi (stop terikat variabel, canvas, Play dan export); header Layout memakai mode Semantic Dark (`headerTheme`, default light sejak 2026-12-29); gambar Empty adalah placeholder yang bisa diganti. Warna mengikuti palet Midas (antd hanya untuk struktur dan props), jadi beda warna dengan antd bukan selisih.
 
 Timeline Item (2026-12-28): judul, deskripsi dan label mengisi kolomnya sehingga membungkus di canvas seperti di Play, rata ke rail; parity teks panjang (mode label dan right) lolos di semua Size.
 

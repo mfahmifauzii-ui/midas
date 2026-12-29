@@ -233,7 +233,7 @@ test('a Notification\'s progress bar is antd\'s gradient, from the primary borde
 
 test('a Layout\'s header is dark by default, as antd\'s: it takes the Semantic collection\'s Dark mode, so everything in it follows', () => {
     const layout = T('antd-layout');
-    assert.deepEqual([layout.props.headerTheme.options, layout.props.headerTheme.default], [['light', 'dark'], 'dark']);
+    assert.deepEqual([layout.props.headerTheme.options, layout.props.headerTheme.default], [['light', 'dark'], 'light']);
     assert.equal(layout.slots.find(s => s.id === 'header').themeBy, 'headerTheme');
 });
 

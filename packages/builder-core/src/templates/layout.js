@@ -42,8 +42,8 @@ export const LAYOUT = {
     rootWidth: 1200,
     props: {
         hasHeader: { source: 'literal', type: 'boolean', default: true },
-        // antd's Layout.Header is dark: the header takes the Semantic collection's Dark mode, so its title, breadcrumb and actions follow (light leaves it to inherit).
-        headerTheme: { source: 'literal', type: 'enum', options: ['light', 'dark'], labels: { light: 'Light', dark: 'Dark' }, default: 'dark', control: 'segmented', visibleIf: { prop: 'hasHeader', is: true } },
+        // Light by default (it inherits); dark is antd's Layout.Header: the header takes the Semantic collection's Dark mode, so its title, breadcrumb and actions follow.
+        headerTheme: { source: 'literal', type: 'enum', options: ['light', 'dark'], labels: { light: 'Light', dark: 'Dark' }, default: 'light', control: 'segmented', visibleIf: { prop: 'hasHeader', is: true } },
         stickyHeader: { source: 'literal', type: 'boolean', default: false, visibleIf: { prop: 'hasHeader', is: true } },
         hasSider: { source: 'literal', type: 'boolean', default: true },
         siderTheme: { source: 'variable', collection: 'Sider Theme', modes: ['light', 'dark'], defaultMode: 'dark' },
