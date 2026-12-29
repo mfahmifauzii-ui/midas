@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyConduct, applyPreset, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, fillKey, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, cascadeHover, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, markRange, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { treeRowOf, dropTreeRow, answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyConduct, applyPreset, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, fillKey, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, cascadeHover, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, markRange, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -743,8 +743,14 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
     overlay.addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('[data-fill-by]')) previewFill(e.target, false); });
     // Files dragged over Play must not make the browser open them; a drop on an upload's area adds them (see upload.js).
     overlay.addEventListener('dragover', e => e.preventDefault());
+    // A draggable Tree's row moves with its deeper rows (see tree-drag.js).
+    let dragged = null;
+    overlay.addEventListener('pointerdown', e => { const row = treeRowOf(e.target); if (row) row.draggable = true; });
+    overlay.addEventListener('dragstart', e => { dragged = treeRowOf(e.target); if (dragged) e.dataTransfer.setData('text/plain', ''); });
+    overlay.addEventListener('dragend', () => { dragged = null; });
     overlay.addEventListener('drop', e => {
         e.preventDefault();
+        if (dragged) { dropTreeRow(dragged, treeRowOf(e.target)); dragged = null; return; }
         uploadFiles(e.target, [...(e.dataTransfer?.files ?? [])]);
     });
     overlay.addEventListener('paste', e => { if (otpPaste(e.target, e.clipboardData?.getData('text') ?? '')) e.preventDefault(); });

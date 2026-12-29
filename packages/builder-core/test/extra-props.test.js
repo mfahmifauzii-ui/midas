@@ -30,7 +30,7 @@ for (const [id, patterns] of Object.entries(CASES)) {
 
 const MORE = {
     'antd-paragraph': [/title=\{ellipsis && !expanded && tooltip/, /className="antd-paragraph-suffix"/, /symbol\(expanded\)/, /collapsible === false/],
-    'antd-tree': [/data-block-node=/, /draggable=\{draggable && !node\.disabled/, /export const DirectoryTree/],
+    'antd-tree': [/blockNode=\{blockNode\}/, /draggable=\{draggable && !node\.disabled/, /export const DirectoryTree/],
     'antd-upload': [/itemRender \? <Fragment/, /strokeWidth=\{progress\?\.strokeWidth\}/],
     'antd-layout': [/zeroWidthTriggerStyle : undefined/, /data-zero-width/],
     'antd-cascader': [/export function CascaderPanel/, /<CascaderOption expandIcon=\{expandIcon\}/],

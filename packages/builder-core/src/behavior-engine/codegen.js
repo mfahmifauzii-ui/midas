@@ -1403,7 +1403,7 @@ function roleGlyphFallback(def) {
     if (def.role === undefined) return '';
     if (typeof def.role === 'string') { const svg = roleGlyphSvg(def.role); return svg ? ` ?? ${svg}` : ''; }
     const cases = Object.entries(def.role.map).map(([value, role]) => [value, roleGlyphSvg(role)]).filter(([, svg]) => svg);
-    return cases.length ? ` ?? (${cases.map(([value, svg]) => `${def.role.prop} === ${JSON.stringify(value)} ? ${svg} : `).join('')}null)` : '';
+    return cases.length ? ` ?? (${cases.map(([value, svg]) => `${value === 'true' || value === 'false' ? `String(${def.role.prop})` : def.role.prop} === ${JSON.stringify(value)} ? ${svg} : `).join('')}null)` : '';
 }
 
 /** `Input.Password`: a sub-component is the component with some props fixed, as antd names them. */

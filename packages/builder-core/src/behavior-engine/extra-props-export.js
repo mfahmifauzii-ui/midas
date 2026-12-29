@@ -76,32 +76,27 @@ const FEATURES = [
     },
     {
         on: t => !!t.element.blockNode,
-        params: ['blockNode = true', 'draggable', 'onDrop'],
-        lines: ['  /** false: only the title takes the selected fill. */', '  blockNode?: boolean;', '  draggable?: boolean;', '  onDrop?: (info: { dragKey: string; dropKey: string }) => void;'],
+        params: ['onDrop'],
+        lines: ['  /** A row dropped on another: the host moves its data (antd draggable). */', '  onDrop?: (info: { dragKey: string; dropKey: string }) => void;'],
         jsx: (t, out, name) => {
             const item = /^ {4}<(\w+) key=\{node\.key\} /m.exec(out);
             if (!item) return out;
             return out
-                .replace('      {...rest}\n', "      data-block-node={blockNode || undefined}\n      data-show-line={showLine || undefined}\n      {...rest}\n")
-                .replace(/^( {4}<\w+ key=\{node\.key\} )/m, "$1draggable={draggable && !node.disabled || undefined} onDragStart={(e: DragEvent) => { e.stopPropagation(); e.dataTransfer.setData('text/plain', node.key); }} onDragOver={(e: DragEvent) => { if (draggable) e.preventDefault(); }} onDrop={(e: DragEvent) => { e.preventDefault(); e.stopPropagation(); const from = e.dataTransfer.getData('text/plain'); if (from && from !== node.key) onDrop?.({ dragKey: from, dropKey: node.key }); }} style={{ '--depth': depth } as CSSProperties} ")
-                .replace('.map(({ node, depth }) => (', '.map(({ node, depth }) => (')
-                .replace(/^import type \{ ([^}]*) \} from 'react';/m, (_, names) => `import type { ${[...new Set([...names.split(', '), 'DragEvent', 'CSSProperties'])].join(', ')} } from 'react';`)
+                .replace(/^( {4}<\w+ key=\{node\.key\} )/m, "$1draggable={draggable && !node.disabled || undefined} onDragStart={(e: DragEvent) => { e.stopPropagation(); e.dataTransfer.setData('text/plain', node.key); }} onDragOver={(e: DragEvent) => { if (draggable) e.preventDefault(); }} onDrop={(e: DragEvent) => { e.preventDefault(); e.stopPropagation(); const from = e.dataTransfer.getData('text/plain'); if (from && from !== node.key) onDrop?.({ dragKey: from, dropKey: node.key }); }} ")
+                .replace(/^import type \{ ([^}]*) \} from 'react';/m, (_, names) => `import type { ${[...new Set([...names.split(', '), 'DragEvent'])].join(', ')} } from 'react';`)
                 .replace(/(Omit<HTMLAttributes<\w+(?:\['\w+'\])?>, )/, "$1'onDrop' | ");
         },
         tail: (t, name) => `/** antd's DirectoryTree: folders and files with their glyphs; a click on a folder opens or closes it. */
-export const DirectoryTree = forwardRef<HTMLElementTagNameMap['ul'], ${name}Props>(function DirectoryTree({ treeData, expandedKeys, defaultExpandedKeys, onExpand, onSelect, className, ...rest }, ref) {
+export const DirectoryTree = forwardRef<HTMLElementTagNameMap['ul'], ${name}Props>(function DirectoryTree({ treeData, expandedKeys, defaultExpandedKeys, onExpand, onSelect, ...rest }, ref) {
   const [local, setLocal] = useState<string[]>(defaultExpandedKeys ?? []);
   const open = expandedKeys ?? local;
-  const glyph = (folder: boolean, on: boolean) => <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d={!folder ? 'M6 2h8l6 6v14H6zm8 1v6h6' : on ? 'M3 6h7l2 2h9v3H7l-4 8z M8 12h15l-4 8H4z' : 'M3 5h7l2 2h9v13H3z'} fill="currentColor" /></svg>;
-  const iconed = (list: ${name}Node[]): ${name}Node[] => list.map(n => ({ ...n, icon: n.icon ?? glyph(!!n.children?.length, open.includes(n.key)), children: n.children && iconed(n.children) }));
   const toggle = (key: string) => { const next = open.includes(key) ? open.filter(k => k !== key) : [...open, key]; setLocal(next); return next; };
-  return <${name} ref={ref} {...rest} showIcon treeData={treeData && iconed(treeData)} className={['${t.id}-directory', className].filter(Boolean).join(' ')} expandedKeys={open}
+  return <${name} ref={ref} {...rest} directory treeData={treeData} expandedKeys={open}
     onExpand={(keys, info) => { setLocal(keys); onExpand?.(keys, info); }}
     onSelect={(keys, info) => { if (info.node.children?.length) { const next = toggle(info.node.key); onExpand?.(next, { expanded: next.includes(info.node.key), node: info.node }); } onSelect?.(keys, info); }} />;
 });
 `,
         after: true,
-        css: id => `.${id}[data-block-node='true'] .${id}-node {\n  width: 100%;\n}\n.${id}:not([data-block-node]) .${id}-node {\n  width: max-content;\n}\n.${id}[data-show-line] .${id}-node {\n  background-image: repeating-linear-gradient(to right, transparent 0 11px, rgb(0 0 0 / 0.15) 11px 12px, transparent 12px 24px);\n  background-repeat: no-repeat;\n  background-size: calc(var(--depth, 0) * 24px) 100%;\n}\n`,
     },
     {
         on: t => !!t.element.itemRender,
