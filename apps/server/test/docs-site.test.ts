@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { componentPage, demosOf, homePage, type DocsContext } from '../src/lib/docs-site.js';
+
+const props = [
+    { name: 'variant', type: 'enum', values: { a: 'Solid', b: 'Outlined' }, def: 'Solid', label: 'The look' },
+    { name: 'disabled', type: 'boolean', def: false },
+    { name: 'closable', type: 'boolean', def: true },
+    { name: 'label', type: 'string', demo: 'Save' },
+];
+const comp = { name: 'Button', exportName: 'Button', props, doc: { category: 'Action' } };
+const ctx = { slug: 'ds', libraryName: 'DS', origin: 'http://x', seq: 1, latest: true, docsPublic: false, versions: [{ seq: 1, releaseNotes: null, publishedAt: 0 }], info: { packageName: '@midas/ds', version: '1.0.1', icons: [], components: [comp] } } as unknown as DocsContext;
+
+test('demosOf: a basic demo, one per enum with every value, one per boolean with both sides', () => {
+    const demos = demosOf(props as never);
+    assert.deepEqual(demos.map(d => d.id), ['basic', 'variant', 'disabled', 'closable']);
+    assert.deepEqual(demos[0].items, [{ label: 'Save' }]);
+    assert.deepEqual(demos[1].items, [{ label: 'Save', variant: 'Solid' }, { label: 'Save', variant: 'Outlined' }]);
+    assert.deepEqual(demos[2].items, [{ label: 'Save' }, { label: 'Save', disabled: true }]);
+    assert.deepEqual(demos[3].items, [{ label: 'Save' }, { label: 'Save', closable: false }]);
+});
+
+test('componentPage: each demo has a stage and its code, the page lists them, the nav is searchable', () => {
+    const page = componentPage(ctx, comp as never);
+    for (const id of ['basic', 'variant', 'disabled', 'closable']) {
+        assert.match(page, new RegExp(`id="demo-${id}"`));
+        assert.match(page, new RegExp(`href="#demo-${id}"`));
+    }
+    assert.match(page, /&lt;Button label=&quot;Save&quot; variant=&quot;Outlined&quot; \/&gt;/);
+    assert.match(page, /&lt;Button label=&quot;Save&quot; closable=\{false\} \/&gt;/);
+    assert.match(page, /id="search"/);
+    assert.match(homePage(ctx), /id="search"/);
+});
