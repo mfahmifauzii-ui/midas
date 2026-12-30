@@ -77,6 +77,8 @@ Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-genera
 30. Audit satu per satu semua komponen yang belum disebut. **Audit selesai** (2026-12-25): hasil per komponen dan urutan kerja di [audit-tahap7.md](audit-tahap7.md); urutan kerja 1 sampai 12 dibangun (2026-12-26 sampai 27), cek tampilan antd v6 semua komponen selesai (2026-12-28), prop dibangun sampai 2026-12-29. **Selesai** (2026-12-30): prop dan event export selesai 2026-12-29; `code-review` dijalankan dan semua file suite browser lolos (dijalankan per file). Sisa temuan review yang berupa penilaian ada di [audit-tahap7.md](audit-tahap7.md)
 
 ### Tahap 8: Komponen antd khusus
+**Dilewati** (keputusan user, 2026-12-30). Item 31 sudah sebagian di branch: trigger ColorPicker (canvas, Play, export, parity); panel popup, interaksi Play dan state export belum ([color-picker.md](color-picker.md)). Item 32 sampai 40 belum dimulai.
+
 31. ColorPicker
 32. Transfer
 33. Mentions

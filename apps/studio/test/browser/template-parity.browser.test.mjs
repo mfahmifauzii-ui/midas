@@ -9,6 +9,23 @@ import { isolatedStage, measurePair, setProp, templateAlone } from './parity-hel
 
 /** The components (Drawer has its own suite, drawer.browser.test.mjs, which fills its Body first): the template, its name, and the masters it seeds (built first, so the seed finds them). */
 const CASES = [
+    { name: 'Image alone', id: 'antd-image', deps: [] },
+    { name: 'Image Group alone', id: 'antd-image-group', deps: ['antd-image'] },
+    { name: 'Tree Select alone', id: 'antd-tree-select', deps: ['checkbox', 'antd-tag', 'antd-tree-node'] },
+    { name: 'Col alone', id: 'antd-col', deps: ['antd-text'] },
+    { name: 'Step alone', id: 'antd-step', deps: [] },
+    { name: 'Anchor Link alone', id: 'antd-anchor-link', deps: [] },
+    { name: 'Code Cell alone', id: 'antd-code-cell', deps: [] },
+    { name: 'Day Cell alone', id: 'antd-day-cell', deps: [] },
+    { name: 'Calendar Row alone', id: 'antd-calendar-row', deps: ['antd-day-cell'] },
+    { name: 'Time Option alone', id: 'antd-time-option', deps: [] },
+    { name: 'Picker Preset alone', id: 'antd-picker-preset', deps: [] },
+    { name: 'Tree Node alone', id: 'antd-tree-node', deps: ['checkbox'] },
+    { name: 'Descriptions Item alone', id: 'antd-descriptions-item', deps: [] },
+    { name: 'Leaderboard Entry alone', id: 'antd-leaderboard-entry', deps: ['antd-avatar'] },
+    { name: 'Table Cell alone', id: 'antd-table-cell', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value'] },
+    { name: 'Table Row alone', id: 'antd-table-row', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell'] },
+    { name: 'Avatar alone', id: 'antd-avatar', deps: [] },
     { name: 'Tooltip', id: 'antd-tooltip', deps: ['button'], open: 'hover', placements: ['top', 'top-left', 'top-right', 'bottom', 'bottom-left', 'bottom-right', 'left', 'right'] },
     { name: 'Tooltip danger', id: 'antd-tooltip', deps: ['button'], open: 'hover', placements: ['bottom'], modes: { color: 'danger' } },
     { name: 'Popover', id: 'antd-popover', deps: ['button'], open: 'press', props: { placement: 'top', trigger: 'click' } },
