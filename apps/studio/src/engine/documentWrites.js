@@ -41,5 +41,37 @@ export const documentWrites = {
         for (const key of Object.keys(target)) if (!(key in draft)) this.unset(target, key);
         for (const key of Object.keys(draft)) if (!(key in target) || draft[key] !== target[key]) this.set(target, key, draft[key]);
         return result;
+    },
+    // The layer order and the layers of a page (the core's `reorder`, `insert`, `delete`, `move`). None of these rebuilds the
+    // document's indexes: the caller does (`refresh`), as it did when it wrote the list itself. `add` and `remove` are the
+    // document's own.
+    /** Moves a layer to a place in its page's layer order. */
+    reorder(layer, index, page = this.page) {
+        const from = page.nodes.indexOf(layer);
+        if (from < 0) return;
+        page.nodes.splice(from, 1);
+        page.nodes.splice(index, 0, layer);
+    },
+    /** Several layers of a page, together and in this order, at `at` among the others (a `reorder` of each). */
+    place(layers, at, page = this.page) {
+        const moving = new Set(layers), rest = page.nodes.filter(n => !moving.has(n));
+        page.nodes.splice(0, page.nodes.length, ...rest.slice(0, at), ...layers, ...rest.slice(at));
+    },
+    /** The layers that change places among themselves: `layers[i]` goes to `places[i]` (a `reorder` of each). */
+    arrange(places, layers, page = this.page) {
+        places.forEach((at, i) => { page.nodes[at] = layers[i]; });
+    },
+    /** A layer at the end of a page's list, without the indexes `add` keeps. */
+    append(layer, page = this.page) {
+        page.nodes.push(layer);
+    },
+    /** Takes exactly these layers (a set of ids, a whole subtree) off a page, without what `remove` does for an edit. */
+    discard(ids, page = this.page) {
+        page.nodes = page.nodes.filter(n => !ids.has(n.id));
+    },
+    /** Layers of a page to the end of another, in order (a `move` of each). */
+    transfer(layers, from, to) {
+        this.discard(new Set(layers.map(n => n.id)), from);
+        for (const n of layers) this.append(n, to);
     }
 };

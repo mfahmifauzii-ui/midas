@@ -12,6 +12,8 @@ const FUNCTIONS = ['localMatrix', 'isAutoLayout', 'textModeOf', 'xyForTopLeft', 
     'alignSelection', 'distribute', 'flipSelection', 'applyFramePreset', 'setProperty', 'hugText',
     'materializeEffects', 'addEffect', 'editEffect', 'toggleEffect', 'removeEffect', 'reorderFillVars', 'moveFill', 'addFill', 'remapFillVars', 'toggleFill', 'removeFill', 'toggleCorners', 'toggleStrokeVisibility',
     'detachStopVar', 'detachFillVar', 'editFill', 'setFillType', 'syncStrokePaint',
+    'node', 'enableAutoLayout', 'removeAutoLayout', 'reorderDrag', 'nestNodesInside', 'reparentNode', 'applyDrop', 'dropTargetFor', 'placeAmongChildren', 'blockOf', 'moveToLastChild', 'placeCopiesAfter',
+    'groupSelection', 'ungroupSelection', 'unframeSelection', 'reorder', 'boxOf', 'union', 'setLayoutSetting', 'setLayoutMode', 'lyEach', 'insideInstance',
     'setTextMode', 'typoSelectedText', 'typoAttach', 'typoDetach', 'remeasureText', 'writeTypography', 'writeBound', 'applyVariables', 'varStore', 'varItem', 'varColl', 'nodeMode', 'varValue',
     'pickFont', 'finishText', 'writeBackCanvasText', 'isTemplateLayer', 'replaceInText', 'bindVariable', 'bindVariableOn', 'detachVariable', 'repairBoundStroke'];
 const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS', 'TYPOGRAPHY_FIELDS'];
@@ -33,17 +35,25 @@ function cutConst(src, name) {
  * @param {{ source?: string, guarded?: boolean }} [options] another source of midas.js, and whether writes are checked
  */
 export function gestureReplay(nodes, { source = studio(), guarded = !process.env.MIDAS_UNGUARDED, variables, editor } = {}) {
-    const layers = nodes.map(n => (guarded ? guard(n) : n));
-    const byId = new Map(layers.map(n => [n.id, n]));
-    const state = { pointers: new Map(), pinch: null, gesture: null, selection: new Set(), tool: 'select', camera: { x: 0, y: 0, zoom: 1 }, guides: [], marquee: null, space: false };
+    const hold = n => (guarded ? guard(n) : n);
+    // The page's own list: the document hands it out guarded, so a splice of it by a command throws.
+    const sheet = { id: 'p', nodes: nodes.map(hold) };
+    const byId = new Map(sheet.nodes.map(n => [n.id, n]));
+    const state = { pointers: new Map(), pinch: null, gesture: null, selection: new Set(), tool: 'select', camera: { x: 0, y: 0, zoom: 1 }, guides: [], marquee: null, space: false, expanded: new Set() };
     const touched = [];
     const doc = {
         ...guardedWrites,
         data: { variables: variables ?? { collections: [], items: [] } },
-        page: { id: 'p', nodes: layers },
-        get nodes() { return layers; },
+        get page() { return hold(sheet); },
+        get nodes() { return hold(sheet.nodes); },
         get: id => byId.get(id),
-        children: id => layers.filter(n => (n.parentId || null) === (id || null)),
+        children: id => sheet.nodes.filter(n => (n.parentId || null) === (id || null)).map(hold),
+        add(n) { const layer = hold(n); sheet.nodes.push(layer); byId.set(n.id, layer); return layer; },
+        remove(ids) {
+            const gone = new Set(ids.flatMap(id => [id, ...this.descendants(id).map(n => n.id)]));
+            sheet.nodes = sheet.nodes.filter(n => !gone.has(n.id));
+            gone.forEach(id => byId.delete(id));
+        },
         descendants(id) { return this.children(id).flatMap(c => [c, ...this.descendants(c.id)]); },
         ancestors(n) { const p = n.parentId && byId.get(n.parentId); return p ? [p, ...this.ancestors(p)] : []; },
         roots: ids => ids.map(id => byId.get(id)).filter(Boolean),
@@ -62,10 +72,11 @@ export function gestureReplay(nodes, { source = studio(), guarded = !process.env
         refresh() {}
     };
     const history = { pending: null, begin(label) { this.pending ??= { label }; }, cancel() { this.pending = null; }, commit() { this.pending = null; return false; } };
+    let serial = 0;
     const stubs = {
         doc, state, history, options: {}, FP: { open: false }, overlay: { style: {} }, constraintSizes: new WeakMap(),
-        changed() {}, refreshUI() {}, renderInspector() {}, renderLayers() {}, renderFillPicker() {}, invalidate() {}, setTool() {}, nestNodesInside() {}, applyGuideHost() {}, pageGuides: () => [], toast() {},
-        smartSnap: (dx, dy) => ({ dx, dy }), findDropTarget: () => null, applyDrop() {}, reorderDrag() {}, insideNodeBox: () => false, altDuplicate: () => [],
+        changed() {}, refreshUI() {}, renderInspector() {}, renderLayers() {}, renderFillPicker() {}, invalidate() {}, setTool() {}, applyGuideHost() {}, pageGuides: () => [], toast() {},
+        smartSnap: (dx, dy) => ({ dx, dy }), findDropTarget: () => null, insideNodeBox: () => false, altDuplicate: () => [],
         transaction: (label, fn) => fn(), refusedManaged: () => false, selectedRoots: () => doc.roots([...state.selection]), selected: () => doc.roots([...state.selection]),
         eventPoint: e => ({ x: e.clientX, y: e.clientY }), screenToWorld: (x, y) => ({ x, y }), select: ids => { state.selection = new Set(ids); },
         layoutText: n => ({ height: n.fontSize * n.lineHeight, lines: n.text ? [n.text] : [] }), clamp: core.clamp, sizingOf: core.sizingOf, arcParams: core.arcParams,
@@ -75,12 +86,12 @@ export function gestureReplay(nodes, { source = studio(), guarded = !process.env
         moveFillKeys: core.moveFillKeys, remapFillKeys: core.remapFillKeys, activeNode: () => doc.get([...state.selection][0]), noteNaturalSize: () => false, gradientStops: core.gradientStops, stopBindingKey: core.stopBindingKey, BLEND_MODES: core.BLEND_MODES, document: { getElementById: () => ({ click() {} }) },
         $: () => editor, componentById: () => null, varTargets: () => doc.roots([...state.selection]), renderer: {}, saveSoon() {}, closeFontPicker() {}, gfInfo: () => null, gfNearestWeight: w => w, gfLoadFace: async () => false, gfScanSoon() {}, gfRefresh() {},
         WEIGHT_NUMBER: core.WEIGHT_NUMBER, parseStopKey: core.parseStopKey, isGradientFill: core.isGradientFill, fillParamType: core.fillParamType, withTopColor: core.withTopColor, topFillOf: core.topFillOf, getFills: core.getFills, fixBoundAxes: core.fixBoundAxes, setStrokeWeight: core.setStrokeWeight, restoreStrokePaint: core.restoreStrokePaint, typographyOf: core.typographyOf, variableValue: core.variableValue, attachedVars: core.attachedVars, detachedVars: core.detachedVars, nodeFieldsOf: core.nodeFieldsOf, variantValues: () => [], parentSetOf: () => null, literalTargetsOf: () => ({ target: {} }), fxDefaults: type => ({ type, visible: true, radius: 4 }), getEffects: () => [], clamp: (v, a, b) => Math.min(b, Math.max(a, v)), hex6: v => v, closeFillPicker() {}, closeFxWindow() {}, renderInspector() {}, cornersOpen: new Set(), RECT_LIKE: ['rect', 'frame'], pictureTarget: () => null,
-        invalidate() {},
+        invalidate() {}, renderLayoutSettings() {}, paintOf: core.paintOf, uid: () => `new-${(serial += 1)}`,
         bindType: prop => (['w', 'h', 'fontSize', 'fontWeight', 'letterSpacing', 'rTL', 'padH', 'stroke'].includes(prop) || prop.startsWith('fills.') || prop === 'typography'), BEHAVIOR_TEMPLATES: core.TEMPLATES,
         setPaint() {}, setStrokeSide() {}, applyLayout() {}, measureCanvas: { getContext: () => ({ measureText: t => ({ width: t.length * 6 }) }) }, fontSpec: () => ''
     };
     const functions = FUNCTIONS.map(name => [name, cut(source, name)]).filter(([, text]) => text);
     const body = `${CONSTS.map(n => cutConst(source, n)).join('\n')}\n${functions.map(([, text]) => text).join('\n')}\nreturn { ${[...CONSTS, ...functions.map(([n]) => n)].join(', ')} };`;
     const lib = new Function(...Object.keys(stubs), body)(...Object.values(stubs));
-    return { ...lib, doc, state, history, touched, nodes, byId };
+    return { ...lib, doc, state, history, touched, nodes, byId, order: () => sheet.nodes.map(n => n.id) };
 }

@@ -577,7 +577,7 @@ function enableAutoLayout(f, forceDir = null, opts = {}) {
     let gap = nudge, pad = opts.pad != null ? { t: opts.pad, r: opts.pad, b: opts.pad, l: opts.pad } : (kids.length ? { t: 0, r: 0, b: 0, l: 0 } : { t: nudge, r: nudge, b: nudge, l: nudge });
     if (kids.length) {
         const sorted = [...kids].sort((a, b) => horiz ? a.x - b.x : a.y - b.y), slots = kids.map(c => doc.nodes.indexOf(c)).sort((a, b) => a - b);
-        sorted.forEach((c, i) => { doc.nodes[slots[i]] = c; });
+        doc.arrange(slots, sorted);
         const gaps = [];
         for (let i = 1; i < sorted.length; i++) {
             const p = sorted[i - 1], c = sorted[i];
@@ -592,10 +592,10 @@ function enableAutoLayout(f, forceDir = null, opts = {}) {
             pad = { l: h, r: h, t: v, b: v };
         }
     }
-    Object.assign(f, { layout: dir, gap, padding: pad.l, padL: pad.l, padT: pad.t, padR: pad.r, padB: pad.b, primaryAlign: 'start', counterAlign: 'start', gapAuto: false, layoutWrap: false, layoutSizingH: kids.length ? 'hug' : 'fixed', layoutSizingV: kids.length ? 'hug' : 'fixed' });
+    doc.assign(f, { layout: dir, gap, padding: pad.l, padL: pad.l, padT: pad.t, padR: pad.r, padB: pad.b, primaryAlign: 'start', counterAlign: 'start', gapAuto: false, layoutWrap: false, layoutSizingH: kids.length ? 'hug' : 'fixed', layoutSizingV: kids.length ? 'hug' : 'fixed' });
     // The children were just put in visual order, so the flip an imported (Figma) frame carries would show them backwards.
-    delete f.layoutFlip;
-    delete f.layoutReverseZ;
+    doc.unset(f, 'layoutFlip');
+    doc.unset(f, 'layoutReverseZ');
     doc.refresh();
     doc.touch(f);
 }
@@ -618,9 +618,9 @@ function addAutoLayout() {
     groupSelection(true, true);
 }
 function removeAutoLayout() {
-    transaction('Remove auto layout', () => { for (const f of selectedRoots().filter(isAutoLayout)) { f.layout = 'none'; f.layoutWrap = false; if (sizingOf(f, 'h') === 'hug')
-        f.layoutSizingH = 'fixed'; if (sizingOf(f, 'v') === 'hug')
-        f.layoutSizingV = 'fixed'; doc.touch(f); } });
+    transaction('Remove auto layout', () => { for (const f of selectedRoots().filter(isAutoLayout)) { doc.assign(f, { layout: 'none', layoutWrap: false }); if (sizingOf(f, 'h') === 'hug')
+        doc.set(f, 'layoutSizingH', 'fixed'); if (sizingOf(f, 'v') === 'hug')
+        doc.set(f, 'layoutSizingV', 'fixed'); doc.touch(f); } });
 }
 function reorderDrag(n) {
     const p = doc.get(n.parentId);
@@ -641,10 +641,8 @@ function reorderDrag(n) {
     else
         index = sibs.filter(s => horiz ? s.x + s.w / 2 < cx : s.y + s.h / 2 < cy).length;
     const target = sibs[index];
-    const cur = doc.nodes.indexOf(n);
-    doc.nodes.splice(cur, 1);
-    const at = target ? doc.nodes.indexOf(target) : doc.nodes.indexOf(sibs[sibs.length - 1]) + 1;
-    doc.nodes.splice(at, 0, n);
+    const others = doc.nodes.filter(x => x !== n);
+    doc.reorder(n, target ? others.indexOf(target) : others.indexOf(sibs[sibs.length - 1]) + 1);
 }
 function autoLayoutControls(n) {
     if (!isAutoLayout(n))
@@ -694,9 +692,9 @@ function setLayoutSetting(key, value) {
     transaction('Auto layout settings', () => {
         for (const n of selected().filter(isAutoLayout)) {
             if (value === false || value === 'between' && key === 'gapMode')
-                delete n[key];
+                doc.unset(n, key);
             else
-                n[key] = value;
+                doc.set(n, key, value);
             doc.touch(n);
         }
     });
@@ -824,16 +822,16 @@ function setLayoutMode(mode) {
             const f = roots[0];
             if (!isAutoLayout(f))
                 enableAutoLayout(f, mode);
-            f.layout = mode;
+            doc.set(f, 'layout', mode);
             if (mode === 'grid')
-                f.layoutWrap = false;
+                doc.set(f, 'layoutWrap', false);
             doc.touch(f);
         });
         return;
     }
     groupSelection(true, true);
-    lyEach('Layout mode', f => { f.layout = mode; if (mode === 'grid')
-        f.layoutWrap = false; });
+    lyEach('Layout mode', f => { doc.set(f, 'layout', mode); if (mode === 'grid')
+        doc.set(f, 'layoutWrap', false); });
 }
 function lyEach(label, fn) {
     if (selected().some(r => r.isInstance || insideInstance(r)) && /mode|direction|auto layout|wrap/i.test(label)) {
@@ -855,13 +853,10 @@ document.addEventListener('click', e => {
     }
     if ((el = t.closest('[data-ly-wrap]')) && !el.disabled) {
         lyEach('Wrap layout', f => { if (f.layout === 'horizontal' || f.layout === 'vertical') {
-            f.layoutWrap = !f.layoutWrap;
+            doc.set(f, 'layoutWrap', !f.layoutWrap);
             const primAxis = f.layout === 'horizontal' ? 'h' : 'v';
             if (f.layoutWrap && sizingOf(f, primAxis) === 'hug') {
-                if (primAxis === 'h')
-                    f.layoutSizingH = 'fixed';
-                else
-                    f.layoutSizingV = 'fixed';
+                doc.set(f, primAxis === 'h' ? 'layoutSizingH' : 'layoutSizingV', 'fixed');
             }
         } });
         return;
@@ -869,13 +864,13 @@ document.addEventListener('click', e => {
     if ((el = t.closest('[data-lock-ratio]'))) {
         transaction('Lock proportions', () => { const on = !activeNode()?.lockRatio; for (const n of selected()) {
             if (on) {
-                n.lockRatio = true;
+                doc.set(n, 'lockRatio', true);
                 if (n.w > 0 && n.h > 0)
-                    n.aspect = n.w / n.h;
+                    doc.set(n, 'aspect', n.w / n.h);
             }
             else {
-                delete n.lockRatio;
-                delete n.aspect;
+                doc.unset(n, 'lockRatio');
+                doc.unset(n, 'aspect');
             }
             doc.touch(n);
         } });
@@ -884,11 +879,11 @@ document.addEventListener('click', e => {
     if ((el = t.closest('[data-ly-cell]'))) {
         const [pi, ci] = el.dataset.lyCell.split(',').map(Number), a = ['start', 'center', 'end'];
         lyEach('Align items', f => { if (!f.gapAuto)
-            f.primaryAlign = a[pi]; f.counterAlign = a[ci]; });
+            doc.set(f, 'primaryAlign', a[pi]); doc.set(f, 'counterAlign', a[ci]); });
         return;
     }
     if ((el = t.closest('[data-ly-gap-auto]'))) {
-        lyEach('Auto gap', f => { f.gapAuto = !f.gapAuto; });
+        lyEach('Auto gap', f => { doc.set(f, 'gapAuto', !f.gapAuto); });
         return;
     }
     if ((el = t.closest('[data-ly-pad-sides]'))) {
@@ -897,7 +892,7 @@ document.addEventListener('click', e => {
             const P = lyPads(n), individual = state.padSides || P.l !== P.r || P.t !== P.b;
             if (individual) {
                 state.padSides = false;
-                lyEach('Padding', f => { const q = lyPads(f); f.padL = f.padR = q.l; f.padT = f.padB = q.t; });
+                lyEach('Padding', f => { const q = lyPads(f); doc.assign(f, { padR: q.l, padL: q.l, padB: q.t, padT: q.t }); });
             }
             else {
                 state.padSides = true;
@@ -910,7 +905,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
     const el = e.target;
     if (el.matches?.('[data-ly-abs]')) {
-        transaction('Absolute position', () => { for (const n of selected()) { n.layoutPositioning = el.checked ? 'absolute' : 'auto'; if (el.checked) moveToLastChild(n); doc.touch(n); } });
+        transaction('Absolute position', () => { for (const n of selected()) { doc.set(n, 'layoutPositioning', el.checked ? 'absolute' : 'auto'); if (el.checked) moveToLastChild(n); doc.touch(n); } });
     }
 });
 
@@ -1558,8 +1553,8 @@ function modeTargets() { return selected().length ? selected() : doc.page ? [doc
 function writeVarMode(nodes, collectionId, modeId) {
     for (const n of nodes) {
         const varModes = varModesWith(n.varModes, collectionId, modeId);
-        if (varModes) n.varModes = varModes;
-        else delete n.varModes;
+        if (varModes) doc.set(n, 'varModes', varModes);
+        else doc.unset(n, 'varModes');
         doc.touch(n);
         applyVariantStroke(n);
         applyTypeGlyph(n);
@@ -2035,9 +2030,9 @@ function openSizeMenu(anchor, axis) {
         doc.touch(x);
     } });
     const toggle = key => setKeys('Min / max size', x => { if (x[key] != null)
-        delete x[key];
+        doc.unset(x, key);
     else
-        x[key] = Math.round(x[dim]); });
+        doc.set(x, key, Math.round(x[dim])); });
     const items = [{ label: `Fixed ${Word} (${fmt(n[dim])})`, checked: mode === 'fixed', run: () => setProperty(sz, 'fixed') }];
     if (canHug)
         items.push({ label: 'Hug contents', checked: mode === 'hug', run: () => setProperty(sz, 'hug') });
@@ -2045,9 +2040,9 @@ function openSizeMenu(anchor, axis) {
         items.push({ label: 'Fill container', checked: mode === 'fill', run: () => setProperty(sz, 'fill') });
     items.push('-', { label: n[mn] != null ? `Min ${Word}: ${fmt(n[mn])}` : `Add min ${Word}…`, checked: n[mn] != null, run: toggle(mn) }, { label: n[mx] != null ? `Max ${Word}: ${fmt(n[mx])}` : `Add max ${Word}…`, checked: n[mx] != null, run: toggle(mx) });
     if (n[mn] != null || n[mx] != null)
-        items.push('-', { label: 'Remove min and max', run: setKeys('Remove min / max', x => { delete x[mn]; delete x[mx]; if (x.vars) {
-                delete x.vars[mn];
-                delete x.vars[mx];
+        items.push('-', { label: 'Remove min and max', run: setKeys('Remove min / max', x => { doc.unset(x, mn); doc.unset(x, mx); if (x.vars) {
+                doc.unset(x, ['vars', mn]);
+                doc.unset(x, ['vars', mx]);
             } }) });
     items.push('-', { label: bound ? 'Change variable…' : 'Apply variable…', run: () => pickVariableFor(anchor, dim) });
     openPopMenu(anchor, items);
@@ -2057,14 +2052,14 @@ function openGapMenu(anchor) {
     if (!n || !isAutoLayout(n))
         return;
     const grid = n.layout === 'grid', auto = !grid && !!n.gapAuto, gap = n.gap ?? 16;
-    const setGap = v => lyEach('Gap', f => { f.gap = v; f.gapAuto = false; if (f.vars) {
-        delete f.vars.gap;
+    const setGap = v => lyEach('Gap', f => { doc.assign(f, { gap: v, gapAuto: false }); if (f.vars) {
+        doc.unset(f, ['vars', 'gap']);
         if (!Object.keys(f.vars).length)
-            delete f.vars;
+            doc.unset(f, 'vars');
     } });
     const items = [{ label: '4', checked: !auto && gap === 4, run: () => setGap(4) }];
     if (!grid)
-        items.push({ label: 'Auto', checked: auto, run: () => lyEach('Auto gap', f => { f.gapAuto = true; }) });
+        items.push({ label: 'Auto', checked: auto, run: () => lyEach('Auto gap', f => { doc.set(f, 'gapAuto', true); }) });
     items.push('-', { label: boundVar('gap') ? 'Change variable…' : 'Apply variable…', run: () => pickVariableFor(anchor, 'gap') });
     openPopMenu(anchor, items);
 }
@@ -2097,9 +2092,9 @@ document.addEventListener('click', e => {
     if ((el = e.target.closest('[data-mm-remove]'))) {
         const k = el.dataset.mmRemove;
         transaction('Remove min / max', () => { for (const n of selected()) {
-            delete n[k];
+            doc.unset(n, k);
             if (n.vars?.[k])
-                delete n.vars[k];
+                doc.unset(n, ['vars', k]);
             doc.touch(n);
         } });
     }
@@ -2141,9 +2136,9 @@ function openCollMenu(anchor) {
                 else
                     next[cid] = modeId;
                 if (Object.keys(next).length)
-                    x.varModes = next;
+                    doc.set(x, 'varModes', next);
                 else
-                    delete x.varModes;
+                    doc.unset(x, 'varModes');
                 doc.touch(x);
             }
         });
@@ -2221,7 +2216,7 @@ document.addEventListener('click', e => {
             return;
         transaction('Connect variable collection', () => {
             for (const n of modeTargets()) {
-                n.varModes = { ...(n.varModes || {}), [cid]: nodeMode(doc, n, coll) || coll.modes[0].id };
+                doc.set(n, 'varModes', { ...(n.varModes || {}), [cid]: nodeMode(doc, n, coll) || coll.modes[0].id });
                 doc.touch(n);
             }
         });
@@ -2235,10 +2230,10 @@ document.addEventListener('click', e => {
             for (const n of modeTargets()) {
                 if (!n.varModes)
                     continue;
-                n.varModes = { ...n.varModes };
-                delete n.varModes[cid];
+                doc.set(n, 'varModes', { ...n.varModes });
+                doc.unset(n, ['varModes', cid]);
                 if (!Object.keys(n.varModes).length)
-                    delete n.varModes;
+                    doc.unset(n, 'varModes');
                 doc.touch(n);
             }
         });
@@ -5740,23 +5735,20 @@ function nestNodesInside(frame) {
     const mats = new Map(kids.map(k => [k.id, doc.world(k.id).matrix]));
     for (const k of kids)
         reparentNode(k, frame, mats.get(k.id));
-    doc.nodes.splice(doc.nodes.indexOf(frame), 1);
-    doc.nodes.push(frame);
+    doc.reorder(frame, doc.nodes.length - 1);
     doc.refresh();
     doc.touch(frame);
     select([frame.id]);
 }
 function reparentNode(n, target, worldMatrix) {
     const m = worldMatrix || doc.world(n.id).matrix, inv = target ? doc.world(target.id).inverse : identity();
-    n.parentId = target ? target.id : null;
+    doc.set(n, 'parentId', target ? target.id : null);
     setFromMatrix(n, multiply(inv, m));
-    const i = doc.nodes.indexOf(n);
-    doc.nodes.splice(i, 1);
-    doc.nodes.push(n);
+    doc.reorder(n, doc.nodes.length - 1);
     if (target) {
         state.expanded.add(target.id);
         if (isAutoLayout(target)) {
-            delete n.layoutPositioning;
+            doc.unset(n, 'layoutPositioning');
             n._drag = true;
             reorderDrag(n);
             delete n._drag;
@@ -9876,7 +9868,7 @@ function normalizeSetChildren() {
             if (!best)
                 continue;
             const wm = wc.matrix;
-            c.parentId = best.id;
+            doc.set(c, 'parentId', best.id);
             setFromMatrix(c, multiply(inverse(doc.world(best.id).matrix), wm));
             doc.touch(c);
             moved = true;
@@ -10181,7 +10173,7 @@ function applyAgentOps(ops) {
             instantiate(op.component_id, op.x === undefined || op.y === undefined ? null : { x: op.x, y: op.y }, parent, { keepSelection: true, onCreated: n => { root = n; } });
             if (!root) throw new AgentRejected(`component "${op.component_id}" could not be placed`);
             // x and y are the top-left in the parent (addLayer's convention), not the drop point instantiate centres on.
-            if (op.x !== undefined && op.y !== undefined && !isAutoLayout(parent)) { root.x = op.x; root.y = op.y; doc.touch(root); }
+            if (op.x !== undefined && op.y !== undefined && !isAutoLayout(parent)) { doc.assign(root, { x: op.x, y: op.y }); doc.touch(root); }
             aliases.set(op.id, root.id);
             created[i] = root.id;
         }
@@ -10201,8 +10193,7 @@ function applyAgentOps(ops) {
             const why = managedRefusal('move', [managedOwnerOf(n) ?? n]);
             if (why) throw new AgentRejected(why);
             if (isAutoLayout(doc.get(n.parentId))) throw new AgentRejected(`"${n.name}" is placed by its auto layout frame`);
-            n.x = op.x;
-            n.y = op.y;
+            doc.assign(n, { x: op.x, y: op.y });
             doc.touch(n);
         }
         else if (op.op === 'resizeLayer') {
@@ -10211,13 +10202,12 @@ function applyAgentOps(ops) {
             if (why) throw new AgentRejected(why);
             // A width or height bound to a variable takes the variable's value: it cannot be set by hand (the Design tab refuses it too).
             if ((n.vars?.w !== undefined && op.w !== n.w) || (n.vars?.h !== undefined && op.h !== n.h)) throw new AgentRejected(`"${n.name}" has a size bound to a variable`);
-            n.w = op.w;
-            n.h = op.h;
+            doc.assign(n, { w: op.w, h: op.h });
             // A text layer that sizes its own width keeps the width given here (as dragging its edge does).
-            if (n.type === 'text') n.autoW = false;
+            if (n.type === 'text') doc.set(n, 'autoW', false);
             // An explicit size replaces a hugging axis: the layout no longer sizes it from its content.
-            if (sizingOf(n, 'h') === 'hug') n.layoutSizingH = 'fixed';
-            if (sizingOf(n, 'v') === 'hug') n.layoutSizingV = 'fixed';
+            if (sizingOf(n, 'h') === 'hug') doc.set(n, 'layoutSizingH', 'fixed');
+            if (sizingOf(n, 'v') === 'hug') doc.set(n, 'layoutSizingV', 'fixed');
             doc.touch(n);
         }
         else if (op.op === 'deleteLayer') {
@@ -11296,11 +11286,10 @@ function anatomyPlanOf(inst) {
 }
 /** A layer goes to `index` among its parent's children. The layer is already in the node list; this only moves it. */
 function placeAmongChildren(parent, n, index) {
-    const others = doc.children(parent.id).filter(c => c !== n);
-    doc.nodes.splice(doc.nodes.indexOf(n), 1);
+    const others = doc.children(parent.id).filter(c => c !== n), rest = doc.nodes.filter(c => c !== n);
     const next = others[index];
-    const at = next ? doc.nodes.indexOf(next) : others.length ? doc.nodes.indexOf(others.at(-1)) + 1 : doc.nodes.length;
-    doc.nodes.splice(at, 0, n);
+    const at = next ? rest.indexOf(next) : others.length ? rest.indexOf(others.at(-1)) + 1 : rest.length;
+    doc.reorder(n, at);
     doc.refresh();
 }
 /** The icon component a managed slot shows: the component of its nested instance, or null for the placeholder. */
@@ -13497,7 +13486,7 @@ function moveToLastChild(n) {
         const inParent = new Set([n.parentId, ...doc.descendants(n.parentId).map(d => d.id)]);
         at = kept.reduce((last, d, k) => (inParent.has(d.id) ? k + 1 : last), 0);
     }
-    doc.nodes.splice(0, doc.nodes.length, ...kept.slice(0, at), ...nodes, ...kept.slice(at));
+    doc.place(nodes, at);
     doc.refresh();
 }
 /**
@@ -13512,7 +13501,7 @@ function placeCopiesAfter(sources, copies) {
         const parent = doc.get(sources[i].parentId);
         const plain = !!parent && !isAutoLayout(parent);
         const at = plain ? Math.max(0, kept.findIndex(d => from.has(d.id))) : kept.reduce((last, d, k) => (from.has(d.id) ? k + 1 : last), 0);
-        doc.nodes.splice(0, doc.nodes.length, ...kept.slice(0, at), ...nodes, ...kept.slice(at));
+        doc.place(nodes, at);
     });
     doc.refresh();
 }
@@ -13751,23 +13740,23 @@ function pasteNodes(data, payload, target, report = []) {
     const [tx, ty] = target.kind === 'into' ? [Math.max(0, Math.round((target.parent.w - uw) / 2)), Math.max(0, Math.round((target.parent.h - uh) / 2))]
         : target.kind === 'sibling' ? [target.anchor.x + 24, target.anchor.y + 24] : [target.anchor.x, target.anchor.y];
     for (const r of rs) {
-        r.x = Math.round(r.x + tx - ux);
-        r.y = Math.round(r.y + ty - uy);
+        doc.set(r, 'x', Math.round(r.x + tx - ux));
+        doc.set(r, 'y', Math.round(r.y + ty - uy));
         doc.touch(r);
     }
     // In an auto layout they come after what is there in the flow (below in a vertical one, to the right in a horizontal one); a frame
     // imported from Figma stores its children back to front, so "after" is before in the list. Elsewhere: right above the layer.
     const parent = target.kind === 'into' ? target.parent : doc.get(target.anchor.parentId), flipped = !!parent?.layoutFlip && isAutoLayout(parent);
-    const added = doc.nodes.splice(startLen);
+    const added = doc.nodes.slice(startLen), before = doc.nodes.slice(0, startLen);
     let at;
     if (target.kind === 'into') {
         // A plain frame's paste grows up in the layer panel: before its first child. An auto layout keeps the end (or the flip's start).
-        const first = (flipped || !isAutoLayout(parent)) && doc.nodes.find(n => n.parentId === parent.id);
-        at = first ? doc.nodes.indexOf(first) : doc.nodes.length;
+        const first = (flipped || !isAutoLayout(parent)) && before.find(n => n.parentId === parent.id);
+        at = first ? before.indexOf(first) : before.length;
     }
     else
-        at = doc.nodes.indexOf(target.anchor) + (flipped ? 0 : 1);
-    doc.nodes.splice(at, 0, ...added);
+        at = before.indexOf(target.anchor) + (flipped ? 0 : 1);
+    doc.place(added, at);
     doc.refresh();
     // The instances the pasted layers land in (or are) match their values: a managed layer pasted into the wrong instance is removed again.
     for (const inst of new Set(added.flatMap(n => [n, ...doc.ancestors(n)]).filter(a => a.isInstance)))
@@ -13788,25 +13777,23 @@ function groupSelection(asFrame = false, autoLayout = false) {
         const worldBefore = new Map(roots.map(n => [n.id, doc.world(n.id).matrix]));
         const firstIndex = Math.min(...roots.map(n => doc.nodes.indexOf(n)));
         doc.add(g);
-        doc.nodes.splice(doc.nodes.indexOf(g), 1);
-        doc.nodes.splice(firstIndex, 0, g);
+        doc.reorder(g, firstIndex);
         doc.refresh();
         const gi = inverse(doc.world(g.id).matrix);
         for (const n of roots) {
             const m = multiply(gi, worldBefore.get(n.id));
             setFromMatrix(n, m);
-            n.parentId = g.id;
+            doc.set(n, 'parentId', g.id);
             doc.touch(n);
         }
         doc.refresh(); // re-index parents so children(g) sees the moved layers
         if (autoLayout) {
-            g.fills = [];
-            g.clip = false;
+            doc.assign(g, { fills: [], clip: false });
             const nd = Math.max(0, Math.round(+options.bigNudge || 0));
             // Wrapping layers (Shift+A): big nudge becomes both padding and gap.
             enableAutoLayout(g, null, { hug: true, pad: nd, gapFromNudge: true });
-            g.x -= nd;
-            g.y -= nd;
+            doc.set(g, 'x', g.x - nd);
+            doc.set(g, 'y', g.y - nd);
             doc.touch(g);
         }
         state.expanded.add(g.id);
@@ -13835,7 +13822,7 @@ function ungroupSelection() {
             const gIndex = doc.nodes.indexOf(g);
             const transformed = children.map(c => [c, multiply(inv, doc.world(c.id).matrix)]);
             for (const [c, m] of transformed) {
-                c.parentId = parent;
+                doc.set(c, 'parentId', parent);
                 setFromMatrix(c, m);
                 ids.push(c.id);
                 doc.touch(c);
@@ -13846,9 +13833,7 @@ function ungroupSelection() {
             doc.remove([g.id]);
             // Keep the children where the container was instead of dropping them at the end.
             const moved = children.filter(c => doc.get(c.id));
-            for (const c of moved)
-                doc.nodes.splice(doc.nodes.indexOf(c), 1);
-            doc.nodes.splice(Math.min(Math.max(0, gIndex), doc.nodes.length), 0, ...moved);
+            doc.place(moved, Math.min(Math.max(0, gIndex), doc.nodes.length - moved.length));
             doc.refresh();
         }
         select(ids);
@@ -13864,7 +13849,7 @@ function unframeSelection() {
             const gIndex = doc.nodes.indexOf(g);
             const transformed = children.map(c => [c, multiply(inv, doc.world(c.id).matrix)]);
             for (const [c, m] of transformed) {
-                c.parentId = parent;
+                doc.set(c, 'parentId', parent);
                 setFromMatrix(c, m);
                 ids.push(c.id);
                 doc.touch(c);
@@ -13872,9 +13857,7 @@ function unframeSelection() {
             doc.refresh();
             doc.remove([g.id]);
             const moved = children.filter(c => doc.get(c.id));
-            for (const c of moved)
-                doc.nodes.splice(doc.nodes.indexOf(c), 1);
-            doc.nodes.splice(Math.min(Math.max(0, gIndex), doc.nodes.length), 0, ...moved);
+            doc.place(moved, Math.min(Math.max(0, gIndex), doc.nodes.length - moved.length));
             doc.refresh();
         }
         select(ids);
@@ -13898,9 +13881,8 @@ function reorder(direction) {
                 target = siblings[index - 1];
             if (!target || target === n)
                 continue;
-            doc.nodes.splice(doc.nodes.indexOf(n), 1);
-            const at = doc.nodes.indexOf(target) + (direction === 'front' || direction === 'forward' ? 1 : 0);
-            doc.nodes.splice(at, 0, n);
+            const at = doc.nodes.filter(x => x !== n).indexOf(target) + (direction === 'front' || direction === 'forward' ? 1 : 0);
+            doc.reorder(n, at);
         }
         doc.refresh();
     });
@@ -14027,27 +14009,25 @@ function instantiate(id, at = null, parent = null, opts = {}) {
         const c = at || screenToWorld(area.clientWidth / 2, area.clientHeight / 2);
         if (parent) {
             // Into a frame / slot: its auto layout places it; a plain frame puts it where it was dropped (or centred).
-            root.parentId = parent.id;
+            doc.set(root, 'parentId', parent.id);
             const local = at && parent.world !== false && doc.world(parent.id) ? point(doc.world(parent.id).inverse, c.x, c.y) : null;
-            root.x = isAutoLayout(parent) ? 0 : Math.round(local ? local.x - root.w / 2 : (parent.w - root.w) / 2);
-            root.y = isAutoLayout(parent) ? 0 : Math.round(local ? local.y - root.h / 2 : (parent.h - root.h) / 2);
-            if (isAutoLayout(parent))
-                root.layoutPositioning = undefined;
-            delete root.layoutPositioning;
+            doc.set(root, 'x', isAutoLayout(parent) ? 0 : Math.round(local ? local.x - root.w / 2 : (parent.w - root.w) / 2));
+            doc.set(root, 'y', isAutoLayout(parent) ? 0 : Math.round(local ? local.y - root.h / 2 : (parent.h - root.h) / 2));
+            doc.unset(root, 'layoutPositioning');
             state.expanded.add(parent.id);
             if (!opts.boxLayer && isContentSlot(parent)) {
                 claimSlot(parent); // the instance now decides what this slot holds
                 // The slot's counter axis: filled once, when the layer is put there. An override, so the sync from the main component keeps it.
                 for (const [k, v] of Object.entries(slotFillPatch(cpropOf(parent, parent.propBind.slot), isAutoLayout(parent) ? parent.layout : null))) {
-                    root[k] = v;
-                    root.overrides = { ...(root.overrides || {}), [k]: v };
+                    doc.set(root, k, v);
+                    doc.set(root, 'overrides', { ...(root.overrides || {}), [k]: v });
                 }
             }
         }
         else {
-            root.parentId = null;
-            root.x = Math.round(c.x - root.w / 2);
-            root.y = Math.round(c.y - root.h / 2);
+            doc.set(root, 'parentId', null);
+            doc.set(root, 'x', Math.round(c.x - root.w / 2));
+            doc.set(root, 'y', Math.round(c.y - root.h / 2));
         }
         doc.refresh(); // parent changed after the node was added: rebuild the child index so the layers panel nests it
         doc.touch(root);
@@ -15315,8 +15295,7 @@ function altDuplicate(picked) {
     const variant = picked.length === 1 && picked[0].component ? picked[0] : null;
     if (variant) {
         const set = parentSetOf(variant) || variant, wm = doc.world(variant.id).matrix, inst = cloneNodes([variant], 0, true)[0];
-        inst.name = set.name;
-        inst.parentId = set.parentId || null;
+        doc.assign(inst, { name: set.name, parentId: set.parentId || null });
         const pm = set.parentId ? doc.world(set.parentId).matrix : identity();
         setFromMatrix(inst, multiply(inverse(pm), wm));
         doc.touch(inst);
@@ -16194,13 +16173,12 @@ function booleanOp(kind) {
         out.booleanOp = kind;
         const before = new Map(ordered.map(r => [r.id, doc.world(r.id).matrix])), top = Math.max(...ordered.map(r => doc.nodes.indexOf(r)));
         doc.add(out);
-        doc.nodes.splice(doc.nodes.indexOf(out), 1);
-        doc.nodes.splice(top + 1, 0, out);
+        doc.reorder(out, top + 1);
         doc.refresh();
         const gi = inverse(doc.world(out.id).matrix);
         for (const r of ordered) {
             setFromMatrix(r, multiply(gi, before.get(r.id)));
-            r.parentId = out.id;
+            doc.set(r, 'parentId', out.id);
             doc.touch(r);
         }
         doc.refresh();
@@ -17325,7 +17303,7 @@ function syncInstanceStructure(activeOnly = true, only = null) {
             for (const n of inst)
                 if (slotKey(n) && !srcIds.has(slotKey(n)) && !slotOf(n, root.id)) {
                     const gone = new Set([n.id, ...pageTree(page, n.id).map(x => x.id)]);
-                    page.nodes = page.nodes.filter(x => !gone.has(x.id));
+                    doc.discard(gone, page);
                     bySource.delete(slotKey(n));
                     dirty = true;
                 }
@@ -17361,7 +17339,7 @@ function syncInstanceStructure(activeOnly = true, only = null) {
                 delete c.swapOf;
                 c.overrides = {};
                 c.version = 0;
-                page.nodes.push(c);
+                doc.append(c, page);
                 bySource.set(s.id, c);
                 dirty = true;
                 made = true;
@@ -17373,12 +17351,8 @@ function syncInstanceStructure(activeOnly = true, only = null) {
                         for (const y of pageTree(page, holder.id))
                             if (y.propBind?.swap === pid && y.sourceId !== val && sources.has(val)) {
                                 const gone = new Set(pageTree(page, y.id).map(n => n.id));
-                                page.nodes = page.nodes.filter(n => !gone.has(n.id));
-                                y.swapOf = y.swapOf || y.sourceId;
-                                y.sourceId = val;
-                                y.isInstance = true;
-                                y.overrides = {};
-                                y.version = (y.version || 0) + 1;
+                                doc.discard(gone, page);
+                                doc.assign(y, { swapOf: y.swapOf || y.sourceId, sourceId: val, isInstance: true, overrides: {}, version: (y.version || 0) + 1 });
                             }
             // keep the layer order of the main component
             const pairs = [[root.id, src.id]];
@@ -17397,7 +17371,7 @@ function syncInstanceStructure(activeOnly = true, only = null) {
                 // A content slot the instance's own sync made (the master has no layer for it) keeps the place that sync gave it, as a managed layer does.
                 const sorted = orderChildren(kids, rank, x => isManagedLayer(x) || (!x.sourceId && x.propBind?.slot !== undefined));
                 if (sorted.some((x, i) => x !== kids[i])) {
-                    idxs.forEach((idx, i) => { page.nodes[idx] = sorted[i]; });
+                    doc.arrange(idxs, sorted, page);
                     dirty = true;
                 }
             }
@@ -18529,12 +18503,10 @@ function swapInstanceTo(inst, compId) {
     }
     transaction('Swap instance', () => {
         const page = pageOfNode(inst.id), gone = new Set(pageTree(page, inst.id).map(x => x.id));
-        page.nodes = page.nodes.filter(x => !gone.has(x.id));
-        inst.sourceId = target.id;
-        inst.overrides = {};
-        delete inst.propValues;
-        inst.w = target.w;
-        inst.h = target.h;
+        doc.discard(gone, page);
+        doc.assign(inst, { sourceId: target.id, overrides: {} });
+        doc.unset(inst, 'propValues');
+        doc.assign(inst, { w: target.w, h: target.h });
         doc.refresh();
         syncComponents(true);
         doc.touch(inst);
@@ -19259,9 +19231,7 @@ function addVariantValue(set, prop) {
     transaction('Add variant value', () => {
         for (const base of vs.filter(v => v.variant?.[prop] === vals[0])) {
             const copy = cloneNodes([base], 0)[0];
-            copy.parentId = set.id;
-            copy.component = true;
-            copy.variant = { ...(base.variant || {}), [prop]: val };
+            doc.assign(copy, { parentId: set.id, component: true, variant: { ...(base.variant || {}), [prop]: val } });
         }
         renameVariants(set);
         layoutVariantSet(set);
@@ -19295,7 +19265,7 @@ function renameVariantValue(set, prop, oldV, newV) {
     transaction('Rename variant value', () => {
         for (const v of setVariants(set))
             if (v.variant?.[prop] === oldV)
-                v.variant = { ...v.variant, [prop]: newV };
+                doc.set(v, 'variant', { ...v.variant, [prop]: newV });
         renameVariants(set);
     });
     return true;
@@ -19325,9 +19295,7 @@ function combineAsVariants() {
             used.add(val);
             const world = doc.world(r.id).matrix;
             setFromMatrix(r, multiply(inv, world));
-            r.parentId = set.id;
-            r.component = true;
-            r.variant = { 'Property 1': val };
+            doc.assign(r, { parentId: set.id, component: true, variant: { 'Property 1': val } });
             doc.touch(r);
         });
         renameVariants(set);
@@ -19409,13 +19377,13 @@ function libDefaultVariant(c) {
 }
 function variantName(v) { return Object.entries(v.variant || {}).map(([k, x]) => `${k}=${x}`).join(', ') || 'Variant'; }
 function renameVariants(set) { for (const v of setVariants(set)) {
-    v.name = variantName(v);
+    doc.set(v, 'name', variantName(v));
     doc.touch(v);
 } }
 function layoutVariantSet(set) {
     const vs = setVariants(set), cols = Math.max(1, Math.min(vs.length, 4)), maxW = Math.max(...vs.map(v => v.w), 40);
-    set.w = cols * maxW + (cols + 1) * 16 + (cols - 1) * 0;
-    set.layoutSizingV = 'hug';
+    doc.set(set, 'w', cols * maxW + (cols + 1) * 16 + (cols - 1) * 0);
+    doc.set(set, 'layoutSizingV', 'hug');
     doc.touch(set);
 }
 function addVariant(comp) {
@@ -19429,14 +19397,11 @@ function addVariant(comp) {
             set.parentId = comp.parentId || null;
             set.componentSet = true;
             doc.add(set);
-            comp.parentId = set.id;
-            comp.variant = { 'Property 1': 'Default' };
+            doc.assign(comp, { parentId: set.id, variant: { 'Property 1': 'Default' } });
         }
         const props = variantProps(set).length ? variantProps(set) : ['Property 1'], first = props[0];
         const copy = cloneNodes([comp], 0)[0];
-        copy.parentId = set.id;
-        copy.component = true;
-        copy.variant = { ...(comp.variant || {}) };
+        doc.assign(copy, { parentId: set.id, component: true, variant: { ...(comp.variant || {}) } });
         let k = setVariants(set).filter(v => v !== copy).length + 1, val = `Variant ${k}`;
         while (variantValues(set, first).includes(val))
             val = `Variant ${++k}`;
@@ -19900,7 +19865,7 @@ function swapNestedNode(y, targetId) {
         }
     const originalComp = y.swapOf ? chainComponent(idx.get(y.swapOf), idx) : null;
     const gone = new Set(pageTree(page, y.id).map(n => n.id));
-    page.nodes = page.nodes.filter(n => !gone.has(n.id));
+    doc.discard(gone, page);
     if (y.swapOf && originalComp?.id === target.id) {
         y.sourceId = y.swapOf;
         delete y.swapOf;
@@ -20395,9 +20360,8 @@ function swapVariant(inst, prop, value) {
     }
     transaction('Swap variant', () => keepRootAcrossSwap(inst, () => {
         const page = pageOfNode(inst.id), gone = new Set(pageTree(page, inst.id).map(n => n.id));
-        page.nodes = page.nodes.filter(n => !gone.has(n.id));
-        inst.sourceId = target.id;
-        inst.overrides = {};
+        doc.discard(gone, page);
+        doc.assign(inst, { sourceId: target.id, overrides: {} });
         doc.refresh();
         doc.touch(inst);
         syncComponents();
@@ -23405,9 +23369,8 @@ function moveSections(from, sectionIds, to, parentId) {
     if (!sectionIds.length) return;
     const moved = new Set(onPage(from.id, () => sectionIds.flatMap(id => [id, ...doc.descendants(id).map(n => n.id)])));
     const layers = from.nodes.filter(n => moved.has(n.id));
-    for (const n of layers) if (sectionIds.includes(n.id)) n.parentId = parentId;
-    from.nodes = from.nodes.filter(n => !moved.has(n.id));
-    to.nodes.push(...layers);
+    for (const n of layers) if (sectionIds.includes(n.id)) doc.set(n, 'parentId', parentId);
+    doc.transfer(layers, from, to);
     // Each page's indexes and undo snapshot are renewed.
     for (const page of [from, to]) onPage(page.id, () => doc.refresh());
 }
@@ -23445,7 +23408,7 @@ function spreadSections(work) {
     onPage(work.id, () => {
         const root = designSystemRoot();
         if (root && !doc.children(root.id).length) {
-            work.nodes = work.nodes.filter(n => n !== root);
+            doc.discard(new Set([root.id]), work);
             doc.refresh();
         }
     });
@@ -23661,7 +23624,7 @@ class PluginNode {
         if (!(child instanceof PluginNode) || child._n === this._n)
             return;
         pluginBegin();
-        child._n.parentId = this._n.id;
+        doc.set(child._n, 'parentId', this._n.id);
         pluginDirty(child._n);
         pluginDirty(this._n);
     }
@@ -24565,17 +24528,17 @@ $('#layer-tree').addEventListener('drop', e => {
         let anchor = target;
         for (const source of sources) {
             const world = doc.world(source.id).matrix;
-            source.parentId = parentId;
+            doc.set(source, 'parentId', parentId);
             setFromMatrix(source, multiply(inverse(parentMatrix), world));
-            doc.nodes.splice(doc.nodes.indexOf(source), 1);
+            const rest = doc.nodes.filter(x => x !== source);
             if (d.pos === 'inside')
-                doc.nodes.push(source);
+                doc.reorder(source, rest.length);
             else if (d.pos === 'above') {
-                doc.nodes.splice(doc.nodes.indexOf(anchor) + 1, 0, source);
+                doc.reorder(source, rest.indexOf(anchor) + 1);
                 anchor = source;
             }
             else
-                doc.nodes.splice(doc.nodes.indexOf(target), 0, source);
+                doc.reorder(source, rest.indexOf(target));
         }
         doc.refresh();
         if (parentId)
@@ -25893,8 +25856,7 @@ document.addEventListener('keydown', e => {
             if (delta && other)
                 transaction('Reorder in auto layout', () => {
                     const a = doc.nodes.indexOf(only), b = doc.nodes.indexOf(other);
-                    doc.nodes[a] = other;
-                    doc.nodes[b] = only;
+                    doc.arrange([a, b], [other, only]);
                     doc.refresh();
                     doc.touch(alp);
                 });
