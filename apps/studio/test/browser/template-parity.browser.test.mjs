@@ -13,17 +13,17 @@ const CASES = [
     { name: 'Image Group alone', id: 'antd-image-group', deps: ['antd-image'] },
     { name: 'Tree Select alone', id: 'antd-tree-select', deps: ['checkbox', 'antd-tag', 'antd-tree-node'] },
     { name: 'Col alone', id: 'antd-col', deps: ['antd-text'] },
-    { name: 'Step alone', id: 'antd-step', deps: [] },
+    { name: 'Step alone', frameWidth: 400, id: 'antd-step', deps: [] },
     { name: 'Anchor Link alone', id: 'antd-anchor-link', deps: [] },
     { name: 'Code Cell alone', id: 'antd-code-cell', deps: [] },
     { name: 'Day Cell alone', id: 'antd-day-cell', deps: [] },
     { name: 'Calendar Row alone', id: 'antd-calendar-row', deps: ['antd-day-cell'] },
-    { name: 'Time Option alone', id: 'antd-time-option', deps: [] },
-    { name: 'Picker Preset alone', id: 'antd-picker-preset', deps: [] },
+    { name: 'Time Option alone', pixelShare: 0.08, id: 'antd-time-option', deps: [] },
+    { name: 'Picker Preset alone', pixelShare: 0.08, id: 'antd-picker-preset', deps: [] },
     { name: 'Tree Node alone', id: 'antd-tree-node', deps: ['checkbox'] },
-    { name: 'Descriptions Item alone', id: 'antd-descriptions-item', deps: [] },
+    { name: 'Descriptions Item alone', pixelShare: 0.08, id: 'antd-descriptions-item', deps: [] },
     { name: 'Leaderboard Entry alone', id: 'antd-leaderboard-entry', deps: ['antd-avatar'] },
-    { name: 'Table Cell alone', id: 'antd-table-cell', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value'] },
+    { name: 'Table Cell alone', pixelShare: 0.08, id: 'antd-table-cell', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value'] },
     { name: 'Table Row alone', id: 'antd-table-row', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell'] },
     { name: 'Avatar alone', id: 'antd-avatar', deps: [] },
     { name: 'Tooltip', id: 'antd-tooltip', deps: ['button'], open: 'hover', placements: ['top', 'top-left', 'top-right', 'bottom', 'bottom-left', 'bottom-right', 'left', 'right'] },
@@ -272,13 +272,14 @@ for (const c of CASES) {
         // The component sits in the middle of its frame, so Play's header does not cover it when the screenshot is taken.
         // A component with a transparent part over the frame (a Table's Pagination) gets a white frame (`frameFill`): the canvas stage behind it is grey, and Play's backdrop
         // is taken from the shot's corner, which such a component covers with its own colour.
-        await page.evaluate(([id, white]) => window.midas.transaction('Frame the component', () => {
+        await page.evaluate(([id, white, width]) => window.midas.transaction('Frame the component', () => {
             const doc = window.midas.doc; const inst = doc.get(id);
-            const w = Math.max(960, Math.round(inst.w) + 600), h = Math.max(360, Math.round(inst.h) + 480);
+            // A component that fills its frame (a Step) is measured in a narrower one (`frameWidth`): past the canvas's width the panels cover it.
+            const w = width ?? Math.max(960, Math.round(inst.w) + 600), h = Math.max(360, Math.round(inst.h) + 480);
             const fills = white ? [{ type: 'solid', color: '#ffffff', opacity: 1, visible: true }] : [];
             const frame = doc.add({ id: `parity-frame-${id}`, type: 'frame', name: 'Parity', parentId: null, x: 0, y: 0, w, h, fills, clip: true, component: false, visible: true, opacity: 1 });
             inst.parentId = frame.id; inst.x = Math.round((w - inst.w) / 2); inst.y = Math.round((h - inst.h) / 2); doc.refresh(); doc.touch(inst); // rebuilds the child index, as instantiate does
-        }), [id, c.frameFill === true]);
+        }), [id, c.frameFill === true, c.frameWidth ?? null]);
         await settle(page, 4);
         for (const [name, value] of Object.entries(c.props ?? {})) {
             await page.evaluate(id => window.midas.select([id]), id);
