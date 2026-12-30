@@ -187,3 +187,4 @@ Sisa setelah 2026-12-29: prop dan event yang tercatat di atas sudah habis; tingg
 
 - Suite browser penuh (dijalankan per file) dan `code-review` (keduanya sudah dijalankan, lihat bagian atas).
 - Ditemukan dan ditutup 2026-12-30: anak yang diberikan host ke Steps, Timeline, Leaderboard dan kotak sejenis kini mendapat prop induk dan nilai urutannya di export (`placed-export.js`).
+- Ditemukan user dan ditutup 2026-12-30: titik Timeline tidak sejajar title, dan baris Leaderboard mengikuti lebar isinya sendiri-sendiri (terlihat seperti pil terpisah). Parity Leaderboard dan Timeline lolos (11/11). Muncul di file setelah Design System di-generate ulang dan library dipublish ulang.

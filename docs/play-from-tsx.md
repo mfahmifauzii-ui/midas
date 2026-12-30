@@ -149,3 +149,17 @@ Rules are schema data; one generic runner in `runtime.tsx` applies them.
 - **Canvas**: static only. `validateStatus` and `help` on the instance show an error or warning look on the canvas; no rule runs there.
 - **Prototype**: an `onSubmit` trigger (a Button inside a frame with FormItems) validates every FormItem in that frame; navigation from that trigger runs only when all pass. A new `submit-invalid` destination is out of scope until asked.
 - **Tests**: unit tests for the rule runner and trigger matrix; one browser test for change, blur and submit on the testing file.
+
+## 7. Assessment (2026-12-30): not started, recommended to wait
+
+Sections 1 to 6 describe an older tree (`codegen.js` was 326 lines, now about 3,800; `dom-tree.js` 753, now about 1,400), so the sizes in section 3 are too low and the audit has to be redone before any work.
+
+Much of steps 2, 4, 8 and 9 has since been built by other work. What is left (steps 5 to 7) replaces a working Play:
+
+- **Lost behaviour.** Play's interactions live in `prototype/*.js` and `apps/studio/src/engine/play.js`, not in the export. Each one must be matched or rebuilt in the generated component before it can be deleted.
+- **Data.** Play acts for the host (it filters Table rows, applies date presets, moves notices); an exported component reports to the host and draws what it is given. Play from TSX needs that host side written.
+- **Iframe.** Prototype flows, overlays, notices, scaling, fonts and keyboard focus all cross the frame boundary.
+- **Tests.** The Play browser tests read the current DOM and would need porting; until they are, parity has no gate.
+- **Gain.** Play and export would be the same code by construction. Today that drift is caught by `export-parity` and the export browser tests, for the states they cover.
+
+Start only when a real drift between Play and the export costs more than this, and try one component first.

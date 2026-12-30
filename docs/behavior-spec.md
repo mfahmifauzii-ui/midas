@@ -95,6 +95,8 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
+2026-12-30 (Timeline, Leaderboard): the Timeline dot sits mid title line (`dotInset` per Size, none for a custom dot); Leaderboard rows fill the width, stand `gap-xs` apart and hold the place in `rankBox`. `template-parity` passes (Leaderboard and Timeline, 11/11). The export of a box hands host items the owner's props and the value of their place (`placed-export.js`), and an exported Calendar draws its grid again when the host gives no rows. Play from TSX stays a proposal (`play-from-tsx.md`, section 7).
+
 2026-12-29 (after Design System pages): the failing browser tests had three app causes, fixed: a cut-off save left the file naming pages never stored (404); pages left unstreamed by one file were asked of the next one (blocking Generate and agent batches); pages built before the Inter faces arrived kept stand-in widths. Canvas squares the joined corners of Space Compact (a squared corner is drawn by the raster path); checked in a browser 2026-12-29 (`template-parity`, plain, vertical and nested, every Size). Layout's `headerTheme` defaults to light (user decision; antd's is dark). Full Sider is a ready-made example, not a prop (user decision, antd composes it): a template's `examples` places it beside the demo on Generate Design System, only while its master is new (`layout.browser.test.mjs`).
 
 2026-12-29 (Design System pages): Generate Design System puts each component's section on its own page under the "Design System" page (`design-system-pages.js`, related components together); "Design System" itself stays empty.
