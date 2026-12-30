@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { ARTIFACTS, API_URL, ensureDevServers, launchBrowser, openImportedFile } from './harness.mjs';
-import { isolatedStage } from './parity-helpers.mjs';
+import { isolatedStage, templateAlone, setProp } from './parity-helpers.mjs';
 import { libraryCopyId } from '../../../../packages/builder-core/src/library/library-refs.js';
 
 const fileIdOf = page => decodeURIComponent(new URL(page.url()).pathname.split('/').filter(Boolean)[1]);
@@ -166,4 +166,48 @@ test('Duplicate keeps the library uses: the copy of a file that uses a library u
     assert.ok(copyId, 'the duplicate is created');
     const uses = await (await page.request.get(`${API_URL}/api/files/${copyId}/libraries`)).json();
     assert.deepEqual(uses.libraries.map(l => l.id), [srcId], 'the copy uses the same library');
+});
+
+test('a library\'s icons are in the icon picker of a file that uses it, and the slot keeps the pick after reopen', async t => {
+    const stop = await ensureDevServers();
+    t.after(stop);
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const srcPath = isolatedStage({ name: 'icon-library-source.midas', allIcons: true });
+    const src = await openImportedFile(browser, srcPath, { dpr: 1 });
+    const srcId = fileIdOf(src.page);
+    const data = JSON.parse(readFileSync(srcPath, 'utf8'));
+    const root = data.pages.flatMap(p => p.nodes).find(n => n.component && n.name === 'Icon/search');
+    const snapshot = snapshotOf(srcPath, [root.id]);
+    snapshot.components[0].nodes[0].name = snapshot.components[0].name = 'Icon/library-only';
+    const published = await src.page.request.post(`${API_URL}/api/libraries/${srcId}/versions`, { data: { name: 'Icon library', snapshot, componentKeys: [root.id] } });
+    assert.equal(published.status(), 200, 'the icon library publishes');
+    await src.page.context().close();
+
+    const { page } = await openImportedFile(browser, isolatedStage({ name: 'icon-library-consumer.midas' }), { dpr: 1 });
+    const dstId = fileIdOf(page);
+    const use = await page.request.put(`${API_URL}/api/files/${dstId}/libraries`, { data: { libraries: [{ id: srcId, version: 1 }] } });
+    assert.equal(use.status(), 200, await use.text());
+    await page.reload();
+    await page.waitForFunction(() => window.midas?.doc?.data?.pages?.some(p => p.library), null, { timeout: 120000 });
+    const instId = await templateAlone(page, 'button');
+    await page.evaluate(id => window.midas.select([id]), instId);
+    await page.locator('#inspector-tab-behavior').click();
+    await setProp(page, 'hasIcon', true);
+    await page.locator('[data-bp-action="icon"]').first().click();
+    await page.locator('[data-vpk-search]').fill('library-only');
+    await page.locator('.vpk-item').filter({ hasText: 'library-only' }).first().click();
+    const copyId = libraryCopyId(srcId, root.id);
+    const slotOf = () => page.evaluate(({ id, copyId }) => ({ prop: window.midas.doc.get(id).behavior.props.icon, drawn: window.midas.doc.descendants(id).some(n => n.sourceId === copyId) }), { id: instId, copyId });
+    await page.waitForTimeout(500);
+    assert.deepEqual(await slotOf(), { prop: copyId, drawn: true }, 'the slot holds the library icon');
+
+    await page.evaluate(() => window.midas.save());
+    await page.waitForFunction(() => document.querySelector('#save-indicator')?.textContent.includes('Saved'), null, { timeout: 60000 });
+    await page.reload();
+    await page.waitForFunction(() => window.midas?.doc?.data?.pages?.some(p => p.library), null, { timeout: 120000 });
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await slotOf(), { prop: copyId, drawn: true }, 'the slot still holds it after reopen');
+    assert.ok(await nodeWith(page, copyId), 'and the icon is mounted');
 });

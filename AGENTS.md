@@ -251,6 +251,8 @@
 
 - Export: what a slot writes on its items (`propagate` of literal props, `statusBy`, `numberBy`, `firstBy`, `lastBy`, `stripeBy`, `highlightBy`) reaches the items a host gives as children (`placed-export.js`; what the host says wins); a `keyed` template builds its own.
 
+- Server icons are libraries (2026-12-30): a published file's `Icon/<name>` components show in the icon picker of a file that uses it, the slot holding the library copy id; no separate icon store.
+
 ## Code map
 
 - Button template: `packages/builder-core/src/templates/button.js`. Engine: `packages/builder-core/src/behavior-engine/` (`codegen.js`, `preview.js`, `anatomy.js`, `icon-slot.js`, `display.js`).

@@ -19709,7 +19709,7 @@ function openSwapPicker(anchor, { current = null, onPick, icons = false, scopePa
         for (const n of p.nodes)
             if (n.libRef && !n.parentId)
                 have.add(n.libRef);
-    // The icon picker lists every component on every page (libraries hold no icons); the component picker is unchanged.
+    // The icon picker lists every component on every page, the mounted library pages too (a library's icons travel with it); the component picker is unchanged.
     const pop = document.createElement('div'), entries = icons ? iconPickerEntries(doc.data.pages) : [...swapEntries(), ...swapLibEntries(have)], pages = [...new Set(entries.filter(e => !e.libId).map(e => e.page))], libIds = [...new Set(entries.filter(e => e.libId).map(e => e.libId))];
     pop.id = 'var-picker';
     pop.className = 'var-picker';
