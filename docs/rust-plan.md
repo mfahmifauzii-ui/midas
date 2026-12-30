@@ -6,91 +6,125 @@ Goal: Midas becomes a fast native desktop app with the same capabilities as toda
 
 ## Target architecture
 
-- **Rust core (native):** document model, commands and undo/redo, paint and stroke geometry, auto design system and variable engines, canvas renderer, scene-to-HTML compiler for Play.
-- **Tauri shell:** window, native file open/save, shortcuts. Same core crate used natively; WASM remains only for the web dev build.
-- **Webview:** panels and the Play surface. Play stays real DOM so inputs are typeable, buttons have real hover/press/focus/disabled state, and links are real links.
+- **Rust core (`midas-core`):** document model, commands and undo/redo, variables and token resolution, auto design system, layout, geometry and paint.
+- **Rust app:** wgpu canvas and egui panels, one surface, built for the web (WASM) and native (Tauri or eframe, decided in Phase 7).
+- **Play:** real DOM, so inputs are typeable, buttons have real states and links are real links.
 - **Canvas is the source of truth.** Play derives from it.
+
+## What stays JavaScript or TypeScript
+
+"Full Rust" means the editor. These stay, unless the user says otherwise:
+
+- **The server** (`apps/server`, TypeScript): accounts, libraries, MCP, docs site. It moves only for a reason of its own.
+- **The exported React code** and every runtime it embeds (`export-sources`): the output is JS/TS by definition.
+- **Play's DOM behaviour** (`prototype/*.js`): it runs on real elements and shares code with the export runtimes. Porting it would mean two copies.
+
+## Where the code is today (2026-12-30)
+
+| Part | Lines of JS | Moves in |
+|---|---|---|
+| `apps/studio/src/engine/midas.js` (document edits, layout, sync, canvas, panels) | 26k | 3, 5, 7 |
+| `builder-core/behavior-engine` (schema, tokens, anatomy, codegen, diagnostics) | 15k | 3, 4, 6 |
+| `builder-core/templates` (data as JS objects) | 11k | 4 |
+| `builder-core/prototype` (Play) | 6k | stays |
+| `builder-core` geometry, charts, library, importer | 5k | 3, 5 |
+| Rust (`midas-core`, `midas-wasm`) | 1.7k | |
 
 ## Principles
 
-1. Strangler approach: Midas must run after every phase. No big-bang rewrite.
-2. `midas-core` stays pure Rust (no wasm-bindgen, web-sys, js-sys). Bindings live in thin crates (`midas-wasm`, later a Tauri binding).
-3. Send small commands across the bridge, never the whole document back and forth.
-4. Measure before and after each phase. Gates decide whether the next heavy phase is needed.
-5. Text is measured in the browser until a Rust text engine is proven necessary.
-6. FigCraft code may be adapted (MIT OR Apache-2.0) with attribution in file headers and `THIRD_PARTY_NOTICES`. Nothing from its `docs/brand/`.
+1. Strangler: Midas runs, with its tests green, after every stage. No big-bang rewrite.
+2. No two implementations: the JS a stage replaces is deleted in that stage (project rule: no shims, no fallback).
+3. `midas-core` stays pure Rust. Bindings live in thin crates.
+4. Commands in, diffs out. The whole document never crosses the bridge on an edit.
+5. Measure before and after every stage, headed, on the four-frame CMS page and the generated Design System.
+6. A file saved by JS opens in Rust byte for byte the same after a round trip.
+7. FigCraft code may be adapted (MIT OR Apache-2.0) with attribution in file headers and `THIRD_PARTY_NOTICES`. Nothing from its `docs/brand/`.
 
 ## Phases
 
-| Phase | Scope | Result | Status |
-|---|---|---|---|
-| 0 | Rust workspace, WASM bridge, build scripts wired into dev/build/test | JS can call Rust | Done |
-| 1 | Paint model + stroke pipeline (`stroke_area`: inside/center/outside, open paths, dashes, joins, caps, per-side) in `midas-core`; canvas, Play and SVG export use it | One stroke implementation, one picture extent | Done (2026-11-13) |
-| 2 | Wrap current Midas in Tauri: native open/save, window, shortcuts, Play in its own window | Real desktop app | Not active: the shell code exists but has not been run for a long time (2026-12-23) |
-| 3 | Document model, commands, undo/redo in Rust; JS becomes a thin client | Single source of truth | Not started |
-| 4 | Auto design system and auto variable engines in Rust (token extraction, component detection, binding) | Heavy logic native | Not started |
-| 5 | Canvas renderer in Rust (wgpu or vello), shared scene for canvas | Editor-grade canvas speed | Gated |
-| 6 | Scene-to-HTML/CSS compiler in Rust for Play, with incremental DOM patches | Play feels like a live product, and is fast | Not started |
-| 7 | UI decision: keep web panels or move to egui | Decision based on data | Gated |
+Numbers are kept from the first plan; the **order of work is 3, 4, 5, 7, 6** (egui needs the Rust canvas under it, and the Play compiler gains the least).
 
-## Phase details
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Rust workspace, WASM bridge, build scripts | Done |
+| 1 | Paint model and stroke pipeline | Done (2026-11-13) |
+| 2 | Tauri shell | Not active: the code exists, not run for a long time (2026-12-23) |
+| 3 | Document model, commands, undo, sync and layout | **Next** |
+| 4 | Variables, tokens, templates, auto design system | Not started |
+| 5 | Canvas renderer (wgpu) and text engine | Not started |
+| 7 | Panels in egui | Not started |
+| 6 | Play compiler | Not started |
 
-### Phase 0: WASM bridge (done)
-- `crates/midas-core` built to WASM via `scripts/build-core.mjs`, run before dev, build, test and test:browser.
+## Phase 0: WASM bridge (done)
+- `crates/midas-core` built to WASM by `scripts/build-core.mjs`, before dev, build, test and test:browser.
 - Wrapper in `packages/builder-core/src/core/index.js`, loaded once at import.
 
-### Phase 1: Paint and Stroke (done)
-- Paint types: Solid, Linear, Radial, Angular, Diamond, Pattern, Image, Video, with blend mode and image adjustments (`midas-core/src/paint.rs`).
-- `stroke_area` (`stroke.rs`): inside/centre/outside, open paths, glyph outlines as commands, dashes, joins, caps, per-side widths. A stroke paint is a layer (`paint_layer`) clipped by the area path, in the canvas raster route, Play and the SVG export.
-- One `picture_extent` (fill, fit, crop, tile) used by the canvas and Play; one `gradientRaster` (`paint-raster.js`) for the canvas pattern and Play's angular/diamond strokes. Play redraws a stroke area and its paint on resize, cached by size.
-- Decision: Angular/Diamond in Play are a raster of the canvas's gradient clipped by the stroke area (match canvas); the SVG export keeps the first-stop colour and never writes `radialGradient` (documented in `docs/behavior-spec.md`).
-- Crate split: `midas-core` is pure Rust; `midas-wasm` is the thin binding. Browser test infra: servers started once, production build behind `vite preview` (`--dev` falls back), one browser per file, saved sign-in; the full suite went from 2473 s to 2055 s.
-- Exit criteria met: `stroke-area.browser.test.mjs` (every alignment, shape, paint, dash and per-side case; canvas vs Play within 4%, paints 0 to 1.1%) green; the full browser suite has the same failures as HEAD; perf baseline recorded in `docs/perf-baseline.md` (headless and headed, WebGPU on an integrated Intel Iris Xe).
-- Left over: text strokes stay on the browser's `strokeText` (no glyph outline source yet); fills still use the CSS/data-URL picture layouts in `fills.js`; Docker builds need a Rust toolchain; Play's angular/diamond rasters cost a `toDataURL` read-back per paint and size (the top hotspot at 5k and 20k layers).
+## Phase 1: Paint and stroke (done)
+- Paint types Solid, Linear, Radial, Angular, Diamond, Pattern, Image, Video, with blend and image adjustments (`paint.rs`).
+- `stroke_area` (`stroke.rs`): alignment, open paths, dashes, joins, caps, per side. Canvas, Play and SVG export use it.
+- Angular and diamond in Play are a raster of the canvas gradient; the SVG export keeps the first stop's colour.
+- Left over: text strokes use the browser's `strokeText`; fills still use the layouts in `fills.js`; Play's angular and diamond rasters cost a `toDataURL` per paint and size.
 
-### Phase 2: Tauri shell
-- Decided: a thin shell. `src-tauri` opens the Midas server in a window (no local storage, no sidecar); the server keeps accounts, libraries and MCP. The server URL is in the app config (`%APPDATA%\dev.midas.desktop\config.json`); changing it restarts the app, because runtime capabilities cannot be removed.
-- Remote pages get dialog and file access and the menu events only through a runtime capability for the configured origin (`grant_server`). File access is granted per path by the dialog. Studio hooks: `apps/studio/src/desktop/bridge.js`, Tauri-only, active via `window.__TAURI__`.
-- Scope: Tauri project around the existing app, native file dialogs and save, window management, keyboard shortcuts, Play in a separate window.
-- Core crate called natively where useful; WASM path kept for web dev.
-- Exit criteria: Midas runs as a desktop app with feature parity; installer builds on Windows.
+## Phase 2: Tauri shell (not active)
+- A thin shell that opens the Midas server in a window; the server keeps accounts, libraries and MCP. Taken up again with Phase 7.
 
-### Phase 3: Document model in Rust
-- Nodes, paints, strokes, effects, variables, components and instances in Rust.
-- Command API with undo/redo; JS sends commands and reads snapshots or diffs.
-- Rules carried over: clean layer trees, no hidden layers; part/slot layers are added and removed with their props.
-- Exit criteria: all editing flows go through commands; existing test suites green; hit-testing and tree traversal measured against baseline.
+## Phase 3: Document model
 
-### Phase 4: Auto design system and auto variables
-- Token extraction, component detection, variable binding implemented in Rust against the Phase 3 model.
-- Exit criteria: same outputs as the current JS implementation on a fixture set, faster on large documents.
+The heaviest logic phase. Each stage ships alone.
 
-### Phase 5: Rust canvas renderer (gated)
-- Enter only if profiling after Phases 1 to 4 still shows canvas as the bottleneck.
-- Scope: wgpu or vello renderer fed by the Rust scene; text still measured in the browser unless a text engine (e.g. cosmic-text) is justified.
-- Exit criteria: pan/zoom and drag meet the target frame time at 5k and 20k nodes.
+| Stage | Scope | Done when |
+|---|---|---|
+| 3a Model | Typed nodes, pages, variables, components and behaviour data in Rust; load and save | `testing.midas`, the generated Design System and the fixtures round-trip byte for byte; an unknown behaviour version fails with the same error |
+| 3b Commands | Every write is a command (set, insert, move, delete, reorder); JS keeps a read mirror updated by diffs | No direct property write is left in `midas.js`; existing tests green |
+| 3c History | Transactions, undo and redo from command inverses | The JS history is deleted; agent ops are still one undo step |
+| 3d Sync | Component sync, instance overrides, commit scope, driven by the change set | Only changed subtrees are synced; a resize or style edit no longer syncs the whole page |
+| 3e Layout | Auto layout, grid, hug and fill; text sizes measured in JS and passed in | Incremental layout of the changed subtree; same geometry as today (parity suites of the touched components) |
 
-### Phase 6: Play compiler
-- Rust compiles the scene to HTML/CSS and sends incremental patches on edit.
-- Hover, active, focus and disabled via CSS pseudo-classes, not JS re-render.
-- Inputs are real `<input>`/`<textarea>`, links are real `<a>` with navigation between frames, user-set URLs supported.
-- Exit criteria: entering Play and state response meet the baseline targets; canvas and Play parity gate green.
+Risks: `midas.js` mutates plain objects everywhere, so 3b is migrated by area (geometry, style, text, components), with the mirror read-only for a migrated area. Number formatting must match JS for the round trip.
 
-### Phase 7: UI decision (gated)
-- Keep web panels, or move panels to egui as FigCraft does.
-- Decide with data from Phases 1 to 6. Moving to egui means rewriting every panel and giving up HTML/CSS for UI; Play stays DOM regardless.
+## Phase 4: Variables and design system
+
+| Stage | Scope | Done when |
+|---|---|---|
+| 4a Tokens | Variables, modes, aliases, `resolveTokens` with a kept index | Same results on the fixtures; faster than `tokens.js` |
+| 4b Templates | Templates become data files (JSON) read by both sides | The export and Play output hashes are unchanged |
+| 4c Generator | Anatomy, instances, Auto Fix, diagnostics, Generate Design System, base import | Same document as the JS generator for every template |
+
+The CSS and TSX emitters stay in JS and read the Rust model through the mirror. Moving them is a separate decision.
+
+## Phase 5: Canvas renderer
+
+| Stage | Scope | Done when |
+|---|---|---|
+| 5a Spike | vello against the current atlas approach on one real page, with text (cosmic-text) | A written choice with numbers: frame time, WASM size, text quality |
+| 5b Draw | Shapes, paints, effects, masks, images and video | Canvas and Play parity gate green |
+| 5c Text | Shaping, line breaking, measuring and editing in Rust, IME included | Same line breaks as Play on the parity cases |
+| 5d Tools | Hit testing, selection, guides, handles, pan and zoom with the current feel (the smooth wheel pan included) | The JS renderer is deleted; 60 fps at 5k layers on an integrated GPU |
+
+## Phase 7: Panels in egui
+
+| Stage | Scope | Done when |
+|---|---|---|
+| 7a Shell | egui app holding the Rust canvas; DOM panels still overlaid | Editing works as before |
+| 7b Panels | One at a time: Layers, Design, Behavior, Prototype, Variables, Assets; then menus, pickers, floating windows | Each panel's DOM version is deleted when its egui one passes |
+| 7c Home and native | Home, dialogs, shortcuts; decide Tauri or eframe for desktop | No DOM left in the editor |
+
+Play opens as a DOM page over the app. Accepted costs of egui: text input, IME, accessibility and browser-native behaviour are weaker than HTML, and UI browser tests are rewritten.
+
+## Phase 6: Play compiler
+- Rust compiles the scene to HTML and CSS and sends incremental patches on edit.
+- Behaviour stays CSS pseudo-classes and the JS runtimes.
+- Done when entering Play on a 5k-layer file meets the baseline and the parity gate is green.
 
 ## Risks
 
-- **Text on canvas:** editing and shaping text in a Rust renderer needs a text engine. Keep the browser overlay until proven necessary.
-- **Bridge cost:** large payloads across JS/Rust can erase the gains. Use commands and diffs.
-- **Phases 3 and 5** are the heaviest. Do one at a time and keep Midas runnable.
-- **Test coverage:** Rust unit tests verify models and geometry, not canvas pixels. The browser parity gate stays the pixel check.
-- **Headless test GPU:** headless Chromium has no WebGPU adapter (software rendering). Performance numbers must be taken headed on real hardware.
-- **Docker files:** no Rust toolchain yet; builds stop at the core pre-hook until updated.
+- **Size:** about 57k lines of JS are in scope. The product changes slowly while it moves.
+- **Text:** editing and shaping in Rust (5c) is the riskiest single piece.
+- **Bridge cost:** large payloads erase the gains; commands and diffs only.
+- **WASM size and load time:** egui, wgpu and a text engine are several MB; measured in 5a.
+- **Tests:** Rust unit tests do not check pixels. The browser parity gate stays the pixel check.
+- **Docker:** the images already build the core; a bigger workspace makes them slower.
 
-## Gates
+## Working rule
 
-- **After Phase 1:** perf baseline (headless and headed) written to `docs/perf-baseline.md`. Done.
-- **Before Phase 5:** profiling must show canvas rendering is still the bottleneck.
-- **Before Phase 7:** compare web panels vs egui on measured cost and capability.
+One stage at a time. Each gets its own task plan in `docs/superpowers/plans/` when it starts, and this file's status is updated when it ends. `docs/rust-migration-analysis.md` is the earlier study of FigCraft, and `docs/perf-baseline.md` the first numbers (2026-11-13; taken again before 3a).
