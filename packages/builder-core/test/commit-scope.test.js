@@ -120,10 +120,23 @@ test('an edit to an existing plain layer is allowed only when its keys are all w
 });
 
 test('a whitelisted edit of a flagged or in-component layer still takes the full path', () => {
-    assert.equal(commitAffectsComponents(change({ changed: [edited('i', ['x'], { flags: ['instance'] })] })).affects, true);
+    assert.equal(commitAffectsComponents(change({ changed: [edited('i', ['w'], { flags: ['instance'] })] })).affects, true);
     assert.equal(commitAffectsComponents(change({ changed: [edited('m', ['x'], { inComponent: true })] })).affects, true);
 });
 
 test('undo and redo keep the full path, whatever the keys', () => {
     assert.equal(commitAffectsComponents(change({ full: true, changed: [edited('p', ['x'])] })).affects, true);
+});
+
+test('an instance, a master or a set that only moved affects no component: nothing copies its position', () => {
+    for (const flags of [['instance', 'sourceId'], ['component', 'behavior'], ['componentSet']])
+        assert.equal(commitAffectsComponents(change({ changed: [layer('i', { flags, keys: ['x', 'y'] })] })).affects, false, flags.join());
+});
+
+test('a flagged layer keeps the full path for any other key, inside a component, or when it is also edited with keys not known', () => {
+    const flags = ['instance', 'sourceId'];
+    assert.equal(commitAffectsComponents(change({ changed: [layer('i', { flags, keys: ['x', 'w'] })] })).affects, true);
+    assert.equal(commitAffectsComponents(change({ changed: [layer('i', { flags, keys: ['name'] })] })).affects, true);
+    assert.equal(commitAffectsComponents(change({ changed: [layer('i', { flags, inComponent: true, keys: ['x', 'y'] })] })).affects, true);
+    assert.equal(commitAffectsComponents(change({ changed: [layer('i', { flags, keys: ['x', 'y'] }), layer('i', { flags, keys: null })] })).affects, true);
 });

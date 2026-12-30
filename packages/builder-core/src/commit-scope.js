@@ -14,6 +14,9 @@ const COMPONENT_FIELDS = ['component', 'componentSet', 'isInstance', 'sourceId',
  */
 const PLAIN_KEYS = new Set(['x', 'y', 'w', 'h', 'rotation', 'flipX', 'flipY', 'points', 'contours', 'closed', 'pathW', 'pathH', 'fillRule', 'name', 'visible', 'locked', 'opacity', 'fills', 'fill', 'fillOpacity', 'stroke', 'strokeOpacity', 'strokeWidth', 'radius', 'layoutSizingH', 'layoutSizingV', 'autoW']);
 
+/** Where a layer stands. No component copies it from the layer itself, so a move affects none unless the layer lies inside a component. */
+const PLACE_KEYS = new Set(['x', 'y']);
+
 /**
  * The flags a layer's own fields give: the names of the component fields it has. Only presence counts.
  * @param {any} n
@@ -50,6 +53,7 @@ export function commitAffectsComponents(change) {
         if (layer.parentId == null && (layer.type === 'frame' || layer.type === 'section' || layer.type === 'group')) return { affects: true, reason: 'page structure' };
     }
     for (const layer of change.changed) {
+        if (!layer.inComponent && layer.keys?.every(k => PLACE_KEYS.has(k))) continue;
         if (!plain(layer)) return { affects: true, reason: `"${layer.id}" has ${layer.flags.length ? layer.flags.join(', ') : 'an ancestor in a master, an instance or a boolean group'}` };
         // A layer the commit added or removed, or the parent of one, is plain: its own change is the add or the remove.
         if (added.has(layer.id) || removed.has(layer.id) || parents.has(layer.id)) continue;

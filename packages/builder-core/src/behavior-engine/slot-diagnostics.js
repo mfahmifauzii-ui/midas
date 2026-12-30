@@ -27,6 +27,8 @@ export function diagnoseSlots(nodes) {
         const set = byId.get(byId.get(id)?.parentId);
         return set?.componentSet ? [id, set.id, ...(children.get(set.id) ?? []).map(v => v.id)] : [id];
     };
+    // The component and its variants alone: templateIdsOf searches what it is given, and the whole document per slot layer is what made a commit slow.
+    const templatesOf = (/** @type {string} */ id) => templateIdsOf([byId.get(id), ...(children.get(id) ?? [])].filter(Boolean), id);
     /** @type {any[]} */
     const out = [];
     for (const slot of nodes) {
@@ -50,8 +52,8 @@ export function diagnoseSlots(nodes) {
         if (!slotRestricts(prop)) continue;
         for (const layer of held) {
             // The separator the slot's prop puts between its instances belongs to the slot (its own template), not to the designer's choice.
-            if (prop.separator && layer.sourceId && templateIdsOf(nodes, layer.sourceId).includes(prop.separator.template)) continue;
-            const taken = layer.isInstance && layer.sourceId && slotAccepts(prop, { ids: family(layer.sourceId), templates: templateIdsOf(nodes, layer.sourceId) });
+            if (prop.separator && layer.sourceId && templatesOf(layer.sourceId).includes(prop.separator.template)) continue;
+            const taken = layer.isInstance && layer.sourceId && slotAccepts(prop, { ids: family(layer.sourceId), templates: templatesOf(layer.sourceId) });
             if (!taken) out.push({ severity: 'warning', code: 'slot-not-accepted', ...where, layer: layer.id, message: `${owner.name}: "${layer.name}" is not ${slotRefusal(prop)}.` });
         }
     }

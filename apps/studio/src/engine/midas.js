@@ -7677,6 +7677,9 @@ class DocumentModel {
             return this._scene;
         if (!this._laying) {
             this._laying = true;
+            // What layout writes is derived, not an edit: recorded, it stays for the next commit, which then syncs the whole page for it.
+            const edits = this.changes;
+            this.changes = emptyChanges();
             try {
                 for (let pass = 0; pass < 3; pass++) {
                     const before = this.revision;
@@ -7691,6 +7694,7 @@ class DocumentModel {
             }
             finally {
                 this._laying = false;
+                this.changes = edits;
             }
         }
         const out = [], world = new Map(), byParent = new Map(), boolInside = new Set(); // boolean groups and everything inside them
@@ -15651,7 +15655,7 @@ function pointerMove(e) {
             const n = doc.get(id), orig = g.originals.get(id), inv = g.parentMatrices.get(id);
             n.x = Math.round(orig.x + inv[0] * dx + inv[2] * dy);
             n.y = Math.round(orig.y + inv[1] * dx + inv[3] * dy);
-            doc.touch(n);
+            doc.touch(n, { keys: ['x', 'y'] });
             const par = doc.get(n.parentId);
             if (g.moved && isAutoLayout(par) && n.layoutPositioning !== 'absolute') {
                 n._drag = true;
@@ -15890,7 +15894,8 @@ function pointerUp(e) {
             }
             if (g.moved) {
                 applyDrop(g);
-                doc.touch();
+                // A layer it reparents records itself; an empty touch() here would say everything changed.
+                doc.touch(undefined, { record: false });
                 doc.scene();
             }
         }
@@ -16412,7 +16417,7 @@ function renameLayers() {
         e.preventDefault();
         const names = make(val('rm-pattern'), val('rm-find'), val('rm-repl'), +val('rm-start') || 0);
         closeModal();
-        transaction('Rename layers', () => list.forEach((n, i) => { n.name = names[i]; doc.touch(n); }));
+        transaction('Rename layers', () => list.forEach((n, i) => { n.name = names[i]; doc.touch(n, { keys: ['name'] }); }));
     };
     $('#rm-pattern').select();
 }
@@ -16424,9 +16429,9 @@ function renameLayer() {
         return;
     const span = document.querySelector(`[data-layer="${n.id}"] .layer-name`);
     if (span)
-        inlineRename(span, n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n); }));
+        inlineRename(span, n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n, { keys: ['name'] }); }));
     else
-        promptText('Rename layer', n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n); }));
+        promptText('Rename layer', n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n, { keys: ['name'] }); }));
 }
 // Select matching layers: every layer of the page that shares fill, stroke, text style, effects, name, type or component with the selection.
 const matchSig = {
@@ -24164,7 +24169,7 @@ document.addEventListener('click', e => {
                 }
                 const span = document.querySelector(`[data-layer="${id}"] .layer-name`);
                 if (span)
-                    inlineRename(span, n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n); }));
+                    inlineRename(span, n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n, { keys: ['name'] }); }));
             }
             return;
         }
@@ -25888,7 +25893,7 @@ document.addEventListener('keydown', e => {
                         continue;
                     n.x += e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0;
                     n.y += e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
-                    doc.touch(n);
+                    doc.touch(n, { keys: ['x', 'y'] });
                 }
             });
         return;
