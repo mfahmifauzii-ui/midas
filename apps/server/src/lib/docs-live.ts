@@ -50,7 +50,101 @@ function draw(){root.render(m.createElement(m.lib.Alert,{banner:true,type:'warni
 draw();setInterval(function(){at=(at+1)%notices.length;draw()},3000)}`,
 };
 
-const LIVE: Record<string, LiveDemo[]> = { Checkbox: [checkAll], CheckboxGroup: [checkAll], Alert: [rotating] };
+const tags: LiveDemo = {
+    id: 'add-remove', title: 'Add and remove', text: 'The list of tags is the host\'s; a close takes one out.', needs: ['Tag', 'Button'],
+    code: pkg => `import { useState } from 'react';
+import { Button, Tag } from '${pkg}';
+
+export function Labels() {
+  const [tags, setTags] = useState(['Design', 'Bug']);
+  return (
+    <>
+      {tags.map(tag => <Tag key={tag} closable label={tag} onClose={() => setTags(all => all.filter(t => t !== tag))} />)}
+      <Button label="Add" onClick={() => setTags(all => [...all, \`Label \${all.length + 1}\`])} />
+    </>
+  );
+}`,
+    run: `function(m,box){var tags=['Design','Bug'],made=0,root=m.createRoot(box);
+function set(v){tags=v;draw()}
+function draw(){root.render(m.createElement('div',{style:{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}},tags.map(function(t){return m.createElement(m.lib.Tag,{key:t,closable:true,label:t,onClose:function(){set(tags.filter(function(x){return x!==t}))}})}),
+m.createElement(m.lib.Button,{label:'Add',onClick:function(){set(tags.concat('Label '+(++made)))}})))}
+draw()}`,
+};
+
+const editableTabs: LiveDemo = {
+    id: 'editable', title: 'Add and close', text: 'Tabs the reader opens and closes, like documents.', needs: ['Tabs'],
+    code: pkg => `import { useRef, useState } from 'react';
+import { Tabs } from '${pkg}';
+
+export function Documents() {
+  const [keys, setKeys] = useState(['Draft 1', 'Draft 2']);
+  const [active, setActive] = useState('Draft 1');
+  const made = useRef(2);
+  return (
+    <Tabs type="card" closable activeKey={active} onChange={setActive}
+      items={keys.map(key => ({ key, label: key, children: key }))}
+      onEdit={(target, action) => {
+        if (action === 'add') {
+          const key = \`Draft \${++made.current}\`;
+          setKeys(all => [...all, key]);
+          setActive(key);
+        } else {
+          const rest = keys.filter(k => k !== target);
+          setKeys(rest);
+          if (target === active) setActive(rest[0]);
+        }
+      }} />
+  );
+}`,
+    run: `function(m,box){var keys=['Draft 1','Draft 2'],active='Draft 1',made=2,root=m.createRoot(box);
+function draw(){root.render(m.createElement(m.lib.Tabs,{type:'card',closable:true,style:{width:'100%'},activeKey:active,onChange:function(k){active=k;draw()},items:keys.map(function(k){return{key:k,label:k,children:k}}),
+onEdit:function(t,a){if(a==='add'){var k='Draft '+(++made);keys=keys.concat(k);active=k}else{keys=keys.filter(function(x){return x!==t});if(t===active)active=keys[0]}draw()}}))}
+draw()}`,
+};
+
+const expandable: LiveDemo = {
+    id: 'expand-filter', title: 'Filter and expand', text: 'A column narrows the rows; a row opens to say more.', needs: ['Table', 'TableRow', 'TableCell'],
+    code: pkg => `import { Table } from '${pkg}';
+
+const columns = [
+  { title: 'Name', dataIndex: 'name' },
+  { title: 'City', dataIndex: 'city',
+    filters: [{ text: 'Bandung', value: 'Bandung' }, { text: 'Jakarta', value: 'Jakarta' }],
+    onFilter: (value, record) => record.city === value },
+];
+const people = [
+  { key: '1', name: 'Ada', city: 'Bandung', note: 'Joined in March.' },
+  { key: '2', name: 'Grace', city: 'Jakarta', note: 'Leads engineering.' },
+];
+
+export function People() {
+  return <Table columns={columns} dataSource={people} expandable={{ expandedRowRender: record => record.note }} />;
+}`,
+    run: `function(m,box){m.createRoot(box).render(m.createElement(m.lib.Table,{style:{width:'100%'},columns:[{title:'Name',dataIndex:'name'},{title:'City',dataIndex:'city',filters:[{text:'Bandung',value:'Bandung'},{text:'Jakarta',value:'Jakarta'}],onFilter:function(v,r){return r.city===v}}],
+dataSource:[{key:'1',name:'Ada',city:'Bandung',note:'Joined in March.'},{key:'2',name:'Grace',city:'Jakarta',note:'Leads engineering.'}],expandable:{expandedRowRender:function(r){return r.note}}}))}`,
+};
+
+/** A button that asks the component's own hook for a notice, as antd's "Hooks usage". */
+const hooked = (name: 'Message' | 'Notification', call: string, run: string): LiveDemo => ({
+    id: 'hook', title: 'From a button', text: `use${name} returns the calls and the place the notices are drawn in.`, needs: [name, 'Button'],
+    code: pkg => `import { Button, use${name} } from '${pkg}';
+
+export function Save() {
+  const [api, holder] = use${name}();
+  return (
+    <>
+      {holder}
+      <Button label="Save" onClick={() => ${call}} />
+    </>
+  );
+}`,
+    run: `function(m,box){function Save(){var p=m.lib.use${name}(),api=p[0];return m.createElement('div',null,p[1],m.createElement(m.lib.Button,{label:'Save',onClick:function(){${run}}}))}
+m.createRoot(box).render(m.createElement(Save))}`,
+});
+const message = hooked('Message', "api.success('Changes saved')", "api.success('Changes saved')");
+const notification = hooked('Notification', "api.success({ label: 'Export finished', description: 'Your file is ready.' })", "api.success({label:'Export finished',description:'Your file is ready.'})");
+
+const LIVE: Record<string, LiveDemo[]> = { Checkbox: [checkAll], CheckboxGroup: [checkAll], Alert: [rotating], Tag: [tags], Tabs: [editableTabs], Table: [expandable], Message: [message], Notification: [notification] };
 
 /** The live examples of a component whose parts the library publishes. */
 export const liveDemosOf = (exportName: string, published: Set<string>): LiveDemo[] => (LIVE[exportName] ?? []).filter(d => d.needs.every(n => published.has(n)));

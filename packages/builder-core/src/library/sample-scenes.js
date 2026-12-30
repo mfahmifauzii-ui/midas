@@ -107,16 +107,19 @@ export const SCENARIOS = {
         scenario('Login', 'Two fields, a remember-me box and one button.', { style: { width: 320 }, children: [...login, el('Checkbox', { label: 'Remember me', checked: true })], actions: submit('Sign in') }),
         scenario('Inline', 'Fields side by side, for a toolbar or a header.', { layout: 'inline', style: full, children: [field('Email', input('ada@example.com'), { style: { width: 220 } }), field('City', input('Bandung'), { style: { width: 180 } }), field('\u00a0', submit('Subscribe'), { style: { width: 'auto' } })] }),
         scenario('Horizontal', 'Labels beside the controls.', { layout: 'horizontal', style: { width: 480 }, children: signUp, actions: [submit('Register'), plain('Reset')] }),
+        scenario('Validation', 'Each field says what is wrong with it.', { layout: 'vertical', style: { width: 320 }, children: [field('Email', input('ada@example.com'), { name: 'email', rules: [{ required: true, message: 'Enter your email' }, { pattern: '.+@.+', message: 'That is not an email' }] }), field('Password', input('At least 8 characters', { kind: 'password' }), { name: 'password', rules: [{ required: true, message: 'Enter a password' }, { min: 8, message: 'At least 8 characters' }] })], actions: submit('Sign up') }),
     ],
     Table: [
         scenario('Members', 'Status as tags and a link to act on each row.', peopleTable()),
         scenario('Selection and pages', 'Rows are picked with checkboxes; the list is paged.', peopleTable({ rowSelection: {}, pagination: { pageSize: 2 } })),
         scenario('Loading', 'While the data is on its way.', peopleTable({ loading: true })),
+        scenario('Sorting', 'A press on a heading orders the rows.', { style: full, columns: [{ title: 'Name', dataIndex: 'name', sorter: true }, { title: 'City', dataIndex: 'city', sorter: true }], dataSource: [{ key: 1, name: 'Grace', city: 'Jakarta' }, { key: 2, name: 'Ada', city: 'Surabaya' }, { key: 3, name: 'Alan', city: 'Bandung' }] }),
     ],
     Card: [
         scenario('Figure', 'A number with its title.', { header: false, style: { width: 260 }, body: el('Statistic', { title: 'Monthly revenue', value: '48200', hasPrefix: true, prefixText: '$' }) }),
         scenario('Person', 'Who it is, with what can be done.', { header: false, actions: true, style: { width: 320 }, body: el('CardMeta', { title: 'Ada Lovelace', description: 'Product designer', avatar: avatar('A') }), action1: el('Button', { label: 'Message', variant: 'text' }), action2: el('Button', { label: 'Call', variant: 'text' }), action3: el('Button', { label: 'Profile', variant: 'text' }) }),
         scenario('Loading', 'The body waits for its data.', { title: 'Report', loading: true, skeleton: el('Skeleton', { type: 'paragraph', style: full }), style: { width: 320 } }),
+        scenario('With tabs', 'Several views of one subject.', { title: 'Project', header: true, style: { width: 360 }, tabList: [{ key: 'overview', label: 'Overview' }, { key: 'activity', label: 'Activity' }], body: el('Text', { label: 'Twelve tasks, three open.' }) }),
     ],
     Layout: [
         scenario('Top navigation', 'No sider: the header carries the menu.', { hasSider: false, style: full, header: el('Menu', { mode: 'horizontal', items: ['Home', 'Products', 'Pricing'].map(label => ({ key: label, label })) }), content: el('Content', { style: full, children: stats }), footer: el('Footer', { style: full, children: 'Midas © 2026' }) }),
@@ -147,6 +150,8 @@ export const SCENARIOS = {
         scenario('Single', 'One choice from a short list.', { placeholder: 'Choose a role', options: options(['Designer', 'Engineer', 'Product']), style: { width: 280 } }),
         scenario('Several', 'Choices shown as tags.', { mode: 'multiple', placeholder: 'Add people', options: options(['Ada', 'Grace', 'Alan']), value: ['ada', 'grace'], style: { width: 320 } }),
         scenario('Searchable', 'Type to narrow a long list.', { showSearch: true, allowClear: true, placeholder: 'Find a city', options: options(['Bandung', 'Jakarta', 'Surabaya', 'Yogyakarta']), style: { width: 280 } }),
+        scenario('Grouped options', 'Choices under their headings.', { placeholder: 'Choose a city', options: [{ value: 'java', label: 'Java', options: options(['Bandung', 'Surabaya']) }, { value: 'bali', label: 'Bali', options: options(['Denpasar']) }], style: { width: 280 } }),
+        scenario('Tags', 'Pick from the list or type a new one.', { mode: 'tags', placeholder: 'Add labels', options: options(['Design', 'Bug', 'Docs']), value: ['design'], style: { width: 320 } }),
     ],
     RadioGroup: [
         scenario('As buttons', 'A short choice on one line.', { optionType: 'button', buttonStyle: 'solid', options: options(['Day', 'Week', 'Month']), value: 'week' }),
@@ -164,9 +169,12 @@ export const SCENARIOS = {
     ],
     Tree: [
         scenario('Files', 'Folders inside folders, picked with boxes.', { checkable: true, showLine: true, defaultExpandAll: true, treeData: [{ key: 'src', title: 'src', children: [{ key: 'app', title: 'App.tsx' }, { key: 'ui', title: 'ui', children: [{ key: 'button', title: 'Button.tsx' }] }] }, { key: 'readme', title: 'README.md' }] }),
+        scenario('Directory', 'Read as a file browser.', { directory: true, defaultExpandAll: true, style: { width: 260 }, treeData: [{ key: 'docs', title: 'docs', children: [{ key: 'roadmap', title: 'roadmap.md' }, { key: 'parity', title: 'parity.md' }] }, { key: 'license', title: 'LICENSE' }] }),
     ],
     Menu: [
         scenario('Side navigation', 'With a group that opens.', { style: { width: 260 }, items: [{ key: 'home', label: 'Home' }, { key: 'team', label: 'Team', children: [{ key: 'members', label: 'Members' }, { key: 'roles', label: 'Roles' }] }, { key: 'settings', label: 'Settings' }] }),
+        scenario('Top navigation', 'Across the top of a page.', { mode: 'horizontal', style: full, items: ['Home', 'Products', 'Pricing', 'Docs'].map(label => ({ key: label, label })) }),
+        scenario('Dark', 'For a side bar that stands apart.', { menuTheme: 'dark', style: { width: 260 }, items: [{ key: 'home', label: 'Home' }, { key: 'projects', label: 'Projects', extra: '12' }] }),
     ],
     Result: [
         scenario('Success', 'The job is done; say what comes next.', { status: 'success', title: 'Payment received', subTitle: 'A receipt is on its way to your inbox.', hasExtra: true, extra: [submit('Go to orders')] }),
@@ -180,6 +188,8 @@ export const SCENARIOS = {
         scenario('Upload', 'Work that is under way.', { percent: 62, status: 'active', style: { width: 320 } }),
         scenario('Failed', 'Where it stopped.', { percent: 40, status: 'exception', style: { width: 320 } }),
         scenario('Quota', 'How much is used.', { type: 'dashboard', percent: 78 }),
+        scenario('Steps', 'Done in pieces.', { steps: 5, percent: 60, style: { width: 320 } }),
+        scenario('Two parts', 'What is finished, inside what is under way.', { percent: 70, success: { percent: 30 }, style: { width: 320 } }),
     ],
     Statistic: [
         scenario('Money', 'With its unit and two decimals.', { title: 'Balance', value: '112893.5', precision: 2, hasPrefix: true, prefixText: '$' }),
@@ -188,6 +198,7 @@ export const SCENARIOS = {
     Badge: [
         scenario('Unread', 'A count over what it counts.', { hasChildren: true, count: 5, children: avatar('A') }),
         scenario('State', 'A dot with its word.', { type: 'status', status: 'success', hasText: true, label: 'Online' }),
+        scenario('Over the limit', 'A large count is cut short.', { hasChildren: true, count: 120, children: avatar('M') }),
     ],
     Avatar: [
         scenario('Initials', 'When there is no photo.', { label: 'AL', color: 'primary' }),
@@ -261,18 +272,22 @@ export const SCENARIOS = {
     ],
     Cascader: [
         scenario('Region', 'Level by level.', { placeholder: 'Choose a region', options: [{ value: 'id', label: 'Indonesia', children: [{ value: 'jb', label: 'West Java', children: [{ value: 'bdg', label: 'Bandung' }] }] }, { value: 'sg', label: 'Singapore' }], style: { width: 280 } }),
+        scenario('Several places', 'Tick whole branches or single ones.', { multiple: true, showSearch: true, placeholder: 'Choose regions', options: [{ value: 'id', label: 'Indonesia', children: [{ value: 'bdg', label: 'Bandung' }, { value: 'jkt', label: 'Jakarta' }] }, { value: 'sg', label: 'Singapore' }], style: { width: 320 } }),
     ],
     Anchor: [
         scenario('On this page', 'Jumps between sections.', { items: [{ key: 'intro', href: '#intro', title: 'Introduction' }, { key: 'usage', href: '#usage', title: 'Usage' }, { key: 'api', href: '#api', title: 'API' }] }),
+        scenario('Nested', 'Sections inside a section.', { items: [{ key: 'start', href: '#start', title: 'Start' }, { key: 'api', href: '#api', title: 'API', children: [{ key: 'props', href: '#props', title: 'Props' }, { key: 'events', href: '#events', title: 'Events' }] }] }),
     ],
     Skeleton: [
         scenario('Profile', 'Where a person will be.', { type: 'text', avatar: true, title: true, rows: 3, active: true, style: { width: 320 } }),
     ],
     List: [
         scenario('Titled', 'A boxed list with its heading.', { bordered: true, header: 'Recent files', footer: '3 files', style: { width: 360 }, items: ['Brief.pdf', 'Logo.svg', 'Notes.md'].map(title => el('ListItem', { title, style: full })) }),
+        scenario('Grid', 'Items side by side.', { columns: '3', style: full, items: ['Brief', 'Logo', 'Notes', 'Budget', 'Plan', 'Report'].map(title => el('ListItem', { title, style: full })) }),
     ],
     Breadcrumb: [
         scenario('Path', 'Where the page sits.', { items: [{ key: 'home', title: 'Home', href: '#' }, { key: 'projects', title: 'Projects', href: '#' }, { key: 'midas', title: 'Midas' }] }),
+        scenario('With a menu', 'One step of the path offers its neighbours.', { items: [{ key: 'home', title: 'Home', href: '#' }, { key: 'projects', title: 'Projects', menu: { items: [{ key: 'midas', label: 'Midas' }, { key: 'docs', label: 'Docs' }] } }, { key: 'settings', title: 'Settings' }] }),
     ],
     Profile: [
         scenario('Account menu', 'The person signed in.', { greeting: 'Ada Lovelace', role: 'Administrator', showAvatar: true, avatar: avatar('A'), items: [item('My profile'), item('Log out', { danger: true })] }),
@@ -317,6 +332,8 @@ export const SCENARIOS = {
     DatePicker: [
         scenario('Booking', 'From and to.', { range: true, style: { width: 280 } }),
         scenario('Month', 'When the day does not matter.', { picker: 'month', style: { width: 280 } }),
+        scenario('With time', 'A day and the hour in it.', { showTime: true, style: { width: 280 } }),
+        scenario('Several days', 'Each one picked stays.', { multiple: true, style: { width: 280 } }),
     ],
     TimePicker: [
         scenario('Opening hour', 'Hours and minutes.', { format: 'HH:mm', minuteStep: 15, style: { width: 200 } }),
@@ -329,6 +346,7 @@ export const SCENARIOS = {
     ],
     Upload: [
         scenario('Drop area', 'Drag files in or click.', { type: 'drag', dragText: 'Drop your files here', hint: 'PNG or PDF, up to 10 MB', multiple: true, style: { width: 360 } }),
+        scenario('Already uploaded', 'Files the record came with, and one that failed.', { defaultFileList: [{ uid: '1', name: 'brief.pdf', status: 'done' }, { uid: '2', name: 'logo.svg', status: 'error' }], trigger: el('Button', { label: 'Add file' }), style: { width: 360 } }),
     ],
     InputOTP: [
         scenario('Verification code', 'Six digits from the message.', { length: 6 }),

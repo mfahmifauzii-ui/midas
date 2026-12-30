@@ -178,11 +178,11 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Progress | Tidak ada (`percentPosition` `inner`, `strokeWidth` circle selesai di export 2026-12-29) |
 | Upload | Tidak ada (`itemRender`, `progress` selesai di export 2026-12-29) |
 | Layout Sider | Tidak ada (`zeroWidthTriggerStyle` di export; logo ikut menyempit di canvas 2026-12-29); di Play item terlipat tanpa tooltip |
-| Contoh | demo Alert banner marquee, demo Checkbox "check all" (keduanya Tahap 9 item 41, roadmap bagian 5) |
+| Contoh | Tidak ada (demo banner berganti dan "check all" selesai 2026-12-30) |
 
 Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
-Sisa setelah 2026-12-29: prop dan event yang tercatat di atas sudah habis; tinggal dua demo (Tahap 9 item 41). Belum ditutup:
+Sisa setelah 2026-12-29: prop dan event yang tercatat di atas sudah habis; dua demo terakhir selesai 2026-12-30 (`docs-live.ts`). Catatan penutup:
 
 - Suite browser penuh (dijalankan per file) dan `code-review` (keduanya sudah dijalankan, lihat bagian atas).
 - Ditemukan dan ditutup 2026-12-30: anak yang diberikan host ke Steps, Timeline, Leaderboard dan kotak sejenis kini mendapat prop induk dan nilai urutannya di export (`placed-export.js`).
