@@ -49,7 +49,7 @@ Numbers are kept from the first plan; the **order of work is 3, 4, 5, 7, 6** (eg
 | 0 | Rust workspace, WASM bridge, build scripts | Done |
 | 1 | Paint model and stroke pipeline | Done (2026-11-13) |
 | 2 | Tauri shell | Not active: the code exists, not run for a long time (2026-12-23) |
-| 3 | Document model, commands, undo, sync and layout | **In progress**: 3a done, 3b next |
+| 3 | Document model, commands, undo, sync and layout | **In progress**: 3a done; 3b and 3c built in the core, not wired (2026-12-30) |
 | 4 | Variables, tokens, templates, auto design system | 4a: core built and measured, not wired (2026-12-30); waits for 3b |
 | 5 | Canvas renderer (wgpu) and text engine | Not started |
 | 7 | Panels in egui | Not started |
@@ -75,8 +75,8 @@ The heaviest logic phase. Each stage ships alone.
 | Stage | Scope | Done when |
 |---|---|---|
 | 3a Model (done 2026-12-30) | Typed nodes, pages, variables, components and behaviour data in Rust; load and save | `testing.midas`, the generated Design System and the fixtures round-trip byte for byte; an unknown behaviour version fails with the same error |
-| 3b Commands | Every write is a command (set, insert, move, delete, reorder); JS keeps a read mirror updated by diffs | No direct property write is left in `midas.js`; existing tests green |
-| 3c History | Transactions, undo and redo from command inverses | The JS history is deleted; agent ops are still one undo step |
+| 3b Commands (core built 2026-12-30, not wired) | Every write is a command (set, insert, move, delete, reorder); JS keeps a read mirror updated by diffs | No direct property write is left in `midas.js`; existing tests green |
+| 3c History (core built 2026-12-30, not wired) | Transactions, undo and redo from command inverses | The JS history is deleted; agent ops are still one undo step |
 | 3d Sync | Component sync, instance overrides, commit scope, driven by the change set | Only changed subtrees are synced; a resize or style edit no longer syncs the whole page |
 | 3e Layout | Auto layout, grid, hug and fill; text sizes measured in JS and passed in | Incremental layout of the changed subtree; same geometry as today (parity suites of the touched components) |
 
@@ -91,6 +91,94 @@ The heaviest logic phase. Each stage ships alone.
 - Build note: binaryen's `wasm-opt` 108 on the PATH breaks the release build (the module fails to load: `WebAssembly.Table.set`); 123 works, as does a `--dev` build.
 
 Risks: `midas.js` mutates plain objects everywhere, so 3b is migrated by area (geometry, style, text, components), with the mirror read-only for a migrated area. Number formatting must match JS for the round trip.
+
+### 3b and 3c as built (2026-12-30): in the core and over WASM, not wired
+
+`midas.js` still writes its own objects and has its own `History`; nothing in the product opens a `DocumentHandle`.
+
+- `midas-core` `edit`: five primitives (set, remove, insert, delete, reorder), each with a primitive inverse; commands add a cascading layer delete and a move (parent, place, page). Targets are the document, a page, a layer, a variable or a collection; a property path goes into objects and arrays. Key order follows JavaScript: an existing key keeps its place, a new or re-added one goes last. An id index finds a layer; the `tokens.rs` store takes a changed value in place and is made again after any other variable change.
+- `midas-core` `history`: `begin`, `commit`, `cancel`, `undo`, `redo` with the rules of the JS `History` (a step of no change is not kept, a new step drops redo, 40 steps). A failing command takes its whole batch back. A command outside a transaction is a step of its own.
+- `midas-wasm` `DocumentHandle` (`openDocument` in `core/index.js`): commands in, diff out, both JSON. `documentMirror` (`core/mirror.js`) applies a diff to plain objects in place.
+- Parity: `apps/studio/test/coreCommands.test.js` replays seeded writes against the real `DocumentModel` and `History` cut out of `midas.js`, on `testing.midas` (40 seeds) and a generated Design System: same saved bytes, same commits, mirror equal to the core, and undo all gives the first bytes back. The writes are the model's operations, not the editor's commands (grouping, sync, layout).
+- One difference, on purpose: a JS restore writes a page's `nodes` last, moves the document's `behavior` to the end and adds `thumbnailId` and `guideStyles`; the core's undo gives the exact bytes.
+- Not modelled: `DocumentModel.remove` also claims a content slot and prunes guides (the caller's commands); `add` and `touch` stamp `version`, which is saved (the caller sends it).
+
+Cost per command on a generated Design System (2.8 MB, 3,795 layers, 2,328 variables), Node 24, `opt-level = "s"`, wasm-opt 123, median, with JSON both ways and the mirror update:
+
+| Command | Time |
+|---|---|
+| set one layer property | 0.013 ms |
+| begin + set + commit | 0.013 ms |
+| set 100 layers in one call | 0.64 ms |
+| set a variable value | 0.04 ms |
+| insert a layer | 0.10 ms |
+| reorder a layer | 0.54 ms |
+| delete a layer / a master with its layers | 1.1 / 1.2 ms (the undo of the latter 0.47 ms) |
+| undo of one property | 0.01 ms |
+| open / save the whole file (load and save only) | 49 / 20 ms |
+
+### Write sites in `midas.js` (inventory, 2026-12-30)
+
+Counted with `@babel/parser`: assignments, `delete`, mutating array calls, `Object.assign` and `doc.add`/`doc.remove` whose target looks like document data (a member of the Rust model, or under `overrides`, `vars`, `varModes`, `behavior`, `values`, `assets`, `fonts`). It is a heuristic: it can count an object that is not in the document yet (most of the `.fig` import, which builds one) and it misses writes through an alias with another name. The real total is of this size, not this number. The `app.js` section is lines 9355 to 16599 (document edits, gestures, keyboard, panels).
+
+| Section of midas.js | writes | assign | delete | array | Object.assign | doc.add/remove | touch | transaction |
+|---|---|---|---|---|---|---|---|---|
+| app.js | 472 | 353 | 21 | 24 | 18 | 56 | 137 | 55 |
+| Figma (.fig) import | 212 | 194 | 10 | 7 | 1 | 0 | 0 | 0 |
+| W/H sizing dropdown, min/max, gap dropdown | 49 | 23 | 11 | 15 | 0 | 0 | 7 | 5 |
+| Selection colors: every solid colour used by the selection (and what is inside it), grouped; edit or bind them all at once | 40 | 31 | 5 | 2 | 2 | 0 | 9 | 9 |
+| autolayout engine | 37 | 29 | 4 | 0 | 4 | 0 | 0 | 0 |
+| auto layout: UI + commands | 37 | 32 | 2 | 2 | 1 | 0 | 8 | 8 |
+| variables | 31 | 15 | 14 | 2 | 0 | 0 | 6 | 5 |
+| plugins | 31 | 23 | 0 | 4 | 2 | 2 | 6 | 7 |
+| components + instances | 29 | 22 | 6 | 1 | 0 | 0 | 0 | 0 |
+| variables: JSON import / export (Figma "variables to JSON" shape) | 26 | 18 | 2 | 5 | 1 | 0 | 0 | 0 |
+| Add instances window (for slots) | 25 | 18 | 2 | 0 | 0 | 5 | 12 | 16 |
+| component properties: text, boolean, instance swap, slot + nested instances | 24 | 20 | 2 | 1 | 1 | 0 | 19 | 15 |
+| fills (multiple, Figma-style) | 22 | 11 | 7 | 4 | 0 | 0 | 10 | 5 |
+| variants (component sets) | 22 | 19 | 0 | 3 | 0 | 0 | 2 | 3 |
+| Design System bundle | 21 | 11 | 0 | 3 | 2 | 5 | 2 | 1 |
+| library components: the file holds references; the components come from the library's snapshot, in memory only | 17 | 13 | 1 | 3 | 0 | 0 | 3 | 4 |
+| find & replace (Figma-style) | 17 | 15 | 2 | 0 | 0 | 0 | 2 | 2 |
+| paste from Figma | 16 | 13 | 0 | 0 | 1 | 2 | 5 | 3 |
+| typography on text nodes: the Design panel row (attach, detach; the fields are read-only while a style is attached) | 15 | 11 | 3 | 0 | 1 | 0 | 3 | 1 |
+| Figma-style fill rows: hex field with variable search, and the color picker window | 14 | 9 | 3 | 2 | 0 | 0 | 8 | 8 |
+| libraries: publish this file, use another file's components and variable collections | 14 | 10 | 1 | 2 | 1 | 0 | 0 | 3 |
+| home / file library | 11 | 10 | 0 | 1 | 0 | 0 | 0 | 0 |
+| variables: full window, groups, details + scope | 9 | 6 | 3 | 0 | 0 | 0 | 0 | 0 |
+| frame presets | 9 | 9 | 0 | 0 | 0 | 0 | 2 | 2 |
+| stroke section (laid out like Fill) | 8 | 6 | 2 | 0 | 0 | 0 | 4 | 4 |
+| drag into / out of frames | 6 | 1 | 1 | 4 | 0 | 0 | 2 | 0 |
+| effect variables (composite values: one variable holds a whole shadow / blur stack) | 5 | 4 | 0 | 1 | 0 | 0 | 1 | 1 |
+| set as thumbnail | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 1 |
+| appearance: independent corners | 3 | 2 | 1 | 0 | 0 | 0 | 1 | 1 |
+| fill reordering | 3 | 1 | 0 | 2 | 0 | 0 | 1 | 1 |
+| images for Figma pastes | 3 | 2 | 0 | 0 | 1 | 0 | 1 | 0 |
+| effects (drop/inner shadow, layer blur, background blur, glass) | 2 | 2 | 0 | 0 | 0 | 0 | 4 | 3 |
+| ruler guides | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| template parts: the part generator (builder-core) builds every master and its parts; these actions are its only callers | 2 | 1 | 0 | 0 | 0 | 1 | 3 | 2 |
+| constraints + float | 1 | 1 | 0 | 0 | 0 | 0 | 1 | 1 |
+| renderer.js | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Google Fonts (all families) | 1 | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
+| Total | 1241 | 942 | 104 | 88 | 36 | 71 | 260 | 166 |
+
+Also writing document objects, outside `midas.js`: `behavior-engine/template-master.js`, `auto-fix.js`, `panel.js`, `bind-tokens.js`, `instance-props.js`, `base-tokens/importer.js`, `templates/input-family.js`, `apps/studio/src/engine/play.js` and `iconSet.js` (some of them on copies).
+
+### Why not wired, and the migration plan
+
+A part-migrated editor has two states, and the core's is stale after the first direct write. So the writes are moved first and the owner is switched after, in one step.
+
+1. **A write API in JS, JS still the truth.** `doc.set(target, path, value)`, `unset`, `insert`, `delete`, `reorder`, `move`, in the command vocabulary, writing the plain objects as today. Each area can move alone and ship: variables (and the JSON import), geometry and auto layout UI, fills, stroke and effects, text and typography, then components, slots and sync, then plugins, paste and `app.js`. builder-core functions that mutate layers return their writes instead.
+2. **A guard that finds the leftovers.** In tests, wrap the document in a `Proxy` that throws on a write outside the API, and run the unit and the touched browser suites. An area is done when the guard is quiet.
+3. **Switch the owner, one commit.** The write API sends commands to a `DocumentHandle` and applies the diff to the mirror; `History`, `snapshot`, `restore` and `pageJson` are deleted. Agent ops stay one transaction.
+
+To settle in the core before step 3:
+
+- **Derived writes.** `scene()` runs variables, constraints and layout, which write layers outside any transaction and outside the change record. The core needs an unrecorded apply for them, else each is an undo step. Not built.
+- **Pages that arrive late** (lazy open) and **library copies** (in memory, never saved): the first need an unrecorded insert, the second must stay out of the core or out of its save. Not built.
+- **What the core opens.** `DocumentModel.parse` changes the file (`node()` defaults, cleaned points, `tokens`, `cleanVariables`), so the handle opens the parsed document's text, not the file's.
+- **`undefined`.** An assigned `undefined` keeps the key's place in JS and is not saved; a command has no `undefined`. Those sites become `unset`, after checking that none is written again expecting its old place.
+- **`assets` and `fonts`** are part of a JS step; as properties their large strings are cloned into the inverses.
 
 ## Phase 4: Variables and design system
 
@@ -117,7 +205,7 @@ Measured headless in Node 24 on a generated Design System (112 templates, 2,328 
 
 The builds were not run through `wasm-opt` (see below).
 
-**Why it is not wired.** Rust is faster only while the store is kept. Nothing tells builder-core when the variables change: the studio mutates them in place, and no variables revision exists. A store would then be loaded per operation, which costs more than it saves:
+**Why it is not wired.** (The core now keeps its store current across commands, see 3b; the studio does not send it any yet.) Rust is faster only while the store is kept. Nothing tells builder-core when the variables change: the studio mutates them in place, and no variables revision exists. A store would then be loaded per operation, which costs more than it saves:
 
 - A one-layer read (the Behavior panel, a canvas preview, a pinned part) goes from about 1.2 ms to 17 ms.
 - Generate code makes 32,457 resolves for the 112 masters, a median of 75 per component. A load pays off from about 450 calls, so loading per component is slower than JS.
