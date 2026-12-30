@@ -10859,12 +10859,12 @@ document.addEventListener('change', e => {
         const at = el.dataset.ptAt;
         if (at === undefined) {
             const patch = interactionPatch(i, el.dataset.pt, el.value, { ...interactionContext(), index: Number(el.dataset.ptAction ?? 0) });
-            transaction('Edit interaction', () => { n.prototype = editInteraction(n.prototype, i.id, patch); doc.touch(n); });
+            transaction('Edit interaction', () => { doc.set(n, 'prototype', editInteraction(n.prototype, i.id, patch)); doc.touch(n); });
         }
         else {
             const k = Number(el.dataset.ptAction ?? 0);
             const cond = nestedPatch(i.actions[k], el.dataset.pt, el.value, at, el.dataset.ptIndex, interactionContext());
-            transaction('Edit interaction', () => { n.prototype = editInteraction(n.prototype, i.id, { actions: i.actions.map((a, j) => (j === k ? cond : a)) }); doc.touch(n); });
+            transaction('Edit interaction', () => { doc.set(n, 'prototype', editInteraction(n.prototype, i.id, { actions: i.actions.map((a, j) => (j === k ? cond : a)) })); doc.touch(n); });
         }
     } catch (err) {
         toast(err.message);
@@ -10877,7 +10877,7 @@ document.addEventListener('change', e => {
     const n = activeNode();
     if (!n) return;
     try {
-        transaction('Set scroll behavior', () => { n.prototype = setOverflow(n.prototype, e.target.value); if (!n.prototype) delete n.prototype; doc.touch(n); });
+        transaction('Set scroll behavior', () => { doc.set(n, 'prototype', setOverflow(n.prototype, e.target.value)); if (!n.prototype) doc.unset(n, 'prototype'); doc.touch(n); });
     }
     catch (err) {
         toast(err.message);
@@ -10905,7 +10905,7 @@ document.addEventListener('click', e => {
         }
         else if (op.dataset.ptAt === undefined && op.dataset.ptOp.startsWith('top-')) return;
         else actions[k] = conditionalOp(i.actions[k], op.dataset.ptOp, { at: op.dataset.ptAt, index: op.dataset.ptIndex, navigate: navigateTo(firstDestination), variable: defaultVariableOf(variables) });
-        transaction('Edit interaction', () => { n.prototype = editInteraction(n.prototype, i.id, { actions }); doc.touch(n); });
+        transaction('Edit interaction', () => { doc.set(n, 'prototype', editInteraction(n.prototype, i.id, { actions })); doc.touch(n); });
     }
     catch (err) {
         toast(err.message);
@@ -10928,10 +10928,10 @@ document.addEventListener('click', e => {
         const destination = destinationOptions(doc.data.pages)[0];
         if (!destination) return toast('There is no top-level frame to link to.');
         const id = nextInteractionId((n.prototype?.interactions ?? []).map(x => x.id));
-        transaction('Add interaction', () => { n.prototype = addInteraction(n.prototype, defaultNavigate(id, destination.id)); doc.touch(n); });
+        transaction('Add interaction', () => { doc.set(n, 'prototype', addInteraction(n.prototype, defaultNavigate(id, destination.id))); doc.touch(n); });
     }
     if (remove) {
-        transaction('Remove interaction', () => { n.prototype = removeInteraction(n.prototype, remove.dataset.ptRemove); if (!n.prototype) delete n.prototype; doc.touch(n); });
+        transaction('Remove interaction', () => { doc.set(n, 'prototype', removeInteraction(n.prototype, remove.dataset.ptRemove)); if (!n.prototype) doc.unset(n, 'prototype'); doc.touch(n); });
     }
     renderInspector();
 });
@@ -10971,7 +10971,7 @@ document.addEventListener('drop', e => {
     const to = slot > drag.from ? slot - 1 : slot;
     if (!n || to === drag.from) return renderInspector();
     try {
-        transaction('Move action', () => { n.prototype = moveAction(n.prototype, drag.id, drag.from, to); doc.touch(n); });
+        transaction('Move action', () => { doc.set(n, 'prototype', moveAction(n.prototype, drag.id, drag.from, to)); doc.touch(n); });
     }
     catch (err) {
         toast(err.message);
@@ -11423,11 +11423,11 @@ function setIconVars(n, bound) {
     const next = { ...kept, ...bound };
     const unchanged = sameVars(n.vars, Object.keys(next).length ? next : undefined);
     if (!unchanged) {
-        if (Object.keys(next).length) n.vars = next;
-        else delete n.vars;
+        if (Object.keys(next).length) doc.set(n, 'vars', next);
+        else doc.unset(n, 'vars');
     }
     // A slot bound to the size variable is that size on both axes: fixed, never hug (also on a slot bound before this rule).
-    if (fixBoundAxes(n) || !unchanged) doc.touch(n);
+    if (doc.mutate(n, fixBoundAxes) || !unchanged) doc.touch(n);
 }
 /** The template an instance's master binds, or null. */
 function managedTemplateOf(inst) {
@@ -11665,7 +11665,7 @@ function syncMirror(inst, template) {
         const next = blank ? String(own()[def.emptyProp] ?? '') : many ? (chosen.length ? chosen.join(def.multiple.separator) : def.multiple.empty) : label ? label.text ?? '' : text.text;
         if (text.text !== next) { text.text = next; doc.touch(text); doc.refresh(); }
         if (def.emptyFlag !== undefined && inst.isInstance && !!own()[def.emptyFlag] !== blank) {
-            inst.behavior = setInstanceValue(inst, componentById(inst.sourceId), def.emptyFlag, blank);
+            doc.set(inst, 'behavior', setInstanceValue(inst, componentById(inst.sourceId), def.emptyFlag, blank));
             doc.touch(inst);
             // Written straight to the layers: this runs inside a sync, which would not run again.
             applyLiteralFields(inst);
@@ -11974,7 +11974,7 @@ function syncShare(inst, template) {
     const share = shareOfText(values[sh.from], values[sh.of]);
     if (!share) return;
     const master = componentById(inst.sourceId);
-    if (values[sh.text] !== share.text) { inst.behavior = setInstanceValue(inst, master, sh.text, share.text); doc.touch(inst); }
+    if (values[sh.text] !== share.text) { doc.set(inst, 'behavior', setInstanceValue(inst, master, sh.text, share.text)); doc.touch(inst); }
     const layer = slotLayerOf(inst, sh.slot);
     for (const item of layer ? doc.children(layer.id).filter(c => c.isInstance) : []) {
         const value = Math.min(100, share.percent);
@@ -12686,8 +12686,7 @@ function applyLiteralFields(inst) {
         for (const layer of [managedText[template.control.slot], target.placeholder].filter(Boolean)) {
             const { minH, maxH } = multilineLayerBounds(template, props, layer);
             if (layer.minH === minH && layer.maxH === maxH) continue;
-            layer.minH = minH;
-            layer.maxH = maxH;
+            doc.assign(layer, { minH, maxH });
             doc.touch(layer);
         }
     }
@@ -12702,7 +12701,7 @@ function applyLiteralFields(inst) {
         if (def?.startHidden === true) continue;
         const shown = slotShown(template, layer.behavior.slot, props) && !(hideWhen !== undefined && props[hideWhen] === true);
         if (layer.visible !== shown) {
-            layer.visible = shown;
+            doc.set(layer, 'visible', shown);
             doc.touch(layer);
         }
     }
@@ -12760,9 +12759,9 @@ function applyStateBindings(inst, ops) {
         const n = doc.get(op.instanceId);
         if (!n) continue;
         const vars = varsWithOp(n.vars, op);
-        if (vars) n.vars = vars;
-        else delete n.vars;
-        fixBoundAxes(n);
+        if (vars) doc.set(n, 'vars', vars);
+        else doc.unset(n, 'vars');
+        doc.mutate(n, fixBoundAxes);
         doc.touch(n, { structure: false }); // only the variable bindings change
     }
 }
@@ -12805,7 +12804,7 @@ function applyTypeGlyph(inst) {
     const props = inst.behavior.props ?? {};
     const writes = newlyShownIconDefaults(template, props, props, defaultIconId(), roleIconIds(), instanceModeNamesOf(inst, binding));
     if (Object.keys(writes).length === 0) return;
-    inst.behavior = { ...inst.behavior, props: { ...props, ...writes } };
+    doc.set(inst, 'behavior', { ...inst.behavior, props: { ...props, ...writes } });
     doc.touch(inst);
     syncInstance(inst);
 }
@@ -12834,8 +12833,8 @@ function setInstanceValueTo(inst, prop, value) {
     if (plan.usesPlaceholder) doc.data.assets[PLACEHOLDER_IMAGE_ID] ??= PLACEHOLDER_IMAGE;
     let reason = null;
     transaction('Set behavior value', () => {
-        inst.behavior = plan.behavior; doc.touch(inst); reason = syncInstance(inst);
-        for (const { id, behavior } of plan.deselect) { const sib = doc.get(id); sib.behavior = behavior; doc.touch(sib); syncInstance(sib); }
+        doc.set(inst, 'behavior', plan.behavior); doc.touch(inst); reason = syncInstance(inst);
+        for (const { id, behavior } of plan.deselect) { const sib = doc.get(id); doc.set(sib, 'behavior', behavior); doc.touch(sib); syncInstance(sib); }
         const template = templateOfInstance(inst);
         if (template) syncSeparators(inst, template);
         // A holder that says whether it holds a selected item (a SubMenu's title) follows the items this edit changed.
@@ -12926,7 +12925,7 @@ function syncSelectedWithin(owner) {
         const layer = slotLayerOf(owner, def.id);
         const on = !!layer && doc.descendants(layer.id).some(n => n.isInstance && n.behavior?.props?.[def.selectedWithin.item] === true);
         if (resolveProps(template, owner.behavior?.props ?? {})[def.selectedWithin.prop] === on) continue;
-        owner.behavior = setInstanceValue(owner, componentById(owner.sourceId), def.selectedWithin.prop, on);
+        doc.set(owner, 'behavior', setInstanceValue(owner, componentById(owner.sourceId), def.selectedWithin.prop, on));
         doc.touch(owner); syncInstance(owner);
         changed = true;
     }
@@ -13940,7 +13939,7 @@ function makeComponent() {
         return;
     if (state.selection.size > 1)
         groupSelection();
-    transaction('Create component', () => { const n = activeNode(); n.component = true; n.isInstance = false; doc.touch(n); });
+    transaction('Create component', () => { const n = activeNode(); doc.assign(n, { component: true, isInstance: false }); doc.touch(n); });
     toast('Main component created. Find it in Components.');
 }
 function instantiate(id, at = null, parent = null, opts = {}) {
@@ -16092,8 +16091,8 @@ function pushToMain() {
                 // Where the instance sits (and how it is turned) belongs to the instance: the main component stays put.
                 for (const [k, v] of Object.entries(x.overrides))
                     if (!(x === r && ['x', 'y', 'rotation', 'flipX', 'flipY'].includes(k)))
-                        src[k] = structuredClone(v);
-                x.overrides = {};
+                        doc.set(src, k, structuredClone(v));
+                doc.set(x, 'overrides', {});
                 doc.touch(src);
                 doc.touch(x);
             }
@@ -16121,7 +16120,7 @@ function resetSelectedOverrides() { transaction('Reset overrides', () => { for (
     const page = pageOfNode(r.id);
     for (const x of [r, ...pageTree(page, r.id)]) {
         if (x.sourceId)
-            x.overrides = {};
+            doc.set(x, 'overrides', {});
         doc.touch(x);
     }
 } }); }
@@ -16314,7 +16313,7 @@ function useAsMask() {
     // Selecting a mask again and using "Use as mask" turns it back into a normal layer.
     if (roots.length === 1 && roots[0].isMask) {
         const n = roots[0];
-        transaction('Remove mask', () => { n.isMask = false; doc.touch(n); });
+        transaction('Remove mask', () => { doc.set(n, 'isMask', false); doc.touch(n); });
         return;
     }
     // Like Figma: the selection is wrapped in a "Mask group" and its bottom-most layer becomes the mask, so the
@@ -16326,11 +16325,11 @@ function useAsMask() {
     if (!g || !roots.every(r => r.parentId === g.id))
         return;
     transaction('Use as mask', () => {
-        g.name = 'Mask group';
+        doc.set(g, 'name', 'Mask group');
         doc.refresh(); // the parent index is stale right after grouping
         const inGroup = doc.nodes.filter(n => n.parentId === g.id), bottom = inGroup[0];
         if (bottom) {
-            bottom.isMask = true;
+            doc.set(bottom, 'isMask', true);
             doc.touch(bottom);
         }
         doc.touch(g);
@@ -16413,7 +16412,7 @@ function renameLayers() {
         e.preventDefault();
         const names = make(val('rm-pattern'), val('rm-find'), val('rm-repl'), +val('rm-start') || 0);
         closeModal();
-        transaction('Rename layers', () => list.forEach((n, i) => { n.name = names[i]; doc.touch(n, { keys: ['name'] }); }));
+        transaction('Rename layers', () => list.forEach((n, i) => { doc.set(n, 'name', names[i]); doc.touch(n, { keys: ['name'] }); }));
     };
     $('#rm-pattern').select();
 }
@@ -16425,9 +16424,9 @@ function renameLayer() {
         return;
     const span = document.querySelector(`[data-layer="${n.id}"] .layer-name`);
     if (span)
-        inlineRename(span, n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n, { keys: ['name'] }); }));
+        inlineRename(span, n.name, name => transaction('Rename layer', () => { doc.set(n, 'name', name); doc.touch(n, { keys: ['name'] }); }));
     else
-        promptText('Rename layer', n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n, { keys: ['name'] }); }));
+        promptText('Rename layer', n.name, name => transaction('Rename layer', () => { doc.set(n, 'name', name); doc.touch(n, { keys: ['name'] }); }));
 }
 // Select matching layers: every layer of the page that shares fill, stroke, text style, effects, name, type or component with the selection.
 const matchSig = {
@@ -17181,15 +17180,11 @@ function detachNodeTree(page, rootId) {
     const root = page.nodes.find(n => n.id === rootId);
     if (!root)
         return;
-    detachBehavior([root, ...pageTree(page, rootId)]);
+    for (const n of [root, ...pageTree(page, rootId)]) doc.mutate(n, x => detachBehavior([x]));
     for (const n of [root, ...pageTree(page, rootId)]) {
-        delete n.sourceId;
-        delete n.isInstance;
-        delete n.overrides;
-        delete n.swapOf;
-        delete n.propValues;
-        n.component = false;
-        n.version = (n.version || 0) + 1;
+        for (const key of ['sourceId', 'isInstance', 'overrides', 'swapOf', 'propValues']) doc.unset(n, key);
+        doc.set(n, 'component', false);
+        doc.set(n, 'version', (n.version || 0) + 1);
     }
 }
 const SYNC_OMIT = ['softDeleted', 'id', 'parentId', 'component', 'sourceId', 'isInstance', 'version', 'overrides', 'disabled', 'name', 'variant', 'componentSet', 'propValues', 'swapOf', 'cprops', 'exposedNested', 'valueOrder', 'behavior', 'varModes'];
@@ -17227,16 +17222,14 @@ function markSelectedOverrides() {
             if (k === 'vars' && owned.length) {
                 const mine = withoutOwnedVars(v, owned), theirs = withoutOwnedVars(src.vars, owned);
                 if (!sameVars(mine, theirs)) {
-                    n.overrides ||= {};
-                    n.overrides.vars = structuredClone(mine);
+                    doc.override(n, { vars: structuredClone(mine) });
                 }
                 continue;
             }
             if (v === src[k])
                 continue;
             if (typeof v !== 'object' || JSON.stringify(v) !== JSON.stringify(src[k])) {
-                n.overrides ||= {};
-                n.overrides[k] = structuredClone(v);
+                doc.override(n, { [k]: structuredClone(v) });
             }
         }
     }
@@ -17390,10 +17383,7 @@ function detachOrphans(activeOnly = true) {
         for (const n of page.nodes)
             // An instance of a library component whose library is not mounted is missing, not an orphan: it keeps its reference (libRef).
             if (n.sourceId && !n.libRef && !allIds.has(n.sourceId)) {
-                delete n.sourceId;
-                delete n.isInstance;
-                delete n.overrides;
-                delete n.swapOf;
+                for (const key of ['sourceId', 'isInstance', 'overrides', 'swapOf']) doc.unset(n, key);
             }
 }
 function createComponentFromSelection() {
@@ -18436,7 +18426,7 @@ document.addEventListener('click', async e => {
     else if (act === 'reset')
         transaction('Reset overrides', () => { const page = pageOfNode(n.id); for (const x of [n, ...pageTree(page, n.id)]) {
             if (x.sourceId)
-                x.overrides = {};
+                doc.set(x, 'overrides', {});
             doc.touch(x);
         } });
     else if (act === 'detach')
@@ -18456,7 +18446,7 @@ document.addEventListener('click', async e => {
         if (inst.length && !(await confirmDialog({ title: 'Remove component?', message: `${inst.length} instance${inst.length === 1 ? '' : 's'} will be detached and become regular layers.`, confirmLabel: 'Remove', danger: true })))
             return;
         transaction('Remove component', () => { for (const i of inst)
-            detachNodeTree(pageOfNode(i.id), i.id); n.component = false; doc.touch(n); doc.refresh(); });
+            detachNodeTree(pageOfNode(i.id), i.id); doc.set(n, 'component', false); doc.touch(n); doc.refresh(); });
     }
 });
 // ===== variants (component sets) =====
@@ -18533,28 +18523,21 @@ function convertKind(kind) {
             const was = kindOf(n);
             const generic = ['Frame', 'Group', 'Section'].includes(n.name);
             if (kind === 'group') {
-                delete n.isSection;
-                n.type = 'group';
-                n.layout = 'none';
-                n.fills = [];
-                n.clip = false;
-                if (generic) n.name = 'Group';
+                doc.unset(n, 'isSection');
+                doc.assign(n, { type: 'group', layout: 'none', fills: [], clip: false });
+                if (generic) doc.set(n, 'name', 'Group');
             }
             else if (kind === 'frame') {
-                n.type = 'frame';
-                delete n.isSection;
+                doc.set(n, 'type', 'frame');
+                doc.unset(n, 'isSection');
                 if (was === 'group' || topColorOf(n) === 'none' || topColorOf(n) === '#f1f0f4')
-                    n.fills = paintOf('#ffffff');
-                n.clip = true;
-                if (generic) n.name = 'Frame';
+                    doc.set(n, 'fills', paintOf('#ffffff'));
+                doc.set(n, 'clip', true);
+                if (generic) doc.set(n, 'name', 'Frame');
             }
             else {
-                n.type = 'frame';
-                n.isSection = true;
-                n.layout = 'none';
-                n.clip = false;
-                n.fills = paintOf('#f1f0f4');
-                if (generic) n.name = 'Section';
+                doc.assign(n, { type: 'frame', isSection: true, layout: 'none', clip: false, fills: paintOf('#f1f0f4') });
+                if (generic) doc.set(n, 'name', 'Section');
             }
             doc.touch(n);
         }
@@ -18989,12 +18972,12 @@ function convertToSlot(n = activeNode()) {
         // Back to a normal frame: the slot property goes away with it.
         const pid = n.propBind.slot;
         transaction('Remove slot', () => {
-            delete n.propBind.slot;
+            doc.unset(n, ['propBind', 'slot']);
             if (!Object.keys(n.propBind).length)
-                delete n.propBind;
-            holder.cprops = slotPropsWithout(cpropsOf(holder), pid);
+                doc.unset(n, 'propBind');
+            doc.set(holder, 'cprops', slotPropsWithout(cpropsOf(holder), pid));
             if (!holder.cprops.length)
-                delete holder.cprops;
+                doc.unset(holder, 'cprops');
             doc.touch(n);
             doc.touch(holder);
         });
@@ -19004,7 +18987,7 @@ function convertToSlot(n = activeNode()) {
     const name = uniqueSlotName(n.name, taken);
     const p = newSlotProp(uid(), name);
     transaction('Convert to slot', () => {
-        holder.cprops = [...cpropsOf(holder), p];
+        doc.set(holder, 'cprops', [...cpropsOf(holder), p]);
         bindLayer(holder, p, n.id);
         doc.touch(holder);
         doc.touch(n);
@@ -19023,8 +19006,7 @@ function createMultipleComponents() {
         return;
     }
     transaction('Create multiple components', () => { for (const n of rs) {
-        n.component = true;
-        n.isInstance = false;
+        doc.assign(n, { component: true, isInstance: false });
         doc.touch(n);
     } });
     toast(`${rs.length} main component${rs.length === 1 ? '' : 's'} created.`);
@@ -19048,7 +19030,7 @@ document.addEventListener('change', e => {
         return;
     }
     if (v !== n.name)
-        transaction('Rename layer', () => { n.name = v; doc.touch(n); });
+        transaction('Rename layer', () => { doc.set(n, 'name', v); doc.touch(n); });
 });
 document.addEventListener('keydown', e => {
     if (!e.target.matches?.('[data-rename-inline]'))
@@ -19119,7 +19101,7 @@ function moveVariantValue(set, prop, from, to) {
     transaction('Reorder variant values', () => {
         const [v] = vals.splice(from, 1);
         vals.splice(to, 0, v);
-        (set.valueOrder ||= {})[prop] = vals;
+        doc.set(set, 'valueOrder', { ...(set.valueOrder || {}), [prop]: vals });
         doc.touch(set);
     });
 }
@@ -19405,12 +19387,12 @@ function addVariant(comp) {
         let k = setVariants(set).filter(v => v !== copy).length + 1, val = `Variant ${k}`;
         while (variantValues(set, first).includes(val))
             val = `Variant ${++k}`;
-        copy.variant[first] = val;
+        doc.set(copy, ['variant', first], val);
         for (const p of props)
             if (copy.variant[p] === undefined)
-                copy.variant[p] = 'Default';
+                doc.set(copy, ['variant', p], 'Default');
         renameVariants(set);
-        set.name = set.name || comp.name;
+        doc.set(set, 'name', set.name || comp.name);
         layoutVariantSet(set);
         created = copy;
     });
@@ -19427,7 +19409,7 @@ function addVariantProp(comp) {
         while (existing.includes(name))
             name = `Property ${++k}`;
         for (const v of setVariants(set)) {
-            v.variant = { ...(v.variant || {}), [name]: 'Default' };
+            doc.set(v, 'variant', { ...(v.variant || {}), [name]: 'Default' });
         }
         renameVariants(set);
     });
@@ -19440,7 +19422,7 @@ function removeVariantProp(comp, prop) {
         for (const v of setVariants(set)) {
             const next = { ...(v.variant || {}) };
             delete next[prop];
-            v.variant = next;
+            doc.set(v, 'variant', next);
         }
         renameVariants(set);
     });
@@ -19459,7 +19441,7 @@ function renameVariantProp(comp, oldName, newName) {
             const next = {};
             for (const [k, x] of Object.entries(v.variant || {}))
                 next[k === oldName ? newName : k] = x;
-            v.variant = next;
+            doc.set(v, 'variant', next);
         }
         renameVariants(set);
     });
@@ -19470,7 +19452,7 @@ function setVariantValue(comp, prop, value) {
     value = String(value).trim();
     if (!set || !value)
         return;
-    transaction('Set variant value', () => { comp.variant = { ...(comp.variant || {}), [prop]: value }; renameVariants(set); });
+    transaction('Set variant value', () => { doc.set(comp, 'variant', { ...(comp.variant || {}), [prop]: value }); renameVariants(set); });
 }
 // ===== component properties: text, boolean, instance swap, slot + nested instances =====
 // Definitions live on the property holder (the component set, or a standalone main component) in `cprops`.
@@ -19505,6 +19487,8 @@ function chainComponent(x, idx = null) {
 }
 function cpropsOf(holder) { return holder?.cprops || []; }
 function findCprop(holder, pid) { return cpropsOf(holder).find(p => p.id === pid) || null; }
+/** Writes one value of a property of a holder through the document. */
+function setCprop(holder, p, key, value) { doc.set(holder, ['cprops', cpropsOf(holder).indexOf(p), key], value); }
 // Value of a property for a bound layer: the nearest instance above it (then the main components it
 // comes from) that sets the property wins.
 function propValueFor(n, pid, pmap, idx) {
@@ -19598,21 +19582,21 @@ function boundLayers(holder, p) { return holderLayers(holder).filter(n => n.prop
 function bindLayer(holder, p, layerId) {
     const field = CPROP_FIELD[p.type];
     for (const n of boundLayers(holder, p)) {
-        delete n.propBind[field];
+        doc.unset(n, ['propBind', field]);
         if (!Object.keys(n.propBind).length)
-            delete n.propBind;
+            doc.unset(n, 'propBind');
         doc.touch(n);
     }
     const n = layerId && allNodes().find(x => x.id === layerId);
     if (!n)
         return;
-    n.propBind = { ...(n.propBind || {}), [field]: p.id };
+    doc.set(n, 'propBind', { ...(n.propBind || {}), [field]: p.id });
     if (p.type === 'text')
-        p.def = n.text ?? '';
+        setCprop(holder, p, 'def', n.text ?? '');
     else if (p.type === 'boolean')
-        n.visible = p.def !== false;
+        doc.set(n, 'visible', p.def !== false);
     else if (p.type === 'instance')
-        p.def = chainComponent(n)?.id || null;
+        setCprop(holder, p, 'def', chainComponent(n)?.id || null);
     doc.touch(n);
 }
 // Instance-swap picker: the same searchable, grouped list as the variable picker (page ≙ library, name path ≙ group).
@@ -19867,18 +19851,15 @@ function swapNestedNode(y, targetId) {
     const gone = new Set(pageTree(page, y.id).map(n => n.id));
     doc.discard(gone, page);
     if (y.swapOf && originalComp?.id === target.id) {
-        y.sourceId = y.swapOf;
-        delete y.swapOf;
-        y.isInstance = false;
+        doc.set(y, 'sourceId', y.swapOf);
+        doc.unset(y, 'swapOf');
+        doc.set(y, 'isInstance', false);
     }
     else if (y.isInstance && !y.swapOf && idx.get(y.sourceId)?.component)
-        y.sourceId = target.id; // a real instance, e.g. the nested instance inside the main component
-    else {
-        y.swapOf = y.swapOf || y.sourceId;
-        y.sourceId = target.id;
-        y.isInstance = true;
-    }
-    y.overrides = {};
+        doc.set(y, 'sourceId', target.id); // a real instance, e.g. the nested instance inside the main component
+    else
+        doc.assign(y, { swapOf: y.swapOf || y.sourceId, sourceId: target.id, isInstance: true });
+    doc.set(y, 'overrides', {});
     doc.refresh();
     doc.touch(y);
     return true;
@@ -19902,7 +19883,7 @@ function addComponentProp(n, type) {
     // Bind to the selected layer when it fits, otherwise the first candidate (like Figma's create flow).
     const cands = layerCandidates(holder, type), sel = selected().find(s => cands.includes(s));
     transaction(`Add ${CPROP_LABEL[type].toLowerCase()} property`, () => {
-        holder.cprops = [...cpropsOf(holder), p];
+        doc.set(holder, 'cprops', [...cpropsOf(holder), p]);
         if (type !== 'boolean')
             bindLayer(holder, p, (sel || cands[0])?.id);
         doc.touch(holder);
@@ -19914,15 +19895,15 @@ function setPropDefault(holder, pid, value) {
     if (!p)
         return;
     transaction('Change property default', () => {
-        p.def = value;
+        setCprop(holder, p, 'def', value);
         for (const n of boundLayers(holder, p)) {
             if (p.type === 'text') {
-                n.text = String(value);
+                doc.set(n, 'text', String(value));
                 if (n.type === 'text')
-                    n.autoW ? hugText(n) : n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+                    n.autoW ? doc.mutate(n, hugText) : doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
             }
             else if (p.type === 'boolean')
-                n.visible = !!value;
+                doc.set(n, 'visible', !!value);
             else if (p.type === 'instance' && value)
                 swapNestedNode(n, value);
             doc.touch(n);
@@ -19936,12 +19917,12 @@ function removeComponentProp(holder, pid) {
         return;
     transaction('Delete property', () => {
         bindLayer(holder, p, null);
-        holder.cprops = cpropsOf(holder).filter(x => x.id !== pid);
+        doc.set(holder, 'cprops', cpropsOf(holder).filter(x => x.id !== pid));
         for (const n of allNodes())
             if (n.propValues && Object.hasOwn(n.propValues, pid)) {
                 const next = { ...n.propValues };
                 delete next[pid];
-                n.propValues = next;
+                doc.set(n, 'propValues', next);
             }
         doc.touch(holder);
     });
@@ -19952,13 +19933,13 @@ function setInstanceProp(owner, pid, value) {
     if (!p)
         return;
     transaction(`Change ${p.name}`, () => {
-        owner.propValues = { ...(owner.propValues || {}), [pid]: value };
+        doc.set(owner, 'propValues', { ...(owner.propValues || {}), [pid]: value });
         const page = pageOfNode(owner.id), field = CPROP_FIELD[p.type];
         for (const y of page ? pageTree(page, owner.id).filter(y => y.propBind?.[field] === pid) : []) {
             if (p.type === 'instance')
                 swapNestedNode(y, value);
             else if (y.overrides)
-                delete y.overrides[field]; // a property change replaces a direct edit of the same field
+                doc.unset(y, ['overrides', field]); // a property change replaces a direct edit of the same field
         }
         doc.touch(owner);
     });
@@ -20058,12 +20039,12 @@ function openFloatingPop(anchor, state) {
         else if (ev.target.closest('[data-cp-pref-add]')) {
             const { holderId, pid } = cpropPop, holder = allNodes().find(n => n.id === holderId), p = holder && findCprop(holder, pid);
             if (p)
-                openAddInstances(null, { anchor: ev.target.closest('[data-cp-pref-add]'), pick: id => { transaction('Add preferred instance', () => { p.preferred = slotPreferredWith(p, id); doc.touch(holder); }); renderCpropPop(); } });
+                openAddInstances(null, { anchor: ev.target.closest('[data-cp-pref-add]'), pick: id => { transaction('Add preferred instance', () => { setCprop(holder, p, 'preferred', slotPreferredWith(p, id)); doc.touch(holder); }); renderCpropPop(); } });
         }
         else if (ev.target.closest('[data-cp-pref-del]')) {
             const { holderId, pid } = cpropPop, holder = allNodes().find(n => n.id === holderId), p = holder && findCprop(holder, pid), id = ev.target.closest('[data-cp-pref-del]').dataset.cpPrefDel;
             if (p) {
-                transaction('Remove preferred instance', () => { p.preferred = slotPreferredWithout(p, id); doc.touch(holder); });
+                transaction('Remove preferred instance', () => { setCprop(holder, p, 'preferred', slotPreferredWithout(p, id)); doc.touch(holder); });
                 renderCpropPop();
             }
         }
@@ -20082,7 +20063,7 @@ function openFloatingPop(anchor, state) {
             transaction('Expose nested instance', () => {
                 const list = new Set(holder.exposedNested || []);
                 t.checked ? list.add(id) : list.delete(id);
-                holder.exposedNested = [...list];
+                doc.set(holder, 'exposedNested', [...list]);
                 doc.touch(holder);
             });
         }
@@ -20093,15 +20074,15 @@ function openFloatingPop(anchor, state) {
             if (t.matches('[data-cp-name]')) {
                 const v = t.value.trim();
                 if (v)
-                    transaction('Rename property', () => { p.name = v; doc.touch(holder); });
+                    transaction('Rename property', () => { setCprop(holder, p, 'name', v); doc.touch(holder); });
             }
             else if (t.matches('[data-cp-layer]'))
                 transaction('Bind property', () => { bindLayer(holder, p, t.value); doc.touch(holder); });
             else if (t.matches('[data-cp-desc]'))
-                transaction('Slot description', () => { p.desc = t.value; doc.touch(holder); });
+                transaction('Slot description', () => { setCprop(holder, p, 'desc', t.value); doc.touch(holder); });
             else if (t.matches('[data-cp-min], [data-cp-max]')) {
                 const kind = t.matches('[data-cp-max]') ? 'max' : 'min', v = slotLimitFrom(t.value, kind);
-                transaction('Slot limits', () => { p[kind] = v; doc.touch(holder); });
+                transaction('Slot limits', () => { setCprop(holder, p, kind, v); doc.touch(holder); });
             }
             else if (t.matches('[data-cp-opt]'))
                 transaction('Slot settings', () => { Object.assign(p, slotOptionPatch(t.dataset.cpOpt, t.checked)); doc.touch(holder); });
@@ -20328,13 +20309,13 @@ function keepRootAcrossSwap(inst, fn) {
         if (!s0)
             continue;
         for (const [k, v] of Object.entries(s0.keep)) {
-            n[k] = k === 'vars' ? { ...n.vars, ...structuredClone(v) } : structuredClone(v);
-            (n.overrides ||= {})[k] = structuredClone(n[k]);
+            doc.set(n, k, k === 'vars' ? { ...n.vars, ...structuredClone(v) } : structuredClone(v));
+            doc.override(n, { [k]: structuredClone(n[k]) });
         }
         for (const [k, v] of Object.entries(s0.ov || {}))
             if (!SWAP_SKIP_OV.has(k) && !(k in s0.keep)) {
-                n[k] = structuredClone(v);
-                (n.overrides ||= {})[k] = structuredClone(v);
+                doc.set(n, k, structuredClone(v));
+                doc.override(n, { [k]: structuredClone(v) });
             }
         doc.touch(n);
     }
@@ -24122,12 +24103,12 @@ document.addEventListener('click', e => {
     }
     const vis = e.target.closest('[data-visibility]');
     if (vis) {
-        transaction('Toggle layer visibility', () => { const n = doc.get(vis.dataset.visibility); n.visible = !n.visible; doc.touch(n); });
+        transaction('Toggle layer visibility', () => { const n = doc.get(vis.dataset.visibility); doc.set(n, 'visible', !n.visible); doc.touch(n); });
         return;
     }
     const lock = e.target.closest('[data-lock]');
     if (lock) {
-        transaction('Toggle layer lock', () => { const n = doc.get(lock.dataset.lock); n.locked = !n.locked; doc.touch(n); });
+        transaction('Toggle layer lock', () => { const n = doc.get(lock.dataset.lock); doc.set(n, 'locked', !n.locked); doc.touch(n); });
         return;
     }
     const layer = e.target.closest('[data-layer]');
@@ -24147,7 +24128,7 @@ document.addEventListener('click', e => {
                 }
                 const span = document.querySelector(`[data-layer="${id}"] .layer-name`);
                 if (span)
-                    inlineRename(span, n.name, name => transaction('Rename layer', () => { n.name = name; doc.touch(n, { keys: ['name'] }); }));
+                    inlineRename(span, n.name, name => transaction('Rename layer', () => { doc.set(n, 'name', name); doc.touch(n, { keys: ['name'] }); }));
             }
             return;
         }
@@ -24869,19 +24850,15 @@ function srReplace(all) {
             else {
                 const next = String(n.name ?? '').replace(srRegex(q, true), () => rep);
                 if (next !== n.name) {
-                    n.name = next;
+                    doc.set(n, 'name', next);
                     changedHere = true;
                 }
             }
             if (!changedHere)
                 continue;
-            n.version = (n.version || 0) + 1;
-            if (n.sourceId) {
-                n.overrides ||= {};
-                for (const k of ['text', 'spans', 'name', 'w', 'h'])
-                    if (n[k] !== undefined)
-                        n.overrides[k] = structuredClone(n[k]);
-            }
+            doc.set(n, 'version', (n.version || 0) + 1);
+            if (n.sourceId)
+                doc.override(n, Object.fromEntries(['text', 'spans', 'name', 'w', 'h'].filter(k => n[k] !== undefined).map(k => [k, structuredClone(n[k])])));
             changedCount++;
         }
         doc.touch();
@@ -25038,7 +25015,7 @@ function renameOnCanvas(n) {
         const v = input.value.trim();
         input.remove();
         if (ok && v && v !== n.name)
-            transaction('Rename layer', () => { n.name = v; doc.touch(n); });
+            transaction('Rename layer', () => { doc.set(n, 'name', v); doc.touch(n); });
         overlay.focus({ preventScroll: true });
     };
     input.addEventListener('keydown', ev => {

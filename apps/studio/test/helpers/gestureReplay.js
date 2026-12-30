@@ -14,11 +14,13 @@ const FUNCTIONS = ['localMatrix', 'isAutoLayout', 'textModeOf', 'xyForTopLeft', 
     'detachStopVar', 'detachFillVar', 'editFill', 'setFillType', 'syncStrokePaint',
     'setPaint', 'writePaint', 'paintPath', 'unshiftFill', 'pickerFillOf', 'fillsOfPicker', 'ensureStrokeFill', 'chooseFillImage', 'scApply', 'scSetColor', 'scBind', 'scDetach',
     'toggleStroke', 'pkAddStop', 'pkRemoveStop', 'pkRotateGradient', 'moveGradientStop', 'closeFillPicker',
+    'setOfNode', 'variantProps', 'variantName', 'variantValues', 'renameVariants', 'addVariantProp', 'removeVariantProp', 'renameVariantProp', 'moveVariantValue', 'setVariantValue',
+    'detachNodeTree', 'cpropsOf', 'findCprop', 'setCprop', 'holderLayers', 'boundLayers', 'bindLayer', 'setPropDefault', 'removeComponentProp', 'setInstanceProp', 'chainComponent', 'propHolderOf', 'resetSelectedOverrides',
     'node', 'enableAutoLayout', 'removeAutoLayout', 'reorderDrag', 'nestNodesInside', 'reparentNode', 'applyDrop', 'dropTargetFor', 'placeAmongChildren', 'blockOf', 'moveToLastChild', 'placeCopiesAfter',
     'groupSelection', 'ungroupSelection', 'unframeSelection', 'reorder', 'boxOf', 'union', 'setLayoutSetting', 'setLayoutMode', 'lyEach', 'insideInstance',
     'setTextMode', 'typoSelectedText', 'typoAttach', 'typoDetach', 'remeasureText', 'writeTypography', 'writeBound', 'applyVariables', 'varStore', 'varItem', 'varColl', 'nodeMode', 'varValue',
     'pickFont', 'finishText', 'writeBackCanvasText', 'isTemplateLayer', 'replaceInText', 'bindVariable', 'bindVariableOn', 'detachVariable', 'repairBoundStroke'];
-const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS', 'TYPOGRAPHY_FIELDS', 'STROKE_PROPS'];
+const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS', 'TYPOGRAPHY_FIELDS', 'STROKE_PROPS', 'CPROP_FIELD'];
 
 function cut(src, name) {
     const head = src.indexOf(`\nfunction ${name}(`) + 1;
@@ -45,7 +47,7 @@ export function gestureReplay(nodes, { source = studio(), guarded = !process.env
     const touched = [];
     const doc = {
         ...guardedWrites,
-        data: { variables: variables ?? { collections: [], items: [] } },
+        data: { variables: variables ?? { collections: [], items: [] }, get pages() { return [hold(sheet)]; } },
         get page() { return hold(sheet); },
         get nodes() { return hold(sheet.nodes); },
         get: id => byId.get(id),
@@ -87,7 +89,7 @@ export function gestureReplay(nodes, { source = studio(), guarded = !process.env
         hasRadii: core.hasRadii, colSpanPatch: v => v, clampMM: (n, dim, v) => Math.min(Math.max(v, n[dim === 'w' ? 'minW' : 'minH'] ?? -Infinity), n[dim === 'w' ? 'maxW' : 'maxH'] ?? Infinity),
         moveFillKeys: core.moveFillKeys, remapFillKeys: core.remapFillKeys, activeNode: () => doc.get([...state.selection][0]), noteNaturalSize: () => false, gradientStops: core.gradientStops, stopBindingKey: core.stopBindingKey, BLEND_MODES: core.BLEND_MODES, document: { getElementById: () => ({ click() {}, remove() {} }) },
         $: () => editor, componentById: () => null, varTargets: () => doc.roots([...state.selection]), renderer: {}, saveSoon() {}, closeFontPicker() {}, gfInfo: () => null, gfNearestWeight: w => w, gfLoadFace: async () => false, gfScanSoon() {}, gfRefresh() {},
-        WEIGHT_NUMBER: core.WEIGHT_NUMBER, parseStopKey: core.parseStopKey, isGradientFill: core.isGradientFill, fillParamType: core.fillParamType, withTopColor: core.withTopColor, topFillOf: core.topFillOf, getFills: core.getFills, fixBoundAxes: core.fixBoundAxes, setStrokeWeight: core.setStrokeWeight, restoreStrokePaint: core.restoreStrokePaint, typographyOf: core.typographyOf, variableValue: core.variableValue, attachedVars: core.attachedVars, detachedVars: core.detachedVars, nodeFieldsOf: core.nodeFieldsOf, variantValues: () => [], parentSetOf: () => null, literalTargetsOf: () => ({ target: {} }), fxDefaults: type => ({ type, visible: true, radius: 4 }), getEffects: () => [], clamp: (v, a, b) => Math.min(b, Math.max(a, v)), hex6: v => v, closeFillPicker() {}, closeFxWindow() {}, renderInspector() {}, cornersOpen: new Set(), RECT_LIKE: ['rect', 'frame'], pictureTarget: () => null,
+        WEIGHT_NUMBER: core.WEIGHT_NUMBER, parseStopKey: core.parseStopKey, isGradientFill: core.isGradientFill, fillParamType: core.fillParamType, withTopColor: core.withTopColor, topFillOf: core.topFillOf, getFills: core.getFills, fixBoundAxes: core.fixBoundAxes, setStrokeWeight: core.setStrokeWeight, restoreStrokePaint: core.restoreStrokePaint, typographyOf: core.typographyOf, variableValue: core.variableValue, attachedVars: core.attachedVars, detachedVars: core.detachedVars, nodeFieldsOf: core.nodeFieldsOf, detachBehavior: core.detachBehavior, setVariants: set => doc.children(set.id).filter(x => x.component), allNodes: () => sheet.nodes.map(hold), pageTree: (page, id) => doc.descendants(id), pageOfNode: () => doc.page, parentSetOf: n => (n?.parentId && byId.get(n.parentId)?.componentSet ? byId.get(n.parentId) : null), componentIndex: () => new Map(sheet.nodes.map(n => [n.id, hold(n)])), literalTargetsOf: () => ({ target: {} }), fxDefaults: type => ({ type, visible: true, radius: 4 }), getEffects: () => [], clamp: (v, a, b) => Math.min(b, Math.max(a, v)), hex6: v => v, closeFillPicker() {}, closeFxWindow() {}, renderInspector() {}, cornersOpen: new Set(), RECT_LIKE: ['rect', 'frame'], pictureTarget: () => null,
         invalidate() {}, renderLayoutSettings() {}, paintOf: core.paintOf, uid: () => `new-${(serial += 1)}`,
         bindType: prop => (['w', 'h', 'fontSize', 'fontWeight', 'letterSpacing', 'rTL', 'padH', 'stroke'].includes(prop) || prop.startsWith('fills.') || prop === 'typography'), BEHAVIOR_TEMPLATES: core.TEMPLATES,
         setPaint() {}, setStrokeSide() {}, applyLayout() {}, measureCanvas: { getContext: () => ({ measureText: t => ({ width: t.length * 6 }) }) }, fontSpec: () => ''

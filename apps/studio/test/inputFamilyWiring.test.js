@@ -18,7 +18,7 @@ test('applyLiteralFields gives the text layers of a multiline control their min 
     const fields = body('applyLiteralFields');
     assert.ok(fields.includes('multilineLayerBounds(template, props, layer)'), 'the rows bounds are written (the engine reads the line height)');
     assert.ok(fields.includes('template.control?.multiline'), 'only for a template with a multiline control');
-    assert.ok(fields.includes('layer.minH = minH') && fields.includes('layer.maxH = maxH'), 'min and max height of the value and placeholder layers');
+    assert.ok(fields.includes('doc.assign(layer, { minH, maxH })'), 'min and max height of the value and placeholder layers');
     const sync = body('syncInstance');
     assert.ok(sync.indexOf('applyManagedTextBindings(') < sync.indexOf('applyLiteralFields('), 'the layers are bound (their line height is a px) before the box is measured from them');
 });
