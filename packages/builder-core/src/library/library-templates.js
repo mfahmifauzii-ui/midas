@@ -1,5 +1,6 @@
 // A published master of a behaviour template (Generate Design System) is not a drawing: it is published as the component "Generate code" writes,
 // with every prop of its template, its states, its interaction and its own stylesheet.
+import { compactModeRules } from './compact-css.js';
 import { componentNameOf, generateComponent } from '../behavior-engine/codegen.js';
 import { TEMPLATES } from '../behavior-engine/registry.js';
 import { DESIGN_SYSTEM_PAGES } from '../behavior-engine/design-system-pages.js';
@@ -217,7 +218,7 @@ export function templateComponents(published, publishedVariables) {
     const files = {}, css = [], components = new Map();
     for (const [key, b] of built) {
         for (const [file, text] of Object.entries(b.files)) {
-            if (file.endsWith('.css')) { css.push(themedByAncestor(text)); continue; }
+            if (file.endsWith('.css')) { css.push(themedByAncestor(compactModeRules(text))); continue; }
             files[`src/templates/${file}`] = text.replace(/^import '\.\/[\w-]+\.css';\n/gm, '');
         }
         const source = b.files[`${b.name}.tsx`];
