@@ -50,7 +50,7 @@ Numbers are kept from the first plan; the **order of work is 3, 4, 5, 7, 6** (eg
 | 1 | Paint model and stroke pipeline | Done (2026-11-13) |
 | 2 | Tauri shell | Not active: the code exists, not run for a long time (2026-12-23) |
 | 3 | Document model, commands, undo, sync and layout | **In progress**: 3a done, 3b next |
-| 4 | Variables, tokens, templates, auto design system | Not started |
+| 4 | Variables, tokens, templates, auto design system | 4a: core built and measured, not wired (2026-12-30); waits for 3b |
 | 5 | Canvas renderer (wgpu) and text engine | Not started |
 | 7 | Panels in egui | Not started |
 | 6 | Play compiler | Not started |
@@ -99,6 +99,38 @@ Risks: `midas.js` mutates plain objects everywhere, so 3b is migrated by area (g
 | 4a Tokens | Variables, modes, aliases, `resolveTokens` with a kept index | Same results on the fixtures; faster than `tokens.js` |
 | 4b Templates | Templates become data files (JSON) read by both sides | The export and Play output hashes are unchanged |
 | 4c Generator | Anatomy, instances, Auto Fix, diagnostics, Generate Design System, base import | Same document as the JS generator for every template |
+
+### 4a status (2026-12-30): built in the core, not wired
+
+`crates/midas-core/src/tokens.rs` holds the resolver (`Store` built once from the variables, `Template`, `resolve`, `token_value`), with unit tests. It has no WASM binding and no caller; `tokens.js` is unchanged and is still the only implementation the product runs.
+
+Measured headless in Node 24 on a generated Design System (112 templates, 2,328 variables, 186 collections, 959 instances), through a temporary `TokenStore` binding (`new(variables)`, `template(schema)`, `resolve(id, binding, modes)`, JSON text both ways):
+
+| | Time |
+|---|---|
+| Results against `resolveTokens`, 25,276 calls (every mode combination of each instance, both themes) | 0 differences |
+| 959 resolves, JS with a kept index | 59 to 61 ms (about 62 us each) |
+| 959 resolves, Rust with a kept store, bridge included, `opt-level = 3` | 25 ms (about 26 us each); 31 to 34 ms at the workspace's `opt-level = "s"` |
+| Building the lookups: `indexItems` (JS) | 1.1 ms |
+| Loading the store (stringify 450 KB and parse) | 16 ms (`opt-level = 3`), 22 ms (`"s"`) |
+| JS with memoised names and a `Map` for alias targets (a reference, not kept) | 45 ms |
+
+The builds were not run through `wasm-opt` (see below).
+
+**Why it is not wired.** Rust is faster only while the store is kept. Nothing tells builder-core when the variables change: the studio mutates them in place, and no variables revision exists. A store would then be loaded per operation, which costs more than it saves:
+
+- A one-layer read (the Behavior panel, a canvas preview, a pinned part) goes from about 1.2 ms to 17 ms.
+- Generate code makes 32,457 resolves for the 112 masters, a median of 75 per component. A load pays off from about 450 calls, so loading per component is slower than JS.
+
+**What wiring needs.**
+
+1. 3b: variable writes are commands, so the core's store is updated by diffs instead of reloaded.
+2. The canvas and Play's node overrides read variables through `variableValue` and `typographyOf`; they move to the same store in the same stage, so typography has one implementation.
+3. `opt-level = 3` for `midas-core`.
+
+Until then a change in `tokens.js`, `typography.js` or `shadowCss` must be made in `tokens.rs` too, or the module deleted.
+
+**Found on the way.** Play (`prototype/dom-tree.js`) calls `previewOf` without an index, so each instance builds `indexItems` again (1.1 ms each, about 1 s for 959 instances). Passing one index per `toDomTree` call would remove that in JS; not changed here.
 
 The CSS and TSX emitters stay in JS and read the Rust model through the mirror. Moving them is a separate decision.
 

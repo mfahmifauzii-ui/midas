@@ -4,6 +4,7 @@ pub mod geom;
 pub mod json;
 pub mod paint;
 pub mod stroke;
+pub mod tokens;
 
 /// The version of the core.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
