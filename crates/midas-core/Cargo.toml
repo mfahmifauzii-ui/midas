@@ -7,8 +7,10 @@ license.workspace = true
 publish = false
 
 [dependencies]
+indexmap = "2"
 kurbo = "0.13"
 linesweeper = "0.4"
+ryu-js = "1"
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]

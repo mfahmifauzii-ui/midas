@@ -1,5 +1,7 @@
-//! Midas core: the paint model and the stroke geometry. Pure Rust, no bindings (see `midas-wasm` for the WASM ones).
+//! Midas core: the document model, the paint model and the stroke geometry. Pure Rust, no bindings (see `midas-wasm` for the WASM ones).
+pub mod document;
 pub mod geom;
+pub mod json;
 pub mod paint;
 pub mod stroke;
 
