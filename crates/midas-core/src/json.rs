@@ -2,10 +2,11 @@
 //! accepts, `stringify` writes what `JSON.stringify` writes (number text, string escapes, key order with the array-index keys first), and a
 //! string holding a lone surrogate, which a Rust `String` cannot, is kept as its UTF-16 units.
 use indexmap::IndexMap;
+use rustc_hash::FxBuildHasher;
 use std::fmt::Write;
 
 /// An object's members in the order JavaScript would hold them (index keys aside: the writer puts those first).
-pub type Object = IndexMap<String, Value>;
+pub type Object = IndexMap<String, Value, FxBuildHasher>;
 
 /// One JSON value.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,7 +26,7 @@ const MAX_DEPTH: usize = 512;
 
 /// The value of a JSON text, or where it stops being one.
 pub fn parse(text: &str) -> Result<Value, String> {
-    let mut p = Parser { text, at: 0, depth: 0 };
+    let mut p = Parser { text, at: 0, depth: 0, members: Vec::new() };
     let value = p.value()?;
     p.space();
     if p.at < text.len() {
@@ -38,6 +39,8 @@ struct Parser<'a> {
     text: &'a str,
     at: usize,
     depth: usize,
+    /// The members of the objects still open, innermost last.
+    members: Vec<(String, Value)>,
 }
 
 /// A string being read: text, until a lone surrogate makes it units.
@@ -117,9 +120,9 @@ impl Parser<'_> {
     }
 
     fn object(&mut self) -> Result<Value, String> {
-        let mut out = Object::new();
+        let from = self.members.len();
         if self.eat(b'}') {
-            return Ok(Value::Obj(out));
+            return Ok(Value::Obj(Object::default()));
         }
         loop {
             self.space();
@@ -131,8 +134,11 @@ impl Parser<'_> {
                 return Err(self.fail("no colon"));
             }
             let value = self.value()?;
-            out.insert(key, value);
+            self.members.push((key, value));
             if self.eat(b'}') {
+                // The map is made once at its size; a repeated key keeps its first place and its last value, as in JavaScript.
+                let mut out = Object::with_capacity_and_hasher(self.members.len() - from, FxBuildHasher);
+                out.extend(self.members.drain(from..));
                 return Ok(Value::Obj(out));
             }
             if !self.eat(b',') {

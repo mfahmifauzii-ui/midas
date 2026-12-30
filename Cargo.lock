@@ -1960,6 +1960,7 @@ dependencies = [
  "indexmap 2.14.2",
  "kurbo",
  "linesweeper",
+ "rustc-hash",
  "ryu-js",
  "serde",
  "serde_json",

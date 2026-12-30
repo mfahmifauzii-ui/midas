@@ -49,7 +49,7 @@ Numbers are kept from the first plan; the **order of work is 3, 4, 5, 7, 6** (eg
 | 0 | Rust workspace, WASM bridge, build scripts | Done |
 | 1 | Paint model and stroke pipeline | Done (2026-11-13) |
 | 2 | Tauri shell | Not active: the code exists, not run for a long time (2026-12-23) |
-| 3 | Document model, commands, undo, sync and layout | **Next** |
+| 3 | Document model, commands, undo, sync and layout | **In progress**: 3a done, 3b next |
 | 4 | Variables, tokens, templates, auto design system | Not started |
 | 5 | Canvas renderer (wgpu) and text engine | Not started |
 | 7 | Panels in egui | Not started |
@@ -74,11 +74,21 @@ The heaviest logic phase. Each stage ships alone.
 
 | Stage | Scope | Done when |
 |---|---|---|
-| 3a Model | Typed nodes, pages, variables, components and behaviour data in Rust; load and save | `testing.midas`, the generated Design System and the fixtures round-trip byte for byte; an unknown behaviour version fails with the same error |
+| 3a Model (done 2026-12-30) | Typed nodes, pages, variables, components and behaviour data in Rust; load and save | `testing.midas`, the generated Design System and the fixtures round-trip byte for byte; an unknown behaviour version fails with the same error |
 | 3b Commands | Every write is a command (set, insert, move, delete, reorder); JS keeps a read mirror updated by diffs | No direct property write is left in `midas.js`; existing tests green |
 | 3c History | Transactions, undo and redo from command inverses | The JS history is deleted; agent ops are still one undo step |
 | 3d Sync | Component sync, instance overrides, commit scope, driven by the change set | Only changed subtrees are synced; a resize or style edit no longer syncs the whole page |
 | 3e Layout | Auto layout, grid, hug and fill; text sizes measured in JS and passed in | Incremental layout of the changed subtree; same geometry as today (parity suites of the touched components) |
+
+### 3a as built (2026-12-30)
+
+- `midas-core` `json` reads and writes JSON as `JSON.parse` and `JSON.stringify` do (number text, escapes, lone surrogates, index keys first). `document` is the typed model: `Document`, `Page`, `Node`, `NodeBehavior`, `Variables`, `Collection`, `Mode`, `Variable`, `DocumentBehavior`. A record keeps unmodelled members, and a member of another type, in place.
+- Kept as plain JSON: paints, effects, spans, points, contours, prototype, overrides, vars, varModes, variable values, behaviour props and Custom templates. A stage that reads one types it then.
+- `testing.midas`, `scripts/fixtures/*.midas` and a generated Design System (2.8 MB, 3,795 nodes) round-trip byte for byte.
+- Refused on load, in the JS words: a `behavior` version that is not 2 (node or document) and a `behavior` that is not an object. The rules that need template schemas stay in `assertBehaviorData` (4b). Rust reports the first version error even where an earlier node has a schema-rule error that JS would report first.
+- The studio still loads and saves in JS (no JS deleted yet): the WASM `document_round_trip` exists for the tests only. 3b makes the Rust document the one that is written.
+- Time on the generated Design System, Node 24, median of 25 runs: `JSON.parse` + `JSON.stringify` 34 ms; WASM load + save 72 ms (native release: load 41 ms, save 11 ms). This is why principle 4 holds: the whole document never crosses the bridge on an edit.
+- Build note: binaryen's `wasm-opt` 108 on the PATH breaks the release build (the module fails to load: `WebAssembly.Table.set`); 123 works, as does a `--dev` build.
 
 Risks: `midas.js` mutates plain objects everywhere, so 3b is migrated by area (geometry, style, text, components), with the mirror read-only for a migrated area. Number formatting must match JS for the round trip.
 

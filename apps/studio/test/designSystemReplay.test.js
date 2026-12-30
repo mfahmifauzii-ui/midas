@@ -5,23 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as core from '@midas/builder-core';
-import { studioReplay } from './helpers/studioReplay.js';
+import { studioReplay, generatedDesignSystem as generate } from './helpers/studioReplay.js';
 
-const { TEMPLATES, BASE_SNAPSHOT, applyBasePlan, planFromSnapshot, DESIGN_SYSTEM_PAGE, behaviorProblem, validatePrototype } = core;
+const { TEMPLATES, DESIGN_SYSTEM_PAGE, behaviorProblem, validatePrototype } = core;
 
-/** The run as runDesignSystem makes it, on a new Design System page of a plain file, then the page is shown (switchPage). */
-function generate() {
-    const replay = studioReplay();
-    const { doc } = replay;
-    const page = { id: 'ds', name: DESIGN_SYSTEM_PAGE, nodes: [], parentId: null };
-    doc.data.pages.push(page);
-    const counts = { variables: 0, icons: 0, iconsPresent: 0, created: 0, present: 0, problems: 0 };
-    counts.variables += applyBasePlan(replay.varStore(), planFromSnapshot(BASE_SNAPSHOT), replay.stubs.uid).items;
-    replay.onPage(page.id, () => replay.buildDesignSystemPage(counts));
-    doc.data.pageId = page.id;
-    doc.refresh();
-    return { ...replay, page, counts };
-}
 const masterOf = (page, template) => page.nodes.find(n => n.component && n.behavior?.templateId === template.id);
 
 test('the run finishes for every registered template, and no toast reports a failure', () => {

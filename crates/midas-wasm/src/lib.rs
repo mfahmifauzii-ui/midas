@@ -2,7 +2,7 @@
 //!
 //! Every function takes and returns JSON text; a bad input throws a JS error. There is no logic here: the core is pure Rust, and the
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
-use midas_core::{geom, paint, stroke};
+use midas_core::{document, geom, paint, stroke};
 use wasm_bindgen::prelude::*;
 
 /// The version of the core the bridge loaded (the smoke test of the WASM bridge).
@@ -52,6 +52,18 @@ pub fn picture_extent(paint: &str, w: f64, h: f64, iw: Option<f64>, ih: Option<f
     picture_extent_json(paint, w, h, iw, ih).map_err(|e| JsError::new(&e))
 }
 
+/// A file's text loaded into the typed document model and saved again. A text that is no document, or `behavior` data of another
+/// version, is refused with the load error's words.
+pub fn document_round_trip_text(text: &str) -> Result<String, String> {
+    document::Document::load(text).map(|d| d.save()).map_err(|e| e.to_string())
+}
+
+/// Load and save of a document (see [`document_round_trip_text`]).
+#[wasm_bindgen]
+pub fn document_round_trip(text: &str) -> Result<String, JsError> {
+    document_round_trip_text(text).map_err(|e| JsError::new(&e))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,6 +71,12 @@ mod tests {
     #[test]
     fn version_is_the_core_version() {
         assert_eq!(core_version(), "0.1.0");
+    }
+
+    #[test]
+    fn a_document_round_trips_or_is_refused() {
+        assert_eq!(document_round_trip_text(r#"{"pages":[]}"#).unwrap(), r#"{"pages":[]}"#);
+        assert!(document_round_trip_text("{").unwrap_err().starts_with("JSON:"));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 // The bridge to the Rust core (crates/midas-core, built to ./pkg by scripts/build-core.mjs). The core is loaded once, when this module is first
 // imported, so every export below is synchronous: a top-level await, in Node (tests, the server) from the file next to this one, and in the
 // browser through the bundler's own URL for the .wasm. A failed load stops the import with the loader's error; there is no JS fallback.
-import init, { initSync, core_version, stroke_area, paint_layer, picture_extent } from './pkg/midas_core.js';
+import init, { initSync, core_version, stroke_area, paint_layer, picture_extent, document_round_trip } from './pkg/midas_core.js';
 
 if (typeof window === 'undefined' && typeof process !== 'undefined' && process.versions?.node) {
     // Node has no fetch for file: URLs; the bytes are read here and handed over.
@@ -99,4 +99,14 @@ export function paintLayer(paint, id, w, h, src = null) {
  */
 export function pictureExtent(paint, w, h, iw, ih) {
     return JSON.parse(picture_extent(JSON.stringify(paint), w, h, iw, ih));
+}
+
+/**
+ * A file's text loaded into the core's document model and saved again. Throws with the load error's message: not a document, or `behavior`
+ * data of another version (the words of `assertBehaviorData`).
+ * @param {string} text
+ * @returns {string}
+ */
+export function roundTripDocument(text) {
+    return document_round_trip(text);
 }

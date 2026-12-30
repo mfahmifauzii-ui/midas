@@ -138,3 +138,17 @@ export function studioReplay(extra = {}) {
     const fns = new Function('S', body)(scope);
     return { doc, toasts, stubs, ...fns };
 }
+
+/** The run as runDesignSystem makes it, on a new Design System page of a plain file, then the page is shown (switchPage). */
+export function generatedDesignSystem() {
+    const replay = studioReplay();
+    const { doc } = replay;
+    const page = { id: 'ds', name: core.DESIGN_SYSTEM_PAGE, nodes: [], parentId: null };
+    doc.data.pages.push(page);
+    const counts = { variables: 0, icons: 0, iconsPresent: 0, created: 0, present: 0, problems: 0 };
+    counts.variables += core.applyBasePlan(replay.varStore(), core.planFromSnapshot(core.BASE_SNAPSHOT), replay.stubs.uid).items;
+    replay.onPage(page.id, () => replay.buildDesignSystemPage(counts));
+    doc.data.pageId = page.id;
+    doc.refresh();
+    return { ...replay, page, counts };
+}
