@@ -8,8 +8,8 @@ const fn = name => { const at = src.indexOf('function ' + name + '('); const end
 
 test('the text editor, search and replace and the plugin setter write the edited text back to its prop', () => {
     assert.ok(fn('finishText').includes('writeBackCanvasText(n)'));
-    assert.ok(src.includes('    n.text = next;\n    writeBackCanvasText(n);'), 'search and replace');
-    assert.ok(src.includes('n.text = String(v);\n        writeBackCanvasText(n);'), 'the plugin characters setter');
+    assert.ok(src.includes('    doc.set(n, \'text\', next);\n    writeBackCanvasText(n);'), 'search and replace');
+    assert.ok(src.includes('doc.set(n, \'text\', String(v));\n        writeBackCanvasText(n);'), 'the plugin characters setter');
 });
 
 test('the write-back finds the layer by the same targets the prop-to-canvas write uses, and changes nothing a prop already holds', () => {

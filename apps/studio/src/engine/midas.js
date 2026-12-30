@@ -757,27 +757,17 @@ function setTextMode(mode) {
         for (const n of ts) {
             const keepFill = sizingOf(n, 'h') === 'fill';
             if (mode === 'auto-w') {
-                n.autoW = true;
-                n.layoutSizingH = 'hug';
-                n.layoutSizingV = 'hug';
+                doc.assign(n, { autoW: true, layoutSizingH: 'hug', layoutSizingV: 'hug' });
                 hugText(n);
             }
             else if (mode === 'auto-h') {
-                n.autoW = false;
-                n.layoutSizingH = keepFill ? 'fill' : 'fixed';
-                n.layoutSizingV = 'hug';
-                n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+                doc.assign(n, { autoW: false, layoutSizingH: keepFill ? 'fill' : 'fixed', layoutSizingV: 'hug' });
+                doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
             }
-            else {
-                n.autoW = false;
-                n.layoutSizingH = keepFill ? 'fill' : 'fixed';
-                n.layoutSizingV = 'fixed';
-            }
-            if (n.sourceId) {
-                n.overrides ||= {};
-                n.overrides.w = n.w;
-                n.overrides.h = n.h;
-            }
+            else
+                doc.assign(n, { autoW: false, layoutSizingH: keepFill ? 'fill' : 'fixed', layoutSizingV: 'fixed' });
+            if (n.sourceId)
+                doc.override(n, { w: n.w, h: n.h });
             doc.touch(n);
         }
     });
@@ -990,9 +980,9 @@ function writeTypography(n, style) {
         return false;
     let changed = false;
     const next = { fontFamily: style.fontFamily, fontSize: style.fontSize, fontWeight: WEIGHT_NUMBER[style.fontWeight], letterSpacing: style.letterSpacing };
-    for (const [k, v] of Object.entries(next)) if (n[k] !== v) { n[k] = v; changed = true; }
+    for (const [k, v] of Object.entries(next)) if (n[k] !== v) { doc.set(n, k, v); changed = true; }
     const ratio = clamp(style.lineHeight / style.fontSize, .05, 20);
-    if (n.lineHeight !== ratio) { n.lineHeight = ratio; changed = true; }
+    if (n.lineHeight !== ratio) { doc.set(n, 'lineHeight', ratio); changed = true; }
     return changed;
 }
 function writeBound(n, prop, val, type) {
@@ -1003,9 +993,9 @@ function writeBound(n, prop, val, type) {
         if (!fl || !isGradientFill(fl)) return false;
         const stops = gradientStops(fl);
         if (sm.k < 0 || sm.k >= stops.length || stops[sm.k].color === String(val)) return false;
-        fl.stops = stops.map((x, idx) => (idx === sm.k ? { ...x, color: String(val) } : x));
-        if (sm.k === 0) fl.color = String(val);
-        if (sm.k === stops.length - 1) fl.color2 = String(val);
+        doc.set(n, ['fills', sm.i, 'stops'], stops.map((x, idx) => (idx === sm.k ? { ...x, color: String(val) } : x)));
+        if (sm.k === 0) doc.set(n, ['fills', sm.i, 'color'], String(val));
+        if (sm.k === stops.length - 1) doc.set(n, ['fills', sm.i, 'color2'], String(val));
         return true;
     }
     const fm = /^fills\.(\d+)$/.exec(prop);
@@ -1014,8 +1004,8 @@ function writeBound(n, prop, val, type) {
         const i = +fm[1], fills = Array.isArray(n.fills) ? n.fills : null, fl = fills?.[i] ?? null;
         if (fl?.type === 'image' || fl?.color === String(val))
             return false;
-        if (fl) fl.color = String(val);
-        else if (i === 0) n.fills = withTopColor(fills ?? [], String(val));
+        if (fl) doc.set(n, ['fills', i, 'color'], String(val));
+        else if (i === 0) doc.set(n, 'fills', withTopColor(fills ?? [], String(val)));
         else return false;
         return true;
     }
@@ -1028,20 +1018,20 @@ function writeBound(n, prop, val, type) {
         if (kind === 'number') {
             const v = +val;
             if (!Number.isFinite(v) || fl[pm[2]] === v) return false;
-            fl[pm[2]] = v;
+            doc.set(n, ['fills', +pm[1], pm[2]], v);
             return true;
         }
         const v = String(val ?? '');
         if (!v || fl[pm[2]] === v) return false;
-        fl[pm[2]] = v;
+        doc.set(n, ['fills', +pm[1], pm[2]], v);
         return true;
     }
     const set = (k, v) => { if (n[k] === v)
-        return false; n[k] = v; return true; };
+        return false; doc.set(n, k, v); return true; };
     if (prop === 'effects') {
         if (!Array.isArray(val) || n.type === 'group' || (Array.isArray(n.effects) && JSON.stringify(n.effects) === JSON.stringify(val)))
             return false;
-        n.effects = structuredClone(val);
+        doc.set(n, 'effects', structuredClone(val));
         return true;
     }
     if (prop === 'fontWeight') {
@@ -1066,18 +1056,18 @@ function writeBound(n, prop, val, type) {
             if (!RECT_LIKE.includes(n.type))
                 return false;
             // A bound corner makes the node's corners its own (from its radius until then), so the corner is drawn and the radius reads Mixed.
-            if (!hasRadii(n)) n.radii = [n.radius ?? 0, n.radius ?? 0, n.radius ?? 0, n.radius ?? 0];
+            if (!hasRadii(n)) doc.set(n, 'radii', [n.radius ?? 0, n.radius ?? 0, n.radius ?? 0, n.radius ?? 0]);
             const idx = { rTL: 0, rTR: 1, rBR: 2, rBL: 3 }[prop], r = [...n.radii];
             v = Math.max(0, v);
             if (r[idx] === v)
                 return false;
             r[idx] = v;
-            n.radii = r;
+            doc.set(n, 'radii', r);
             return true;
         }
         if (prop === 'radius' && hasRadii(n)) {
             v = Math.max(0, v);
-            n.radii = [v, v, v, v];
+            doc.set(n, 'radii', [v, v, v, v]);
         }
         if (prop === 'padH') {
             v = Math.max(0, v);
@@ -1107,7 +1097,7 @@ function writeBound(n, prop, val, type) {
         const top = topFillOf(getFills(n));
         if (!top || top.color2 === String(val))
             return false;
-        top.color2 = String(val);
+        doc.set(n, ['fills', getFills(n).indexOf(top), 'color2'], String(val));
         return true;
     }
     if (type === 'string') {
@@ -1184,7 +1174,7 @@ function applyVariables(d) {
             if (prop.startsWith('vprop:')) {
                 const vi = items.get(id);
                 if (!vi) {
-                    delete n.vars[prop];
+                    doc.unset(n, ['vars', prop]);
                     touched.add(n);
                 }
                 else if (n.isInstance && applyVpropBinding(d, n, prop.slice(6), vi))
@@ -1193,7 +1183,7 @@ function applyVariables(d) {
             }
             const item = items.get(id);
             if (!item || !bindType(prop)) {
-                delete n.vars[prop];
+                doc.unset(n, ['vars', prop]);
                 touched.add(n);
                 continue;
             }
@@ -1217,19 +1207,13 @@ function applyVariables(d) {
             }
         }
         // A bound width or height is fixed, whatever the sizing was (a state swap may have bound it).
-        if (fixBoundAxes(n))
+        if (doc.mutate(n, fixBoundAxes))
             touched.add(n);
         if (!Object.keys(n.vars).length)
-            delete n.vars;
+            doc.unset(n, 'vars');
     }
-    for (const n of remeasure) {
-        if (n.autoW)
-            hugText(n);
-        else if (n.layoutSizingV === 'hug')
-            n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
-        else
-            n.h = Math.max(n.h, layoutText(n).height);
-    }
+    for (const n of remeasure)
+        remeasureText(n);
     for (const n of touched)
         d.touch(n);
 }
@@ -1462,7 +1446,7 @@ function openVarPicker(anchor, { type, types = null, exclude = null, current = n
  * variable is read in the layer's own modes, the same read that writes the stroke colour (applyVariables). */
 function repairBoundStroke(n) {
     const item = n.vars?.stroke ? varItem(n.vars.stroke) : null;
-    if (!item || !restoreStrokePaint(n, varValue(doc, item, n))) return false;
+    if (!item || !doc.mutate(n, x => restoreStrokePaint(x, varValue(doc, item, n)))) return false;
     doc.touch(n);
     return true;
 }
@@ -1472,15 +1456,15 @@ function bindVariable(prop, id) {
 /** Binds a variable to a property of each node (one undo step is the caller's). Also used by an agent's bindVariable op. */
 function bindVariableOn(nodes, prop, id) {
     for (const n of nodes) {
-        n.vars = { ...(n.vars || {}), [prop]: id };
+        doc.set(n, 'vars', { ...(n.vars || {}), [prop]: id });
         // One variable for all corners / both sides replaces the per-corner / per-side ones.
         for (const k of prop === 'radius' ? ['rTL', 'rTR', 'rBL', 'rBR'] : prop === 'padH' ? ['padL', 'padR'] : prop === 'padV' ? ['padT', 'padB'] : [])
-            delete n.vars[k];
+            doc.unset(n, ['vars', k]);
         if (prop === 'stroke' && !(n.strokeWidth > 0))
-            setStrokeWeight(n, 1);
+            doc.mutate(n, x => setStrokeWeight(x, 1));
         if (prop === 'stroke')
             repairBoundStroke(n);
-        fixBoundAxes(n);
+        doc.mutate(n, fixBoundAxes);
         doc.touch(n);
     }
 }
@@ -1488,20 +1472,16 @@ function detachVariable(prop) {
     transaction('Detach variable', () => {
         for (const n of varTargets()) {
             if (n.vars) {
-                delete n.vars[prop];
+                const unbind = (...keys) => keys.forEach(k => doc.unset(n, ['vars', k]));
+                unbind(prop);
                 if (prop === 'radius' && n.vars.rTL && n.vars.rTL === n.vars.rTR && n.vars.rTL === n.vars.rBL && n.vars.rTL === n.vars.rBR)
-                    for (const k of ['rTL', 'rTR', 'rBL', 'rBR'])
-                        delete n.vars[k];
-                if (prop === 'padH' && n.vars.padL === n.vars.padR) {
-                    delete n.vars.padL;
-                    delete n.vars.padR;
-                }
-                if (prop === 'padV' && n.vars.padT === n.vars.padB) {
-                    delete n.vars.padT;
-                    delete n.vars.padB;
-                }
+                    unbind('rTL', 'rTR', 'rBL', 'rBR');
+                if (prop === 'padH' && n.vars.padL === n.vars.padR)
+                    unbind('padL', 'padR');
+                if (prop === 'padV' && n.vars.padT === n.vars.padB)
+                    unbind('padT', 'padB');
                 if (!Object.keys(n.vars).length)
-                    delete n.vars;
+                    doc.unset(n, 'vars');
             }
             doc.touch(n);
         }
@@ -12658,7 +12638,7 @@ function writeBackCanvasText(n) {
     const { target } = literalTargetsOf(inst, master, template);
     const writes = textWriteBacks(template, resolveProps(template, inst.behavior?.props ?? {}), key => (target[key] === n ? n.text : undefined));
     if (!Object.keys(writes).length) return;
-    inst.behavior = { ...inst.behavior, props: { ...(inst.behavior?.props ?? {}), ...writes } };
+    doc.set(inst, 'behavior', { ...inst.behavior, props: { ...(inst.behavior?.props ?? {}), ...writes } });
     doc.touch(inst);
 }
 /**
@@ -16087,20 +16067,17 @@ function finishText(cancel = false) {
         return;
     const n = doc.get(state.editing), el = $('#text-editor');
     if (n && !cancel) {
-        n.text = el.innerText.replace(/\r\n/g, '\n').replace(/\n$/, '');
+        doc.set(n, 'text', el.innerText.replace(/\r\n/g, '\n').replace(/\n$/, ''));
         // A layer of a template keeps its name: the name is how the engine, Play and the export find it (an affix text is its slot's id).
         if (!isTemplateLayer(n))
-            n.name = n.text.trim().slice(0, 28) || 'Text';
+            doc.set(n, 'name', n.text.trim().slice(0, 28) || 'Text');
         writeBackCanvasText(n);
         if (n.autoW)
             hugText(n);
         else
-            n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
-        if (n.sourceId) {
-            n.overrides ||= {};
-            n.overrides.text = n.text;
-            n.overrides.h = n.h;
-        }
+            doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
+        if (n.sourceId)
+            doc.override(n, { text: n.text, h: n.h });
         doc.touch(n);
         if (!n.text.trim()) {
             state.selection.delete(n.id);
@@ -22517,9 +22494,9 @@ function remeasureText(n) {
     if (n.autoW)
         hugText(n);
     else if (n.layoutSizingV === 'hug')
-        n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+        doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
     else
-        n.h = Math.max(n.h, layoutText(n).height);
+        doc.set(n, 'h', Math.max(n.h, layoutText(n).height));
 }
 /** One line for a style in the picker: its summary in the first mode of its collection. */
 function typoSummaryOf(item) {
@@ -22536,8 +22513,8 @@ function typoAttach(id) {
     const coll = varStore().collections.find(c => c.id === varItem(id).collectionId);
     for (const n of ns) {
         if (coll && !(coll.id in (n.varModes ?? {})))
-            n.varModes = { ...(n.varModes ?? {}), [coll.id]: coll.modes[0]?.id };
-        n.vars = attachedVars(n.vars, id);
+            doc.set(n, 'varModes', { ...(n.varModes ?? {}), [coll.id]: coll.modes[0]?.id });
+        doc.set(n, 'vars', attachedVars(n.vars, id));
     }
     doc.touch();
     if (history.commit())
@@ -22554,12 +22531,12 @@ function typoDetach() {
     for (const n of ns) {
         const item = varItem(n.vars.typography), style = item ? typographyOf(varStore(), item, c => nodeMode(doc, n, c)).style : null;
         if (style) {
-            Object.assign(n, nodeFieldsOf(style));
+            doc.assign(n, nodeFieldsOf(style));
             remeasureText(n);
         }
-        n.vars = detachedVars(n.vars);
+        doc.set(n, 'vars', detachedVars(n.vars));
         if (!Object.keys(n.vars).length)
-            delete n.vars;
+            doc.unset(n, 'vars');
     }
     doc.touch();
     if (history.commit())
@@ -22734,23 +22711,20 @@ function pickFont(name) {
     closeFontPicker();
     transaction('Font family', () => {
         for (const n of selected().filter(x => x.type === 'text')) {
-            n.fontFamily = name;
+            doc.set(n, 'fontFamily', name);
             if (n.vars?.fontFamily) {
-                delete n.vars.fontFamily;
+                doc.unset(n, ['vars', 'fontFamily']);
                 if (!Object.keys(n.vars).length)
-                    delete n.vars;
+                    doc.unset(n, 'vars');
             }
             if (info)
-                n.fontWeight = gfNearestWeight(info, n.fontWeight || 400, n.fontStyle === 'italic');
-            if (n.sourceId) {
-                n.overrides ||= {};
-                n.overrides.fontFamily = name;
-                n.overrides.fontWeight = n.fontWeight;
-            }
+                doc.set(n, 'fontWeight', gfNearestWeight(info, n.fontWeight || 400, n.fontStyle === 'italic'));
+            if (n.sourceId)
+                doc.override(n, { fontFamily: name, fontWeight: n.fontWeight });
             if (n.autoW)
                 hugText(n);
             else
-                n.h = Math.max(n.h, layoutText(n).height);
+                doc.set(n, 'h', Math.max(n.h, layoutText(n).height));
             doc.touch(n);
         }
     });
@@ -23653,13 +23627,13 @@ class PluginNode {
     set characters(v) {
         pluginBegin();
         const n = this._n;
-        n.text = String(v);
+        doc.set(n, 'text', String(v));
         writeBackCanvasText(n);
         if (n.type === 'text') {
             if (n.autoW)
                 hugText(n);
             else
-                n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+                doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
         }
         pluginDirty(n);
     }
@@ -24891,7 +24865,7 @@ function replaceInText(n, re, rep) {
         const matches = [...String(n.text).matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'))];
         const inOne = matches.every(m => bounds.some(([a, b]) => m.index >= a && m.index + m[0].length <= b));
         if (inOne)
-            n.spans = n.spans.map(s => ({ ...s, text: String(s.text || '').replace(re, () => rep) }));
+            doc.set(n, 'spans', n.spans.map(s => ({ ...s, text: String(s.text || '').replace(re, () => rep) })));
         else {
             // Rebuild: each span keeps its own text outside matches; replaced text joins the span the match started in.
             let cursor = 0;
@@ -24904,17 +24878,17 @@ function replaceInText(n, re, rep) {
             }
             for (let i = cursor; i < n.text.length; i++)
                 out[spanAt(i)].text += n.text[i];
-            n.spans = out.filter(s => s.text.length);
+            doc.set(n, 'spans', out.filter(s => s.text.length));
             if (n.spans.length < 2)
-                delete n.spans;
+                doc.unset(n, 'spans');
         }
     }
     else if (n.spans)
-        delete n.spans;
-    n.text = next;
+        doc.unset(n, 'spans');
+    doc.set(n, 'text', next);
     writeBackCanvasText(n);
     if (n.type === 'text')
-        n.autoW ? hugText(n) : n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+        n.autoW ? hugText(n) : doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
     return true;
 }
 function srReplace(all) {
@@ -25562,14 +25536,14 @@ $('#text-editor').addEventListener('input', () => {
     }
     const n = state.editing && doc.get(state.editing);
     if (n?.autoW) {
-        n.text = t;
+        doc.set(n, 'text', t);
         hugText(n);
         doc.touch(n);
         positionTextEditor();
         invalidate();
     }
     else if (n && isAutoLayout(doc.get(n.parentId))) {
-        n.text = t;
+        doc.set(n, 'text', t);
         doc.touch(n);
         positionTextEditor();
         invalidate();

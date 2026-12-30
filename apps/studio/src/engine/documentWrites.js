@@ -25,5 +25,21 @@ export const documentWrites = {
     /** A `set` of each member, in the order given. */
     assign(target, values) {
         for (const key of Object.keys(values)) this.set(target, key, values[key]);
+    },
+    /** The values a layer of an instance keeps over its main component's: a `set` of each under `overrides`. */
+    override(target, values) {
+        if (!target.overrides) this.set(target, 'overrides', {});
+        for (const key of Object.keys(values)) this.set(target, ['overrides', key], values[key]);
+    },
+    /**
+     * Runs a builder-core function that changes a layer's own members (never one nested in them) on a copy, and writes what
+     * it changed. Gives back what the function returned.
+     */
+    mutate(target, change) {
+        const draft = { ...target };
+        const result = change(draft);
+        for (const key of Object.keys(target)) if (!(key in draft)) this.unset(target, key);
+        for (const key of Object.keys(draft)) if (!(key in target) || draft[key] !== target[key]) this.set(target, key, draft[key]);
+        return result;
     }
 };

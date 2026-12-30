@@ -52,5 +52,11 @@ export const guardedWrites = {
     unset: (target, path) => documentWrites.unset(raw(target), path),
     assign(target, values) {
         for (const key of Object.keys(values)) this.set(target, key, values[key]);
+    },
+    override(target, values) {
+        documentWrites.override.call(this, raw(target), values);
+    },
+    mutate(target, change) {
+        return documentWrites.mutate.call(this, raw(target), change);
     }
 };

@@ -11,8 +11,10 @@ const FUNCTIONS = ['localMatrix', 'isAutoLayout', 'textModeOf', 'xyForTopLeft', 
     'constrainChildren', 'normalizePath', 'pointerMove', 'pointerUp', 'dragArc', 'dragLineEnd', 'dragCreate', 'dragMove', 'dragResize', 'dragRotate',
     'alignSelection', 'distribute', 'flipSelection', 'applyFramePreset', 'setProperty', 'hugText',
     'materializeEffects', 'addEffect', 'editEffect', 'toggleEffect', 'removeEffect', 'reorderFillVars', 'moveFill', 'addFill', 'remapFillVars', 'toggleFill', 'removeFill', 'toggleCorners', 'toggleStrokeVisibility',
-    'detachStopVar', 'detachFillVar', 'editFill', 'setFillType', 'syncStrokePaint'];
-const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS'];
+    'detachStopVar', 'detachFillVar', 'editFill', 'setFillType', 'syncStrokePaint',
+    'setTextMode', 'typoSelectedText', 'typoAttach', 'typoDetach', 'remeasureText', 'writeTypography', 'writeBound', 'applyVariables', 'varStore', 'varItem', 'varColl', 'nodeMode', 'varValue',
+    'pickFont', 'finishText', 'writeBackCanvasText', 'isTemplateLayer', 'replaceInText', 'bindVariable', 'bindVariableOn', 'detachVariable', 'repairBoundStroke'];
+const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS', 'TYPOGRAPHY_FIELDS'];
 
 function cut(src, name) {
     const head = src.indexOf(`\nfunction ${name}(`) + 1;
@@ -30,18 +32,20 @@ function cutConst(src, name) {
  * @param {object[]} nodes the layers, plain objects
  * @param {{ source?: string, guarded?: boolean }} [options] another source of midas.js, and whether writes are checked
  */
-export function gestureReplay(nodes, { source = studio(), guarded = true } = {}) {
+export function gestureReplay(nodes, { source = studio(), guarded = !process.env.MIDAS_UNGUARDED, variables, editor } = {}) {
     const layers = nodes.map(n => (guarded ? guard(n) : n));
     const byId = new Map(layers.map(n => [n.id, n]));
     const state = { pointers: new Map(), pinch: null, gesture: null, selection: new Set(), tool: 'select', camera: { x: 0, y: 0, zoom: 1 }, guides: [], marquee: null, space: false };
     const touched = [];
     const doc = {
         ...guardedWrites,
+        data: { variables: variables ?? { collections: [], items: [] } },
         page: { id: 'p', nodes: layers },
         get nodes() { return layers; },
         get: id => byId.get(id),
         children: id => layers.filter(n => (n.parentId || null) === (id || null)),
         descendants(id) { return this.children(id).flatMap(c => [c, ...this.descendants(c.id)]); },
+        ancestors(n) { const p = n.parentId && byId.get(n.parentId); return p ? [p, ...this.ancestors(p)] : []; },
         roots: ids => ids.map(id => byId.get(id)).filter(Boolean),
         world(id) {
             const n = byId.get(id), parent = n.parentId ? this.world(n.parentId).matrix : lib.identity(), matrix = lib.multiply(parent, lib.localMatrix(n));
@@ -57,7 +61,7 @@ export function gestureReplay(nodes, { source = studio(), guarded = true } = {})
         scene: () => [],
         refresh() {}
     };
-    const history = { pending: null, begin(label) { this.pending ??= { label }; }, cancel() { this.pending = null; } };
+    const history = { pending: null, begin(label) { this.pending ??= { label }; }, cancel() { this.pending = null; }, commit() { this.pending = null; return false; } };
     const stubs = {
         doc, state, history, options: {}, FP: { open: false }, overlay: { style: {} }, constraintSizes: new WeakMap(),
         changed() {}, refreshUI() {}, renderInspector() {}, renderLayers() {}, renderFillPicker() {}, invalidate() {}, setTool() {}, nestNodesInside() {}, applyGuideHost() {}, pageGuides: () => [], toast() {},
@@ -68,8 +72,12 @@ export function gestureReplay(nodes, { source = studio(), guarded = true } = {})
         normalizeVectorGeometry: (n, sx, sy) => core.normalizeVectorGeometry(raw(n), sx, sy), pathContours: core.pathContours, structuredClone: v => structuredClone(raw(v)),
         findPreset: key => ({ name: key, w: 390, h: 844 }), FRAME_PRESETS: [],
         hasRadii: core.hasRadii, colSpanPatch: v => v, clampMM: (n, dim, v) => Math.min(Math.max(v, n[dim === 'w' ? 'minW' : 'minH'] ?? -Infinity), n[dim === 'w' ? 'maxW' : 'maxH'] ?? Infinity),
-        moveFillKeys: core.moveFillKeys, remapFillKeys: core.remapFillKeys, activeNode: () => doc.get([...state.selection][0]), noteNaturalSize: () => false, gradientStops: core.gradientStops, stopBindingKey: core.stopBindingKey, BLEND_MODES: core.BLEND_MODES, document: { getElementById: () => ({ click() {} }) }, fxDefaults: type => ({ type, visible: true, radius: 4 }), getEffects: () => [], clamp: (v, a, b) => Math.min(b, Math.max(a, v)), hex6: v => v, changed() {}, history: { pending: false, begin() {} }, closeFillPicker() {}, closeFxWindow() {}, renderInspector() {}, cornersOpen: new Set(), RECT_LIKE: ['rect', 'frame'], pictureTarget: () => null,
-        setPaint() {}, setStrokeWeight() {}, setStrokeSide() {}, applyLayout() {}, measureCanvas: { getContext: () => ({ measureText: t => ({ width: t.length * 6 }) }) }, fontSpec: () => ''
+        moveFillKeys: core.moveFillKeys, remapFillKeys: core.remapFillKeys, activeNode: () => doc.get([...state.selection][0]), noteNaturalSize: () => false, gradientStops: core.gradientStops, stopBindingKey: core.stopBindingKey, BLEND_MODES: core.BLEND_MODES, document: { getElementById: () => ({ click() {} }) },
+        $: () => editor, componentById: () => null, varTargets: () => doc.roots([...state.selection]), renderer: {}, saveSoon() {}, closeFontPicker() {}, gfInfo: () => null, gfNearestWeight: w => w, gfLoadFace: async () => false, gfScanSoon() {}, gfRefresh() {},
+        WEIGHT_NUMBER: core.WEIGHT_NUMBER, parseStopKey: core.parseStopKey, isGradientFill: core.isGradientFill, fillParamType: core.fillParamType, withTopColor: core.withTopColor, topFillOf: core.topFillOf, getFills: core.getFills, fixBoundAxes: core.fixBoundAxes, setStrokeWeight: core.setStrokeWeight, restoreStrokePaint: core.restoreStrokePaint, typographyOf: core.typographyOf, variableValue: core.variableValue, attachedVars: core.attachedVars, detachedVars: core.detachedVars, nodeFieldsOf: core.nodeFieldsOf, variantValues: () => [], parentSetOf: () => null, literalTargetsOf: () => ({ target: {} }), fxDefaults: type => ({ type, visible: true, radius: 4 }), getEffects: () => [], clamp: (v, a, b) => Math.min(b, Math.max(a, v)), hex6: v => v, closeFillPicker() {}, closeFxWindow() {}, renderInspector() {}, cornersOpen: new Set(), RECT_LIKE: ['rect', 'frame'], pictureTarget: () => null,
+        invalidate() {},
+        bindType: prop => (['w', 'h', 'fontSize', 'fontWeight', 'letterSpacing', 'rTL', 'padH', 'stroke'].includes(prop) || prop.startsWith('fills.') || prop === 'typography'), BEHAVIOR_TEMPLATES: core.TEMPLATES,
+        setPaint() {}, setStrokeSide() {}, applyLayout() {}, measureCanvas: { getContext: () => ({ measureText: t => ({ width: t.length * 6 }) }) }, fontSpec: () => ''
     };
     const functions = FUNCTIONS.map(name => [name, cut(source, name)]).filter(([, text]) => text);
     const body = `${CONSTS.map(n => cutConst(source, n)).join('\n')}\n${functions.map(([, text]) => text).join('\n')}\nreturn { ${[...CONSTS, ...functions.map(([n]) => n)].join(', ')} };`;
