@@ -159,6 +159,13 @@ export function examplesOf(name, published = new Set()) {
     });
 }
 
+/** The custom properties a component's stylesheet declares and draws with: what a project may override. */
+function tokensOf(template, css = '') {
+    const declared = new Set([...css.matchAll(/^\s*(--[\w-]+):/gm)].map(m => m[1]));
+    const names = [...new Set([...css.matchAll(/var\((--[\w-]+)/g)].map(m => m[1]))].filter(n => declared.has(n));
+    return names.length ? { root: template.id, names } : undefined;
+}
+
 /** The group of related components a template is in (the Design System's pages), and its place among all of them. */
 function groupOf(template) {
     const page = DESIGN_SYSTEM_PAGES.findIndex(([, ids]) => ids.includes(template.id));
@@ -217,7 +224,7 @@ export function templateComponents(published, publishedVariables) {
         files[`dist/templates/${b.name}.d.ts`] = declarationOf(source);
         const published = new Set([...built.values()].map(x => x.name));
         const samples = sampleDataOf(b.name, source, published);
-        components.set(key, { exportName: b.name, group: groupOf(b.template), examples: examplesOf(b.name, published), exports: [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), props: [...propsOf(b.template, source).filter(p => !samples.some(s => s.name === p.name)).map(p => (STARTS[b.name]?.[p.name] === undefined ? p : { ...p, start: STARTS[b.name][p.name] })), ...samples] });
+        components.set(key, { exportName: b.name, group: groupOf(b.template), examples: examplesOf(b.name, published), tokens: tokensOf(b.template, b.files[`${b.name}.css`]), exports: [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), props: [...propsOf(b.template, source).filter(p => !samples.some(s => s.name === p.name)).map(p => (STARTS[b.name]?.[p.name] === undefined ? p : { ...p, start: STARTS[b.name][p.name] })), ...samples] });
     }
     return { components, files, css: css.join('\n'), issues };
 }

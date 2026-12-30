@@ -69,3 +69,11 @@ test('the sidebar groups related components, groups and members in the order of 
     const nav = /<nav>([\s\S]*?)<\/nav>/.exec(componentPage({ ...ctx, info } as never, comp as never))![1]!;
     assert.deepEqual([...nav.matchAll(/<h4>(.*?)<\/h4>|data-name="(.*?)"/g)].map(m => m[1] ?? m[2]), ['Button', 'button', 'icon button', 'Layout', 'layout', 'Tabs', 'tabs', 'tab pane', 'Other', 'loose']);
 });
+
+test('componentPage: the design tokens of a component are listed, to be filled from its preview', () => {
+    const page = componentPage(ctx, { ...comp, tokens: { root: 'button', names: ['--button-bg', '--button-height'] } } as never);
+    assert.match(page, /<h2 id="tokens">Design tokens<\/h2>/);
+    assert.match(page, /data-token="--button-height"/);
+    assert.match(page, /href="#tokens"/);
+    assert.doesNotMatch(componentPage(ctx, comp as never), /id="tokens"/);
+});
