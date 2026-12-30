@@ -9,11 +9,11 @@ Diperbarui 2026-12-25. Sumber: [prioritas-p0-p3.md](prioritas-p0-p3.md) (bagian 
 | Bagian | Keadaan |
 |---|---|
 | P0 Foundations | Selesai (2026-12-14) |
-| P1 | Template dibangun dan parity lulus; satu halaman penuh lulus (2026-12-23). Tahap 1 sampai 6 selesai (2026-12-25); Tahap 7 item 27 sampai 29 selesai dan item 30 diaudit (2026-12-25) dan sebagian besar selisihnya dibangun (2026-12-26 sampai 27, urutan kerja 1 sampai 12; cek tampilan terhadap antd v6 semua komponen dan penutupan selisihnya 2026-12-28; prop dan event export sampai 2026-12-29; Tahap 7 belum ditutup, sisanya di audit-tahap7.md) |
+| P1 | Selesai. Tahap 1 sampai 7 selesai (2026-12-30); parity canvas vs Play lulus per file. Belum dijalankan di browser: CellValue Kind action, tombol menu dan Truncate PageHeader (`prioritas-p0-p3.md` 4.1a) |
 | P2 dan P3 | Sebagian dibangun; status per komponen di `prioritas-p0-p3.md` 4.1a dan 6.1 |
 | Stabilisasi Button | Selesai |
 | Prototype + Play | Selesai (conditional, variable, overlay) |
-| Library + situs docs | Sebagian besar selesai (lihat Tahap 9) |
+| Library + situs docs | Selesai (Tahap 9 item 41 sampai 43). Server yang berjalan perlu di-deploy dan library dipublish ulang |
 | Core Rust: WASM, paint dan stroke | Selesai |
 
 ## 2. Definisi selesai (per komponen)
@@ -81,7 +81,7 @@ Parity canvas vs Play: 2026-12-30 ditambah kasus sendiri untuk 17 komponen yang 
 ### Tahap 9: Docs dan API
 41. Situs docs: contoh setara demo antd, live preview per level, contoh codegen. **Selesai** (2026-12-30, keputusan user): tata letak gaya antd (pencarian, tema gelap, daftar "On this page"), playground dengan preview live dan kode. Contoh (Examples) hanya untuk komponen yang berisi komponen lain (27 halaman: `SCENARIOS` dan `apps/server/src/lib/docs-live.ts`); tidak ada contoh per prop, itu sudah tercakup playground
 42. API design system untuk Modula. **Selesai** (2026-12-30): [design-system-api.md](design-system-api.md), baca saja dengan token API
-43. (Sebagian besar sudah terbangun di Tahap 7, sisanya di [audit-tahap7.md](audit-tahap7.md)) Export interaktif (dicatat 2026-12-25, keputusan user): komponen hasil export menyimpan state-nya sendiri (`defaultCurrent`/`defaultValue`), bisa juga controlled (`current`/`value` + `onChange`), dengan nama callback antd. Satu pola di engine untuk Pagination (halaman dan ukuran halaman; size changer melapor), Tabs, Rating, Slider, Calendar, Time Panel. Sekarang export menampilkan props dan melaporkan klik ke host (`onStep`, `onCalendar`).
+43. Export interaktif (dicatat 2026-12-25, keputusan user). **Selesai** (dibangun di Tahap 7, dicek ke kode 2026-12-30): komponen hasil export menyimpan state-nya sendiri (`defaultCurrent`/`defaultValue`), bisa juga controlled (`current`/`value` + `onChange`), dengan nama callback antd, termasuk Pagination (dengan size changer), Tabs, Rate, Slider, Calendar dan Time Panel. Celah per komponen: [audit-tahap7.md](audit-tahap7.md)
 
 ## 4. Jalur paralel (tidak menghalangi bagian 3)
 
