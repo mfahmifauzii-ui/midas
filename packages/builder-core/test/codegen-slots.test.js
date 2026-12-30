@@ -1,4 +1,4 @@
-// The export of a template that declares content `slots`: a typed `<Name>.tsx` (play-from-tsx.md 2.1 conventions: forwardRef, className merged after the
+// The export of a template that declares content `slots`: a typed `<Name>.tsx` (forwardRef, className merged after the
 // template class, style, rest props, ref on the root) with the slot as `children: ReactNode` (one slot) or named ReactNode props (several), an element
 // per slot that is emitted when its prop holds something (always, empty, with showEmpty), and the slot's own auto layout as its CSS. A template without
 // slots keeps its untyped `.jsx`. Content slots only: the icon-slot rules (iconSize, fg) never reach a slot element.

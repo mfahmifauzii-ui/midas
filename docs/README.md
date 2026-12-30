@@ -44,7 +44,6 @@ Dokumen dikelompokkan menurut status. Kalau ada yang bertentangan dengan kode, k
 | [rust-plan.md](rust-plan.md) | Rencana inti Rust (`crates/`) per fase. | Berjalan; status per fase di dokumen. |
 | [rust-migration-analysis.md](rust-migration-analysis.md) | Studi FigCraft sebagai acuan inti Rust. | Studi, tidak ada perubahan kode. |
 | [ai-plan.md](ai-plan.md) | Investigasi generasi desain AI. | Investigasi; tidak ada kode. |
-| [play-from-tsx.md](play-from-tsx.md) | Usulan Play dari TSX. | Usulan; belum dibangun. |
 | [form-validation.md](form-validation.md) | Aturan dan validasi FormItem. | Rancangan; belum dibangun. |
 | [specs/appearance.md](specs/appearance.md) | Pilihan mode dan variant per aksi. | Audit dan rancangan; belum ada kode. |
 | [prototype-vs-figma.md](prototype-vs-figma.md) | Perbandingan Prototype Midas dengan Figma. | Catatan perbandingan. |

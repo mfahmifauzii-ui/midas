@@ -102,7 +102,6 @@ Parity canvas vs Play: 2026-12-30 ditambah kasus sendiri untuk 17 komponen yang 
 | Jalur | Status |
 |---|---|
 | Icon di server: simpan, API, picker, slot referensi, ikut library | **Selesai lewat library** (2026-12-30): icon = komponen `Icon/<nama>` di file yang dipublish sebagai library (server, API library), tampil di picker icon file yang memakai library, slot menyimpan referensinya. Diuji di `library-e2e.browser.test.mjs`. Tidak ada penyimpanan icon terpisah. |
-| Play dari TSX ([play-from-tsx.md](play-from-tsx.md)) | Belum mulai; masih usulan. Risiko dinilai 2026-12-30 (bagian 7 dokumen itu), disarankan ditunda |
 | Rust: shell Tauri (desktop) | Tidak aktif: kode ada, sudah lama tidak dijalankan |
 | Rust: model dokumen, auto design system, compiler Play | Belum mulai |
 | Rust: canvas renderer, keputusan UI | Gated ([rust-plan.md](rust-plan.md)) |

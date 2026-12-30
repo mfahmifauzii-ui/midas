@@ -90,12 +90,12 @@ Move into `packages/builder-core` as pure functions with tests, then call them f
 ### 2.4 Play and export
 
 - Play: unchanged for content (already drawn). The instance's `slotOwned` content is what draws.
-- Export (step 6): the template emitter (`behavior-engine/codegen.js`) writes the component only. A template that declares `slots` is emitted as `<Name>.tsx` with typed props (the conventions of `play-from-tsx.md` 2.1: `forwardRef`, `className` merged after the template class, `style`, rest props spread on the root, `ref` on the root); a template without slots keeps its untyped `<Name>.jsx`, byte for byte, until Phase 3 moves every template to TSX. One slot is `children: ReactNode`; several are named `ReactNode` props with the slot's schema `id` (`header`, `footer`). The slot element is a layer of the component: it is emitted when its prop holds something, or always when the slot has `showEmpty` (empty), so an empty slot without `showEmpty` takes no room, as on the canvas and in Play. Its CSS comes from the slot frame's own auto layout (`flexOf`, `flowSizing`), the rules the canvas uses. A variable prop is typed `string` (the mode id the stylesheet selects); `play-from-tsx.md` narrows it to the mode names when its selectors move from ids to names.
-- Not used: the old library packager (`library/component-codegen.js`, `library-behavior.js`) is a separate path that is retired by `play-from-tsx.md`; the slot work neither uses nor extends it.
+- Export (step 6): the template emitter (`behavior-engine/codegen.js`) writes the component only. A template that declares `slots` is emitted as `<Name>.tsx` with typed props (`forwardRef`, `className` merged after the template class, `style`, rest props spread on the root, `ref` on the root); a template without slots is a `<Name>.tsx` too. One slot is `children: ReactNode`; several are named `ReactNode` props with the slot's schema `id` (`header`, `footer`). The slot element is a layer of the component: it is emitted when its prop holds something, or always when the slot has `showEmpty` (empty), so an empty slot without `showEmpty` takes no room, as on the canvas and in Play. Its CSS comes from the slot frame's own auto layout (`flexOf`, `flowSizing`), the rules the canvas uses. A variable prop is typed `string` (the mode id the stylesheet selects).
+- Not used: the old library packager (`library/component-codegen.js`, `library-behavior.js`) is a separate path; the slot work neither uses nor extends it.
 
 #### Deferred to the screen emitter
 
-No screen emitter exists yet (`play-from-tsx.md` 2.2, a frame as `Frame<Name>.tsx` with instances as component usages), and the template emitter does not write the use of a component. These two are therefore not step 6; they arrive with the screen emitter and must not be lost:
+No screen emitter exists (a frame as `Frame<Name>.tsx` with instances as component usages), and the template emitter does not write the use of a component. These two are therefore not step 6 and are not built:
 
 - **Default content as fallback**: a slot with content in the design emits that content as the default when its prop is not passed.
 - **Duplicated content emits repeated children in order**: the children of an instance's slot, in canvas order, are the children of the component usage.
@@ -153,7 +153,7 @@ Risks: the slot code lives in the 22k-line `midas.js`, so step 1 touches a lot o
 
 ### Deferred to the screen emitter
 
-Both belong to `play-from-tsx.md` (the screen emitter, step 5 there); they are not lost and not partly built:
+Both need a screen emitter; neither is built:
 
 - **Default content as fallback**: a slot with content in the design emits that content as the default when its prop is not passed.
 - **Duplicated content emits repeated children in order**: the children of an instance's slot, in canvas order, are the children of the component usage.
@@ -161,12 +161,10 @@ Both belong to `play-from-tsx.md` (the screen emitter, step 5 there); they are n
 ### Known gaps
 
 - **Slot content has no display mapping or token binding.** A slot frame's gap, padding and alignment are the master node's own values, not tokens. This is why the List item gap is node-owned (decision 7): the spacing between copies is the item frame's auto layout gap. Binding it to a variable needs a display mapping for content slots (an engine change, not List code).
-- **FormItem is schema only.** It has no validation, rules, status (`validateStatus`), help text or required mark; those are the validation work in `play-from-tsx.md` section 6. Its `disabled` only changes the label colour.
 - **List** is built (2026-11-25): a box slot of List Items, seeded with one, Plus adds one, and a separator option puts Dividers between them. The Item count and `repeat` are gone.
-- **FormItem `required`, `layout`, `labelWidth` and `labelGap` are built** (a label box holding the mark and the label; the gap is the `labelGap` prop alone). An empty control slot takes the same room on the canvas, in Play and in the export (below); the required mark text is a prop (`requiredMark`, default `*`). The rules, status and triggers are designed, not built, in `form-validation.md`. The Input's managed text layers (a fresh Input showing one text node) are designed in `input-managed-text.md`, awaiting a decision.
+- **FormItem `required`, `layout`, `labelWidth` and `labelGap` are built** (a label box holding the mark and the label; the gap is the `labelGap` prop alone). An empty control slot takes the same room on the canvas, in Play and in the export (below); the required mark text is a prop (`requiredMark`, default `*`). The Input's managed text layers (a fresh Input showing one text node) are designed in `input-managed-text.md`, awaiting a decision.
 - **There is no Select template.** The registry refuses an `accepts` id it does not hold, so FormItem's control slot accepts `['input']` only; `select` joins it when the template exists.
 - **List `disabled` is aria-only.** The element needs a disabled state, so the root says `aria-disabled`; nothing about the List looks different.
-- **Typed output exists only for templates with `slots`.** Button and Input keep their untyped `.jsx` until Phase 3 (`play-from-tsx.md` step 2); variable props are typed `string` until mode names replace ids in the selectors (its step 3).
 - **`@types/react` and `@types/react-dom` are 19.3.0 while react is 19.3.1**: the newest the types packages have for 19.3.x.
 - **`typescript` and `esbuild` are resolved by hoisting**, not declared in the studio: the type-check and render tests import them from the root `node_modules` (`typescript` is a devDependency of the server, `esbuild` comes with the server and vite). A clean install that stops hoisting them would break those two test files; declaring them is a `package.json` decision not yet taken.
 - **The studio code in `midas.js` and `storage.js` has no unit test** (`midas.js` cannot be imported outside a browser). Every checklist item below marked **[no unit test]** rests on code that only a browser run exercises.

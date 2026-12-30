@@ -890,7 +890,7 @@ function composedPressLines(template) {
 const typeOfProp = def => def.source === 'variable' ? 'string' : def.type === 'enum' ? def.options.map(o => JSON.stringify(o).replace(/"/g, "'")).join(' | ')
     : def.type === 'number' ? (def.default === null ? 'number | null' : 'number') : def.type === 'iconComponent' ? 'ReactNode' : def.type === 'image' ? 'string' : def.type;
 
-/** The props type and the imports of a slotted component (the conventions of play-from-tsx.md 2.1). */
+/** The props type and the imports of a slotted component. */
 /** The React hooks an export calls: a local state (a dismiss press, a toggle state) and a key listener (a dismiss key). Order as the import lists them. */
 /** A popup that listens for keys and moves focus through its options (not a hover, not a flow popup). */
 const popupKeys = p => !p.openOn && !p.flow;
