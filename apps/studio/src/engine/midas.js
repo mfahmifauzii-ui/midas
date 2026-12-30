@@ -9,6 +9,7 @@ import { icon } from './uiIcons.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
+import { documentWrites } from './documentWrites.js';
 import { HOME_NAV, documentTitleOf } from './documentTitle.js';
 import { startDesktop } from '../desktop/bridge.js';
 import { desktopMenuGroups, openAppMenu } from '../desktop/appMenu.js';
@@ -3937,12 +3938,12 @@ function applyFramePreset(key) {
     transaction('Frame preset', () => {
         for (const f of selected().filter(x => x.type === 'frame')) {
             const ow = f.w, oh = f.h;
-            f.w = p.w;
-            f.h = p.h;
-            f.layoutSizingH = 'fixed';
-            f.layoutSizingV = 'fixed';
+            doc.set(f, 'w', p.w);
+            doc.set(f, 'h', p.h);
+            doc.set(f, 'layoutSizingH', 'fixed');
+            doc.set(f, 'layoutSizingV', 'fixed');
             if (names.has(f.name) || /^Frame \d+$/.test(f.name))
-                f.name = p.name;
+                doc.set(f, 'name', p.name);
             constrainChildren(f, ow, oh);
             doc.touch(f);
         }
@@ -3963,10 +3964,10 @@ document.addEventListener('click', e => {
             for (const f of selected().filter(x => x.type === 'frame')) {
                 if ((f.w > f.h) !== land && f.w !== f.h) {
                     const ow = f.w, oh = f.h;
-                    f.w = oh;
-                    f.h = ow;
-                    f.layoutSizingH = 'fixed';
-                    f.layoutSizingV = 'fixed';
+                    doc.set(f, 'w', oh);
+                    doc.set(f, 'h', ow);
+                    doc.set(f, 'layoutSizingH', 'fixed');
+                    doc.set(f, 'layoutSizingV', 'fixed');
                     constrainChildren(f, ow, oh);
                     doc.touch(f);
                 }
@@ -7500,20 +7501,20 @@ function flipSelection(axis) {
             const min = Math.min(...roots.map(n => axis === 'x' ? n.x : n.y)), max = Math.max(...roots.map(n => axis === 'x' ? n.x + n.w : n.y + n.h));
             for (const n of roots) {
                 if (axis === 'x')
-                    n.x = min + max - (n.x + n.w);
+                    doc.set(n, 'x', min + max - (n.x + n.w));
                 else
-                    n.y = min + max - (n.y + n.h);
+                    doc.set(n, 'y', min + max - (n.y + n.h));
             }
         }
         for (const n of roots) {
             const key = axis === 'x' ? 'flipX' : 'flipY';
-            n[key] = !n[key];
+            doc.set(n, key, !n[key]);
             if (!n[key])
-                delete n[key];
+                doc.unset(n, key);
             let r = -(n.rotation || 0);
             if (r <= -180)
                 r += 360;
-            n.rotation = r;
+            doc.set(n, 'rotation', r);
             doc.touch(n);
         }
     });
@@ -7527,7 +7528,7 @@ document.addEventListener('click', e => {
             let r = ((n.rotation || 0) + 90) % 360;
             if (r > 180)
                 r -= 360;
-            n.rotation = r;
+            doc.set(n, 'rotation', r);
             doc.touch(n);
         } });
 });
@@ -7920,6 +7921,8 @@ class DocumentModel {
         return d;
     }
 }
+// `set`, `unset` and `assign`: the writes of a layer (documentWrites.js).
+Object.assign(DocumentModel.prototype, documentWrites);
 class History {
     constructor(doc) { this.doc = doc; this.undoStack = []; this.redoStack = []; this.pending = null; }
     // Strings are immutable: shallow copies retain image/font data without serializing binary
@@ -13198,61 +13201,61 @@ function constrainChildren(n, oldW, oldH, forceScale = false) {
             const ch0 = forceScale ? undefined : c.constraintH, cv0 = forceScale ? undefined : c.constraintV;
             if (ch0 && ch0 !== 'scale') {
                 if (ch0 === 'right')
-                    c.x += dx;
+                    doc.set(c, 'x', c.x + dx);
                 else if (ch0 === 'center')
-                    c.x += dx / 2;
+                    doc.set(c, 'x', c.x + dx / 2);
                 else if (ch0 === 'stretch')
-                    c.w = Math.max(1, c.w + dx);
+                    doc.set(c, 'w', Math.max(1, c.w + dx));
             }
             else {
-                c.x *= sx;
-                c.w *= sx;
+                doc.set(c, 'x', c.x * sx);
+                doc.set(c, 'w', c.w * sx);
             }
             if (cv0 && cv0 !== 'scale') {
                 if (cv0 === 'bottom')
-                    c.y += dy;
+                    doc.set(c, 'y', c.y + dy);
                 else if (cv0 === 'center')
-                    c.y += dy / 2;
+                    doc.set(c, 'y', c.y + dy / 2);
                 else if (cv0 === 'stretch')
-                    c.h = Math.max(1, c.h + dy);
+                    doc.set(c, 'h', Math.max(1, c.h + dy));
             }
             else {
-                c.y *= sy;
-                c.h *= sy;
+                doc.set(c, 'y', c.y * sy);
+                doc.set(c, 'h', c.h * sy);
             }
             if (c.type === 'text')
-                c.fontSize *= Math.min(sx, sy);
+                doc.set(c, 'fontSize', c.fontSize * Math.min(sx, sy));
             constrainChildren(c, cw, ch, forceScale);
         }
         else {
             switch (c.constraintH) {
                 case 'right':
-                    c.x += dx;
+                    doc.set(c, 'x', c.x + dx);
                     break;
                 case 'center':
-                    c.x += dx / 2;
+                    doc.set(c, 'x', c.x + dx / 2);
                     break;
                 case 'stretch':
-                    c.w = Math.max(1, c.w + dx);
+                    doc.set(c, 'w', Math.max(1, c.w + dx));
                     break;
                 case 'scale':
-                    c.x *= n.w / (oldW || 1);
-                    c.w *= n.w / (oldW || 1);
+                    doc.set(c, 'x', c.x * (n.w / (oldW || 1)));
+                    doc.set(c, 'w', c.w * (n.w / (oldW || 1)));
                     break;
             }
             switch (c.constraintV) {
                 case 'bottom':
-                    c.y += dy;
+                    doc.set(c, 'y', c.y + dy);
                     break;
                 case 'center':
-                    c.y += dy / 2;
+                    doc.set(c, 'y', c.y + dy / 2);
                     break;
                 case 'stretch':
-                    c.h = Math.max(1, c.h + dy);
+                    doc.set(c, 'h', Math.max(1, c.h + dy));
                     break;
                 case 'scale':
-                    c.y *= n.h / (oldH || 1);
-                    c.h *= n.h / (oldH || 1);
+                    doc.set(c, 'y', c.y * (n.h / (oldH || 1)));
+                    doc.set(c, 'h', c.h * (n.h / (oldH || 1)));
                     break;
             }
         }
@@ -13819,11 +13822,11 @@ function setFromMatrix(n, m) {
     if (det * sx * sy < 0)
         sx = -sx;
     if (sx < 0)
-        n.flipX = true;
+        doc.set(n, 'flipX', true);
     else
-        delete n.flipX;
-    n.rotation = Math.atan2(m[1] * sx, m[0] * sx) * 180 / Math.PI;
-    Object.assign(n, xyForTopLeft(n, { x: m[4], y: m[5] }));
+        doc.unset(n, 'flipX');
+    doc.set(n, 'rotation', Math.atan2(m[1] * sx, m[0] * sx) * 180 / Math.PI);
+    doc.assign(n, xyForTopLeft(n, { x: m[4], y: m[5] }));
 }
 function ungroupSelection() {
     transaction('Ungroup', () => {
@@ -13927,8 +13930,8 @@ function alignSelection(mode) {
             if (mode === 'bottom')
                 dy = b.y + b.h - w.y - w.h;
             const inv = n.parentId ? doc.world(n.parentId).inverse : identity();
-            n.x += inv[0] * dx + inv[2] * dy;
-            n.y += inv[1] * dx + inv[3] * dy;
+            doc.set(n, 'x', n.x + (inv[0] * dx + inv[2] * dy));
+            doc.set(n, 'y', n.y + (inv[1] * dx + inv[3] * dy));
             doc.touch(n);
         }
     });
@@ -13946,8 +13949,8 @@ function distribute(horizontal) {
         let at = horizontal ? first.x : first.y;
         for (const { n, b } of sorted) {
             const delta = at - (horizontal ? b.x : b.y), inv = n.parentId ? doc.world(n.parentId).inverse : identity();
-            n.x += horizontal ? inv[0] * delta : inv[2] * delta;
-            n.y += horizontal ? inv[1] * delta : inv[3] * delta;
+            doc.set(n, 'x', n.x + (horizontal ? inv[0] * delta : inv[2] * delta));
+            doc.set(n, 'y', n.y + (horizontal ? inv[1] * delta : inv[3] * delta));
             doc.touch(n);
             at += (horizontal ? b.w : b.h) + gap;
         }
@@ -15515,93 +15518,15 @@ function pointerMove(e) {
         return;
     }
     if (g.kind === 'arc') {
-        const n = doc.get(g.id);
-        if (!n)
-            return;
-        const { nx, ny } = arcLocal(n, w), TAU = Math.PI * 2, snap = a => e.shiftKey ? Math.round(a / (Math.PI / 12)) * (Math.PI / 12) : a;
-        const norm = a => ((a % TAU) + TAU) % TAU;
-        if (g.which === 'arc-ratio')
-            n.arcRatio = Math.round(clamp(Math.hypot(nx, ny), 0, .99) * 100);
-        else {
-            const ang = snap(Math.atan2(ny, nx)), pr = arcParams(n);
-            if (g.which === 'arc-end') {
-                let d = norm(ang - pr.a0);
-                // Keep the sweep continuous when the handle passes the start line.
-                if (g.lastSweep > TAU * .75 && d < TAU * .25)
-                    d = TAU;
-                else if (g.lastSweep < TAU * .25 && d > TAU * .75)
-                    d = 0;
-                g.lastSweep = d;
-                n.arcSweep = Math.round(d / TAU * 1000) / 10;
-            }
-            else {
-                // Start handle: the end stays where it is, the sweep absorbs the change.
-                const s = norm(g.endAngle - ang);
-                n.arcStart = Math.round((norm(ang) * 180 / Math.PI) * 10) / 10 % 360;
-                n.arcSweep = Math.round((s === 0 && pr.sweep > 0 ? TAU : s) / TAU * 1000) / 10;
-            }
-        }
-        g.moved = true;
-        doc.touch(n);
-        changed({ ui: false });
+        dragArc(g, w, e);
         return;
     }
     if (g.kind === 'line-end') {
-        const n = doc.get(g.id);
-        if (!n)
-            return;
-        let q = point(g.parentInverse, w.x, w.y), dx = q.x - g.fixed.x, dy = q.y - g.fixed.y;
-        if (e.shiftKey) {
-            const len = Math.hypot(dx, dy), a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
-            dx = Math.cos(a) * len;
-            dy = Math.sin(a) * len;
-        }
-        // p2 is the end the line points to; dragging p1 flips the direction so p1 stays the start.
-        const [sx, sy, ex, ey] = g.end === 'p2' ? [g.fixed.x, g.fixed.y, g.fixed.x + dx, g.fixed.y + dy] : [g.fixed.x + dx, g.fixed.y + dy, g.fixed.x, g.fixed.y];
-        const len = Math.max(.1, Math.hypot(ex - sx, ey - sy));
-        n.w = len;
-        n.x = (sx + ex) / 2 - len / 2;
-        n.y = (sy + ey) / 2 - n.h / 2;
-        n.rotation = Math.atan2(ey - sy, ex - sx) * 180 / Math.PI;
-        doc.touch(n);
-        changed({ ui: false });
+        dragLineEnd(g, w, e);
         return;
     }
     if (g.kind === 'create') {
-        const n = doc.get(g.id), q0 = point(g.parentInverse, w.x, w.y), q = g.type === 'line' ? q0 : { x: Math.round(q0.x), y: Math.round(q0.y) };
-        let dx = q.x - g.localStart.x, dy = q.y - g.localStart.y;
-        if (e.shiftKey) {
-            const size = Math.max(Math.abs(dx), Math.abs(dy));
-            dx = Math.sign(dx || 1) * size;
-            dy = Math.sign(dy || 1) * size;
-        }
-        if (g.type === 'line') {
-            const len = Math.hypot(dx, dy);
-            n.x = g.localStart.x + dx / 2 - len / 2;
-            n.y = g.localStart.y + dy / 2 - .05;
-            n.w = Math.max(.1, len);
-            n.h = .1;
-            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-            n.rotation = e.shiftKey ? Math.round(angle / 45) * 45 : angle;
-        }
-        else {
-            n.x = g.localStart.x + Math.min(0, dx);
-            n.y = g.localStart.y + Math.min(0, dy);
-            n.w = Math.max(.1, Math.abs(dx));
-            n.h = Math.max(.1, Math.abs(dy));
-            if (e.altKey) {
-                n.x = g.localStart.x - n.w;
-                n.y = g.localStart.y - n.h;
-                n.w *= 2;
-                n.h *= 2;
-            }
-            n.x = Math.round(n.x);
-            n.y = Math.round(n.y);
-            n.w = n.w < 1 ? n.w : Math.round(n.w);
-            n.h = n.h < 1 ? n.h : Math.round(n.h);
-        }
-        doc.touch(n);
-        changed({ ui: false });
+        dragCreate(g, w, e);
         return;
     }
     if (g.kind === 'guide') {
@@ -15616,14 +15541,115 @@ function pointerMove(e) {
         changed({ ui: false });
         return;
     }
-    if (g.kind === 'move' && e.altKey && !g.altDone && g.moved) {
+    if (g.kind === 'move') {
+        dragMove(g, w, e);
+        return;
+    }
+    if (g.kind === 'resize') {
+        dragResize(g, w, e);
+        return;
+    }
+    if (g.kind === 'rotate')
+        dragRotate(g, w, e);
+}
+
+// The geometry gestures of a pointer move: each writes its layers through the document (documentWrites.js).
+function dragArc(g, w, e) {
+    const n = doc.get(g.id);
+    if (!n)
+        return;
+    const { nx, ny } = arcLocal(n, w), TAU = Math.PI * 2, snap = a => e.shiftKey ? Math.round(a / (Math.PI / 12)) * (Math.PI / 12) : a;
+    const norm = a => ((a % TAU) + TAU) % TAU;
+    if (g.which === 'arc-ratio')
+        doc.set(n, 'arcRatio', Math.round(clamp(Math.hypot(nx, ny), 0, .99) * 100));
+    else {
+        const ang = snap(Math.atan2(ny, nx)), pr = arcParams(n);
+        if (g.which === 'arc-end') {
+            let d = norm(ang - pr.a0);
+            // Keep the sweep continuous when the handle passes the start line.
+            if (g.lastSweep > TAU * .75 && d < TAU * .25)
+                d = TAU;
+            else if (g.lastSweep < TAU * .25 && d > TAU * .75)
+                d = 0;
+            g.lastSweep = d;
+            doc.set(n, 'arcSweep', Math.round(d / TAU * 1000) / 10);
+        }
+        else {
+            // Start handle: the end stays where it is, the sweep absorbs the change.
+            const s = norm(g.endAngle - ang);
+            doc.set(n, 'arcStart', Math.round((norm(ang) * 180 / Math.PI) * 10) / 10 % 360);
+            doc.set(n, 'arcSweep', Math.round((s === 0 && pr.sweep > 0 ? TAU : s) / TAU * 1000) / 10);
+        }
+    }
+    g.moved = true;
+    doc.touch(n);
+    changed({ ui: false });
+}
+function dragLineEnd(g, w, e) {
+    const n = doc.get(g.id);
+    if (!n)
+        return;
+    let q = point(g.parentInverse, w.x, w.y), dx = q.x - g.fixed.x, dy = q.y - g.fixed.y;
+    if (e.shiftKey) {
+        const len = Math.hypot(dx, dy), a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        dx = Math.cos(a) * len;
+        dy = Math.sin(a) * len;
+    }
+    // p2 is the end the line points to; dragging p1 flips the direction so p1 stays the start.
+    const [sx, sy, ex, ey] = g.end === 'p2' ? [g.fixed.x, g.fixed.y, g.fixed.x + dx, g.fixed.y + dy] : [g.fixed.x + dx, g.fixed.y + dy, g.fixed.x, g.fixed.y];
+    const len = Math.max(.1, Math.hypot(ex - sx, ey - sy));
+    doc.set(n, 'w', len);
+    doc.set(n, 'x', (sx + ex) / 2 - len / 2);
+    doc.set(n, 'y', (sy + ey) / 2 - n.h / 2);
+    doc.set(n, 'rotation', Math.atan2(ey - sy, ex - sx) * 180 / Math.PI);
+    doc.touch(n);
+    changed({ ui: false });
+}
+function dragCreate(g, w, e) {
+    const n = doc.get(g.id), q0 = point(g.parentInverse, w.x, w.y), q = g.type === 'line' ? q0 : { x: Math.round(q0.x), y: Math.round(q0.y) };
+    let dx = q.x - g.localStart.x, dy = q.y - g.localStart.y;
+    if (e.shiftKey) {
+        const size = Math.max(Math.abs(dx), Math.abs(dy));
+        dx = Math.sign(dx || 1) * size;
+        dy = Math.sign(dy || 1) * size;
+    }
+    if (g.type === 'line') {
+        const len = Math.hypot(dx, dy);
+        doc.set(n, 'x', g.localStart.x + dx / 2 - len / 2);
+        doc.set(n, 'y', g.localStart.y + dy / 2 - .05);
+        doc.set(n, 'w', Math.max(.1, len));
+        doc.set(n, 'h', .1);
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        doc.set(n, 'rotation', e.shiftKey ? Math.round(angle / 45) * 45 : angle);
+    }
+    else {
+        doc.set(n, 'x', g.localStart.x + Math.min(0, dx));
+        doc.set(n, 'y', g.localStart.y + Math.min(0, dy));
+        doc.set(n, 'w', Math.max(.1, Math.abs(dx)));
+        doc.set(n, 'h', Math.max(.1, Math.abs(dy)));
+        if (e.altKey) {
+            doc.set(n, 'x', g.localStart.x - n.w);
+            doc.set(n, 'y', g.localStart.y - n.h);
+            doc.set(n, 'w', n.w * 2);
+            doc.set(n, 'h', n.h * 2);
+        }
+        doc.set(n, 'x', Math.round(n.x));
+        doc.set(n, 'y', Math.round(n.y));
+        doc.set(n, 'w', n.w < 1 ? n.w : Math.round(n.w));
+        doc.set(n, 'h', n.h < 1 ? n.h : Math.round(n.h));
+    }
+    doc.touch(n);
+    changed({ ui: false });
+}
+function dragMove(g, w, e) {
+    if (e.altKey && !g.altDone && g.moved) {
         // Alt pressed mid-drag: put the originals back and carry copies instead (same result as Alt first, then drag).
         g.altDone = true;
         for (const [id, o] of g.originals) {
             const n = doc.get(id);
             if (n) {
-                n.x = o.x;
-                n.y = o.y;
+                doc.set(n, 'x', o.x);
+                doc.set(n, 'y', o.y);
                 delete n._drag;
                 doc.touch(n);
             }
@@ -15636,197 +15662,193 @@ function pointerMove(e) {
         g.bounds = doc.bounds(g.roots);
         g.parentMatrices = new Map(roots.map(n => [n.id, n.parentId ? (doc.world(n.parentId)?.inverse || identity()) : identity()]));
     }
-    if (g.kind === 'move') {
-        let dx = w.x - g.start.x, dy = w.y - g.start.y;
-        if (e.shiftKey) {
-            if (Math.abs(dx) > Math.abs(dy))
-                dy = 0;
-            else
-                dx = 0;
-        }
-        dx = Math.round(dx);
-        dy = Math.round(dy);
-        ({ dx, dy } = smartSnap(dx, dy, g, e.ctrlKey || e.metaKey));
-        if (!g.moved && Math.hypot(dx, dy) * state.camera.zoom > 2) {
-            g.moved = true;
-            if (!history.pending)
-                history.begin('Move layers');
-        }
-        for (const id of g.roots) {
-            const n = doc.get(id), orig = g.originals.get(id), inv = g.parentMatrices.get(id);
-            n.x = Math.round(orig.x + inv[0] * dx + inv[2] * dy);
-            n.y = Math.round(orig.y + inv[1] * dx + inv[3] * dy);
-            doc.touch(n, { keys: ['x', 'y'] });
-            const par = doc.get(n.parentId);
-            if (g.moved && isAutoLayout(par) && n.layoutPositioning !== 'absolute') {
-                n._drag = true;
-                if (insideNodeBox(par, w))
-                    reorderDrag(n);
-            }
-        }
-        if (g.moved) {
-            g.lastWorld = w;
-            g.dropTarget = findDropTarget(g, w);
-        }
-        changed({ ui: false });
-        return;
+    let dx = w.x - g.start.x, dy = w.y - g.start.y;
+    if (e.shiftKey) {
+        if (Math.abs(dx) > Math.abs(dy))
+            dy = 0;
+        else
+            dx = 0;
     }
-    if (g.kind === 'resize') {
-        const local = point(inverse(g.geometry.matrix), w.x, w.y), origW = g.geometry.w, origH = g.geometry.h;
-        let left = 0, top = 0, right = origW, bottom = origH;
-        if (g.handle.includes('w'))
-            left = Math.min(local.x, right - .1);
-        if (g.handle.includes('e'))
-            right = Math.max(local.x, left + .1);
-        if (g.handle.includes('n'))
-            top = Math.min(local.y, bottom - .1);
-        if (g.handle.includes('s'))
-            bottom = Math.max(local.y, top + .1);
-        const locked = g.roots.some(id => !!doc.get(id)?.lockRatio);
-        const corner = g.handle.length === 2;
-        const keepRatio = locked || e.shiftKey;
-        if (keepRatio && !corner) {
-            const ratio = origW / (origH || 1);
-            if (g.handle === 'e' || g.handle === 'w')
-                bottom = top + (right - left) / ratio;
-            else
-                right = left + (bottom - top) * ratio;
+    dx = Math.round(dx);
+    dy = Math.round(dy);
+    ({ dx, dy } = smartSnap(dx, dy, g, e.ctrlKey || e.metaKey));
+    if (!g.moved && Math.hypot(dx, dy) * state.camera.zoom > 2) {
+        g.moved = true;
+        if (!history.pending)
+            history.begin('Move layers');
+    }
+    for (const id of g.roots) {
+        const n = doc.get(id), orig = g.originals.get(id), inv = g.parentMatrices.get(id);
+        doc.set(n, 'x', Math.round(orig.x + inv[0] * dx + inv[2] * dy));
+        doc.set(n, 'y', Math.round(orig.y + inv[1] * dx + inv[3] * dy));
+        doc.touch(n, { keys: ['x', 'y'] });
+        const par = doc.get(n.parentId);
+        if (g.moved && isAutoLayout(par) && n.layoutPositioning !== 'absolute') {
+            n._drag = true;
+            if (insideNodeBox(par, w))
+                reorderDrag(n);
         }
-        else if (keepRatio) {
-            const ratio = origW / (origH || 1), nw = right - left, nh = bottom - top;
-            if (nw / nh > ratio) {
-                if (g.handle.includes('n'))
-                    top = bottom - nw / ratio;
-                else
-                    bottom = top + nw / ratio;
-            }
-            else {
-                if (g.handle.includes('w'))
-                    left = right - nh * ratio;
-                else
-                    right = left + nh * ratio;
-            }
-        }
-        if (e.altKey) {
-            if (g.handle.includes('w'))
-                right = origW - left;
-            if (g.handle.includes('e'))
-                left = origW - right;
+    }
+    if (g.moved) {
+        g.lastWorld = w;
+        g.dropTarget = findDropTarget(g, w);
+    }
+    changed({ ui: false });
+}
+function dragResize(g, w, e) {
+    const local = point(inverse(g.geometry.matrix), w.x, w.y), origW = g.geometry.w, origH = g.geometry.h;
+    let left = 0, top = 0, right = origW, bottom = origH;
+    if (g.handle.includes('w'))
+        left = Math.min(local.x, right - .1);
+    if (g.handle.includes('e'))
+        right = Math.max(local.x, left + .1);
+    if (g.handle.includes('n'))
+        top = Math.min(local.y, bottom - .1);
+    if (g.handle.includes('s'))
+        bottom = Math.max(local.y, top + .1);
+    const locked = g.roots.some(id => !!doc.get(id)?.lockRatio);
+    const corner = g.handle.length === 2;
+    const keepRatio = locked || e.shiftKey;
+    if (keepRatio && !corner) {
+        const ratio = origW / (origH || 1);
+        if (g.handle === 'e' || g.handle === 'w')
+            bottom = top + (right - left) / ratio;
+        else
+            right = left + (bottom - top) * ratio;
+    }
+    else if (keepRatio) {
+        const ratio = origW / (origH || 1), nw = right - left, nh = bottom - top;
+        if (nw / nh > ratio) {
             if (g.handle.includes('n'))
-                bottom = origH - top;
-            if (g.handle.includes('s'))
-                top = origH - bottom;
-        }
-        left = Math.round(left);
-        top = Math.round(top);
-        right = Math.round(right);
-        bottom = Math.round(bottom);
-        if (right - left < 1) {
-            if (g.handle.includes('w'))
-                left = right - 1;
+                top = bottom - nw / ratio;
             else
-                right = left + 1;
-        }
-        if (bottom - top < 1) {
-            if (g.handle.includes('n'))
-                top = bottom - 1;
-            else
-                bottom = top + 1;
-        }
-        const nw = right - left, nh = bottom - top, sx = nw / origW, sy = nh / origH;
-        for (const [id, orig] of g.originals) {
-            const n = doc.get(id);
-            if (n) {
-                // Keep the version climbing: restoring the original version would make every drag frame
-                // reuse the first frame's raster cache key, so images/text drawn from the atlas froze at a stale size.
-                const version = n.version;
-                Object.assign(n, structuredClone(orig));
-                n.version = version;
-            }
-        }
-        // Children go back to where they were when the drag began, so each frame is computed from the start (no drift).
-        for (const [cid, o] of g.descOrig || []) {
-            const c = doc.get(cid);
-            if (c)
-                Object.assign(c, o);
-        }
-        doc.touch();
-        if (g.roots.length === 1) {
-            const n = doc.get(g.roots[0]), orig = g.originals.get(n.id), worldTL = point(g.geometry.matrix, left, top), parentInv = n.parentId ? doc.world(n.parentId).inverse : identity(), tl = point(parentInv, worldTL.x, worldTL.y);
-            const rnw = Math.round(nw), rnh = Math.round(nh);
-            n.w = rnw;
-            n.h = rnh;
-            if (Math.abs(nw - orig.w) > .01) {
-                n.layoutSizingH = 'fixed';
-                if (n.type === 'text')
-                    n.autoW = false;
-            }
-            if (Math.abs(nh - orig.h) > .01) {
-                n.layoutSizingV = 'fixed';
-                if (n.type === 'text') {
-                    n.autoW = false;
-                    n.layoutSizingH = 'fixed';
-                }
-            }
-            Object.assign(n, xyForTopLeft(n, tl));
-            n.x = Math.round(n.x);
-            n.y = Math.round(n.y);
-            if (state.tool === 'scale') {
-                // Scale tool (K): the frame and everything inside it scales together, like Figma.
-                constrainChildren(n, orig.w, orig.h, true);
-                if (n.type === 'text' && orig.w > 0 && orig.h > 0)
-                    n.fontSize = Math.max(1, orig.fontSize * Math.min(rnw / orig.w, rnh / orig.h));
-            }
-            else if ((e.ctrlKey || e.metaKey) && ['frame', 'group'].includes(n.type) && !isAutoLayout(n)) {
-                // Ctrl / Cmd: only the frame changes; its content stays exactly where it is on the canvas, constraints ignored.
-                for (const c of doc.children(n.id)) {
-                    const o = g.descOrig?.get(c.id);
-                    if (o) {
-                        c.x = o.x - left;
-                        c.y = o.y - top;
-                        doc.touch(c);
-                    }
-                }
-                if (n.type === 'frame')
-                    constraintSizes.set(n, { w: n.w, h: n.h });
-            }
-            else
-                constrainChildren(n, orig.w, orig.h);
-            if (n.type === 'text')
-                n.h = textModeOf(n) === 'auto-h' ? Math.ceil(Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height))) : Math.max(n.h, Math.ceil(n.fontSize * n.lineHeight));
-            doc.touch(n);
+                bottom = top + nw / ratio;
         }
         else {
-            for (const id of g.roots) {
-                const n = doc.get(id), orig = g.originals.get(id), world = doc.world(id), oldBox = world.box, newX = g.geometry.matrix[4] + left + (oldBox.x - g.geometry.matrix[4]) * sx, newY = g.geometry.matrix[5] + top + (oldBox.y - g.geometry.matrix[5]) * sy, inv = n.parentId ? doc.world(n.parentId).inverse : identity(), delta = { x: newX - oldBox.x, y: newY - oldBox.y };
-                n.x = Math.round(orig.x + inv[0] * delta.x + inv[2] * delta.y);
-                n.y = Math.round(orig.y + inv[1] * delta.x + inv[3] * delta.y);
-                n.w = Math.max(1, Math.round(orig.w * sx));
-                n.h = Math.max(1, Math.round(orig.h * sy));
-                if (n.type === 'text')
-                    n.fontSize = orig.fontSize * Math.min(sx, sy);
-                constrainChildren(n, orig.w, orig.h);
-                doc.touch(n);
+            if (g.handle.includes('w'))
+                left = right - nh * ratio;
+            else
+                right = left + nh * ratio;
+        }
+    }
+    if (e.altKey) {
+        if (g.handle.includes('w'))
+            right = origW - left;
+        if (g.handle.includes('e'))
+            left = origW - right;
+        if (g.handle.includes('n'))
+            bottom = origH - top;
+        if (g.handle.includes('s'))
+            top = origH - bottom;
+    }
+    left = Math.round(left);
+    top = Math.round(top);
+    right = Math.round(right);
+    bottom = Math.round(bottom);
+    if (right - left < 1) {
+        if (g.handle.includes('w'))
+            left = right - 1;
+        else
+            right = left + 1;
+    }
+    if (bottom - top < 1) {
+        if (g.handle.includes('n'))
+            top = bottom - 1;
+        else
+            bottom = top + 1;
+    }
+    const nw = right - left, nh = bottom - top, sx = nw / origW, sy = nh / origH;
+    for (const [id, orig] of g.originals) {
+        const n = doc.get(id);
+        if (n) {
+            // Keep the version climbing: restoring the original version would make every drag frame
+            // reuse the first frame's raster cache key, so images/text drawn from the atlas froze at a stale size.
+            const version = n.version;
+            doc.assign(n, structuredClone(orig));
+            doc.set(n, 'version', version);
+        }
+    }
+    // Children go back to where they were when the drag began, so each frame is computed from the start (no drift).
+    for (const [cid, o] of g.descOrig || []) {
+        const c = doc.get(cid);
+        if (c)
+            doc.assign(c, o);
+    }
+    doc.touch();
+    if (g.roots.length === 1) {
+        const n = doc.get(g.roots[0]), orig = g.originals.get(n.id), worldTL = point(g.geometry.matrix, left, top), parentInv = n.parentId ? doc.world(n.parentId).inverse : identity(), tl = point(parentInv, worldTL.x, worldTL.y);
+        const rnw = Math.round(nw), rnh = Math.round(nh);
+        doc.set(n, 'w', rnw);
+        doc.set(n, 'h', rnh);
+        if (Math.abs(nw - orig.w) > .01) {
+            doc.set(n, 'layoutSizingH', 'fixed');
+            if (n.type === 'text')
+                doc.set(n, 'autoW', false);
+        }
+        if (Math.abs(nh - orig.h) > .01) {
+            doc.set(n, 'layoutSizingV', 'fixed');
+            if (n.type === 'text') {
+                doc.set(n, 'autoW', false);
+                doc.set(n, 'layoutSizingH', 'fixed');
             }
         }
-        changed({ ui: false });
-        return;
-    }
-    if (g.kind === 'rotate') {
-        const a = Math.atan2(w.y - g.center.y, w.x - g.center.x), start = Math.atan2(g.start.y - g.center.y, g.start.x - g.center.x);
-        let delta = snapRotateDelta((a - start) * 180 / Math.PI, e.shiftKey);
-        for (const id of g.roots) {
-            const n = doc.get(id), orig = g.originals.get(id);
-            n.rotation = orig.rotation + delta;
-            if (g.roots.length > 1) {
-                const parent = n.parentId ? doc.world(n.parentId).matrix : identity(), inv = inverse(parent), wc = point(parent, orig.x + orig.w / 2, orig.y + orig.h / 2), rad = delta * Math.PI / 180, dx = wc.x - g.center.x, dy = wc.y - g.center.y, q = point(inv, g.center.x + dx * Math.cos(rad) - dy * Math.sin(rad), g.center.y + dx * Math.sin(rad) + dy * Math.cos(rad));
-                n.x = q.x - n.w / 2;
-                n.y = q.y - n.h / 2;
+        doc.assign(n, xyForTopLeft(n, tl));
+        doc.set(n, 'x', Math.round(n.x));
+        doc.set(n, 'y', Math.round(n.y));
+        if (state.tool === 'scale') {
+            // Scale tool (K): the frame and everything inside it scales together, like Figma.
+            constrainChildren(n, orig.w, orig.h, true);
+            if (n.type === 'text' && orig.w > 0 && orig.h > 0)
+                doc.set(n, 'fontSize', Math.max(1, orig.fontSize * Math.min(rnw / orig.w, rnh / orig.h)));
+        }
+        else if ((e.ctrlKey || e.metaKey) && ['frame', 'group'].includes(n.type) && !isAutoLayout(n)) {
+            // Ctrl / Cmd: only the frame changes; its content stays exactly where it is on the canvas, constraints ignored.
+            for (const c of doc.children(n.id)) {
+                const o = g.descOrig?.get(c.id);
+                if (o) {
+                    doc.set(c, 'x', o.x - left);
+                    doc.set(c, 'y', o.y - top);
+                    doc.touch(c);
+                }
             }
+            if (n.type === 'frame')
+                constraintSizes.set(n, { w: n.w, h: n.h });
+        }
+        else
+            constrainChildren(n, orig.w, orig.h);
+        if (n.type === 'text')
+            doc.set(n, 'h', textModeOf(n) === 'auto-h' ? Math.ceil(Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height))) : Math.max(n.h, Math.ceil(n.fontSize * n.lineHeight)));
+        doc.touch(n);
+    }
+    else {
+        for (const id of g.roots) {
+            const n = doc.get(id), orig = g.originals.get(id), world = doc.world(id), oldBox = world.box, newX = g.geometry.matrix[4] + left + (oldBox.x - g.geometry.matrix[4]) * sx, newY = g.geometry.matrix[5] + top + (oldBox.y - g.geometry.matrix[5]) * sy, inv = n.parentId ? doc.world(n.parentId).inverse : identity(), delta = { x: newX - oldBox.x, y: newY - oldBox.y };
+            doc.set(n, 'x', Math.round(orig.x + inv[0] * delta.x + inv[2] * delta.y));
+            doc.set(n, 'y', Math.round(orig.y + inv[1] * delta.x + inv[3] * delta.y));
+            doc.set(n, 'w', Math.max(1, Math.round(orig.w * sx)));
+            doc.set(n, 'h', Math.max(1, Math.round(orig.h * sy)));
+            if (n.type === 'text')
+                doc.set(n, 'fontSize', orig.fontSize * Math.min(sx, sy));
+            constrainChildren(n, orig.w, orig.h);
             doc.touch(n);
         }
-        changed({ ui: false });
     }
+    changed({ ui: false });
+}
+function dragRotate(g, w, e) {
+    const a = Math.atan2(w.y - g.center.y, w.x - g.center.x), start = Math.atan2(g.start.y - g.center.y, g.start.x - g.center.x);
+    let delta = snapRotateDelta((a - start) * 180 / Math.PI, e.shiftKey);
+    for (const id of g.roots) {
+        const n = doc.get(id), orig = g.originals.get(id);
+        doc.set(n, 'rotation', orig.rotation + delta);
+        if (g.roots.length > 1) {
+            const parent = n.parentId ? doc.world(n.parentId).matrix : identity(), inv = inverse(parent), wc = point(parent, orig.x + orig.w / 2, orig.y + orig.h / 2), rad = delta * Math.PI / 180, dx = wc.x - g.center.x, dy = wc.y - g.center.y, q = point(inv, g.center.x + dx * Math.cos(rad) - dy * Math.sin(rad), g.center.y + dx * Math.sin(rad) + dy * Math.cos(rad));
+            doc.set(n, 'x', q.x - n.w / 2);
+            doc.set(n, 'y', q.y - n.h / 2);
+        }
+        doc.touch(n);
+    }
+    changed({ ui: false });
 }
 function pointerUp(e) {
     state.pointers.delete(e.pointerId);
@@ -15860,10 +15882,10 @@ function pointerUp(e) {
     }
     if (g.kind === 'create') {
         const n = doc.get(g.id);
-        if (n && g.origFill !== undefined) { n.fills = g.origFill; doc.touch(n); }
+        if (n && g.origFill !== undefined) { doc.set(n, 'fills', g.origFill); doc.touch(n); }
         if (n && n.w < 3 && n.h < 3) {
-            n.w = n.type === 'frame' ? 400 : 100;
-            n.h = n.type === 'frame' ? 300 : n.type === 'line' ? 0.1 : 100;
+            doc.set(n, 'w', n.type === 'frame' ? 400 : 100);
+            doc.set(n, 'h', n.type === 'frame' ? 300 : n.type === 'line' ? 0.1 : 100);
             doc.touch(n);
         }
         if (n && n.type === 'frame')
@@ -15881,10 +15903,11 @@ function pointerUp(e) {
             for (const [id, orig] of g.originals) {
                 const n = doc.get(id);
                 if (n?.sourceId) {
-                    n.overrides ||= {};
+                    if (!n.overrides)
+                        doc.set(n, 'overrides', {});
                     for (const key of ['x', 'y', 'w', 'h', 'rotation', 'fontSize'])
                         if (n[key] !== orig[key])
-                            n.overrides[key] = n[key];
+                            doc.set(n, ['overrides', key], n[key]);
                 }
             }
         if (g.kind === 'move') {
@@ -15922,13 +15945,13 @@ function normalizePath(n) {
     // Every sub-path of the vector counts: the box wraps all of them (see normalizeVectorGeometry).
     const sx = n.w / (n.pathW || n.w || 1), sy = n.h / (n.pathH || n.h || 1), matrix = localMatrix(n);
     const g = normalizeVectorGeometry(n, sx, sy), tl = point(matrix, g.dx, g.dy);
-    n.points = g.points;
-    if (g.contours) n.contours = g.contours;
-    n.w = g.w;
-    n.h = g.h;
-    n.pathW = n.w;
-    n.pathH = n.h;
-    Object.assign(n, xyForTopLeft(n, tl));
+    doc.set(n, 'points', g.points);
+    if (g.contours) doc.set(n, 'contours', g.contours);
+    doc.set(n, 'w', g.w);
+    doc.set(n, 'h', g.h);
+    doc.set(n, 'pathW', n.w);
+    doc.set(n, 'pathH', n.h);
+    doc.assign(n, xyForTopLeft(n, tl));
     doc.touch(n, { keys: ['x', 'y', 'w', 'h', 'points', 'pathW', 'pathH'] });
 }
 function finishPen(closed = false) {
@@ -24654,8 +24677,8 @@ Object.assign(actions, {
         transaction('Paste here', () => { for (const n of roots) {
             if (n.parentId)
                 continue;
-            n.x += dx;
-            n.y += dy;
+            doc.set(n, 'x', n.x + dx);
+            doc.set(n, 'y', n.y + dy);
             doc.touch(n);
         } });
     },
@@ -25892,8 +25915,8 @@ document.addEventListener('keydown', e => {
                 for (const n of selectedRoots()) {
                     if (n.locked)
                         continue;
-                    n.x += e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0;
-                    n.y += e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
+                    doc.set(n, 'x', n.x + (e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0));
+                    doc.set(n, 'y', n.y + (e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0));
                     doc.touch(n, { keys: ['x', 'y'] });
                 }
             });

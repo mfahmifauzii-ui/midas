@@ -371,6 +371,7 @@
 ## Maintenance
 
 - Before finishing any change, if it introduced or confirmed a rule, a file location, or a known issue, update this file with 1 to 3 lines. Replace outdated lines instead of appending. Do not log the bug itself.
+- Layer writes (2026-12-30, docs/rust-plan.md 3b): in a migrated area (geometry) `midas.js` writes a layer through `doc.set`/`unset`/`assign` only (`documentWrites.js`), never `n.x = ...`; `geometryWrites.test.js` runs those functions over guarded layers.
 - Editor chrome icons: every glyph is `icon(name, size)` from `apps/studio/src/engine/uiIcons.js` (Lucide, 24 units, stroke 1.75). No inline 16-unit SVG in `midas.js`; the filled boolean-op glyphs (`MENU_ICONS`) are the one exception.
 
 ## UI conventions

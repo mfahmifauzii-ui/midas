@@ -172,10 +172,18 @@ A part-migrated editor has two states, and the core's is stale after the first d
 2. **A guard that finds the leftovers.** In tests, wrap the document in a `Proxy` that throws on a write outside the API, and run the unit and the touched browser suites. An area is done when the guard is quiet.
 3. **Switch the owner, one commit.** The write API sends commands to a `DocumentHandle` and applies the diff to the mirror; `History`, `snapshot`, `restore` and `pageJson` are deleted. Agent ops stay one transaction.
 
+### Migration progress (step 1 and 2 of the plan)
+
+`apps/studio/src/engine/documentWrites.js` is the write API (`set`, `unset`, `assign`), mixed into `DocumentModel`. The guard is test-side: `test/helpers/writeGuard.js` wraps layers in a Proxy that throws on a direct write, `test/helpers/gestureReplay.js` runs the real functions cut out of `midas.js` over them (`test/geometryWrites.test.js`), and `test/browser/geometry-edit.browser.test.mjs` edits with a real pointer and keyboard. Members that start with `_` (`_drag`) are gesture markers, written directly.
+
+| Area | Moved (2026-12-30) | Left |
+|---|---|---|
+| Geometry | pointer gestures (move, resize, rotate, create, line end, arc; `dragMove` and friends), release (default size, instance overrides), path box (`normalizePath`), nudge, align, distribute, flip, rotate 90, frame preset and orientation, paste here, `constrainChildren`, `setFromMatrix` | path point and handle drags and pen, the fill handle (crop rotate), drop and reparent (`applyDrop`, `reorderDrag`), arrow reorder and `reorder` (need `reorder`/`move` in the API), duplicate, paste, group, instantiate, create at centre (layers not yet in the document), agent ops, plugin API, layout engine (derived: unrecorded apply) |
+
 To settle in the core before step 3:
 
-- **Derived writes.** `scene()` runs variables, constraints and layout, which write layers outside any transaction and outside the change record. The core needs an unrecorded apply for them, else each is an undo step. Not built.
-- **Pages that arrive late** (lazy open) and **library copies** (in memory, never saved): the first need an unrecorded insert, the second must stay out of the core or out of its save. Not built.
+- **Derived writes.** `scene()` runs variables, constraints and layout, which write layers outside any transaction and outside the change record. Built in the core (2026-12-30): `History::apply_unrecorded` (`applyUnrecorded` on the handle) sets, removes and inserts with no step; the studio does not call it yet.
+- **Pages that arrive late** (lazy open) use the unrecorded insert. **Library copies** (in memory, never saved) must stay out of the core or out of its save. Not built.
 - **What the core opens.** `DocumentModel.parse` changes the file (`node()` defaults, cleaned points, `tokens`, `cleanVariables`), so the handle opens the parsed document's text, not the file's.
 - **`undefined`.** An assigned `undefined` keeps the key's place in JS and is not saved; a command has no `undefined`. Those sites become `unset`, after checking that none is written again expecting its old place.
 - **`assets` and `fonts`** are part of a JS step; as properties their large strings are cloned into the inverses.

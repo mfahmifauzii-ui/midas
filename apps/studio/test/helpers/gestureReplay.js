@@ -1,0 +1,73 @@
+// Runs the REAL geometry gestures and commands of midas.js (pointer move and up, align, distribute, flip, frame preset) over a small
+// document whose layers are guarded (writeGuard.js). midas.js cannot be imported, so each function is cut out by name, as in
+// studioReplay.js. Nothing here re-implements studio logic.
+import fs from 'node:fs';
+import * as core from '@midas/builder-core';
+import { guard, raw, guardedWrites } from './writeGuard.js';
+
+const studio = () => fs.readFileSync(new URL('../../src/engine/midas.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+const FUNCTIONS = ['localMatrix', 'isAutoLayout', 'textModeOf', 'xyForTopLeft', 'setFromMatrix', 'saveOriginals', 'arcLocal', 'snapRotateDelta',
+    'constrainChildren', 'normalizePath', 'pointerMove', 'pointerUp', 'dragArc', 'dragLineEnd', 'dragCreate', 'dragMove', 'dragResize', 'dragRotate',
+    'alignSelection', 'distribute', 'flipSelection', 'applyFramePreset'];
+const CONSTS = ['identity', 'multiply', 'inverse', 'point'];
+
+function cut(src, name) {
+    const head = src.indexOf(`\nfunction ${name}(`) + 1;
+    if (!head) return '';
+    const line = src.slice(head, src.indexOf('\n', head));
+    if (/\}\s*$/.test(line) && line.split('{').length === line.split('}').length) return line;
+    return src.slice(head, src.indexOf('\n}\n', head) + 2);
+}
+function cutConst(src, name) {
+    const head = src.indexOf(`\nconst ${name} = `) + 1, line = src.slice(head, src.indexOf('\n', head));
+    return line.endsWith('{') ? src.slice(head, src.indexOf('\n};\n', head) + 3) : line;
+}
+
+/**
+ * @param {object[]} nodes the layers, plain objects
+ * @param {{ source?: string, guarded?: boolean }} [options] another source of midas.js, and whether writes are checked
+ */
+export function gestureReplay(nodes, { source = studio(), guarded = true } = {}) {
+    const layers = nodes.map(n => (guarded ? guard(n) : n));
+    const byId = new Map(layers.map(n => [n.id, n]));
+    const state = { pointers: new Map(), pinch: null, gesture: null, selection: new Set(), tool: 'select', camera: { x: 0, y: 0, zoom: 1 }, guides: [], marquee: null, space: false };
+    const touched = [];
+    const doc = {
+        ...guardedWrites,
+        page: { id: 'p', nodes: layers },
+        get nodes() { return layers; },
+        get: id => byId.get(id),
+        children: id => layers.filter(n => (n.parentId || null) === (id || null)),
+        descendants(id) { return this.children(id).flatMap(c => [c, ...this.descendants(c.id)]); },
+        roots: ids => ids.map(id => byId.get(id)).filter(Boolean),
+        world(id) {
+            const n = byId.get(id), parent = n.parentId ? this.world(n.parentId).matrix : lib.identity(), matrix = lib.multiply(parent, lib.localMatrix(n));
+            const corners = [[0, 0], [n.w, 0], [n.w, n.h], [0, n.h]].map(([x, y]) => lib.point(matrix, x, y));
+            const xs = corners.map(c => c.x), ys = corners.map(c => c.y);
+            return { matrix, inverse: lib.inverse(matrix), box: { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } };
+        },
+        bounds(ids) {
+            const boxes = ids.map(id => this.world(id).box), x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y));
+            return { x, y, w: Math.max(...boxes.map(b => b.x + b.w)) - x, h: Math.max(...boxes.map(b => b.y + b.h)) - y };
+        },
+        touch: (n, options) => { touched.push([n?.id ?? null, options ?? null]); if (n) guardedWrites.set(n, 'version', (n.version || 0) + 1); },
+        scene: () => [],
+        refresh() {}
+    };
+    const history = { pending: null, begin(label) { this.pending ??= { label }; }, cancel() { this.pending = null; } };
+    const stubs = {
+        doc, state, history, options: {}, FP: { open: false }, overlay: { style: {} }, constraintSizes: new WeakMap(),
+        changed() {}, refreshUI() {}, renderInspector() {}, renderLayers() {}, renderFillPicker() {}, invalidate() {}, setTool() {}, nestNodesInside() {}, applyGuideHost() {}, pageGuides: () => [], toast() {},
+        smartSnap: (dx, dy) => ({ dx, dy }), findDropTarget: () => null, applyDrop() {}, reorderDrag() {}, insideNodeBox: () => false, altDuplicate: () => [],
+        transaction: (label, fn) => fn(), refusedManaged: () => false, selectedRoots: () => doc.roots([...state.selection]), selected: () => doc.roots([...state.selection]),
+        eventPoint: e => ({ x: e.clientX, y: e.clientY }), screenToWorld: (x, y) => ({ x, y }), select: ids => { state.selection = new Set(ids); },
+        layoutText: n => ({ height: n.fontSize * n.lineHeight, lines: [] }), clamp: core.clamp, sizingOf: core.sizingOf, arcParams: core.arcParams,
+        normalizeVectorGeometry: (n, sx, sy) => core.normalizeVectorGeometry(raw(n), sx, sy), pathContours: core.pathContours, structuredClone: v => structuredClone(raw(v)),
+        findPreset: key => ({ name: key, w: 390, h: 844 }), FRAME_PRESETS: []
+    };
+    const functions = FUNCTIONS.map(name => [name, cut(source, name)]).filter(([, text]) => text);
+    const body = `${CONSTS.map(n => cutConst(source, n)).join('\n')}\n${functions.map(([, text]) => text).join('\n')}\nreturn { ${[...CONSTS, ...functions.map(([n]) => n)].join(', ')} };`;
+    const lib = new Function(...Object.keys(stubs), body)(...Object.values(stubs));
+    return { ...lib, doc, state, history, touched, nodes, byId };
+}

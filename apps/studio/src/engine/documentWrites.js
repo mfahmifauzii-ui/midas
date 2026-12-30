@@ -1,0 +1,27 @@
+// The writes of a document's layers, in the command vocabulary of the Rust core (midas-core `edit`: set, remove). The areas moved
+// to it (docs/rust-plan.md, 3b) change a layer through these only, so the core can take them over. Today they write the plain
+// object, as the code they replaced did. A write does not record the change: `doc.touch` does. A member whose name starts with `_`
+// is a marker of the running gesture, not document data, and is written directly.
+
+/** The object a path's last step is in, and that step. */
+const holderOf = (target, path) => {
+    if (!Array.isArray(path)) return [target, path];
+    return [path.slice(0, -1).reduce((at, key) => at[key], target), path[path.length - 1]];
+};
+
+export const documentWrites = {
+    /** @param {any} target a layer @param {string | (string | number)[]} path */
+    set(target, path, value) {
+        const [holder, key] = holderOf(target, path);
+        holder[key] = value;
+    },
+    /** @param {any} target a layer @param {string | (string | number)[]} path */
+    unset(target, path) {
+        const [holder, key] = holderOf(target, path);
+        delete holder[key];
+    },
+    /** A `set` of each member, in the order given. */
+    assign(target, values) {
+        for (const key of Object.keys(values)) this.set(target, key, values[key]);
+    }
+};
