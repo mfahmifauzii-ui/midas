@@ -1,6 +1,7 @@
 // The documentation site of a published library: install steps, versions with release notes, and a page per component with its props
 // and a live preview. Plain HTML pages, written from the package info of a version (lib/package.ts); the preview runs the package itself.
 import type { PackageInfo } from './package.js';
+import { liveDemosOf } from './docs-live.js';
 
 export interface DocsVersion { seq: number; releaseNotes: string | null; publishedAt: number }
 export interface DocsContext {
@@ -264,6 +265,7 @@ export function componentPage(c: DocsContext, comp: Component): string {
 ${controls ? '<div class="d-controls"><p>Controls <button class="d-copy d-reset" type="button" id="reset">Reset</button></p><div id="controls"></div></div>' : ''}</div>
 <noscript><p class="d-warn">The live preview needs JavaScript.</p></noscript>`;
     const [basic, ...variants] = demosOf(props);
+    const live = liveDemosOf(comp.exportName, new Set(c.info.components.map(k => k.exportName)));
     const cases = (comp.examples ?? []).map(e => ({ id: `case-${slugify(e.title)}`, title: e.title, text: e.text, items: [e.props], named: true }));
     const demos: (Demo & { named?: boolean })[] = [basic!, ...cases, ...variants];
     const sample = props.filter(p => p.demo !== undefined);
@@ -301,9 +303,9 @@ s+=M.inner?'>\\n  '+M.inner.replace(/\\n/g,'\\n  ')+'\\n</'+name+'>':(long&&all.
 s=M.imports+'\\n\\n'+s;
 var nums=s.split('\\n').map(function(_,i){return i+1}).join('\\n');
 document.querySelector('#code>div:last-child').innerHTML='<pre><span class="d-ln" aria-hidden="true">'+nums+'</span><code>'+esc(s).replace(/"[^"\\n]*"|'[^'\\n]*'/g,'<span class="t-s">$&</span>').replace(/(&lt;\\/?)([A-Z]\\w*)/g,'$1<span class="t-t">$2</span>')+'</code></pre>'}
-draw()})()</script>`;
+draw();${live.map(x => `(${x.run})(m,document.querySelector('#demo-${x.id} .d-show'));`).join('')}})()</script>`;
     const examples = `<h2 id="examples">Examples</h2>
-${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show${stretch}" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre((x.named ? `import { ${importsOf(comp.exportName, x.items)} } from '${pkgOf(c)}';\n\n` : '') + x.items.map(i => jsxOf(comp.exportName, props, i)).join('\n'))}</div></div></section>`).join('')}`;
+${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show${stretch}" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre((x.named ? `import { ${importsOf(comp.exportName, x.items)} } from '${pkgOf(c)}';\n\n` : '') + x.items.map(i => jsxOf(comp.exportName, props, i)).join('\n'))}</div></div></section>`).join('')}${live.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show d-fill" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre(x.code(pkgOf(c)))}</div></div></section>`).join('')}`;
     const names = comp.tokens?.names ?? [];
     const tokens = names.length ? `<h2 id="tokens">Design tokens</h2><p class="d-sub">The CSS variables of the component, with the values of the playground above: change a control or the theme and they follow. Override one through the <code>style</code> prop.</p>
 <div class="d-box d-scroll d-tokens" data-root="${esc(comp.tokens!.root)}"><table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>${names.map(n => `<tr data-token="${esc(n)}"><td><code>${esc(n)}</code></td><td><i class="d-swatch" hidden></i><code></code></td></tr>`).join('')}</tbody></table></div>
@@ -311,7 +313,7 @@ ${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}<
 function fill(){wait=0;var el=stage.querySelector('.'+box.dataset.root)||stage.firstElementChild;if(!el)return;var s=getComputedStyle(el);box.querySelectorAll('tr[data-token]').forEach(function(tr){var v=s.getPropertyValue(tr.dataset.token).trim(),w=tr.querySelector('.d-swatch'),c=!!v&&!/^[\\d.-]/.test(v)&&CSS.supports('color',v);tr.hidden=!v;tr.querySelector('td+td code').textContent=v;w.hidden=!c;w.style.background=c?v:''})}
 function later(){if(!wait)wait=requestAnimationFrame(fill)}
 new MutationObserver(later).observe(stage,{attributes:true,childList:true,subtree:true});later()})()</script>` : '';
-    const toc = `<aside class="d-toc" aria-label="On this page"><b>On this page</b><a href="#playground">Playground</a><a href="#examples">Examples</a>${demos.map(x => `<a class="d-sec" href="#demo-${x.id}">${esc(x.title)}</a>`).join('')}<a href="#api">Props</a>${tokens ? '<a href="#tokens">Design tokens</a>' : ''}${d?.a11y?.length ? '<a href="#a11y">Accessibility</a>' : ''}</aside>`;
+    const toc = `<aside class="d-toc" aria-label="On this page"><b>On this page</b><a href="#playground">Playground</a><a href="#examples">Examples</a>${[...demos, ...live].map(x => `<a class="d-sec" href="#demo-${x.id}">${esc(x.title)}</a>`).join('')}<a href="#api">Props</a>${tokens ? '<a href="#tokens">Design tokens</a>' : ''}${d?.a11y?.length ? '<a href="#a11y">Accessibility</a>' : ''}</aside>`;
     const body = `<div class="d-page"><div>${d?.category || comp.group ? `<span class="d-pill">${esc(d?.category || comp.group!.name)}</span>` : ''}${comp.interactive ? '<span class="d-pill">Interactive</span>' : ''}${d?.status ? `<span class="d-pill">${esc(d.status)}</span>` : ''}<h1>${esc(comp.name)}</h1>
 ${d?.description ? `<p class="d-lead">${esc(d.description)}</p>` : ''}
 ${copyable(`import { ${comp.exportName} } from '${pkgOf(c)}';`)}

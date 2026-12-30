@@ -7,7 +7,7 @@ import { kebabName as kebabCase, libraryPackage, TAILWIND_PREFIX, type LibraryPa
 import type { ComponentDoc, LibrarySnapshot } from './library.js';
 
 /** Bump when the generated package changes, so packages cached for an older generator are built again. */
-export const GENERATOR_VERSION = 16;
+export const GENERATOR_VERSION = 17;
 
 export interface PackageInfo {
     libraryId: string;

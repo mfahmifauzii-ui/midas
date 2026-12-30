@@ -202,4 +202,167 @@ export const SCENARIOS = {
     Divider: [
         scenario('Named section', 'A line with a heading.', { hasText: true, placement: 'start', label: 'Billing', style: full }),
     ],
+    IconButton: [
+        scenario('Row actions', 'An icon alone, where a label would crowd.', { variant: 'text', color: 'default', icon: el('SettingIcon') }),
+        scenario('Floating', 'Stands over the page.', { type: 'float', shape: 'circle', variant: 'solid', color: 'primary', icon: el('SearchIcon') }),
+    ],
+    Checkbox: [
+        scenario('Agreement', 'Said before going on.', { hasLabel: true, label: 'I accept the terms of service' }),
+        scenario('Partly picked', 'Some of the items under it are on.', { indeterminate: true, hasLabel: true, label: 'All notifications' }),
+    ],
+    Switch: [
+        scenario('Setting', 'Takes effect at once.', { checked: true }),
+        scenario('Saving', 'While the change is stored.', { checked: true, loading: true }),
+    ],
+    Radio: [
+        scenario('One answer', 'Picked, and only one of its set.', { checked: true, hasLabel: true, label: 'Pay monthly' }),
+    ],
+    CheckableTag: [
+        scenario('Topic filter', 'Pressed on and off.', { checked: true, label: 'Design' }),
+    ],
+    AvatarGroup: [
+        scenario('Team', 'Who is on it, the rest counted.', { maxCount: 3, children: ['A', 'G', 'L', 'M', 'T'].map(avatar) }),
+    ],
+    Text: [
+        scenario('Hint', 'Quieter than the text around it.', { type: 'secondary', label: 'Last saved two minutes ago' }),
+        scenario('Copyable', 'A value to take away.', { code: true, copyable: true, label: 'npm install midas' }),
+    ],
+    Title: [
+        scenario('Page heading', 'The name of the page.', { level: 'h2', label: 'Project settings' }),
+    ],
+    Paragraph: [
+        scenario('Long text', 'Cut to two lines until asked.', { ellipsis: true, rows: 2, expandable: true, expandText: 'More', label: 'Midas keeps one source of truth for design and code: what is drawn on the canvas is what runs in Play and what is exported. Variables carry every value, so a theme changes all of it at once.', style: { width: 320 } }),
+    ],
+    Link: [
+        scenario('New tab', 'Leaves the page open behind.', { label: 'Read the documentation', href: 'https://example.com', target: '_blank' }),
+    ],
+    Notification: [
+        scenario('With detail', 'What happened, and what to do.', { type: 'success', label: 'Export finished', description: 'Your file is ready to download.', closable: true }),
+    ],
+    Message: [
+        scenario('Done', 'One line that goes away.', { type: 'success', label: 'Changes saved' }),
+        scenario('Working', 'Stays until the work is done.', { type: 'loading', label: 'Uploading' }),
+    ],
+    CardMeta: [
+        scenario('Person', 'Avatar, name and role.', { hasAvatar: true, avatar: avatar('G'), title: 'Grace Hopper', description: 'Engineering lead' }),
+    ],
+    SearchField: [
+        scenario('With a button', 'Search on Enter or by the button.', { style: { width: 320 }, children: [el('Input', { placeholder: 'Search projects', allowClear: true }), el('IconButton', { variant: 'solid', color: 'primary', icon: el('SearchIcon') })] }),
+    ],
+    ListItem: [
+        scenario('Member', 'Who, what they do, and an action.', { title: 'Ada Lovelace', description: 'Designer', hasAvatar: true, avatar: avatar('A'), hasActions: true, actions: el('Link', { label: 'Edit' }), style: { width: 360 } }),
+    ],
+    Pagination: [
+        scenario('With the total', 'How many there are, page by page.', { total: 120, pageSize: 10, showTotal: true, totalFormat: '{start}-{end} of {total}' }),
+        scenario('Short', 'Where room is tight.', { simple: true, total: 50, pageSize: 10 }),
+    ],
+    Autocomplete: [
+        scenario('Suggestions', 'Type and pick.', { placeholder: 'Find a city', allowClear: true, options: options(['Bandung', 'Jakarta', 'Surabaya']), style: { width: 280 } }),
+    ],
+    Cascader: [
+        scenario('Region', 'Level by level.', { placeholder: 'Choose a region', options: [{ value: 'id', label: 'Indonesia', children: [{ value: 'jb', label: 'West Java', children: [{ value: 'bdg', label: 'Bandung' }] }] }, { value: 'sg', label: 'Singapore' }], style: { width: 280 } }),
+    ],
+    Anchor: [
+        scenario('On this page', 'Jumps between sections.', { items: [{ key: 'intro', href: '#intro', title: 'Introduction' }, { key: 'usage', href: '#usage', title: 'Usage' }, { key: 'api', href: '#api', title: 'API' }] }),
+    ],
+    Skeleton: [
+        scenario('Profile', 'Where a person will be.', { type: 'text', avatar: true, title: true, rows: 3, active: true, style: { width: 320 } }),
+    ],
+    List: [
+        scenario('Titled', 'A boxed list with its heading.', { bordered: true, header: 'Recent files', footer: '3 files', style: { width: 360 }, items: ['Brief.pdf', 'Logo.svg', 'Notes.md'].map(title => el('ListItem', { title, style: full })) }),
+    ],
+    Breadcrumb: [
+        scenario('Path', 'Where the page sits.', { items: [{ key: 'home', title: 'Home', href: '#' }, { key: 'projects', title: 'Projects', href: '#' }, { key: 'midas', title: 'Midas' }] }),
+    ],
+    Profile: [
+        scenario('Account menu', 'The person signed in.', { greeting: 'Ada Lovelace', role: 'Administrator', showAvatar: true, avatar: avatar('A'), items: [item('My profile'), item('Log out', { danger: true })] }),
+    ],
+    PageHeader: [
+        scenario('Detail page', 'Title, path and the actions.', { title: 'Midas redesign', style: full, breadcrumb: el('Breadcrumb', { items: [{ key: 'p', title: 'Projects' }, { key: 'm', title: 'Midas' }] }), actions: [plain('Archive'), primary('Share')] }),
+    ],
+    SectionHeader: [
+        scenario('Settings block', 'Names the fields under it.', { title: 'Billing', description: 'Cards and invoices.', actions: primary('Add card'), style: full }),
+    ],
+    Tooltip: [
+        scenario('Name an icon', 'Says what a button does.', { label: 'Settings', trigger: 'hover', triggerContent: el('IconButton', { icon: el('SettingIcon') }) }),
+    ],
+    Popover: [
+        scenario('More to read', 'A short note with a title.', { title: 'Storage', description: '8 of 10 GB used.', trigger: 'click', triggerContent: plain('Details') }),
+    ],
+    Popconfirm: [
+        scenario('Delete', 'Asks once before it is gone.', { title: 'Delete this file?', description: 'This cannot be undone.', okText: 'Delete', cancelText: 'Keep', triggerContent: el('Button', { label: 'Delete', color: 'danger' }) }),
+    ],
+    DropdownMenu: [
+        scenario('More actions', 'What does not fit on the bar.', { trigger: 'click', triggerContent: plain('More'), items: [item('Rename'), item('Move'), item('Delete', { danger: true })] }),
+    ],
+    TableToolbar: [
+        scenario('Selection', 'What is picked, and what to do with it.', { title: 'Members', selectedText: '2 selected', hasActions: true, actions: primary('Invite'), style: full }),
+    ],
+    Drawer: [
+        scenario('Edit a record', 'A form beside the list it came from.', { title: 'Edit member', footer: true, body: [field('Name', input('Grace Hopper')), field('Role', select('Choose a role', ['Designer', 'Engineer']))], footerContent: [plain('Cancel'), primary('Save')] }),
+    ],
+    Steps: [
+        scenario('Checkout', 'Where the order is.', { current: 1, style: full, children: [['Cart', 'Items picked'], ['Address', 'Where it goes'], ['Payment', 'How it is paid']].map(([title, description], i) => el('Step', { title, description, number: String(i + 1), status: ['finish', 'process', 'wait'][i], first: i === 0, last: i === 2 })) }),
+    ],
+    Rate: [
+        scenario('Review', 'Stars, halves allowed.', { value: 3.5, allowHalf: true }),
+    ],
+    Slider: [
+        scenario('Price range', 'Two ends of a range.', { range: true, start: 20, value: 70, tooltipFormat: '${value}', style: { width: 320 } }),
+        scenario('Named steps', 'Marks under the rail.', { value: 50, marks: '0:Off,50:Half,100:Full', style: { width: 320 } }),
+    ],
+    Calendar: [
+        scenario('Pick a range', 'From one day to another.', { fullscreen: false, range: true }),
+    ],
+    DatePicker: [
+        scenario('Booking', 'From and to.', { range: true, style: { width: 280 } }),
+        scenario('Month', 'When the day does not matter.', { picker: 'month', style: { width: 280 } }),
+    ],
+    TimePicker: [
+        scenario('Opening hour', 'Hours and minutes.', { format: 'HH:mm', minuteStep: 15, style: { width: 200 } }),
+    ],
+    Timeline: [
+        scenario('Order history', 'What happened, newest last.', { items: [['Ordered', 'Monday, 09:10'], ['Packed', 'Monday, 15:40'], ['Shipped', 'Tuesday, 08:05']].map(([title, description]) => el('TimelineItem', { title, description })) }),
+    ],
+    TreeSelect: [
+        scenario('Folder', 'Where to save it.', { placeholder: 'Choose a folder', treeData: [{ value: 'design', title: 'Design', children: [{ value: 'icons', title: 'Icons' }] }, { value: 'code', title: 'Code' }], style: { width: 280 } }),
+    ],
+    Upload: [
+        scenario('Drop area', 'Drag files in or click.', { type: 'drag', dragText: 'Drop your files here', hint: 'PNG or PDF, up to 10 MB', multiple: true, style: { width: 360 } }),
+    ],
+    InputOTP: [
+        scenario('Verification code', 'Six digits from the message.', { length: 6 }),
+        scenario('Hidden', 'A PIN nobody reads over the shoulder.', { length: 4, mask: true, value: '1234' }),
+    ],
+    CheckboxGroup: [
+        scenario('Channels', 'Any number of them.', { direction: 'vertical', options: options(['Email', 'SMS', 'Push']), value: ['email', 'push'] }),
+    ],
+    CellValue: [
+        scenario('Plain', 'A value in a table cell.', { kind: 'text', value: 'Bandung' }),
+    ],
+    Chart: [
+        scenario('Sales by month', 'Two series side by side.', { type: 'column', title: 'Sales', categories: 'Jan,Feb,Mar,Apr', data: 'Online: 30,42,38,55|Store: 24,28,31,36', style: full }),
+        scenario('Share', 'Parts of a whole.', { type: 'donut', title: 'Traffic', categories: 'Search,Direct,Social', data: 'Search: 55|Direct: 30|Social: 15', style: { width: 360 } }),
+    ],
+    Leaderboard: [
+        scenario('Top sellers', 'Ranked by score.', { showRank: true, highlightTop: 3, style: { width: 360 }, children: [['Grace', 'Jakarta', '98'], ['Ada', 'Bandung', '91'], ['Alan', 'Surabaya', '87']].map(([name, detail, value], i) => el('LeaderboardEntry', { name, detail, value, rank: String(i + 1), showRank: true, highlighted: i < 3 })) }),
+    ],
+    GoalCard: [
+        scenario('Quarter target', 'How far along.', { title: 'New customers', current: '320', target: '400', deadline: 'Ends 31 March', percent: '80%', withStatus: true, status: el('Tag', { label: 'On track', color: 'success' }), progress: el('Progress', { percent: 80, showInfo: false, style: { width: 240 } }), style: { width: 320 } }),
+    ],
+    Space: [
+        scenario('Stacked', 'Even gaps down a column.', { orientation: 'vertical', children: [input('First name'), input('Last name'), primary('Continue')] }),
+    ],
+    SpaceCompact: [
+        scenario('Address bar', 'Controls joined into one.', { children: [el('SpaceAddon', { text: 'https://' }), input('midas.design', { style: { width: 200 } }), primary('Go')] }),
+    ],
+    Flex: [
+        scenario('Ends apart', 'A title on one side, its action on the other.', { justify: 'space-between', align: 'center', style: full, children: [el('Text', { label: 'Three members' }), primary('Invite')] }),
+    ],
+    Row: [
+        scenario('Three columns', 'Equal shares with a gutter.', { gutter: 'medium', style: full, children: ['Design', 'Build', 'Ship'].map(title => el('Col', { span: 8, children: el('Card', { title, style: full, body: 'Content' }) })) }),
+    ],
+    Descriptions: [
+        scenario('Record', 'Labels and what they hold.', { title: 'Member', bordered: true, column: 2, style: full, items: [['name', 'Name', 'Ada Lovelace'], ['role', 'Role', 'Designer'], ['city', 'City', 'Bandung'], ['since', 'Since', 'March 2024']].map(([key, label, children]) => ({ key, label, children })) }),
+    ],
 };
