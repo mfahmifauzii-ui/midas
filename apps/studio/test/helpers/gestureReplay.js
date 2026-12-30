@@ -9,7 +9,9 @@ const studio = () => fs.readFileSync(new URL('../../src/engine/midas.js', import
 
 const FUNCTIONS = ['localMatrix', 'isAutoLayout', 'textModeOf', 'xyForTopLeft', 'setFromMatrix', 'saveOriginals', 'arcLocal', 'snapRotateDelta',
     'constrainChildren', 'normalizePath', 'pointerMove', 'pointerUp', 'dragArc', 'dragLineEnd', 'dragCreate', 'dragMove', 'dragResize', 'dragRotate',
-    'alignSelection', 'distribute', 'flipSelection', 'applyFramePreset', 'setProperty', 'hugText'];
+    'alignSelection', 'distribute', 'flipSelection', 'applyFramePreset', 'setProperty', 'hugText',
+    'materializeEffects', 'addEffect', 'editEffect', 'toggleEffect', 'removeEffect', 'reorderFillVars', 'moveFill', 'addFill', 'remapFillVars', 'toggleFill', 'removeFill', 'toggleCorners', 'toggleStrokeVisibility',
+    'detachStopVar', 'detachFillVar', 'editFill', 'setFillType', 'syncStrokePaint'];
 const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS'];
 
 function cut(src, name) {
@@ -66,6 +68,7 @@ export function gestureReplay(nodes, { source = studio(), guarded = true } = {})
         normalizeVectorGeometry: (n, sx, sy) => core.normalizeVectorGeometry(raw(n), sx, sy), pathContours: core.pathContours, structuredClone: v => structuredClone(raw(v)),
         findPreset: key => ({ name: key, w: 390, h: 844 }), FRAME_PRESETS: [],
         hasRadii: core.hasRadii, colSpanPatch: v => v, clampMM: (n, dim, v) => Math.min(Math.max(v, n[dim === 'w' ? 'minW' : 'minH'] ?? -Infinity), n[dim === 'w' ? 'maxW' : 'maxH'] ?? Infinity),
+        moveFillKeys: core.moveFillKeys, remapFillKeys: core.remapFillKeys, activeNode: () => doc.get([...state.selection][0]), noteNaturalSize: () => false, gradientStops: core.gradientStops, stopBindingKey: core.stopBindingKey, BLEND_MODES: core.BLEND_MODES, document: { getElementById: () => ({ click() {} }) }, fxDefaults: type => ({ type, visible: true, radius: 4 }), getEffects: () => [], clamp: (v, a, b) => Math.min(b, Math.max(a, v)), hex6: v => v, changed() {}, history: { pending: false, begin() {} }, closeFillPicker() {}, closeFxWindow() {}, renderInspector() {}, cornersOpen: new Set(), RECT_LIKE: ['rect', 'frame'], pictureTarget: () => null,
         setPaint() {}, setStrokeWeight() {}, setStrokeSide() {}, applyLayout() {}, measureCanvas: { getContext: () => ({ measureText: t => ({ width: t.length * 6 }) }) }, fontSpec: () => ''
     };
     const functions = FUNCTIONS.map(name => [name, cut(source, name)]).filter(([, text]) => text);

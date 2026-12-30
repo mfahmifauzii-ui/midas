@@ -1616,20 +1616,18 @@ function appearanceTopHtml(n) {
         h += `<div class="rad-grid rad-sub">${field(CORNER_ICON.tl, 'rTL', r[0], { min: 0, title: 'Top left radius' })}${field(CORNER_ICON.tr, 'rTR', r[1], { min: 0, title: 'Top right radius' })}<span></span>${field(CORNER_ICON.bl, 'rBL', r[3], { min: 0, title: 'Bottom left radius' })}${field(CORNER_ICON.br, 'rBR', r[2], { min: 0, title: 'Bottom right radius' })}<span></span></div>`;
     return h;
 }
-document.addEventListener('click', e => {
-    if (!e.target.closest('[data-corners-toggle]'))
-        return;
+// The toggle only opens the corner rows: it never takes the corners away, so a Mixed radius stays Mixed (as in Figma).
+function toggleCorners() {
     const nodes = selected().filter(x => RECT_LIKE.includes(x.type));
     const opening = nodes.some(n => !cornersOpen.has(n.id));
     transaction('Independent corners', () => { for (const n of nodes) {
-        // The toggle only opens the corner rows: it never takes the corners away, so a Mixed radius stays Mixed (as in Figma).
         if (!hasRadii(n)) {
             const r = n.radius || 0;
-            n.radii = [r, r, r, r];
+            doc.set(n, 'radii', [r, r, r, r]);
             if (n.vars?.radius) {
                 for (const k of ['rTL', 'rTR', 'rBL', 'rBR'])
-                    n.vars[k] = n.vars.radius;
-                delete n.vars.radius;
+                    doc.set(n, ['vars', k], n.vars.radius);
+                doc.unset(n, ['vars', 'radius']);
             }
             doc.touch(n);
         }
@@ -1637,6 +1635,10 @@ document.addEventListener('click', e => {
         else cornersOpen.delete(n.id);
     } });
     renderInspector();
+}
+document.addEventListener('click', e => {
+    if (e.target.closest('[data-corners-toggle]'))
+        toggleCorners();
 });
 // ===== stroke section (laid out like Fill) =====
 const STROKE_SIDES = [['all', 'All'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right'], ['custom', 'Custom']];
@@ -1694,6 +1696,15 @@ function toggleStroke() {
             n.strokeJoin = RECT_LIKE.includes(n.type) ? 'miter' : 'round';
             n.strokeCap = RECT_LIKE.includes(n.type) ? 'butt' : 'round';
         }
+        doc.touch(n);
+    } });
+}
+function toggleStrokeVisibility() {
+    transaction('Toggle stroke visibility', () => { const hide = activeNode()?.strokeVisible !== false; for (const n of selected()) {
+        if (hide)
+            doc.set(n, 'strokeVisible', false);
+        else
+            doc.unset(n, 'strokeVisible');
         doc.touch(n);
     } });
 }
@@ -1760,13 +1771,7 @@ document.addEventListener('click', e => {
         return;
     }
     if (t.closest('[data-st-visible]')) {
-        transaction('Toggle stroke visibility', () => { const hide = activeNode()?.strokeVisible !== false; for (const n of selected()) {
-            if (hide)
-                n.strokeVisible = false;
-            else
-                delete n.strokeVisible;
-            doc.touch(n);
-        } });
+        toggleStrokeVisibility();
         return;
     }
     if (strokePop && t.closest('[data-stp-close]')) {
@@ -3361,9 +3366,9 @@ function paintFills(ctx, n, path, alpha = 1, afterFirst = null) {
 function remapFillVars(n, from, delta, removed = -1) {
     if (!n.vars)
         return;
-    n.vars = remapFillKeys(n.vars, from, delta, removed);
+    doc.set(n, 'vars', remapFillKeys(n.vars, from, delta, removed));
     if (!Object.keys(n.vars).length)
-        delete n.vars;
+        doc.unset(n, 'vars');
 }
 function setFillType(f, t) {
     f.type = t;
@@ -3414,7 +3419,7 @@ function addFill() {
             if (n.type === 'text' || n.type === 'group')
                 continue;
             const fills = n.fills, has = fills.length > 0;
-            fills.unshift({ type: 'solid', color: has ? '#000000' : '#ffffff', opacity: has ? .5 : 1, visible: true });
+            doc.set(n, 'fills', [{ type: 'solid', color: has ? '#000000' : '#ffffff', opacity: has ? .5 : 1, visible: true }, ...fills]);
             remapFillVars(n, 0, 1);
             doc.touch(n);
         }
@@ -3452,17 +3457,17 @@ function recordNaturalSizes(nodes) {
  * stop keeps it. */
 function detachStopVar(n, i, k) {
     if (!n.vars || (FP.open && FP.target === 'stroke')) return;
-    delete n.vars[stopBindingKey(i, k)];
-    if (!Object.keys(n.vars).length) delete n.vars;
+    doc.unset(n, ['vars', stopBindingKey(i, k)]);
+    if (!Object.keys(n.vars).length) doc.unset(n, 'vars');
 }
 function detachFillVar(n, i, k) {
     if (!n.vars) return;
     if (FP.open && FP.target === 'stroke')
-        delete n.vars.stroke;
+        doc.unset(n, ['vars', 'stroke']);
     else
-        delete n.vars['fills.' + i];
-    if (k !== undefined) delete n.vars[stopBindingKey(i, k)];
-    if (!Object.keys(n.vars).length) delete n.vars;
+        doc.unset(n, ['vars', 'fills.' + i]);
+    if (k !== undefined) doc.unset(n, ['vars', stopBindingKey(i, k)]);
+    if (!Object.keys(n.vars).length) doc.unset(n, 'vars');
 }
 function editFill(i, key, v, live, target = FP.open ? FP.target : 'fill') {
     if (!history.pending)
@@ -3474,6 +3479,8 @@ function editFill(i, key, v, live, target = FP.open ? FP.target : 'fill') {
         const fills = target === 'stroke' ? (n.strokeFill ? [n.strokeFill] : []) : n.fills, f = fills[target === 'stroke' ? 0 : i];
         if (!f)
             continue;
+        const at = target === 'stroke' ? ['strokeFill'] : ['fills', i];
+        const put = (prop, value) => doc.set(n, [...at, prop], value);
         const normHex = s => { let h = String(s).trim(); if (!h.startsWith('#'))
             h = '#' + h; if (!/^#[\da-f]{3}([\da-f]{3})?$/i.test(h))
             return null; return hex6(h).toLowerCase(); };
@@ -3482,48 +3489,48 @@ function editFill(i, key, v, live, target = FP.open ? FP.target : 'fill') {
             case 'hex': {
                 const c = key === 'color' ? v : normHex(v);
                 if (c) {
-                    f.color = c;
+                    put('color', c);
                     detachFillVar(n, i, 0);
                 }
                 break;
             }
             case 'color2':
-                f.color2 = v;
+                put('color2', v);
                 detachStopVar(n, i, gradientStops(f).length - 1);
                 break;
             case 'hex2': {
                 const c = normHex(v);
-                if (c) { f.color2 = c; detachStopVar(n, i, gradientStops(f).length - 1); }
+                if (c) { put('color2', c); detachStopVar(n, i, gradientStops(f).length - 1); }
                 break;
             }
             case 'angle':
-                f.angle = v;
+                put('angle', v);
                 break;
             case 'opacity':
-                f.opacity = clamp(v / 100, 0, 1);
+                put('opacity', clamp(v / 100, 0, 1));
                 break;
             case 'scale':
-                f.scale = clamp(v / 100, .05, 10);
+                put('scale', clamp(v / 100, .05, 10));
                 noteNaturalSize(f);
                 break;
             case 'mode':
-                f.mode = v;
+                put('mode', v);
                 if (v === 'tile') noteNaturalSize(f);
                 break;
             case 'rotation':
-                f.rotation = clamp(Math.round((+v || 0) / 90) * 90, -180, 180);
+                put('rotation', clamp(Math.round((+v || 0) / 90) * 90, -180, 180));
                 break;
             case 'cropX':
-                f.crop = { ...(f.crop || {}), x: clamp(+v || 0, 0, 1) };
-                f.mode = 'crop';
+                put('crop', { ...(f.crop || {}), x: clamp(+v || 0, 0, 1) });
+                put('mode', 'crop');
                 break;
             case 'cropY':
-                f.crop = { ...(f.crop || {}), y: clamp(+v || 0, 0, 1) };
-                f.mode = 'crop';
+                put('crop', { ...(f.crop || {}), y: clamp(+v || 0, 0, 1) });
+                put('mode', 'crop');
                 break;
             case 'cropScale':
-                f.crop = { ...(f.crop || {}), scale: clamp((+v || 100) / 100, 0.2, 8) };
-                f.mode = 'crop';
+                put('crop', { ...(f.crop || {}), scale: clamp((+v || 100) / 100, 0.2, 8) });
+                put('mode', 'crop');
                 break;
             case 'exposure':
             case 'contrast':
@@ -3533,47 +3540,52 @@ function editFill(i, key, v, live, target = FP.open ? FP.target : 'fill') {
             case 'highlights':
             case 'shadows': {
                 const k = arguments[1];
-                f.adjust = { ...(f.adjust || {}) };
-                if (+v === 0) delete f.adjust[k];
-                else f.adjust[k] = +v || 0;
-                if (!Object.keys(f.adjust).length) delete f.adjust;
+                const adjust = { ...(f.adjust || {}) };
+                if (+v === 0) delete adjust[k];
+                else adjust[k] = +v || 0;
+                if (Object.keys(adjust).length) put('adjust', adjust);
+                else doc.unset(n, [...at, 'adjust']);
                 break;
             }
             case 'blend':
-                if (BLEND_MODES.includes(v)) f.blend = v;
+                if (BLEND_MODES.includes(v)) put('blend', v);
                 break;
             case 'autoplay':
             case 'loop':
             case 'sound':
-                f[key] = !!v;
+                put(key, !!v);
                 break;
             case 'tileType':
-                f.tileType = v;
+                put('tileType', v);
                 break;
             case 'spacingX':
-                f.spacingX = Math.max(0, +v || 0);
+                put('spacingX', Math.max(0, +v || 0));
                 break;
             case 'spacingY':
-                f.spacingY = Math.max(0, +v || 0);
+                put('spacingY', Math.max(0, +v || 0));
                 break;
             case 'align':
-                f.align = v;
+                put('align', v);
                 break;
             case 'patternSource':
-                f.source = v;
-                delete f.iw;
-                delete f.ih;
+                put('source', v);
+                doc.unset(n, [...at, 'iw']);
+                doc.unset(n, [...at, 'ih']);
                 noteNaturalSize(f, () => { if (noteNaturalSize(f)) { doc.touch(n); invalidate(); } });
                 break;
             case 'videoSrc':
-                f.video = v;
+                put('video', v);
                 noteNaturalSize(f);
                 break;
-            case 'type':
-                setFillType(f, v);
+            case 'type': {
+                const next = { ...f };
+                setFillType(next, v);
+                for (const prop of Object.keys(next))
+                    if (next[prop] !== f[prop]) put(prop, next[prop]);
                 if ((v === 'image' || v === 'video') && !f.image)
                     pick = true;
                 break;
+            }
         }
         if (target === 'stroke')
             syncStrokePaint(n);
@@ -3777,42 +3789,44 @@ async function applyFillImage(file) {
         toast(e.message || 'Could not read the image.');
     }
 }
+function toggleFill(i) {
+    transaction('Toggle fill', () => { for (const n of selected()) {
+        const f = n.fills[i];
+        if (f) {
+            doc.set(n, ['fills', i, 'visible'], f.visible === false);
+            doc.touch(n);
+        }
+    } });
+}
+function removeFill(i) {
+    closeFillPicker();
+    transaction('Remove fill', () => { for (const n of selected()) {
+        const fills = n.fills;
+        // The picture of a template instance is its prop's: removing it clears the prop, and the sync shows the colour again.
+        const target = fills[i]?.type === 'image' ? pictureTarget(n) : null;
+        if (target) {
+            doc.set(target.owner, 'behavior', setInstanceValue(target.owner, componentById(target.owner.sourceId), target.prop, null));
+            doc.touch(target.owner);
+            syncInstance(target.owner);
+            continue;
+        }
+        if (fills[i]) {
+            doc.unset(n, ['fills', i]);
+            remapFillVars(n, i + 1, -1, i);
+            doc.touch(n);
+        }
+    } });
+}
 document.addEventListener('click', e => {
     let el;
     if ((el = e.target.closest('[data-fill-image-pick]'))) {
         state.fillPickIndex = +(el.dataset.fillImagePick || 0);
         document.getElementById('fill-image-input').click();
     }
-    else if ((el = e.target.closest('[data-fill-toggle]'))) {
-        const i = +el.dataset.fillToggle;
-        transaction('Toggle fill', () => { for (const n of selected()) {
-            const f = n.fills[i];
-            if (f) {
-                f.visible = f.visible === false;
-                doc.touch(n);
-            }
-        } });
-    }
-    else if ((el = e.target.closest('[data-fill-remove]'))) {
-        const i = +el.dataset.fillRemove;
-        closeFillPicker();
-        transaction('Remove fill', () => { for (const n of selected()) {
-            const fills = n.fills;
-            // The picture of a template instance is its prop's: removing it clears the prop, and the sync shows the colour again.
-            const target = fills[i]?.type === 'image' ? pictureTarget(n) : null;
-            if (target) {
-                target.owner.behavior = setInstanceValue(target.owner, componentById(target.owner.sourceId), target.prop, null);
-                doc.touch(target.owner);
-                syncInstance(target.owner);
-                continue;
-            }
-            if (fills[i]) {
-                fills.splice(i, 1);
-                remapFillVars(n, i + 1, -1, i);
-                doc.touch(n);
-            }
-        } });
-    }
+    else if ((el = e.target.closest('[data-fill-toggle]')))
+        toggleFill(+el.dataset.fillToggle);
+    else if ((el = e.target.closest('[data-fill-remove]')))
+        removeFill(+el.dataset.fillRemove);
 });
 document.addEventListener('input', e => {
     const el = e.target;
@@ -5332,7 +5346,7 @@ function simpleDropOf(n) {
 }
 function materializeEffects(n) {
     if (!Array.isArray(n.effects))
-        n.effects = structuredClone(getEffects(n));
+        doc.set(n, 'effects', structuredClone(getEffects(n)));
     return n.effects;
 }
 // A single plain drop shadow keeps using the GPU shape path; everything else is painted by the 2D painter.
@@ -5483,7 +5497,7 @@ function addEffect(type) {
             if (n.type === 'group')
                 continue;
             const list = materializeEffects(n);
-            list.push(fxDefaults(typeof type === 'string' ? type : 'drop'));
+            doc.set(n, ['effects', list.length], fxDefaults(typeof type === 'string' ? type : 'drop'));
             doc.touch(n);
         }
     });
@@ -5500,70 +5514,71 @@ function editEffect(i, key, v, live) {
         const num = (min, max) => clamp(v, min, max);
         switch (key) {
             case 'type':
-                list[i] = { ...fxDefaults(v), visible: e.visible !== false };
+                doc.set(n, ['effects', i], { ...fxDefaults(v), visible: e.visible !== false });
                 break;
             case 'color':
-                e.color = v;
+                doc.set(n, ['effects', i, 'color'], v);
                 break;
             case 'hex': {
                 let h = String(v).trim();
                 if (!h.startsWith('#'))
                     h = '#' + h;
                 if (/^#[\da-f]{3}([\da-f]{3})?$/i.test(h))
-                    e.color = hex6(h).toLowerCase();
+                    doc.set(n, ['effects', i, 'color'], hex6(h).toLowerCase());
                 break;
             }
             case 'opacity':
-                e.opacity = num(0, 100) / 100;
+                doc.set(n, ['effects', i, 'opacity'], num(0, 100) / 100);
                 break;
             case 'blur':
-                e.blur = Math.max(0, v);
+                doc.set(n, ['effects', i, 'blur'], Math.max(0, v));
                 break;
             case 'radius':
-                e.radius = num(0, 250);
+                doc.set(n, ['effects', i, 'radius'], num(0, 250));
                 break;
             case 'angle':
-                e.angle = num(-180, 180);
+                doc.set(n, ['effects', i, 'angle'], num(-180, 180));
                 break;
             case 'depth':
-                e.depth = num(1, 100);
+                doc.set(n, ['effects', i, 'depth'], num(1, 100));
                 break;
             case 'intensity':
             case 'refraction':
             case 'dispersion':
             case 'frost':
-                e[key] = num(0, 100);
+                doc.set(n, ['effects', i, key], num(0, 100));
                 break;
             default:
-                e[key] = v;
+                doc.set(n, ['effects', i, key], v);
         }
         doc.touch(n);
     }
     changed({ ui: !live, commit: !live });
 }
+function toggleEffect(i) {
+    transaction('Toggle effect', () => { for (const n of selected()) {
+        const x = materializeEffects(n)[i];
+        if (x) {
+            doc.set(n, ['effects', i, 'visible'], x.visible === false);
+            doc.touch(n);
+        }
+    } });
+}
+function removeEffect(i) {
+    closeFxWindow();
+    transaction('Remove effect', () => { for (const n of selected()) {
+        if (materializeEffects(n)[i]) {
+            doc.unset(n, ['effects', i]);
+            doc.touch(n);
+        }
+    } });
+}
 document.addEventListener('click', e => {
     let el;
-    if ((el = e.target.closest('[data-fx-toggle]'))) {
-        const i = +el.dataset.fxToggle;
-        transaction('Toggle effect', () => { for (const n of selected()) {
-            const x = materializeEffects(n)[i];
-            if (x) {
-                x.visible = x.visible === false;
-                doc.touch(n);
-            }
-        } });
-    }
-    else if ((el = e.target.closest('[data-fx-remove]'))) {
-        const i = +el.dataset.fxRemove;
-        closeFxWindow();
-        transaction('Remove effect', () => { for (const n of selected()) {
-            const list = materializeEffects(n);
-            if (list[i]) {
-                list.splice(i, 1);
-                doc.touch(n);
-            }
-        } });
-    }
+    if ((el = e.target.closest('[data-fx-toggle]')))
+        toggleEffect(+el.dataset.fxToggle);
+    else if ((el = e.target.closest('[data-fx-remove]')))
+        removeEffect(+el.dataset.fxRemove);
 });
 document.addEventListener('input', e => {
     const el = e.target;
@@ -5806,7 +5821,7 @@ function dropHighlight(g) {
 function reorderFillVars(n, from, to) {
     if (!n.vars)
         return;
-    n.vars = moveFillKeys(n.vars, from, to);
+    doc.set(n, 'vars', moveFillKeys(n.vars, from, to));
 }
 function moveFill(from, to) {
     closeFillPicker();
@@ -5815,8 +5830,9 @@ function moveFill(from, to) {
             const fills = n.fills;
             if (!fills[from] || to < 0 || to >= fills.length)
                 continue;
-            const [f] = fills.splice(from, 1);
-            fills.splice(to, 0, f);
+            const next = [...fills], [f] = next.splice(from, 1);
+            next.splice(to, 0, f);
+            doc.set(n, 'fills', next);
             reorderFillVars(n, from, to);
             doc.touch(n);
         }
@@ -6093,12 +6109,12 @@ function syncStrokePaint(n) {
     if (!sf)
         return;
     if (sf.type === 'solid' && sf.color)
-        n.stroke = sf.color;
-    n.strokeOpacity = sf.opacity ?? 1;
+        doc.set(n, 'stroke', sf.color);
+    doc.set(n, 'strokeOpacity', sf.opacity ?? 1);
     if (sf.visible === false)
-        n.strokeVisible = false;
+        doc.set(n, 'strokeVisible', false);
     else
-        delete n.strokeVisible;
+        doc.unset(n, 'strokeVisible');
 }
 /** The paint a layer's stroke is drawn with on the canvas: its stroke paint when that is not a plain colour (a gradient, a pattern, a picture), else the stroke colour. */
 function strokePaintOf(ctx, n) {

@@ -18,7 +18,9 @@ export const documentWrites = {
     /** @param {any} target a layer @param {string | (string | number)[]} path */
     unset(target, path) {
         const [holder, key] = holderOf(target, path);
-        delete holder[key];
+        // As the core's `remove`: an element leaves its array, a member its object.
+        if (Array.isArray(holder)) holder.splice(Number(key), 1);
+        else delete holder[key];
     },
     /** A `set` of each member, in the order given. */
     assign(target, values) {

@@ -155,3 +155,40 @@ test('a panel value writes the layer, its sizing, its override and its children'
     set('t', 'layoutSizingV', 'hug');
     assert.equal(run.nodes[3].h, 30);
 });
+
+test('fill, stroke paint, effect and corner commands write through the document', () => {
+    const run = gestureReplay([layer('a', { radius: 4, vars: { radius: 'v', 'fills.0': 'c' }, fills: [{ type: 'solid', color: '#111111', opacity: 1 }] }),
+        layer('s', { strokeFill: { type: 'solid', color: '#222222' } })]);
+    const [a, s] = run.nodes;
+    run.state.selection = new Set(['a']);
+    run.addFill();
+    assert.deepEqual([a.fills.length, a.vars['fills.1']], [2, 'c']);
+    run.toggleFill(0);
+    run.moveFill(0, 1);
+    assert.deepEqual([a.fills[1].visible, a.vars['fills.0']], [false, 'c']);
+    run.editFill(0, 'hex', 'f00', true, 'fill');
+    assert.deepEqual([a.fills[0].color, 'fills.0' in a.vars], ['#f00', false]);
+    run.editFill(0, 'type', 'linear', true, 'fill');
+    run.editFill(0, 'hex2', '00f', true, 'fill');
+    run.editFill(0, 'exposure', 10, true, 'fill');
+    assert.deepEqual([a.fills[0].type, a.fills[0].color2, a.fills[0].adjust], ['linear', '#00f', { exposure: 10 }]);
+    run.editFill(0, 'exposure', 0, true, 'fill');
+    run.editFill(0, 'cropX', .5, true, 'fill');
+    assert.deepEqual(['adjust' in a.fills[0], a.fills[0].crop, a.fills[0].mode], [false, { x: .5 }, 'crop']);
+    run.removeFill(0);
+    assert.equal(a.fills.length, 1);
+    run.addEffect('drop');
+    run.editEffect(0, 'blur', 9, true);
+    run.editEffect(0, 'type', 'bgBlur', true);
+    run.toggleEffect(0);
+    assert.deepEqual(a.effects, [{ type: 'bgBlur', visible: false, radius: 4 }]);
+    run.removeEffect(0);
+    assert.deepEqual(a.effects, []);
+    run.toggleCorners();
+    assert.deepEqual([a.radii, a.vars.rBR, 'radius' in a.vars], [[4, 4, 4, 4], 'v', false]);
+    run.toggleStrokeVisibility();
+    assert.equal(a.strokeVisible, false);
+    run.state.selection = new Set(['s']);
+    run.editFill(0, 'opacity', 40, true, 'stroke');
+    assert.deepEqual([s.strokeFill.opacity, s.stroke, s.strokeOpacity], [.4, '#222222', .4]);
+});

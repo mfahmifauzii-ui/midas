@@ -35,9 +35,20 @@ export function guard(value) {
 /** The object under a guard (itself when it has none). */
 export const raw = value => targets.get(value) ?? value;
 
+/** A value as it is stored: a copy made from guarded layers (`[...n.fills]`) holds guards, which the store must not keep. */
+function stored(value) {
+    const object = raw(value);
+    if (object && typeof object === 'object')
+        for (const key of Object.keys(object)) {
+            const member = stored(object[key]);
+            if (member !== object[key]) object[key] = member;
+        }
+    return object;
+}
+
 /** The document's writes, for a document whose layers are guarded. */
 export const guardedWrites = {
-    set: (target, path, value) => documentWrites.set(raw(target), path, raw(value)),
+    set: (target, path, value) => documentWrites.set(raw(target), path, stored(value)),
     unset: (target, path) => documentWrites.unset(raw(target), path),
     assign(target, values) {
         for (const key of Object.keys(values)) this.set(target, key, values[key]);
