@@ -1195,7 +1195,6 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
             "import { cascadeRuntime } from './cascadeRuntime';",
             `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(cascade.sizes)};`,
             `export type ${name}OptionType = { value: string; label: ReactNode; disabled?: boolean; isLeaf?: boolean; children?: ${name}OptionType[] };`, ''] : []),
-        ...(template.anatomy.some(x => x.text?.color !== undefined) ? ["import { colorRuntime } from './colorRuntime';", ''] : []),
         ...(template.dateField?.presets ? ["import { datePresetRuntime } from './datePresetRuntime';", ''] : []),
         ...(choice ? [`import { ${choice.name} } from './${choice.name}';`, ...(choice.chips ? [`import { ${choice.chips.name} } from './${choice.chips.name}';`, `const CHIP_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.chips.sizes)};`] : []), `const ITEM_SIZES: Record<string, string | undefined> = ${JSON.stringify(choice.sizes)};`, `export type ${name}Item = { value: string; label: ReactNode; disabled?: boolean${choice.slot.group === undefined ? '' : `; options?: ${name}Item[]`}${choice.levels ? `; depth?: number; hasKids?: boolean; node?: ${name}TreeItem` : ''} };`,
             ...(choice.levels ? [`export type ${name}TreeItem = { value: string; title: ReactNode; disabled?: boolean; isLeaf?: boolean; children?: ${name}TreeItem[] };`, `const ITEM_LEVELS: string[] = ${JSON.stringify(choice.levels)};`] : []), ''] : []),
@@ -1646,8 +1645,6 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const unset = BREAKPOINT_FIELDS.includes(w.field) ? "'initial'" : w.field === 'colSpan' ? GRID_COLUMNS : 0;
         varPairs.push(`'--${kebabCase(w.field)}': ${w.prop} ?? ${unset}`);
     }
-    // A colour prop reaches the stylesheet as a custom property, held by a data attribute (fieldRules).
-    for (const w of fieldWritersOf(template).filter(w => w.field === 'fillColor')) varPairs.push(`'--${template.id}-${kebabCase(w.prop)}': ${w.prop} || undefined`);
     // A picture reaches the stylesheet as a url() custom property (the export takes the source as a string), and a data attribute says it shows.
     // A picture that is loaded first (`loading`) shows the fallback once it fails.
     const shownOf = prop => (template.loading?.src === prop ? 'imageShown' : prop);
@@ -1735,11 +1732,11 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
             const isControl = controlOf(template)?.slot === slot.id;
             const control = controlOf(template);
             // An overflow text derives its text from its count and limit, so it needs no prop of its own.
-            if (!textPropOfKey(template, slot.id) && !template.props[slot.id] && !isControl && !slot.text?.overflow && !slot.text?.range && !slot.text?.number && !slot.text?.percent && !slot.text?.color && maxedOf(template)?.text !== slot.id && typeof slot.defaultText !== 'string') problems.push({ slot: slot.id, reason: 'no-prop' });
+            if (!textPropOfKey(template, slot.id) && !template.props[slot.id] && !isControl && !slot.text?.overflow && !slot.text?.range && !slot.text?.number && !slot.text?.percent && maxedOf(template)?.text !== slot.id && typeof slot.defaultText !== 'string') problems.push({ slot: slot.id, reason: 'no-prop' });
             // A control slot is an input holding the value prop (and the placeholder beside it), not a span.
             const label = control && control.slot === slot.id
                 ? `<${control.multiline ? (control.multiline.when ? 'Control' : 'textarea') : 'input'} className="${template.id}-${slot.id}" ${control.number ? `value={draft ?? shown} onChange={(e) => setDraft(e.target.value)}` : `value={${control.value}} onChange={(e) => { setInnerValue(e.target.value); onChange?.(e); }}`}${control.placeholder ? ` placeholder={${placeholderCondition(template, control)}}` : ''}${control.readonly ? ` readOnly={${control.readonly}}` : ''}${control.maxlength ? ` maxLength={${control.maxlength} ?? undefined}` : ''}${control.minlength ? ` minLength={${control.minlength} ?? undefined}` : ''}${control.maskUnless ? ` type={${control.maskWhen ? `(${shownJsx(control.maskWhen)}) && !${control.maskUnless}` : `!${control.maskUnless}`} ? "password" : undefined}` : ''}${control.multiline ? ` rows={${control.multiline.when ? `(${shownJsx(control.multiline.when)}) ? ${control.multiline.rows} : undefined` : control.multiline.rows}}` : ''}${control.number ? ` min={${control.number.min} ?? undefined} max={${control.number.max} ?? undefined} step={${control.number.step}} onFocus={(e) => { if (changeOnWheel) wheelOn(e.currentTarget as HTMLInputElement); }} onBlur={() => { if (changeOnBlur === false) setDraft(null); else commit(); }}` : ''} disabled={${disabledAttr}} onKeyDown={(e) => { if (e.key === "Enter") ${control.number ? '{ commit(); onPressEnter?.(e as never); }' : 'onPressEnter?.(e as never);'}${control.number ? ' if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); stepBy(e.key === "ArrowUp" ? 1 : -1); }' : ''} }} />`
-                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : slot.text?.range ? rangeJsx(slot.text.range) : slot.text?.percent ? percentJsx(slot.text.percent) : slot.text?.color ? `{colorRuntime().triggerText(${slot.text.color.value}, ${slot.text.color.format})}` : maxedOf(template)?.text === slot.id ? moreJsx(maxedOf(template)) : slot.text?.number ? numberJsx(slot.text.number) : (choice && slot.id === choice.slot.mirror) || (cascade && slot.id === cascade.slot.mirror) ? '{shown}' : slot.id === shownValueOf(template, cascade)?.text ? `{${shownValueOf(template, cascade).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' && !textPropOfKey(template, slot.id) ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
+                : `<span className="${template.id}-${slot.id}">${slot.text?.overflow ? overflowJsx(slot.text.overflow) : slot.text?.range ? rangeJsx(slot.text.range) : slot.text?.percent ? percentJsx(slot.text.percent) : maxedOf(template)?.text === slot.id ? moreJsx(maxedOf(template)) : slot.text?.number ? numberJsx(slot.text.number) : (choice && slot.id === choice.slot.mirror) || (cascade && slot.id === cascade.slot.mirror) ? '{shown}' : slot.id === shownValueOf(template, cascade)?.text ? `{${shownValueOf(template, cascade).show(JSON.stringify(slot.defaultText ?? ''))}}` : typeof slot.defaultText === 'string' && !textPropOfKey(template, slot.id) ? `{${JSON.stringify(slot.defaultText)}}` : `{${textPropOfKey(template, slot.id) ?? slot.id}}`}</span>`;
             // The field a searchable list is filtered by, in the trigger while the list is open (the stylesheet hides the text it stands in for).
             const searched = choice && slot.id === choice.slot.mirror ? (template.popups ?? []).find(p => p.search !== undefined && p.slot === choice.slot.id) : undefined;
             if (cascade && slot.id === cascade.slot.mirror && cascade.popup?.search !== undefined) out.push(`{${cascade.popup.search} && ${cascade.popup.state} && <input className="${template.id}-${slot.id}" data-popup-query="" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onClick={(e) => e.stopPropagation()} />}`);
@@ -1950,7 +1947,6 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...fillSurfaceKeys(template).map(key => `data-${key}-pattern={${key}Pattern ? "" : undefined}`),
         // The text styles are data attributes the stylesheet draws: italic, each decoration line, and a line clamp while it has a count.
         ...fieldWritersOf(template).filter(w => w.field === 'fontStyle' || w.flag !== undefined).map(w => `data-${kebabCase(w.prop)}={${w.prop} || undefined}`),
-        ...fieldWritersOf(template).filter(w => w.field === 'fillColor').map(w => `data-${kebabCase(w.prop)}={${w.prop} ? '' : undefined}`),
         ...fieldWritersOf(template).filter(w => w.field === 'textTruncate' || w.field === 'layoutWrap' || w.field === 'wrapReverse').map(w => `data-${kebabCase(w.prop)}={${w.prop} || undefined}`),
         ...(ml ? [`data-${kebabCase(ml.resize)}={${ml.resize}}`, `data-${kebabCase(ml.autoSize)}={${ml.autoSize} || undefined}`] : []),
         // A prop that aligns the row's content to the end says which end as a data attribute (a Switch's handle).
@@ -3221,7 +3217,6 @@ function fieldRules(template, master, childrenOf) {
         if (field === 'textAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-text="${side}"]${target} {\n  text-align: ${side};\n}\n`);
         if (field === 'justify') return template.props[prop].options.map(side => `.${template.id}[data-${prop}="${side}"]${target} {\n  justify-content: ${side.startsWith('space-') ? side : justifyOf(side)};\n}\n`);
         if (field === 'primaryAlign') return alignValuesOf({ values, field }).map(side => `.${template.id}[data-${prop}-align="${side}"]${target} {\n  justify-content: ${justifyOf(side)};\n}\n`);
-        if (field === 'fillColor') return [`.${template.id}[data-${kebabCase(prop)}]${target} {\n  background-color: var(--${template.id}-${kebabCase(prop)});\n}\n`];
         // A picture is drawn on the layer's own box, which clips it, over the box's own flat colour (the fallback until the picture loads, or if it fails). Its fit comes from the
         // fill the main component's layer holds (the same props the canvas reads).
         if (field === 'imageFill') {
@@ -3746,7 +3741,6 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (problems.length) return { files: null, problems };
     // The rows rule is plain JavaScript (its text comes from export-sources), so it sits in a file of its own and the component stays type-checked.
     const helpers = rows.length ? { 'descriptionsRuntime.ts': `// @ts-nocheck\nexport ${typedSource('descriptionsRuntime', '')}\n` } : {};
-    if (template.anatomy.some(x => x.text?.color !== undefined)) helpers['colorRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('colorRuntime', '')}\n`;
     if (cascade) helpers['cascadeRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('cascadeRuntime', '')}\n`;
     if (calendar) helpers['calendarRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('calendarRuntime', '')}\n`;
     if (template.dateField?.presets) helpers['datePresetRuntime.ts'] = `// @ts-nocheck\nexport ${typedSource('datePresetRuntime', '')}\n`;

@@ -76,21 +76,7 @@ Penggantian bersifat strict: komponen lama dihapus, master dan fixture di-genera
 29. Slider (marks, vertical), Button (shape, ghost). Rate setengah bintang sudah selesai di Tahap 6 (2026-12-25). Button **selesai** (2026-12-25): `shape` default | circle | round, `ghost` (hover dan tekan mewarnai teks dan border). Slider **selesai** (2026-12-25): `vertical` (rel berdiri, nilai minimum di bawah, drag dan tombol panah di Play) dan `marks` (label di titiknya, di bawah rel atau di sampingnya, titik di rel), `included`, tooltip nilai saat hover, fokus atau drag; `step` null (hanya ke marks), `reverse`, format dan placement tooltip
 30. Audit satu per satu semua komponen yang belum disebut. **Audit selesai** (2026-12-25): hasil per komponen dan urutan kerja di [audit-tahap7.md](audit-tahap7.md); urutan kerja 1 sampai 12 dibangun (2026-12-26 sampai 27), cek tampilan antd v6 semua komponen selesai (2026-12-28), prop dibangun sampai 2026-12-29. **Selesai** (2026-12-30): prop dan event export selesai 2026-12-29; `code-review` dijalankan dan semua file suite browser lolos (dijalankan per file). Sisa temuan review yang berupa penilaian ada di [audit-tahap7.md](audit-tahap7.md)
 
-### Tahap 8: Komponen antd khusus
 Parity canvas vs Play: 2026-12-30 ditambah kasus sendiri untuk 17 komponen yang belum punya (Image, Image Group, Tree Select, Avatar dan item-item milik komponen lain); semua lolos.
-
-**Dilewati** (keputusan user, 2026-12-30). Item 31 sudah sebagian di branch: trigger ColorPicker (canvas, Play, export, parity); panel popup, interaksi Play dan state export belum ([color-picker.md](color-picker.md)). Item 32 sampai 40 belum dimulai.
-
-31. ColorPicker
-32. Transfer
-33. Mentions
-34. Tour
-35. Carousel
-36. Splitter
-37. Affix, FloatButton
-38. Masonry
-39. Calendar jadwal
-40. Anchor: scroll ke target dan mengikuti gulir
 
 ### Tahap 9: Docs dan API
 41. Situs docs: contoh setara demo antd, live preview per level, contoh codegen. **Sebagian** (2026-12-30): tata letak gaya antd (pencarian, tema gelap, daftar "On this page"), contoh per komponen dibuat dari prop (Basic, semua nilai tiap pilihan termasuk Size, dua sisi tiap boolean) dengan preview live dan kode. Contoh bernama yang ditulis tangan ada untuk 76 component (`SCENARIOS`; komponen item tampil lewat induknya), dan demo yang butuh state (check all, banner berganti) di `apps/server/src/lib/docs-live.ts` (2026-12-30)

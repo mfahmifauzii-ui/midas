@@ -149,7 +149,6 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 ### 2. Komponen antd yang belum ada
 
 - `Form` sudah ada (2026-12-28); selisihnya di bagian Form di atas.
-- Tahap 8 (memang belum dijadwalkan di Tahap 7): ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry.
 
 ### 3. Prop yang belum ada
 

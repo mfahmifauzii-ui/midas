@@ -16,7 +16,6 @@ export const DESIGN_SYSTEM_PAGES = [
     ['Select & Cascader', ['antd-select', 'antd-select-option', 'antd-autocomplete', 'antd-cascader', 'antd-cascader-option']],
     ['Checkbox & Radio', ['checkbox', 'antd-checkbox-group', 'radio', 'antd-radio-group']],
     ['Switch & Segmented', ['switch', 'antd-segmented', 'antd-segment']],
-    ['Color Picker', ['antd-color-picker']],
     ['Slider & Rate', ['antd-slider', 'antd-rate', 'antd-rate-star']],
     ['Date & Time', ['antd-date-picker', 'antd-time-picker', 'antd-calendar', 'antd-calendar-row', 'antd-day-cell', 'antd-time-panel', 'antd-time-option', 'antd-picker-presets', 'antd-picker-preset']],
     ['Upload', ['antd-upload', 'antd-upload-item']],
