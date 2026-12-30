@@ -1,8 +1,9 @@
 //! The WASM bindings of `midas-core`, for builder-core (`packages/builder-core/src/core/index.js` types them).
 //!
-//! Every function takes and returns JSON text; a bad input throws a JS error. There is no logic here: the core is pure Rust, and the
+//! Every function takes and returns JSON text; a bad input throws a JS error. [`DocumentHandle`] keeps a document open and takes
+//! commands. There is no logic here: the core is pure Rust, and the
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
-use midas_core::{document, geom, paint, stroke};
+use midas_core::{document, edit, geom, history, paint, stroke};
 use wasm_bindgen::prelude::*;
 
 /// The version of the core the bridge loaded (the smoke test of the WASM bridge).
@@ -64,6 +65,65 @@ pub fn document_round_trip(text: &str) -> Result<String, JsError> {
     document_round_trip_text(text).map_err(|e| JsError::new(&e))
 }
 
+/// A document kept open for writing: commands go in, the diff a JavaScript mirror applies comes out, and the whole file crosses the
+/// bridge only when it is opened and saved. Commands and diffs are JSON text (`edit::parse_commands`, `edit::diff_text`).
+#[wasm_bindgen]
+pub struct DocumentHandle {
+    history: history::History,
+}
+
+impl DocumentHandle {
+    pub fn open_text(text: &str) -> Result<DocumentHandle, String> {
+        let document = document::Document::load(text).map_err(|e| e.to_string())?;
+        Ok(DocumentHandle { history: history::History::new(document) })
+    }
+
+    pub fn apply_text(&mut self, commands: &str) -> Result<String, String> {
+        let diff = self.history.apply(edit::parse_commands(commands)?)?;
+        Ok(edit::diff_text(&diff))
+    }
+}
+
+#[wasm_bindgen]
+impl DocumentHandle {
+    /// Loads a file's text.
+    pub fn open(text: &str) -> Result<DocumentHandle, JsError> {
+        DocumentHandle::open_text(text).map_err(|e| JsError::new(&e))
+    }
+
+    /// Applies a list of commands, all or none, and gives the diff.
+    pub fn apply(&mut self, commands: &str) -> Result<String, JsError> {
+        self.apply_text(commands).map_err(|e| JsError::new(&e))
+    }
+
+    pub fn begin(&mut self, label: &str) {
+        self.history.begin(label);
+    }
+
+    /// `false` when there was no transaction or it changed nothing.
+    pub fn commit(&mut self) -> bool {
+        self.history.commit()
+    }
+
+    pub fn cancel(&mut self) -> String {
+        edit::diff_text(&self.history.cancel())
+    }
+
+    /// The diff of the step taken back, or nothing with nothing to undo.
+    pub fn undo(&mut self) -> Option<String> {
+        self.history.undo().map(|(_, diff)| edit::diff_text(&diff))
+    }
+
+    pub fn redo(&mut self) -> Option<String> {
+        self.history.redo().map(|(_, diff)| edit::diff_text(&diff))
+    }
+
+    /// The file's text.
+    pub fn save(&self) -> String {
+        self.history.save()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -77,6 +137,16 @@ mod tests {
     fn a_document_round_trips_or_is_refused() {
         assert_eq!(document_round_trip_text(r#"{"pages":[]}"#).unwrap(), r#"{"pages":[]}"#);
         assert!(document_round_trip_text("{").unwrap_err().starts_with("JSON:"));
+    }
+
+    #[test]
+    fn a_handle_takes_commands_and_gives_diffs() {
+        let mut handle = DocumentHandle::open_text(r#"{"pages":[{"id":"p","nodes":[{"id":"a","x":1}]}]}"#).unwrap();
+        let diff = handle.apply_text(r#"[{"op":"set","on":["node","a"],"path":["x"],"value":2}]"#).unwrap();
+        assert_eq!(diff, r#"[{"op":"set","on":["node","a"],"path":["x"],"value":2}]"#);
+        assert_eq!(handle.undo().unwrap(), r#"[{"op":"set","on":["node","a"],"path":["x"],"value":1}]"#);
+        assert!(handle.undo().is_none());
+        assert!(handle.apply_text("[{}]").unwrap_err().contains("unknown command"));
     }
 
     #[test]

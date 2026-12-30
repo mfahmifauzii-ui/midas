@@ -17,8 +17,8 @@ struct Entry {
 
 struct Pending {
     entry: Entry,
-    /// The ids of each list an insert, delete or reorder touched, as they were.
-    lists: Vec<(List, Vec<String>)>,
+    /// The order of each list an insert, delete or reorder touched, as it was (`Editor::order`).
+    lists: Vec<(List, (usize, u64))>,
 }
 
 pub struct History {
@@ -79,22 +79,22 @@ impl History {
         Ok(diff)
     }
 
-    /// The ids of a list before the first structural operation of the transaction on it.
+    /// The order of a list before the first structural operation of the transaction on it.
     fn remember(&mut self, op: &Op) {
         let (Op::Insert { list, .. } | Op::Delete { list, .. } | Op::Reorder { list, .. }) = op else { return };
         let Some(pending) = &mut self.pending else { return };
         if pending.lists.iter().any(|(l, _)| l == list) {
             return;
         }
-        if let Ok(ids) = self.editor.ids(list) {
-            pending.lists.push((list.clone(), ids));
+        if let Ok(order) = self.editor.order(list) {
+            pending.lists.push((list.clone(), order));
         }
     }
 
     /// Whether the document is back to what it was when the transaction opened.
     fn unchanged(&mut self, pending: &Pending) -> bool {
-        for (list, ids) in &pending.lists {
-            if self.editor.ids(list).unwrap_or_default() != *ids {
+        for (list, order) in &pending.lists {
+            if self.editor.order(list).unwrap_or_default() != *order {
                 return false;
             }
         }
@@ -118,8 +118,8 @@ impl History {
                 Op::Insert { list, value, .. } => {
                     let Value::Obj(object) = value else { continue };
                     let Some(Value::Str(id)) = object.get("id") else { continue };
-                    let was_there = pending.lists.iter().any(|(l, ids)| l == list && ids.contains(id));
-                    if was_there && removed.insert((list, id)) && !self.editor.item(list, id).is_some_and(|now| same(&now, value)) {
+                    // The lists are as they were, so an item that is not there was added by this transaction.
+                    if removed.insert((list, id)) && self.editor.item(list, id).is_some_and(|now| !same(&now, value)) {
                         return false;
                     }
                 }

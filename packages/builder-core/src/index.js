@@ -112,6 +112,7 @@ export * from './geometry/paint-layer.js';
 export * from './geometry/paint-raster.js';
 export * from './geometry/stroke-area.js';
 export * from './core/index.js';
+export * from './core/mirror.js';
 export * from './geometry/format.js';
 export * from './geometry/autolayout.js';
 export * from './geometry/grid.js';

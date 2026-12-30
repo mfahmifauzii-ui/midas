@@ -5,7 +5,9 @@
 use crate::document::{Collection, Document, Field, Node, Page, Record, Variable, record_of, value_of};
 use crate::json::{self, Object, Value, Writer};
 use crate::tokens::Store;
+use rustc_hash::FxHasher;
 use std::collections::{HashMap, HashSet};
+use std::hash::{Hash, Hasher};
 
 /// The object a property operation writes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -258,9 +260,19 @@ impl Editor {
         Ok(Some(inverse))
     }
 
-    /// The ids of a list, in order.
-    pub(crate) fn ids(&mut self, list: &List) -> Result<Vec<String>, String> {
-        with_list!(self.doc, list, |items| Ok(items.iter().map(|i| i.id().unwrap_or_default().to_string()).collect()))
+    pub(crate) fn len(&mut self, list: &List) -> Result<usize, String> {
+        with_list!(self.doc, list, |items| Ok(items.len()))
+    }
+
+    /// The length of a list and a hash of its ids in order.
+    pub(crate) fn order(&mut self, list: &List) -> Result<(usize, u64), String> {
+        with_list!(self.doc, list, |items| {
+            let mut hash = FxHasher::default();
+            for item in items.iter() {
+                item.id().hash(&mut hash);
+            }
+            Ok((items.len(), hash.finish()))
+        })
     }
 
     /// A record of a list as the value it is written as.
@@ -408,7 +420,7 @@ impl Editor {
             Command::Insert { list, index, value } => {
                 let index = match index {
                     Some(i) => i,
-                    None => self.ids(&list)?.len(),
+                    None => self.len(&list)?,
                 };
                 vec![Op::Insert { list, index, value }]
             }
@@ -426,27 +438,24 @@ impl Editor {
 
     /// A layer and its descendants as `(place, id)`, in layer order.
     fn subtree(&mut self, list: &List, root: &str) -> Result<Vec<(usize, String)>, String> {
-        with_list!(self.doc, list, |items| {
-            let mut children: HashMap<&str, Vec<&str>> = HashMap::new();
-            for node in items.iter() {
-                if let (Some(id), Some(Value::Str(parent))) = (node.id(), node.member("parentId")) {
-                    let key = items.iter().find_map(|n| n.id().filter(|i| *i == parent));
-                    if let Some(key) = key {
-                        children.entry(key).or_default().push(id);
-                    }
+        let List::Nodes(page) = list else { return Err("only layers have descendants".into()) };
+        let nodes = self.doc.pages.iter().flatten().find(|p| p.id.as_ref() == Some(page)).and_then(|p| p.nodes.as_ref()).ok_or_else(|| format!("no page {page}"))?;
+        let mut children: HashMap<&str, Vec<&str>> = HashMap::new();
+        for node in nodes {
+            if let (Some(id), Some(Some(parent))) = (node.id.as_deref(), &node.parent_id) {
+                children.entry(parent).or_default().push(id);
+            }
+        }
+        let mut inside: HashSet<&str> = HashSet::from([root]);
+        let mut queue = vec![root];
+        while let Some(parent) = queue.pop() {
+            for &child in children.get(parent).into_iter().flatten() {
+                if inside.insert(child) {
+                    queue.push(child);
                 }
             }
-            let mut inside: HashSet<&str> = HashSet::from([root]);
-            let mut queue = vec![root];
-            while let Some(parent) = queue.pop() {
-                for child in children.get(parent).into_iter().flatten() {
-                    if inside.insert(child) {
-                        queue.push(child);
-                    }
-                }
-            }
-            Ok::<_, String>(items.iter().enumerate().filter_map(|(i, n)| n.id().filter(|id| inside.contains(id)).map(|id| (i, id.to_string()))).collect())
-        })
+        }
+        Ok(nodes.iter().enumerate().filter_map(|(i, n)| n.id.as_deref().filter(|id| inside.contains(id)).map(|id| (i, id.to_string()))).collect())
     }
 
     fn moved(&mut self, id: String, parent: Option<String>, page: Option<String>, index: Option<usize>) -> Result<Vec<Op>, String> {
@@ -478,7 +487,7 @@ impl Editor {
         let target = List::Nodes(to);
         let at = match index {
             Some(i) => i,
-            None => self.ids(&target)?.len(),
+            None => self.len(&target)?,
         };
         let mut ops: Vec<Op> = subtree.iter().rev().map(|(index, i)| Op::Delete { list: source.clone(), id: i.clone(), index: *index }).collect();
         for (n, (_, i)) in subtree.iter().enumerate() {

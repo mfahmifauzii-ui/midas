@@ -1,7 +1,7 @@
 // The bridge to the Rust core (crates/midas-core, built to ./pkg by scripts/build-core.mjs). The core is loaded once, when this module is first
 // imported, so every export below is synchronous: a top-level await, in Node (tests, the server) from the file next to this one, and in the
 // browser through the bundler's own URL for the .wasm. A failed load stops the import with the loader's error; there is no JS fallback.
-import init, { initSync, core_version, stroke_area, paint_layer, picture_extent, document_round_trip } from './pkg/midas_core.js';
+import init, { initSync, core_version, stroke_area, paint_layer, picture_extent, document_round_trip, DocumentHandle } from './pkg/midas_core.js';
 
 if (typeof window === 'undefined' && typeof process !== 'undefined' && process.versions?.node) {
     // Node has no fetch for file: URLs; the bytes are read here and handed over.
@@ -109,4 +109,27 @@ export function pictureExtent(paint, w, h, iw, ih) {
  */
 export function roundTripDocument(text) {
     return document_round_trip(text);
+}
+
+/**
+ * A file's text opened in the Rust core for writing. `apply` takes commands and gives the diff a mirror applies (`documentMirror`);
+ * `begin`, `commit`, `cancel`, `undo` and `redo` follow the editor's history rules; `save` is the file's text. Call `free` when done.
+ * The studio does not use it yet (docs/rust-plan.md, 3b).
+ * @param {string} text
+ */
+export function openDocument(text) {
+    const handle = DocumentHandle.open(text);
+    const diff = out => out === undefined ? null : JSON.parse(out);
+    return {
+        /** @param {object[]} commands */
+        apply: commands => /** @type {import('./mirror.js').DiffOp[]} */ (JSON.parse(handle.apply(JSON.stringify(commands)))),
+        /** @param {string} label */
+        begin: label => handle.begin(label),
+        commit: () => handle.commit(),
+        cancel: () => /** @type {any[]} */ (JSON.parse(handle.cancel())),
+        undo: () => diff(handle.undo()),
+        redo: () => diff(handle.redo()),
+        save: () => handle.save(),
+        free: () => handle.free()
+    };
 }
