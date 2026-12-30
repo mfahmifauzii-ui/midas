@@ -4,6 +4,7 @@
 // Pure (no I/O): returns the files of the package. The server compiles `src/` to `dist/` and packs it (apps/server/src/lib/package.ts).
 import { generateComponent } from './component-codegen.js';
 import { behaviorFor, RUNTIME, RUNTIME_DTS } from './library-behavior.js';
+import { templateComponents } from './library-templates.js';
 import { iconSvg, isIconComponent } from './icon-svg.js';
 import { pascalCase } from './names.js';
 import { camelCase, cssVarOf, kebabCase, makeContext } from './screen.js';
@@ -153,8 +154,9 @@ export function libraryPackage(snapshot, opts = {}) {
 
     // ---- names
     const iconComps = comps.filter(isIconComponent), uiComps = comps.filter(c => !iconComps.includes(c));
-    const taken = new Set(), exportOf = new Map();
-    for (const c of uiComps) exportOf.set(c.id, unique(pascalCase(lastSegment(c.name)), taken));
+    const templates = templateComponents(uiComps, snapshot.variables);
+    const taken = new Set([...templates.components.values()].flatMap(t => t.exports)), exportOf = new Map([...templates.components].map(([key, t]) => [key, t.exportName]));
+    for (const c of uiComps) if (!templates.components.has(c.id)) exportOf.set(c.id, unique(pascalCase(lastSegment(c.name)), taken));
     const iconTaken = new Set();
     for (const c of iconComps) {
         // "Outline / Arrows / Arrow Left" → ArrowLeftIcon; the same name in another style or category gets its folder in front.
@@ -180,7 +182,7 @@ export function libraryPackage(snapshot, opts = {}) {
     // ---- components
     const files = {}, components = [];
     const colors = new Set(colorTokens(snapshot.variables).keys()), classes = new Set();
-    const uiMappings = mappings.filter(m => !iconNames.has(m.exportName));
+    const uiMappings = mappings.filter(m => !iconNames.has(m.exportName) && !templates.components.has(m.componentKey));
     const behaviors = new Map();   // export name → the behaviour of the component (state, props), see library-behavior.js
     uiMappings.forEach((m, i) => {
         progress({ phase: 'components', current: i + 1, total: uiMappings.length, name: m.componentName });
@@ -200,6 +202,13 @@ export function libraryPackage(snapshot, opts = {}) {
         components.push({ key: m.componentKey, name: m.componentName, exportName: m.exportName, internal: isInternal(m.componentName), interactive: behaviors.get(m.exportName)?.kit === 'kit' ? true : undefined, props: (behaviors.get(m.exportName)?.props ?? m.propsMap.props).map(({ source, key, ...p }) => p) });
     });
 
+    Object.assign(files, templates.files);
+    for (const c of uiComps) {
+        const t = templates.components.get(c.id);
+        if (t) components.push({ key: c.id, name: c.name, exportName: t.exportName, internal: isInternal(c.name), interactive: true, props: t.props });
+    }
+    for (const i of templates.issues) addIssue(i.component, 'warning', i.message);
+
     // ---- icons
     const icons = [];
     iconComps.forEach((c, i) => {
@@ -211,8 +220,9 @@ export function libraryPackage(snapshot, opts = {}) {
         icons.push({ key: c.id, name: c.name, exportName: name });
     });
     const exported = components.filter(c => !c.internal);
-    const compIndex = exported.map(c => `export { ${c.exportName} } from './${c.exportName}';\nexport type { ${c.exportName}Props } from './${c.exportName}';`).join('\n');
-    const compDts = exported.map(c => `export * from './${c.exportName}';`).join('\n');
+    const drawn = exported.filter(c => !templates.components.has(c.key));
+    const compIndex = drawn.map(c => `export { ${c.exportName} } from './${c.exportName}';\nexport type { ${c.exportName}Props } from './${c.exportName}';`).join('\n');
+    const compDts = drawn.map(c => `export * from './${c.exportName}';`).join('\n');
     const iconIndex = icons.map(i => `export { ${i.exportName} } from './${i.exportName}';`).join('\n');
     files['src/components/index.ts'] = `${GEN}${compIndex}\n`;
     files['dist/components/index.d.ts'] = `${compDts}\n`;
@@ -221,12 +231,15 @@ export function libraryPackage(snapshot, opts = {}) {
     files['src/icons/index.ts'] = `${GEN}export { createIcon } from './createIcon';\nexport type { IconProps } from './createIcon';\n${iconIndex}\n`;
     files['dist/icons/index.d.ts'] = `export * from './createIcon';\n${icons.map(i => `export * from './${i.exportName}';`).join('\n')}\n`;
     // What the package exports are the components with their behaviour (src/behavior); the drawn-only parts stay in src/components.
+    const templateOf = c => templates.components.get(c.key);
     const behIndex = exported.map(c => {
+        const t = templateOf(c);
+        if (t) return `export { ${t.exports.join(', ')} } from '../templates/${c.exportName}';\nexport type { ${c.exportName}Props } from '../templates/${c.exportName}';`;
         const own = behaviors.has(c.exportName), from = own ? `./${c.exportName}` : `../components/${c.exportName}`;
         const extra = (behaviors.get(c.exportName)?.extraExports || []).map(n => `, ${n}`).join('');
         return `export { ${c.exportName}${extra} } from '${from}';\nexport type { ${c.exportName}Props${(behaviors.get(c.exportName)?.extraExports || []).map(n => `, ${n}Props`).join('')} } from '${from}';`;
     }).join('\n');
-    const behDts = exported.map(c => `export * from '${behaviors.has(c.exportName) ? `./${c.exportName}` : `../components/${c.exportName}`}';`).join('\n');
+    const behDts = exported.map(c => `export * from '${templateOf(c) ? `../templates/${c.exportName}` : behaviors.has(c.exportName) ? `./${c.exportName}` : `../components/${c.exportName}`}';`).join('\n');
     files['src/behavior/runtime.tsx'] = RUNTIME;
     files['dist/behavior/runtime.d.ts'] = RUNTIME_DTS;
     files['src/behavior/index.ts'] = `${GEN}${behIndex}\n`;
@@ -288,5 +301,5 @@ ${exported.map(c => `### ${c.exportName}\n${c.props.map(propLine).join('\n') || 
 ${icons.length ? icons.map(i => `\`${i.exportName}\``).join(' · ') : '_none_'} — every icon takes \`size\` and draws in the current text colour.
 `;
     const warnings = issues.filter(i => i.kind === 'code').map(i => `${i.component}: ${i.layer ? `${i.layer}: ` : ''}${i.message}`);
-    return { files, components, icons, issues, warnings, packageName, version, classes: [...classes].sort(), themeCss };
+    return { files, components, icons, issues, warnings, packageName, version, classes: [...classes].sort(), themeCss, templateCss: templates.css };
 }

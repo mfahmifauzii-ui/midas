@@ -35,24 +35,30 @@ test('componentPage: each demo has a stage and its code, the page lists them, th
 
 test('componentPage: laid out as Modula: crumbs, category pill, playground with controls, then examples with tabs', () => {
     const page = componentPage(ctx, comp as never);
-    assert.match(page, /class="crumb"[^>]*>DS <i>\/<\/i> <b>Button<\/b>/);
-    assert.match(page, /class="pill">Action</);
+    assert.match(page, /class="d-crumb"[^>]*>DS <i>\/<\/i> <b>Button<\/b>/);
+    assert.match(page, /class="d-pill">Action</);
     assert.ok(page.indexOf('id="playground"') < page.indexOf('id="examples"'));
     assert.match(page, /id="controls"/);
     assert.match(page, /data-bg="dots"/);
     assert.match(page, /data-tab="code"/);
     assert.match(page, /On this page/);
-    assert.match(page, /class="count">1</);
+    assert.match(page, /class="d-count">1</);
 });
 
 test('the docs styles lose to the library styles: they sit in a layer declared before midas', () => {
     const css = /<style>([\s\S]*?)<\/style>/.exec(componentPage(ctx, comp as never))![1]!.trim();
     assert.match(css, /^@layer docs,midas;\s*@layer docs\s*\{/);
     assert.match(css, /\}\s*$/);
-    assert.match(css, /--bg:#101828;--surface:#1d2939/); // Modula's own dark
+    assert.match(css, /--bg:#242426;--surface:#1a1a1d/); // Midas Studio's dark
 });
 
 test('componentPage: a component with no props has no empty controls panel', () => {
     const page = componentPage(ctx, { ...comp, props: [] } as never);
     assert.doesNotMatch(page, /id="controls"/);
+});
+
+test('no class of the docs chrome can meet a published component class (.card, .switch, .tabs, .tag)', () => {
+    const css = /<style>([\s\S]*?)<\/style>/.exec(componentPage(ctx, comp as never))![1]!;
+    const bare = [...css.matchAll(/\.([a-z][a-z-]*)/g)].map(m => m[1]!).filter(n => !n.startsWith('d-') && !n.startsWith('t-'));
+    assert.deepEqual([...new Set(bare)], []);
 });

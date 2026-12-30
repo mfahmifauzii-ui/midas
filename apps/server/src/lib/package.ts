@@ -7,7 +7,7 @@ import { kebabName as kebabCase, libraryPackage, TAILWIND_PREFIX, type LibraryPa
 import type { ComponentDoc, LibrarySnapshot } from './library.js';
 
 /** Bump when the generated package changes, so packages cached for an older generator are built again. */
-export const GENERATOR_VERSION = 8;
+export const GENERATOR_VERSION = 9;
 
 export interface PackageInfo {
     libraryId: string;
@@ -180,7 +180,8 @@ export async function buildLibraryPackage(snapshot: LibrarySnapshot, meta: { lib
     const js = await bundle(out.files);
     step('bundle', 'done', `index.js ${Math.round(js.length / 1024)} KB`);
     step('styles', 'running');
-    const css = await styles(out.classes, out.themeCss);
+    // The components published from templates bring their own rules, in the same layer as the rest, so a consumer's classes win.
+    const css = `${await styles(out.classes, out.themeCss)}${out.templateCss ? `\n@layer midas{\n${out.templateCss}\n}` : ''}`;
     step('styles', 'done', `styles.css ${Math.round(css.length / 1024)} KB · ${out.classes.length} classes`);
     const files = { ...out.files, 'dist/index.js': js, 'dist/styles.css': css };
     step('pack', 'running');
