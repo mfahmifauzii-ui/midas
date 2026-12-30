@@ -99,6 +99,8 @@ const peopleColumns = [{ title: 'Name', dataIndex: 'name' }, { title: 'Email', d
 const peopleTable = extra => ({ style: full, columns: peopleColumns, dataSource: people, ...extra });
 const login = [field('Email', input('ada@example.com'), { required: true }), field('Password', input('Your password', { kind: 'password' }), { required: true })];
 const scenario = (title, text, props) => ({ title, text, props });
+const options = labels => labels.map(label => ({ value: label.toLowerCase(), label }));
+const tabs = entries => entries.map(([label, children]) => ({ key: label, label, children }));
 
 export const SCENARIOS = {
     Form: [
@@ -131,5 +133,73 @@ export const SCENARIOS = {
     Dialog: [
         scenario('Confirm a delete', 'Says what is lost before it happens.', { type: 'warning', title: 'Delete this project?', descriptionText: 'Its files are removed and cannot be restored.', okText: 'Delete' }),
         scenario('Done', 'Says it worked.', { type: 'success', title: 'Invite sent', descriptionText: 'They will get an email in a minute.', okText: 'Got it' }),
+    ],
+    Button: [
+        scenario('Form actions', 'The one action that matters.', { variant: 'solid', color: 'primary', label: 'Save changes' }),
+        scenario('Destructive', 'Red for what cannot be undone.', { variant: 'solid', color: 'danger', label: 'Delete project' }),
+        scenario('Busy', 'While the request is on its way.', { variant: 'solid', color: 'primary', loading: true, label: 'Saving' }),
+    ],
+    Tag: [
+        scenario('Status', 'A state said in one word.', { color: 'success', label: 'Published' }),
+        scenario('Removable', 'A filter the reader can take off.', { closable: true, label: 'Design' }),
+    ],
+    Select: [
+        scenario('Single', 'One choice from a short list.', { placeholder: 'Choose a role', options: options(['Designer', 'Engineer', 'Product']), style: { width: 280 } }),
+        scenario('Several', 'Choices shown as tags.', { mode: 'multiple', placeholder: 'Add people', options: options(['Ada', 'Grace', 'Alan']), value: ['ada', 'grace'], style: { width: 320 } }),
+        scenario('Searchable', 'Type to narrow a long list.', { showSearch: true, allowClear: true, placeholder: 'Find a city', options: options(['Bandung', 'Jakarta', 'Surabaya', 'Yogyakarta']), style: { width: 280 } }),
+    ],
+    RadioGroup: [
+        scenario('As buttons', 'A short choice on one line.', { optionType: 'button', buttonStyle: 'solid', options: options(['Day', 'Week', 'Month']), value: 'week' }),
+        scenario('Stacked', 'One below the other when labels are long.', { direction: 'vertical', options: options(['Email me', 'Text me', 'Do not notify me']), value: 'email me' }),
+    ],
+    Segmented: [
+        scenario('View switch', 'The same data, shown another way.', { options: options(['List', 'Board', 'Calendar']) }),
+    ],
+    Tabs: [
+        scenario('Sections', 'Parts of one page, one at a time.', { style: full, items: tabs([['Profile', 'Your name and photo.'], ['Billing', 'Cards and invoices.'], ['Team', 'Who can get in.']]) }),
+        scenario('Cards', 'Tabs that read as documents.', { type: 'card', style: full, items: tabs([['Draft', 'Not yet published.'], ['Live', 'What visitors see.']]) }),
+    ],
+    Collapse: [
+        scenario('Questions', 'Answers opened one at a time.', { accordion: true, style: full, items: [['billing', 'How am I billed?', 'Monthly, on the day you signed up.'], ['cancel', 'Can I cancel?', 'At any time, from Settings.'], ['seats', 'How do seats work?', 'One per person who edits.']].map(([key, label, children]) => ({ key, label, children })) }),
+    ],
+    Tree: [
+        scenario('Files', 'Folders inside folders, picked with boxes.', { checkable: true, showLine: true, defaultExpandAll: true, treeData: [{ key: 'src', title: 'src', children: [{ key: 'app', title: 'App.tsx' }, { key: 'ui', title: 'ui', children: [{ key: 'button', title: 'Button.tsx' }] }] }, { key: 'readme', title: 'README.md' }] }),
+    ],
+    Menu: [
+        scenario('Side navigation', 'With a group that opens.', { style: { width: 260 }, items: [{ key: 'home', label: 'Home' }, { key: 'team', label: 'Team', children: [{ key: 'members', label: 'Members' }, { key: 'roles', label: 'Roles' }] }, { key: 'settings', label: 'Settings' }] }),
+    ],
+    Result: [
+        scenario('Success', 'The job is done; say what comes next.', { status: 'success', title: 'Payment received', subTitle: 'A receipt is on its way to your inbox.', hasExtra: true, extra: [submit('Go to orders')] }),
+        scenario('Not found', 'A page that is not there.', { status: '404', title: 'Page not found', subTitle: 'It may have moved.', hasExtra: true, extra: [submit('Back to home')] }),
+    ],
+    Empty: [
+        scenario('First use', 'Nothing yet, and how to start.', { description: 'No projects yet', hasAction: true, action: submit('New project') }),
+        scenario('No match', 'A search that found nothing.', { description: 'No results for this search' }),
+    ],
+    Progress: [
+        scenario('Upload', 'Work that is under way.', { percent: 62, status: 'active', style: { width: 320 } }),
+        scenario('Failed', 'Where it stopped.', { percent: 40, status: 'exception', style: { width: 320 } }),
+        scenario('Quota', 'How much is used.', { type: 'dashboard', percent: 78 }),
+    ],
+    Statistic: [
+        scenario('Money', 'With its unit and two decimals.', { title: 'Balance', value: '112893.5', precision: 2, hasPrefix: true, prefixText: '$' }),
+        scenario('Countdown', 'Time left.', { title: 'Offer ends in', value: '7200', timer: 'countdown' }),
+    ],
+    Badge: [
+        scenario('Unread', 'A count over what it counts.', { hasChildren: true, count: 5, children: avatar('A') }),
+        scenario('State', 'A dot with its word.', { type: 'status', status: 'success', hasText: true, label: 'Online' }),
+    ],
+    Avatar: [
+        scenario('Initials', 'When there is no photo.', { label: 'AL', color: 'primary' }),
+    ],
+    Spin: [
+        scenario('With words', 'Say what is being waited for.', { tip: 'Loading the report' }),
+    ],
+    InputNumber: [
+        scenario('Quantity', 'Buttons on both sides.', { mode: 'spinner', value: '2', min: 1, max: 10 }),
+        scenario('Price', 'With its currency.', { hasPrefix: true, prefixText: '$', value: '49', precision: 2, style: { width: 200 } }),
+    ],
+    Divider: [
+        scenario('Named section', 'A line with a heading.', { hasText: true, placement: 'start', label: 'Billing', style: full }),
     ],
 };

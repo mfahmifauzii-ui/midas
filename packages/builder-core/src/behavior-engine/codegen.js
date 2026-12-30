@@ -3414,6 +3414,12 @@ ${floor}`;
     });
 }
 
+/** A column box whose items the canvas fills across (`fillCounter`) fills them in the export too, where each carries the width of its own main component. */
+function boxFillRules(template) {
+    return (template.slots ?? []).filter(slot => slot.fillCounter === true && slot.layout === 'vertical')
+        .flatMap(slot => boxesOf(slot).map(box => `.${template.id} .${template.id}-${box} > * {\n  align-self: stretch;\n  width: auto;\n}\n`));
+}
+
 /**
  * The gradient and pattern fills of the main component per surface layer, plus an instance's own params for them: a master gradient is baked
  * as its full CSS layer (the same string the canvas and Play read, over the token colour fallback the display rules draw); a master pattern
@@ -3593,7 +3599,7 @@ function stylesheet(template, binding, variables, problems, master, childrenOf, 
     if (template.interaction?.wave) blocks.push(waveRules(template));
     if (template.element.link) blocks.push(`.${template.id}[data-block] {\n  width: 100%;\n}\n`);
     if (template.formField) blocks.push(`.${template.id}[hidden] {\n  display: none;\n}\n`);
-    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...fullscreenRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...gradientDisplayRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...noticeRules(template));
+    blocks.push(...hideWhenRules(template), ...pageJumpRules(template), ...centerRules(template), ...clippedBorderRules(template), ...overflowRules(template), ...expandRules(template), ...sortRules(template), ...pressRules(template), ...popupRules(template), ...stickyRules(template), ...fullscreenRules(template), ...filterRules(template), ...previewRules(template), ...jointRules(template), ...columnRules(template), ...pinRules(template), ...fixedColumnsRules(template), ...scrollXRules(template), ...glyphHoverRules(template), ...ratioRules(template), ...onCornerRules(template), ...maxByRules(template), ...sliderMarkRules(template), ...sliderTipRules(template), ...sliderHoldRules(template), ...gradientDisplayRules(template), ...sliderReverseRules(template), ...segmentRules(template), ...timePanelRules(template), ...fieldRules(template, master, childrenOf), ...rowRules(template, binding, variables, defaults), ...gradientPatternRules(template, master, childrenOf), ...fillOverrideRules(template), ...cursorRules(template), ...listResetRules(template), ...multilineRules(template), ...revealRules(template), ...motionRules(template), ...groupRules(template, master, childrenOf), ...glyphRules(template), ...slotRules(template, master, childrenOf), ...(options.cssOnly === true ? [] : boxFillRules(template)), ...noticeRules(template));
     blocks.push(reducedMotion(template));
     const css = ownBoxRules(template, blocks.join('\n'));
     return [css, ...(css.includes('var(--motion-') ? [motionRootCss(variables, problems)] : []), ...(css.includes('var(--z-') ? [zRootCss(variables, problems)] : [])].join('\n');
