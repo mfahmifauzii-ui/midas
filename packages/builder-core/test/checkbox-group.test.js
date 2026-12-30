@@ -23,6 +23,6 @@ test('the export takes options and holds the checked values', () => {
     assert.match(tsx, /options\?: CheckboxGroupItem\[\];/);
     assert.match(tsx, /value\?: string\[\];/);
     assert.match(tsx, /<Checkbox key=\{o\.value\} label=\{o\.label as string\} checked=\{\(current as string\[\]\)\.includes\(o\.value\)\} disabled=\{disabled \|\| o\.disabled\}/);
-    assert.match(tsx, /\{items \?\? children \?\? \(<>/);
+    assert.match(tsx, /\{items \?\? placed\(children, [^\n]* \?\? \(<>/);
     assert.doesNotMatch(tsx, /Fragment|const shown/);
 });

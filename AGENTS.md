@@ -249,6 +249,8 @@
 - Export-only CSS names Semantic variables as `var(--md-<name>)` (`semanticRootCss`, tokens.js, writes their values per theme on the root); no colour literal in a `*-export.js` (`export-tokens.test.js`); component geometry stays literal.
 - More export-only props (2026-12-29, `extra-props-export.js`, asked for by `element.picture|tabList|percentPlace|count|stepper` or a side `modal`): Avatar `gap`/`srcSet`/`crossOrigin`/`draggable`, Card `tabList` and `CardGrid`, Anchor `items[].children`, Progress inner text and circle `strokeWidth`, Input `count`, InputNumber `stringMode`/`upIcon`/`downIcon`, Drawer `push`/`resizable`, Dialog content indent. Canvas and Play do not draw them. Also there: Typography `symbol`/`suffix`/`tooltip`/`collapsible`, Tree `blockNode`/`draggable`/`DirectoryTree`, Upload `itemRender`/`progress`, Sider `zeroWidthTriggerStyle`, `expandIcon`/`CascaderPanel`, AutoComplete `textArea`/groups. `codePropsJsx` runs after the suggest, upload and picker-placeholder passes (codegen.js). Date and time ones are `date-props-export.js`. A slot's constant `propagate` (`{ prop, value }`) reaches the export too (itemPartOf), so a picker's Calendar is `embedded`.
 
+- Export: what a slot writes on its items (`propagate` of literal props, `statusBy`, `numberBy`, `firstBy`, `lastBy`, `stripeBy`, `highlightBy`) reaches the items a host gives as children (`placed-export.js`; what the host says wins); a `keyed` template builds its own.
+
 ## Code map
 
 - Button template: `packages/builder-core/src/templates/button.js`. Engine: `packages/builder-core/src/behavior-engine/` (`codegen.js`, `preview.js`, `anatomy.js`, `icon-slot.js`, `display.js`).

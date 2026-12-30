@@ -22,6 +22,7 @@ import { EXPORT_SOURCES } from './export-sources.js';
 import { glyphTests } from './validate-schema.js';
 import { stateSwaps } from './state-bindings.js';
 import { ratioSpecsOf } from './ratio.js';
+import { PLACED_LINES, placedOf } from './placed-export.js';
 import { itemPartOf, keyedImports, keyedLines, keyedModuleLines, keyedOf, keyedPropLines, keyedProps, keyedRenames, keyedTypeLines } from './keyed-export.js';
 import { countedAttrs, countedHeld, countedImports, countedItemLines, countedModuleLines, countedOf, countedPropLines, countedProps, countedStateLines } from './counted-export.js';
 import { pickerExportOf, pickerImports, pickerItemLines, pickerModuleLines, pickerPropLines, pickerProps, pickerStateLines } from './picker-export.js';
@@ -1161,7 +1162,7 @@ function propsTypeOf(template, name, elementType, attrType, themed = false, call
     const omitted = [...new Set(own)].map(key => `'${key}'`).join(' | ');
     const used = ['CSSProperties', 'ReactNode', ...(heldToggleOf(template) ? ['MouseEvent'] : []), ...(template.element.codeProps ? ['ElementType'] : []), attrType, ...(controlledPopups(template).length ? ['MouseEventHandler'] : []), ...new Set(template.events.map(e => EVENT_TYPE[e.name])), ...(controlOf(template) ? ['KeyboardEventHandler'] : [])];
     return [
-        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(template.form ? ['useState', 'useEffect', 'useRef'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) || heldToggleOf(template) ? ['useState'] : []), ...(controlOf(template)?.number ? ['useRef'] : []), ...(template.slider ? ['useState', 'useRef'] : []), ...(keyed ? [...(keyed.def.static ? [] : ['useState']), 'isValidElement'] : []), ...(counted ? ['useState'] : []), ...(picker ? ['useState'] : []), ...(table ? ['useState', 'isValidElement'] : []), ...(tree ? ['useState'] : []), ...(template.form ? ['useRef'] : []), ...(template.formField ? ['useContext', 'cloneElement', 'isValidElement'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
+        `import { ${[...new Set([...(nodeSeparatorOf(template) === undefined ? [] : ['Children', 'Fragment']), ...(maxedOf(template) ? ['Children'] : []), ...(placedOf(template, slotPropsOf(template).filter(p => boxesOf(p.slot).length), TEMPLATES).size ? ['Children', 'cloneElement', 'isValidElement'] : []), ...(choice ? [...(choice.slot.mirror === undefined ? [] : ['Fragment']), 'useState'] : []), ...(cascade ? ['useState', 'useEffect'] : []), ...(code ? ['useState', 'useEffect'] : []), 'forwardRef', ...(formStatus !== null || template.reportsValue === true ? ['useContext'] : []), ...(template.form ? ['useState', 'useEffect', 'useRef'] : []), ...(validatesOf(template) ? ['useState', 'useEffect', 'useRef'] : []), ...(controlOf(template) || heldToggleOf(template) ? ['useState'] : []), ...(controlOf(template)?.number ? ['useRef'] : []), ...(template.slider ? ['useState', 'useRef'] : []), ...(keyed ? [...(keyed.def.static ? [] : ['useState']), 'isValidElement'] : []), ...(counted ? ['useState'] : []), ...(picker ? ['useState'] : []), ...(table ? ['useState', 'isValidElement'] : []), ...(tree ? ['useState'] : []), ...(template.form ? ['useRef'] : []), ...(template.formField ? ['useContext', 'cloneElement', 'isValidElement'] : []), ...(template.reportsValue === true ? ['useEffect'] : []), ...reactHooksOf(template)])].join(', ')} } from 'react';`,
         `import type { ${[...new Set([...used, ...(template.formField ? ['ReactElement'] : []), ...(code ? ['ChangeEvent as ReactChangeEvent', 'ClipboardEvent as ReactClipboardEvent', 'KeyboardEvent as ReactKeyboardEvent'] : controlOf(template) && !controlOf(template).number ? ['ChangeEvent as ReactChangeEvent'] : [])])].sort().join(', ')} } from 'react';`,
         ...[...new Set(composed.map(c => c.name))].map(child => `import { ${child}, type ${child}Props } from './${child}';`),
         ...rows.map(r => `import { ${r.name} } from './${r.name}';`),
@@ -1684,6 +1685,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
     const disabledProp = disabledPropsOf(template);
     const disabledAttr = disabledAttrOf(template);
     const children = [];
+    const placedBoxes = placedOf(template, slotPropsOf(template).filter(p => boxesOf(p.slot).length), TEMPLATES);
     // The canvas frame parts (the spinner) are drawn as the canvas places them: before the first text layer. An arc is an SVG path
     // of the same geometry the canvas and Play draw, shown while its condition holds (at rest: the turn is Play's).
     const framePartJsx = (part, extra = '') => {
@@ -1865,7 +1867,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         const popover = maxedOf(template)?.box === slot.id ? maxedOf(template).popover : undefined;
         if (popover) inner.push(`{${popover.when} && <div className="${template.id}-${popover.panel}">{Children.toArray(${maxedOf(template).prop}).slice(Number(${maxedOf(template).max}))}</div>}`);
         const boxSlot = slotPropsOf(template).find(p => boxesOf(p.slot).includes(slot.id));
-        const body = (choice && boxSlot?.slot === choice.slot) || (cascade && boxSlot?.slot === cascade.slot) ? [`{items ?? children ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.slot.maxBy ? maxedChildrenJsx(maxedOf(template)) : boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
+        const body = (choice && boxSlot?.slot === choice.slot) || (cascade && boxSlot?.slot === cascade.slot) ? [`{items ?? ${placedBoxes.get(boxSlot.slot.id) ?? 'children'} ?? (<>`, ...inner, '</>)}'] : rows.some(r => r.slot === boxSlot?.slot) ? [`{rowItems ?? (<>`, ...inner, '</>)}'] : boxSlot?.slot.between ? betweenJsx(boxSlot) : boxSlot ? (boxSlot.slot.separator?.orient === undefined ? [`{${boxSlot.slot.maxBy ? maxedChildrenJsx(maxedOf(template)) : placedBoxes.get(boxSlot.slot.id) ?? boxSlot.prop} ?? (<>`, ...inner, '</>)}'] : [`{separated(${boxSlot.prop}, ${boxSlot.slot.separator.prop}) ?? (<>`, ...inner, '</>)}']) : inner;
         const indented = body.map(line => line.split('\n').map(l => '  ' + l).join('\n')).join('\n');
         const tagName = boxSlot?.slot.between?.kind !== undefined ? 'ol' : 'div';
         // A container a toggleState press names is focusable, as its Play element is (groupPressAttrsOf).
@@ -2024,6 +2026,7 @@ function componentSource(template, name, problems, partWidthOf = part => part.ar
         ...(uploadOf(template) ? ['', typedSource('accepts', 'file: File, accept: string')] : []),
         ...(timerOf(template) ? ['', typedSource('durationLabel', 'ms: number, format: unknown')] : []),
         ...(template.interaction?.wave ? ['', 'function waveDown(el: (HTMLElement & { disabled?: boolean }) | null) {', "  if (!el || el.disabled) return;", "  el.removeAttribute('data-wave-on');", '  void el.offsetWidth;', "  el.setAttribute('data-wave-on', '');", '}'] : []),
+        ...(placedBoxes.size ? PLACED_LINES : []),
         ...(nodeSeparatorOf(template) === undefined ? [] : ['', 'function separated(node: ReactNode, separator: ReactNode): ReactNode {', '  return separator && node != null ? Children.toArray(node).map((item, i) => <Fragment key={i}>{i > 0 && separator}{item}</Fragment>) : node;', '}']),
         ...(needsFilled ? ['', 'function filled(node: ReactNode): boolean {', `  return Array.isArray(node) ? node.some(filled) : node !== undefined && node !== null && typeof node !== 'boolean' && node !== '';`, '}'] : []),
         ...(template.slider?.marks ? ['', typedSource('parseMarks', 'text: unknown')] : []),

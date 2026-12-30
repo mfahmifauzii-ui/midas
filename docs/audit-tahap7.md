@@ -15,6 +15,8 @@ Status (2026-12-28): ringkasan yang belum ada di bagian "Masih terbuka" (paling 
 
 ## Form dan input
 
+Catatan: kolom "Selisih dari antd" di tabel-tabel di bawah adalah catatan saat audit dan sebagian besar sudah ditutup. Yang berlaku ada di bagian "Masih terbuka".
+
 Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `initialValues`, `onFinish`, `onFinishFailed`, `onValuesChange`, `name` di FormItem. `useForm` (instance), `onReset`, `scrollToFirstError`, `Form.List` (`FormList`), `requiredMark` di Form selesai di export 2026-12-29.
 
 
@@ -183,4 +185,5 @@ Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
 Sisa setelah 2026-12-29: prop dan event yang tercatat di atas sudah habis; tinggal dua demo (Tahap 9 item 41). Belum ditutup:
 
-- Suite browser penuh (dijalankan per file) dan `code-review`.
+- Suite browser penuh (dijalankan per file) dan `code-review` (keduanya sudah dijalankan, lihat bagian atas).
+- Ditemukan dan ditutup 2026-12-30: anak yang diberikan host ke Steps, Timeline, Leaderboard dan kotak sejenis kini mendapat prop induk dan nilai urutannya di export (`placed-export.js`).

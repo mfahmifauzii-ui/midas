@@ -302,7 +302,7 @@ export const SCENARIOS = {
         scenario('Edit a record', 'A form beside the list it came from.', { title: 'Edit member', footer: true, body: [field('Name', input('Grace Hopper')), field('Role', select('Choose a role', ['Designer', 'Engineer']))], footerContent: [plain('Cancel'), primary('Save')] }),
     ],
     Steps: [
-        scenario('Checkout', 'Where the order is.', { current: 1, style: full, children: [['Cart', 'Items picked'], ['Address', 'Where it goes'], ['Payment', 'How it is paid']].map(([title, description], i) => el('Step', { title, description, number: String(i + 1), status: ['finish', 'process', 'wait'][i], first: i === 0, last: i === 2 })) }),
+        scenario('Checkout', 'Where the order is.', { current: 1, style: full, children: [['Cart', 'Items picked'], ['Address', 'Where it goes'], ['Payment', 'How it is paid']].map(([title, description]) => el('Step', { title, description })) }),
     ],
     Rate: [
         scenario('Review', 'Stars, halves allowed.', { value: 3.5, allowHalf: true }),
