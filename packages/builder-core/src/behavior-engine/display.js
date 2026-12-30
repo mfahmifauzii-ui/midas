@@ -1,3 +1,4 @@
+import { colorHex, parseColor, triggerText } from './color-value.js';
 import { gapArc } from './ring-path.js';
 import { BREAKPOINTS, BREAKPOINT_FIELDS, ROW_BREAKPOINT_FIELDS, ROW_OPTIONS, GRID_COLUMNS, colAt, colFlexCss, colSpanPatch } from '../geometry/grid.js';
 // Display mapping. A template's `display` says which token drives which property of which node. A literal prop writes its node field
@@ -111,7 +112,7 @@ export const NODE_PROPERTIES = {
 export const LOADING_OPACITY = 0.65;
 
 export const NODE_FIELDS = {
-    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutReverse: { kind: 'boolean', values: { true: true, false: false } }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, columnRow: { kind: 'boolean', values: { true: true, false: false } }, joinChildren: { kind: 'boolean', values: { true: true, false: false } }, wrapReverse: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(ROW_BREAKPOINT_FIELDS.map(f => [f, { kind: 'enum', options: ['inherit', ...Object.values(ROW_OPTIONS).flat()] }])), ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' } },
+    frame: { visible: { kind: 'boolean' }, primaryAlign: { kind: 'boolean', values: { true: 'end', false: 'start' } }, counterAlign: { kind: 'boolean', values: { true: 'start', false: 'center' } }, layout: { kind: 'enum', options: ['horizontal', 'vertical'] }, layoutReverse: { kind: 'boolean', values: { true: true, false: false } }, layoutWrap: { kind: 'boolean', values: { true: true, false: false } }, columnRow: { kind: 'boolean', values: { true: true, false: false } }, joinChildren: { kind: 'boolean', values: { true: true, false: false } }, wrapReverse: { kind: 'boolean', values: { true: true, false: false } }, justify: { kind: 'enum', options: ['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'] }, colSpan: { kind: 'number' }, colOffset: { kind: 'number' }, colOrder: { kind: 'number' }, colPush: { kind: 'number' }, colPull: { kind: 'number' }, colFlex: { kind: 'string' }, ...Object.fromEntries(ROW_BREAKPOINT_FIELDS.map(f => [f, { kind: 'enum', options: ['inherit', ...Object.values(ROW_OPTIONS).flat()] }])), ...Object.fromEntries(BREAKPOINT_FIELDS.map(f => [f, { kind: f.startsWith('colFlex') ? 'string' : 'number' }])), gap: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' }, widthSizing: { kind: 'enum', options: ['hug', 'fill', 'fixed'] }, opacity: { kind: 'boolean', values: { true: LOADING_OPACITY } }, imageFill: { kind: 'image' }, fillColor: { kind: 'color' } },
     // fontStyle: a boolean writes italic or normal. textDecoration: flags, each boolean prop that names one adds it to the one value (underline and line-through compose
     // as `underline line-through`, none is `none`).
     text: {
@@ -442,6 +443,7 @@ export function percentLabel(format, percent) {
 }
 
 function derivedTextOf(text, props) {
+    if (text?.color) return triggerText(props[text.color.value], props[text.color.format]);
     if (text?.percent) return percentLabel(props[text.percent.format], props[text.percent.value]);
     if (text?.number && timerOn(text.number, props)) return durationLabel(timerStartMs(props[text.number.value]), props[text.number.format]);
     if (text?.number) return numberLabel(props[text.number.value], props[text.number.precision], props[text.number.group], props[text.number.decimal]);
@@ -717,7 +719,7 @@ export function literalFields(template, props) {
         if (values) { const value = mappedValue(values, raw, props); if (value !== undefined) out.push({ key, field, value }); }
         else if (spec.kind === 'boolean') out.push({ key, field, value: spec.values[String(raw === true)] });
         else if (spec.kind === 'number') out.push({ key, field, value: raw == null ? null : Number(raw) });
-        else if (spec.kind === 'image') out.push({ key, field, value: raw == null || raw === '' ? null : String(raw) });
+        else if (spec.kind === 'image' || spec.kind === 'color') out.push({ key, field, value: raw == null || raw === '' ? null : String(raw) });
         else out.push({ key, field, value: masked(template, prop, props) ? '•'.repeat(String(raw).length) : String(raw) });
     }
     return out;
@@ -737,7 +739,7 @@ export function literalFieldNames(template) {
 const COLUMN_MOVES = ['colOffset', 'colOrder', 'colPush', 'colPull'];
 
 /** The node fields a prop's field writes: `width` is a fixed width (or hug), so it owns the width, its sizing and, for a text, whether it measures itself. */
-const OWNED_NODE_FIELDS = { justify: ['primaryAlign', 'gapAuto', 'gapKeep', 'gapMode'], counterAlign: ['counterAlign', 'alignBaseline'], width: ['w', 'layoutSizingH', 'autoW'], height: ['h', 'layoutSizingV'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'] };
+const OWNED_NODE_FIELDS = { justify: ['primaryAlign', 'gapAuto', 'gapKeep', 'gapMode'], counterAlign: ['counterAlign', 'alignBaseline'], width: ['w', 'layoutSizingH', 'autoW'], height: ['h', 'layoutSizingV'], heightSizing: ['layoutSizingV'], widthSizing: ['layoutSizingH'], imageFill: ['fills'], fillColor: ['fills'] };
 
 /** An image fill without the natural size of its old picture. */
 function withoutNaturalSize({ iw, ih, ...rest }) {
@@ -773,6 +775,11 @@ function imageFillPatch(asset, node, assets) {
  */
 export function nodeFieldPatch(field, value, type, node, assets) {
     if (field === 'imageFill') return imageFillPatch(value, node, assets);
+    // A colour the user typed (a ColorPicker's value): the layer's one solid fill; an empty or unknown text is antd's cleared colour, no fill.
+    if (field === 'fillColor') {
+        const c = parseColor(value);
+        return { fills: c ? [{ type: 'solid', color: colorHex({ ...c, a: 1 }), opacity: Math.round(c.a * 100) / 100, visible: true }] : [] };
+    }
     if (field === 'width') {
         if (value == null) return type === 'text' ? { layoutSizingH: 'hug', autoW: true } : { layoutSizingH: 'hug' };
         return type === 'text' ? { w: value, layoutSizingH: 'fixed', autoW: false } : { w: value, layoutSizingH: 'fixed' };
@@ -837,6 +844,7 @@ export function fieldStyleOf(template, props, assets = {}) {
         }
         else if (ROW_BREAKPOINT_FIELDS.includes(field)) { if (props[prop] != null && props[prop] !== 'inherit') attrs[`data-${kebabOf(prop)}`] = String(props[prop]); }
         else if (BREAKPOINT_FIELDS.includes(field)) vars[`--${kebabOf(field)}`] = String(props[prop] ?? 'initial');
+        else if (field === 'fillColor') { const c = parseColor(props[prop]); if (c) { attrs[`data-${kebabOf(prop)}`] = ''; vars[`--${template.id}-${kebabOf(prop)}`] = colorHex(c); } }
         else if (field === 'maxLines') { if (props[prop] != null) vars[`--${template.id}-${kebabOf(prop)}`] = String(props[prop]); }
         else if (field === 'widthSizing' && writer.key !== 'root') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; }
         else if (rootSizingByMap(writer)) { if (template.props[prop].type === 'boolean') { if (props[prop] === true) attrs[`data-${kebabOf(prop)}`] = ''; } else attrs[`data-${prop}`] = String(props[prop]); }
@@ -865,7 +873,7 @@ export function fieldStyleOf(template, props, assets = {}) {
  */
 export function fieldWritersOf(template) {
     // A nested layer's Fixed sizing is a data attribute too (its width is the layer's own `width` writer); a root's sizing is the instance's own.
-    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutReverse', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'height', 'primaryAlign', 'counterAlign', 'textAlign', 'imageFill', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
+    return nodeWritersOf(template).filter(({ field, key }) => ['layout', 'layoutReverse', 'layoutWrap', 'wrapReverse', 'colSpan', ...COLUMN_MOVES, ...BREAKPOINT_FIELDS, ...ROW_BREAKPOINT_FIELDS, 'colFlex', 'justify', 'gap', 'width', 'height', 'primaryAlign', 'counterAlign', 'textAlign', 'imageFill', 'fillColor', 'fontStyle', 'textDecoration', 'textTruncate', 'maxLines'].includes(field) || (field === 'widthSizing' && key !== 'root'));
 }
 /**
  * The custom property a gap, width or height writer carries: `--<template>-<prop>`, and `-height` after it for a height (one prop may write a width and a height),

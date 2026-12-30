@@ -12476,7 +12476,7 @@ function ownedFieldsOf(n, getNode, components, labels) {
     // A mirror text (a Select's trigger) is written by the sync from the selection: the master's copy never overwrites it.
     const mirrored = !n.isInstance && template.slots?.some(sl => sl.mirror === key) ? ['text'] : [];
     // A text the template derives from props (a Statistic's formatted value, a page range, an overflow count) is written by the sync: the master's copy never overwrites it.
-    const derivedText = !n.isInstance && template.anatomy.some(s => s.id === key && (s.text?.number || s.text?.range || s.text?.overflow || s.text?.percent)) ? ['text'] : [];
+    const derivedText = !n.isInstance && template.anatomy.some(s => s.id === key && (s.text?.number || s.text?.range || s.text?.overflow || s.text?.percent || s.text?.color)) ? ['text'] : [];
     // A layer a ratio sizes (a Slider's fill) is as wide as its share of the rail: the studio writes that width, so the master's copy never overwrites it.
     const ratioSpec = n.isInstance ? undefined : ratioSpecsOf(template.ratio).find(spec => spec.layers.some(l => l.layer === key));
     const ratioSized = !ratioSpec ? [] : ratioSpec.axis === 'height' ? ['h', 'layoutSizingV'] : ['w', 'layoutSizingH'];

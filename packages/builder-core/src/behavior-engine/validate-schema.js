@@ -300,7 +300,7 @@ export function validateTemplateSchema(schema, { templateIds, schemas } = {}) {
     }
     // dateField: the text a picker writes its date in; presets: a click on a `[data-date-preset]` in its popup picks that date (antd presets).
     if (schema.dateField !== undefined && !(schema.anatomy?.some(a => a.id === schema.dateField.text) && [undefined, true].includes(schema.dateField.presets) && (schema.dateField.presets === undefined || (schema.popups ?? []).length > 0))) out.push('dateField must name a text of the anatomy; presets is true, on a template with a popup');
-    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...(schema.joint?.when === undefined || STATE_ATTRIBUTE.test(String(schema.statePseudo?.[schema.joint.when] ?? '')) ? [] : ['joint when must name a persistent state with an attribute']), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema), ...percentTextProblems(schema), ...numberTextProblems(schema));
+    out.push(...toggleProblems(schema, templateIds), ...linkProblems(schema), ...(schema.joint?.when === undefined || STATE_ATTRIBUTE.test(String(schema.statePseudo?.[schema.joint.when] ?? '')) ? [] : ['joint when must name a persistent state with an attribute']), ...stickyProblems(schema), ...filterProblems(schema), ...controlledPressProblems(schema), ...(schema.loading === undefined || (schema.props?.[schema.loading.src]?.type === 'image' && schema.props?.[schema.loading.fallback]?.type === 'string' && schema.props?.[schema.loading.placeholder]?.type === 'boolean' && schema.tokenKinds?.[schema.loading.placeholderBg] === 'color') ? [] : ['loading must name an image src, a text fallback, a boolean placeholder and a colour token']), ...(schema.preview === undefined || (schema.props?.[schema.preview?.when]?.type === 'boolean' && schema.props?.src?.type === 'image' && ['mask', 'fg', 'iconSize', 'gap'].every(k => schema.tokenKinds?.[schema.preview[k]] !== undefined)) ? [] : ['preview when must name a boolean prop, on a template with an image src']), ...pinProblems(schema), ...pageJumpProblems(schema), ...rangeProblems(schema), ...percentTextProblems(schema), ...colorTextProblems(schema), ...numberTextProblems(schema));
     out.push(...pressProblems(schema));
     out.push(...popupProblems(schema, templateIds), ...composeProblems(schema));
     out.push(...ratioProblems(schema), ...sliderProblems(schema));
@@ -1282,6 +1282,19 @@ function percentTextProblems(schema) {
 }
 
 /**
+ * Problems in the colour texts of a ColorPicker (`text.color`): a text prop for the colour and a prop for its format.
+ * @param {any} schema
+ * @returns {string[]}
+ */
+function colorTextProblems(schema) {
+    const props = isPlainObject(schema.props) ? schema.props : {};
+    return (Array.isArray(schema.anatomy) ? schema.anatomy : []).filter(a => a?.text?.color !== undefined).flatMap(a => [
+        ...(props[a.text.color?.value]?.type === 'string' ? [] : [`anatomy slot "${a.id}" text color value "${a.text.color?.value}" is not a text prop`]),
+        ...(props[a.text.color?.format]?.type === 'enum' ? [] : [`anatomy slot "${a.id}" text color format "${a.text.color?.format}" is not an enum prop`]),
+    ]);
+}
+
+/**
  * Problems in the texts of the items a page shows (`text.range`, antd's showTotal): a text prop for the format and number props for the total, the page size and the page.
  * @param {any} schema
  * @returns {string[]}
@@ -1590,7 +1603,7 @@ function nodeProblems(schema) {
             if (field.flags !== undefined && !field.flags.includes(node.flag)) { out.push(`prop "${name}" writes "${node.field}", so its node must name a flag of ${field.flags.join(' or ')}`); continue; }
             if (field.flags === undefined && node.flag !== undefined) { out.push(`prop "${name}" names a flag, which "${node.field}" does not take`); continue; }
             // A number may write a text: the text is its numeral (a Pagination's page and page count in the simple field).
-            if (def.type !== field.kind && !(def.type === 'number' && field.kind === 'string')) out.push(`prop "${name}" is ${def.type} but writes "${node.field}", which takes ${field.kind}`);
+            if (def.type !== field.kind && !(def.type === 'number' && field.kind === 'string') && !(def.type === 'string' && field.kind === 'color')) out.push(`prop "${name}" is ${def.type} but writes "${node.field}", which takes ${field.kind}`);
             else if (field.kind === 'enum') for (const option of def.options ?? []) if (!field.options.includes(option)) out.push(`prop "${name}" offers "${option}", which "${node.field}" does not take`);
         }
     }

@@ -1,6 +1,6 @@
 # ColorPicker (Tahap 8 item 31, antd ColorPicker)
 
-Status (2026-12-30): slice 1 built (the colour value). Slices 2 to 4 not built.
+Status (2026-12-30): the colour value and the trigger are built (template `antd-color-picker`, parity passes at every Size). The popup panel, its Play behaviour and the export's state are not built.
 
 Defaults taken while the user was away (antd's):
 
@@ -12,6 +12,7 @@ Defaults taken while the user was away (antd's):
 Slices:
 
 1. `behavior-engine/color-value.js`: parse and format (hex, rgb, hsb). Done.
-2. Template `antd-color-picker` with its registry, Design System page and canvas/Play parity; needs a generic node field that writes a solid fill from a text prop.
-3. Play: drag the palette and sliders, pick a preset, clear.
-4. Export: `value`, `defaultValue`, `onChange`, `onChangeComplete`, `open`.
+2. Trigger: done (node field `fillColor`, anatomy text `text.color`, export `colorRuntime.ts`).
+3. Popup panel on the canvas, Play and export (saturation palette, hue and alpha sliders, preview, input, presets).
+4. Play: drag the palette and sliders, pick a preset, clear.
+5. Export: `value`, `defaultValue`, `onChange`, `onChangeComplete`, `open`.
