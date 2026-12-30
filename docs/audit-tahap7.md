@@ -8,6 +8,8 @@ Status (2026-12-28): ringkasan yang belum ada di bagian "Masih terbuka" (paling 
 - Dari `code-review` 2026-12-29: CSS bagian yang hanya ada di export (`extra-props-export.js`, `code-props-export.js`, `date-props-export.js`) masih memakai warna dan ukuran literal, jadi tidak ikut token dan tema.
 - Dari `code-review`: file `*-export.js` itu menulis bagian per komponen dan menambal teks hasil codegen; melanggar aturan "tanpa kode per komponen di engine". Belum dirombak.
 - Dari `code-review`: `showWeek` memakai minggu ISO sel pertama tiap baris; belum diperiksa untuk grid yang tidak mulai Senin.
+- Dari `code-review` 2026-12-30: lebar sider 80/240 masih literal (`layout.js`, `prototype/sider.js`); `sider.js` adalah kode per komponen di Play; id komponen per halaman Design System ditulis di satu tabel; `placeExamples` melempar error kalau contoh tanpa `nest`.
+- Suite browser 2026-12-30: semua file lolos (dijalankan per file; `template-parity` 199 kasus dalam dua bagian). Ini menutup Tahap 7 item 30.
 
 
 ## Form dan input
