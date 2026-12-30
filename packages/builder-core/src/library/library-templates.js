@@ -3,6 +3,7 @@
 import { componentNameOf, generateComponent } from '../behavior-engine/codegen.js';
 import { TEMPLATES } from '../behavior-engine/registry.js';
 import { DESIGN_SYSTEM_PAGES } from '../behavior-engine/design-system-pages.js';
+import { SCENE_STARTS, SCENES } from './sample-scenes.js';
 import { kebabCase } from './screen.js';
 
 /**
@@ -103,25 +104,17 @@ const CONTENT = {
     Timeline: { items: titles('TimelineItem', 'title') },
     Steps: { children: titles('Step', 'title').map((s, i) => ({ ...s, number: String(i + 1), status: i ? 'wait' : 'process', first: !i, last: i === 2 })) },
     Leaderboard: { children: [['Ada', '1,240', '1'], ['Grace', '980', '2'], ['Alan', '760', '3']].map(([name, value, rank]) => el('LeaderboardEntry', { name, value, rank })) },
-    DropdownMenu: { triggerContent: button, items: titles('MenuItem', 'label') },
-    Tooltip: { triggerContent: button },
-    Popover: { triggerContent: button },
-    Popconfirm: { triggerContent: button },
     Badge: { children: el('Avatar', { shape: 'square' }) },
     AvatarGroup: { children: ['A', 'B', 'C', 'D'].map(label => el('Avatar', { label })) },
     ImageGroup: { children: ['#91caff', '#b7eb8f', '#ffd591'].map(fill => el('Image', { src: picture(fill), width: 120, height: 80 })) },
     SearchField: { children: [el('Input', {}), el('IconButton', { icon: searchIcon })] },
-    SpaceCompact: { children: [el('Input', {}), button] },
     CalendarRow: { children: ['1', '2', '3', '4', '5', '6', '7'].map(label => el('DayCell', { label })) },
     TableRow: { cells: titles('TableCell', 'label') },
-    Form: { children: ['Name', 'Email'].map(label => el('FormItem', { label, children: el('Input', {}) })), actions: button },
     Upload: { trigger: el('Button', { label: 'Upload' }) },
     Image: { src: picture('#91caff') },
-    Layout: { header: el('PageHeader', { title: 'Header' }), sider: el('Menu', { menuTheme: 'dark', items: THREE.map(([key, label]) => ({ key, label })) }), content: el('Content', { children: 'Content' }), footer: el('Footer', { children: 'Footer' }) },
-    Drawer: { body: 'Content', footerContent: button },
-    FormItem: { children: el('Input', {}) },
     PickerPresets: { children: ['Today', 'Yesterday', 'Last 7 days'].map(label => el('PickerPreset', { label })) },
     IconButton: { icon: searchIcon },
+    ...SCENES,
 };
 
 /** Values a component starts with in the docs, where its own defaults show nothing. The control still changes them. */
@@ -129,7 +122,19 @@ const STARTS = {
     Badge: { count: 5, hasChildren: true },
     Input: { placeholder: 'Input' }, InputNumber: { placeholder: 'Number' }, Autocomplete: { placeholder: 'Search' },
     Descriptions: { column: 2 },
+    ...SCENE_STARTS,
 };
+
+/** A scene without the components this library did not publish (at any depth); nothing left is no sample. An icon the library does not hold draws nothing. */
+function publishedOnly(v, published) {
+    if (Array.isArray(v)) {
+        const kept = v.map(x => publishedOnly(x, published)).filter(x => x !== undefined);
+        return kept.length || !v.length ? kept : undefined;
+    }
+    if (!v || typeof v !== 'object') return v;
+    if (v.$ && !published.has(v.$) && !v.$.endsWith('Icon')) return undefined;
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, publishedOnly(x, published)]).filter(([, x]) => x !== undefined));
+}
 
 /** @returns {{ name: string, type: 'node', demo: unknown }[]} */
 export function sampleDataOf(name, source, published = new Set()) {
@@ -138,9 +143,11 @@ export function sampleDataOf(name, source, published = new Set()) {
         const demo = by[name] ?? by.default;
         return demo && has(prop) ? [{ name: prop, type: 'node', demo }] : [];
     });
-    const usable = v => typeof v === 'string' || [v].flat().every(e => published.has(e.$) || e.$.endsWith('Icon'));
-    for (const [prop, demo] of Object.entries(CONTENT[name] ?? {})) if (has(prop) && usable(demo)) out.push({ name: prop, type: typeof demo === 'string' ? 'string' : 'node', demo });
-    if (CONTAINERS.has(name) && has('children')) out.push({ name: 'children', type: 'node', demo: 'Content' });
+    for (const [prop, sample] of Object.entries(CONTENT[name] ?? {})) {
+        const demo = has(prop) ? publishedOnly(sample, published) : undefined;
+        if (demo !== undefined) out.push({ name: prop, type: typeof demo === 'string' ? 'string' : 'node', demo });
+    }
+    if (CONTAINERS.has(name) && has('children') && !out.some(s => s.name === 'children')) out.push({ name: 'children', type: 'node', demo: 'Content' });
     return out;
 }
 
