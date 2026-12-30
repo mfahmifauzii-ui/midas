@@ -1,5 +1,6 @@
 // An icon instance sized to a slot (the icon size token) keeps its frame at that size and scales the glyph inside by the Scale constraint: uniformly (the frame is
 // square), without distortion, the tight box staying tight. constrainInstanceLayers is cut out of midas.js by name (as studioReplay.js does), so this runs the real pass.
+import { documentWrites } from '../src/engine/documentWrites.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,7 +13,7 @@ function sliceFunction(name) {
     return src.slice(head, src.indexOf('\n}\n', head) + 2);
 }
 const isAutoLayout = n => !!n.layout && n.layout !== 'none';
-const run = pages => new Function('isAutoLayout', 'nodeIndex', `${sliceFunction('constrainInstanceLayers')}\nreturn constrainInstanceLayers;`)(isAutoLayout, () => new Map(pages.flatMap(p => p.nodes).map(n => [n.id, n])))(pages);
+const run = pages => new Function('isAutoLayout', 'nodeIndex', 'doc', `${sliceFunction('constrainInstanceLayers')}\nreturn constrainInstanceLayers;`)(isAutoLayout, () => new Map(pages.flatMap(p => p.nodes).map(n => [n.id, n])), documentWrites)(pages);
 
 /** An instance of the icon at a size: the frame resized, its glyph copied from the master as an instance copy does. */
 function instanceAt(entry, size) {

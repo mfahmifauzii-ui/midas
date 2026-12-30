@@ -9692,8 +9692,8 @@ function syncComponents(activeOnly = true, only = null) {
             }
             // Layers that were copied from a nested instance but lost their instance flag are repaired here.
             if (src.isInstance && !n.isInstance && !n.component && !src.component) {
-                n.isInstance = true;
-                n.version = (n.version || 0) + 1;
+                doc.set(n, 'isInstance', true);
+                doc.set(n, 'version', (n.version || 0) + 1);
             }
             // Same list as SYNC_OMIT (spelled out: this can run before that const is initialised).
             // A swapped nested instance keeps the geometry of its slot, not that of the component swapped in.
@@ -9710,32 +9710,32 @@ function syncComponents(activeOnly = true, only = null) {
                 const v = k === 'vars' && owned.length ? mergeCopiedVars(v0, n.vars, owned) : v0;
                 if (k === 'vars' && owned.length && v === undefined) {
                     if (n.vars !== undefined) {
-                        delete n.vars;
-                        n.version = (n.version || 0) + 1;
+                        doc.unset(n, 'vars');
+                        doc.set(n, 'version', (n.version || 0) + 1);
                     }
                     continue;
                 }
                 if (k === 'vars' && owned.length ? sameVars(n[k], v) : n[k] === v)
                     continue;
                 if (typeof v !== 'object' || v === null) {
-                    n[k] = v;
-                    n.version = (n.version || 0) + 1;
+                    doc.set(n, k, v);
+                    doc.set(n, 'version', (n.version || 0) + 1);
                 } else if (JSON.stringify(n[k]) !== JSON.stringify(v)) {
-                    n[k] = structuredClone(v);
-                    n.version = (n.version || 0) + 1;
+                    doc.set(n, k, structuredClone(v));
+                    doc.set(n, 'version', (n.version || 0) + 1);
                 }
             }
             for (const [k, v] of Object.entries(controlled)) {
                 if (n[k] === v)
                     continue;
-                n[k] = v;
+                doc.set(n, k, v);
                 if (k === 'text' && n.type === 'text') {
                     if (n.autoW)
-                        hugText(n);
+                        doc.mutate(n, hugText);
                     else
-                        n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+                        doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
                 }
-                n.version = (n.version || 0) + 1;
+                doc.set(n, 'version', (n.version || 0) + 1);
             }
         }
     }
@@ -9812,8 +9812,8 @@ function constrainInstanceLayers(pages, only = null) {
                         }
                         for (const k of ['x', 'y', 'w', 'h'])
                             if (!Object.hasOwn(c.overrides || {}, k) && Math.abs(c[k] - g[k]) > 1e-6) {
-                                c[k] = g[k];
-                                c.version = (c.version || 0) + 1;
+                                doc.set(c, k, g[k]);
+                                doc.set(c, 'version', (c.version || 0) + 1);
                             }
                     }
                     visit(c, depth + 1);
@@ -10832,8 +10832,8 @@ document.addEventListener('change', e => {
     const page = n && pageOfNode(n.id);
     if (!page) return;
     transaction('Set flow start', () => {
-        page.prototype = withFlowStart(page.prototype, e.target.checked ? n.id : null, page.name);
-        if (!page.prototype) delete page.prototype;
+        doc.set(page, 'prototype', withFlowStart(page.prototype, e.target.checked ? n.id : null, page.name));
+        if (!page.prototype) doc.unset(page, 'prototype');
         doc.touch(n);
     });
     renderInspector();
@@ -13555,8 +13555,8 @@ function applyPrototypeRemoval(plan) {
             if (!n)
                 return;
             const proto = withInteractions(n.prototype, e.interactions);
-            if (proto) n.prototype = proto;
-            else delete n.prototype;
+            if (proto) doc.set(n, 'prototype', proto);
+            else doc.unset(n, 'prototype');
             doc.touch(n);
         });
     }
@@ -13565,8 +13565,8 @@ function applyPrototypeRemoval(plan) {
         if (!page)
             continue;
         const flows = (page.prototype?.flows ?? []).filter(x => x.id !== f.flowId);
-        if (flows.length) page.prototype = { ...page.prototype, flows };
-        else delete page.prototype;
+        if (flows.length) doc.set(page, 'prototype', { ...page.prototype, flows });
+        else doc.unset(page, 'prototype');
     }
 }
 /** The toast after a copy: the links that pointed at layers which no longer exist were left out of the copies. */
