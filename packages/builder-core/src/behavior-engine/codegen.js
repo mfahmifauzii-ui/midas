@@ -15,7 +15,7 @@ import { resolveProps } from './instance-props.js';
 import { conditionHolds, popupBoxOf, popupPlacementOf, NODE_FIELDS, NODE_PROPERTIES, LOADING_OPACITY, dismissKeyOf, elementTagOf, textDecorationOf, textPropOfKey, alignValuesOf, enumAttrOf, canvasPartsOf, fieldVarOf, fieldWritersOf, rootSizingWritersOf, localAttrOf, maskUnlessOf, placeholderPartOf, stateAttributesOf, targetKindOf, toggleStatesOf } from './display.js';
 import { pathCommands, svgPathD } from '../geometry/shapes.js';
 import { boxesOf, controlOf, iconDefsOf, placementsOfDef, slotDefsOf, swapDefsOf } from './anatomy.js';
-import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf, indexItems } from './tokens.js';
+import { cssVarOf, splitColor, THEME_COLLECTION, tokenValueOf, indexItems, semanticRootCss } from './tokens.js';
 import { glyphFillRuleAttr, glyphPathD } from './glyphs.js';
 import { ICON_SET } from './icon-set.js';
 import { EXPORT_SOURCES } from './export-sources.js';
@@ -3744,5 +3744,6 @@ export function generateComponent(template, binding, variables, name, master, ch
     if (formStatus !== null || providesStatus(template) || template.reportsValue === true) helpers['formStatus.ts'] = FORM_STATUS_FILE;
     if (template.form || template.formField) helpers['formContext.ts'] = FORM_CONTEXT_FILE;
     if (validatesOf(template)) helpers['formRules.ts'] = FORM_RULES_FILE;
-    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: template.modal ? modalRules(template, styled, cssVarOf(template.id, template.modal.mask)) : codePropRules(template, suggestRules(styled, template, suggest)) + formFieldCss(template), ...helpers }, problems: [] };
+    const sheet = semanticRootCss(variables, template.id, template.modal ? modalRules(template, styled, cssVarOf(template.id, template.modal.mask)) : codePropRules(template, suggestRules(styled, template, suggest)) + formFieldCss(template));
+    return { files: { [`${name}.tsx`]: jsx, [`${name}.css`]: sheet, ...helpers }, problems: [] };
 }

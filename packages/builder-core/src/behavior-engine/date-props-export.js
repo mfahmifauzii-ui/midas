@@ -49,7 +49,7 @@ export const DATE_FEATURES = [
         params: ['extra'],
         lines: ['  /** Content under the date (antd cellRender). */', '  extra?: ReactNode;'],
         jsx: (t, out) => out.replace(/\n {4}<\/div>\n {2}\);\n\}\);/, `\n      {extra !== undefined && <div className="${t.id}-extra">{extra}</div>}\n    </div>\n  );\n});`),
-        css: id => `.${id}:has(> .${id}-extra) {\n  flex-direction: column;\n}\n.${id}-extra {\n  font-size: 10px;\n  line-height: 1.2;\n}\n`,
+        css: id => `.${id}:has(> .${id}-extra) {\n  flex-direction: column;\n}\n.${id}-extra {\n  font-size: var(--md-fontSizeXS);\n  line-height: 1.2;\n}\n`,
     },
     {
         on: t => !!t.element.calendarExtras,
@@ -67,7 +67,7 @@ export const DATE_FEATURES = [
             next = before(next, `/** The ISO week of a date. */\nconst isoWeekOf = (iso: string) => { const d = new Date(\`\${iso}T00:00:00Z\`); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); return Math.ceil(((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7); };`);
             return next.replace('{C.isoWeek(cells[r * shape.columns].value)}', '{isoWeekOf(cells[r * shape.columns].value)}');
         },
-        css: id => `.${id}[data-custom-header] > .${id}-header,\n.${id}[data-custom-header] > .${id}-selectHeader {\n  display: none;\n}\n.${id}-week {\n  flex: none;\n  width: 24px;\n  align-self: center;\n  text-align: center;\n  opacity: 0.45;\n  font-size: 12px;\n}\n.${id}[data-show-week] .${id}-weekdays {\n  padding-inline-start: 24px;\n}\n`,
+        css: id => `.${id}[data-custom-header] > .${id}-header,\n.${id}[data-custom-header] > .${id}-selectHeader {\n  display: none;\n}\n.${id}-week {\n  flex: none;\n  width: 24px;\n  align-self: center;\n  text-align: center;\n  opacity: 0.45;\n  font-size: var(--md-fontSizeSM);\n}\n.${id}[data-show-week] .${id}-weekdays {\n  padding-inline-start: 24px;\n}\n`,
     },
     {
         on: t => !!t.element.dateExtras,
@@ -107,7 +107,7 @@ export const DATE_FEATURES = [
             next = next.replace(/^( {2}const open = [^\n]*\n)/m, '$1  useEffect(() => { if (!open) setDraft(null); }, [open]);\n');
             return imports(before(next, `${STAMP}\n${WEEK}\n${QUARTER(id)}`), ['useState', 'useEffect']);
         },
-        css: id => `.${id}[data-placement$='Right'] > .${id}-popupBox {\n  left: auto;\n  right: 0;\n}\n.${id}[data-placement^='top'] > .${id}-popupBox {\n  top: auto;\n  bottom: 100%;\n}\n.${id}-popupBox:has(> .${id}-time, > .${id}-ok) {\n  flex-wrap: wrap;\n}\n.${id}-time,\n.${id}-ok {\n  margin: 4px 12px;\n}\n.${id}-ok {\n  margin-inline-start: auto;\n}\n.${id}-quarters {\n  padding: 8px 12px;\n  min-width: 240px;\n}\n.${id}-quarters > div {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 4px 0;\n}\n.${id}-quarters button {\n  border: 0;\n  background: none;\n  padding: 4px 12px;\n  font: inherit;\n  cursor: pointer;\n}\n.${id}-quarters button[aria-pressed='true'] {\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  border-radius: 4px;\n}\n`,
+        css: id => `.${id}[data-placement$='Right'] > .${id}-popupBox {\n  left: auto;\n  right: 0;\n}\n.${id}[data-placement^='top'] > .${id}-popupBox {\n  top: auto;\n  bottom: 100%;\n}\n.${id}-popupBox:has(> .${id}-time, > .${id}-ok) {\n  flex-wrap: wrap;\n}\n.${id}-time,\n.${id}-ok {\n  margin: var(--md-space4) var(--md-space12);\n}\n.${id}-ok {\n  margin-inline-start: auto;\n}\n.${id}-quarters {\n  padding: var(--md-space8) var(--md-space12);\n  min-width: 240px;\n}\n.${id}-quarters > div {\n  display: flex;\n  justify-content: space-between;\n  gap: var(--md-space8);\n  padding: var(--md-space4) 0;\n}\n.${id}-quarters button {\n  border: 0;\n  background: none;\n  padding: var(--md-space4) var(--md-space12);\n  font: inherit;\n  cursor: pointer;\n}\n.${id}-quarters button[aria-pressed='true'] {\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  border-radius: var(--md-borderRadiusSM);\n}\n`,
     },
     {
         on: t => !!t.element.disabledTime,
@@ -143,6 +143,6 @@ export function ${name}RangePicker({ value, defaultValue, onChange, placeholder,
   );
 }
 `,
-        css: id => `.${id}-range {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n}\n.${id}-now {\n  border: 0;\n  background: none;\n  margin: 4px 12px;\n  font: inherit;\n  cursor: pointer;\n  color: inherit;\n}\n.${id}-popupBox:has(> .${id}-now) {\n  flex-wrap: wrap;\n}\n`,
+        css: id => `.${id}-range {\n  display: inline-flex;\n  align-items: center;\n  gap: var(--md-space8);\n}\n.${id}-now {\n  border: 0;\n  background: none;\n  margin: var(--md-space4) var(--md-space12);\n  font: inherit;\n  cursor: pointer;\n  color: inherit;\n}\n.${id}-popupBox:has(> .${id}-now) {\n  flex-wrap: wrap;\n}\n`,
     },
 ];

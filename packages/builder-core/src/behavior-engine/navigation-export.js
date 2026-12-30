@@ -71,19 +71,19 @@ export const crumbsCss = id => `.${id}-drop {
   top: 100%;
   inset-inline-start: 0;
   z-index: 1050;
-  margin: 4px 0 0;
-  padding: 4px;
+  margin: var(--md-space4) 0 0;
+  padding: var(--md-space4);
   list-style: none;
   width: max-content;
-  background: Canvas;
-  color: CanvasText;
-  border-radius: 8px;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.12);
+  background: var(--md-colorBgElevated);
+  color: var(--md-colorText);
+  border-radius: var(--md-borderRadiusLG);
+  box-shadow: var(--md-boxShadowSecondary);
 }
 .${id}-drop > ul > li > * {
   display: flex;
   width: 100%;
-  padding: 4px 8px;
+  padding: var(--md-space4) var(--md-space8);
   border: 0;
   background: none;
   font: inherit;

@@ -163,6 +163,33 @@ export function restOf(item, modeName, items, collections, guard = new Set(), tr
 }
 
 /**
+ * A rule that no template token draws (an export-only part) names a Semantic variable as `var(--md-<name>)`; this adds the values of those, per theme mode, on the
+ * component's root. A name the document lacks is left unset (the property falls back to what CSS gives); `export-tokens.test.js` holds the base data to every name.
+ * @param {{ collections?: any[], items?: any[] }} variables
+ * @param {string} id the template's root class
+ */
+export function semanticRootCss(variables, id, css) {
+    const names = [...new Set([...css.matchAll(/var\(--md-(\w+)\)/g)].map(m => m[1]))].sort();
+    if (!names.length) return css;
+    const collections = variables?.collections ?? [], items = variables?.items ?? [];
+    const semantic = collections.find(c => c.name === 'Semantic');
+    const textOf = (item, mode) => {
+        const value = item && restOf(item, mode, items, collections)?.literal;
+        if (Array.isArray(value)) return effectsCss(value);
+        return typeof value === 'number' ? `${value}px` : typeof value === 'string' ? value : null;
+    };
+    const blocks = [];
+    let first;
+    for (const mode of semantic?.modes ?? [{ name: '' }]) {
+        const values = names.map(name => [name, textOf(items.find(i => i.collectionId === semantic?.id && i.name === name), mode.name)]);
+        const lines = values.filter(([name, text]) => text !== null && first?.get(name) !== text).map(([name, text]) => `  --md-${name}: ${text};\n`);
+        if (lines.length) blocks.push(`.${id}${first ? `[data-theme="${mode.id}"]` : ''} {\n${lines.join('')}}\n`);
+        first ??= new Map(values);
+    }
+    return [css, ...blocks].join('\n');
+}
+
+/**
  * The lookups resolveTokens reads from a document's items: by id, and by collection and name key (a list, first first).
  * Built once per document, not per instance: a build per call was the cost of every instance in diagnoseDocument.
  * @param {any[]} items

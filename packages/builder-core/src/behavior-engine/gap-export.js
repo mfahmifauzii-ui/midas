@@ -18,7 +18,7 @@ export const GAP_FEATURES = [
             .replace(/(export type \w+Entry = \{ )/, '$1closable?: boolean; ')
             .replace(/(<\w+ key=\{o\.key\} label=\{o\.label\}[^\n]*?) closable=\{closable\}/, "$1 closable={onEdit ? o.closable !== false : closable} onClose={onEdit ? () => onEdit(o.key, 'remove') : undefined}")
             .replace(/(\{items \?\? \(<>\n[\s\S]*?<\/>\)\}\n)/, `$1          {onEdit && !hideAdd && <button type="button" className="${t.id}-add" aria-label="Add tab" onClick={() => onEdit(undefined, 'add')}>+</button>}\n`),
-        css: id => `.${id}-add {\n  border: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  padding: 0 8px;\n  cursor: pointer;\n}\n`,
+        css: id => `.${id}-add {\n  border: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  padding: 0 var(--md-space8);\n  cursor: pointer;\n}\n`,
     },
     {
         on: t => !!t.element.controlledOpen,

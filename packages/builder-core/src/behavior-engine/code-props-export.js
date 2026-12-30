@@ -152,11 +152,11 @@ export const codePropRules = (template, css) => extraRules(template, ownRules(te
 function ownRules(template, css) {
     const id = template.id;
     const footer = template.element.extraFooter;
-    if (footer) return [css, `.${id}-${footer}:has(> .${id}-extraFooter) {\n  flex-wrap: wrap;\n}\n.${id}-extraFooter {\n  flex-basis: 100%;\n  box-sizing: border-box;\n  padding: 4px 12px;\n}\n`].join('\n');
+    if (footer) return [css, `.${id}-${footer}:has(> .${id}-extraFooter) {\n  flex-wrap: wrap;\n}\n.${id}-extraFooter {\n  flex-basis: 100%;\n  box-sizing: border-box;\n  padding: var(--md-space4) var(--md-space12);\n}\n`].join('\n');
     if (template.element.editable) {
         return [css,
-            `.${id}-edit {\n  font: inherit;\n  color: inherit;\n  width: 100%;\n  border: 1px solid currentColor;\n  border-radius: 4px;\n  padding: 0 4px;\n  background: transparent;\n  resize: none;\n  field-sizing: content;\n}\n`,
-            `.${id}-edit-start {\n  width: var(--${id}-icon-size, 1em);\n  height: var(--${id}-icon-size, 1em);\n  padding: 0;\n  margin-inline-start: 4px;\n  border: 0;\n  background: none;\n  cursor: pointer;\n  color: var(--${id}-copy-fg, currentColor);\n  vertical-align: middle;\n}\n`].join('\n');
+            `.${id}-edit {\n  font: inherit;\n  color: inherit;\n  width: 100%;\n  border: 1px solid currentColor;\n  border-radius: var(--md-borderRadiusSM);\n  padding: 0 var(--md-space4);\n  background: transparent;\n  resize: none;\n  field-sizing: content;\n}\n`,
+            `.${id}-edit-start {\n  width: var(--${id}-icon-size, 1em);\n  height: var(--${id}-icon-size, 1em);\n  padding: 0;\n  margin-inline-start: var(--md-space4);\n  border: 0;\n  background: none;\n  cursor: pointer;\n  color: var(--${id}-copy-fg, currentColor);\n  vertical-align: middle;\n}\n`].join('\n');
     }
     if (template.element.percentPlace) {
         const text = template.element.percentPlace;
