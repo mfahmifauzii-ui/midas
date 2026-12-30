@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { componentPage, demosOf, homePage, type DocsContext } from '../src/lib/docs-site.js';
+import { componentPage, homePage, type DocsContext } from '../src/lib/docs-site.js';
 
 const props = [
     { name: 'variant', type: 'enum', values: { a: 'Solid', b: 'Outlined' }, def: 'Solid', label: 'The look' },
@@ -11,30 +11,26 @@ const props = [
 const comp = { name: 'Button', exportName: 'Button', props, doc: { category: 'Action' } };
 const ctx = { slug: 'ds', libraryName: 'DS', origin: 'http://x', seq: 1, latest: true, docsPublic: false, versions: [{ seq: 1, releaseNotes: null, publishedAt: 0 }], info: { packageName: '@midas/ds', version: '1.0.1', icons: [], components: [comp] } } as unknown as DocsContext;
 
-test('demosOf: a basic demo, one per enum with every value, one per boolean with both sides', () => {
-    const demos = demosOf(props as never);
-    assert.deepEqual(demos.map(d => d.id), ['basic', 'variant', 'disabled', 'closable']);
-    assert.deepEqual(demos[0].items, [{ label: 'Save' }]);
-    assert.deepEqual(demos[1].items, [{ label: 'Save', variant: 'Solid' }, { label: 'Save', variant: 'Outlined' }]);
-    assert.deepEqual(demos[2].items, [{ label: 'Save' }, { label: 'Save', disabled: true }]);
-    assert.deepEqual(demos[3].items, [{ label: 'Save' }, { label: 'Save', closable: false }]);
-});
+const card = { ...comp, name: 'Card', exportName: 'Card', examples: [{ title: 'With tabs', text: 'Two panels.', props: { closable: false } }] };
 
-test('componentPage: each demo has a stage and its code, the page lists them, the nav is searchable', () => {
+test('componentPage: a component with no named case has no Examples, the playground covers its props', () => {
     const page = componentPage(ctx, comp as never);
-    for (const id of ['basic', 'variant', 'disabled', 'closable']) {
-        assert.match(page, new RegExp(`id="demo-${id}"`));
-        assert.match(page, new RegExp(`href="#demo-${id}"`));
-    }
-    const text = page.replace(/<span class="t-[a-z]">|<\/span>/g, '');
-    assert.match(text, /&lt;Button label=&quot;Save&quot; variant=&quot;Outlined&quot; \/&gt;/);
-    assert.match(text, /&lt;Button label=&quot;Save&quot; closable=\{false\} \/&gt;/);
+    assert.doesNotMatch(page, /id="examples"|href="#examples"|id="demo-/);
+    assert.match(page, /id="playground"/);
     assert.match(page, /id="search"/);
     assert.match(homePage(ctx), /id="search"/);
 });
 
+test('componentPage: each named case has a stage and its code, and the page lists them', () => {
+    const page = componentPage(ctx, card as never);
+    assert.match(page, /id="demo-case-with-tabs"/);
+    assert.match(page, /href="#demo-case-with-tabs"/);
+    assert.deepEqual([...page.matchAll(/id="demo-([a-z-]+)"/g)].map(m => m[1]), ['case-with-tabs']);
+    assert.match(page.replace(/<span class="t-[a-z]">|<\/span>/g, ''), /&lt;Card closable=\{false\} \/&gt;/);
+});
+
 test('componentPage: laid out as Modula: crumbs, category pill, playground with controls, then examples with tabs', () => {
-    const page = componentPage(ctx, comp as never);
+    const page = componentPage(ctx, { ...card, name: 'Button' } as never);
     assert.match(page, /class="d-crumb"[^>]*>DS <i>\/<\/i> <b>Button<\/b>/);
     assert.match(page, /class="d-pill">Action</);
     assert.ok(page.indexOf('id="playground"') < page.indexOf('id="examples"'));

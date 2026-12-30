@@ -90,7 +90,7 @@ export const SCENE_STARTS = {
     CardMeta: { hasAvatar: true },
 };
 
-// ---- named cases (as antd names its examples by the job, not by the prop)
+// ---- named cases (as antd names its examples by the job, not by the prop), for components that hold other components
 const submit = (label, extra = {}) => el('Button', { label, variant: 'solid', color: 'primary', htmlType: 'submit', ...extra });
 const tag = (label, color) => el('Tag', { label, color });
 const person = (key, name, email, status, role) => ({ key, name, email, status: tag(status, status === 'Active' ? 'success' : 'neutral'), role, action: el('Link', { label: 'Edit' }) });
@@ -124,41 +124,13 @@ export const SCENARIOS = {
     Layout: [
         scenario('Top navigation', 'No sider: the header carries the menu.', { hasSider: false, style: full, header: el('Menu', { mode: 'horizontal', items: ['Home', 'Products', 'Pricing'].map(label => ({ key: label, label })) }), content: el('Content', { style: full, children: stats }), footer: el('Footer', { style: full, children: 'Midas © 2026' }) }),
     ],
-    Input: [
-        scenario('With affixes', 'What the value always carries is written beside it.', { hasPrefix: true, prefixText: 'https://', hasSuffix: true, suffixText: '.com', placeholder: 'midas', style: { width: 320 } }),
-        scenario('Counted', 'A limit the writer can see.', { showCount: true, maxLength: 40, placeholder: 'Project name', style: { width: 320 } }),
-        scenario('Error', 'The status colours the field.', { status: 'error', value: 'ada@', style: { width: 320 } }),
-    ],
-    Alert: [
-        scenario('With an action', 'A message that can be acted on.', { type: 'warning', label: 'Your trial ends in 3 days', description: true, descriptionText: 'Upgrade to keep your projects.', action: true, closable: true, children: plain('Upgrade'), style: { width: 480 } }),
-        scenario('Banner', 'Across the top of a page.', { banner: true, type: 'info', label: 'Maintenance tonight at 22:00', closable: true, style: full }),
-    ],
     Dialog: [
         scenario('Confirm a delete', 'Says what is lost before it happens.', { type: 'warning', title: 'Delete this project?', descriptionText: 'Its files are removed and cannot be restored.', okText: 'Delete' }),
         scenario('Done', 'Says it worked.', { type: 'success', title: 'Invite sent', descriptionText: 'They will get an email in a minute.', okText: 'Got it' }),
     ],
-    Button: [
-        scenario('Form actions', 'The one action that matters.', { variant: 'solid', color: 'primary', label: 'Save changes' }),
-        scenario('Destructive', 'Red for what cannot be undone.', { variant: 'solid', color: 'danger', label: 'Delete project' }),
-        scenario('Busy', 'While the request is on its way.', { variant: 'solid', color: 'primary', loading: true, label: 'Saving' }),
-    ],
-    Tag: [
-        scenario('Status', 'A state said in one word.', { color: 'success', label: 'Published' }),
-        scenario('Removable', 'A filter the reader can take off.', { closable: true, label: 'Design' }),
-    ],
-    Select: [
-        scenario('Single', 'One choice from a short list.', { placeholder: 'Choose a role', options: options(['Designer', 'Engineer', 'Product']), style: { width: 280 } }),
-        scenario('Several', 'Choices shown as tags.', { mode: 'multiple', placeholder: 'Add people', options: options(['Ada', 'Grace', 'Alan']), value: ['ada', 'grace'], style: { width: 320 } }),
-        scenario('Searchable', 'Type to narrow a long list.', { showSearch: true, allowClear: true, placeholder: 'Find a city', options: options(['Bandung', 'Jakarta', 'Surabaya', 'Yogyakarta']), style: { width: 280 } }),
-        scenario('Grouped options', 'Choices under their headings.', { placeholder: 'Choose a city', options: [{ value: 'java', label: 'Java', options: options(['Bandung', 'Surabaya']) }, { value: 'bali', label: 'Bali', options: options(['Denpasar']) }], style: { width: 280 } }),
-        scenario('Tags', 'Pick from the list or type a new one.', { mode: 'tags', placeholder: 'Add labels', options: options(['Design', 'Bug', 'Docs']), value: ['design'], style: { width: 320 } }),
-    ],
     RadioGroup: [
         scenario('As buttons', 'A short choice on one line.', { optionType: 'button', buttonStyle: 'solid', options: options(['Day', 'Week', 'Month']), value: 'week' }),
         scenario('Stacked', 'One below the other when labels are long.', { direction: 'vertical', options: options(['Email me', 'Text me', 'Do not notify me']), value: 'email me' }),
-    ],
-    Segmented: [
-        scenario('View switch', 'The same data, shown another way.', { options: options(['List', 'Board', 'Calendar']) }),
     ],
     Tabs: [
         scenario('Sections', 'Parts of one page, one at a time.', { style: full, items: tabs([['Profile', 'Your name and photo.'], ['Billing', 'Cards and invoices.'], ['Team', 'Who can get in.']]) }),
@@ -167,127 +139,17 @@ export const SCENARIOS = {
     Collapse: [
         scenario('Questions', 'Answers opened one at a time.', { accordion: true, style: full, items: [['billing', 'How am I billed?', 'Monthly, on the day you signed up.'], ['cancel', 'Can I cancel?', 'At any time, from Settings.'], ['seats', 'How do seats work?', 'One per person who edits.']].map(([key, label, children]) => ({ key, label, children })) }),
     ],
-    Tree: [
-        scenario('Files', 'Folders inside folders, picked with boxes.', { checkable: true, showLine: true, defaultExpandAll: true, treeData: [{ key: 'src', title: 'src', children: [{ key: 'app', title: 'App.tsx' }, { key: 'ui', title: 'ui', children: [{ key: 'button', title: 'Button.tsx' }] }] }, { key: 'readme', title: 'README.md' }] }),
-        scenario('Directory', 'Read as a file browser.', { directory: true, defaultExpandAll: true, style: { width: 260 }, treeData: [{ key: 'docs', title: 'docs', children: [{ key: 'roadmap', title: 'roadmap.md' }, { key: 'parity', title: 'parity.md' }] }, { key: 'license', title: 'LICENSE' }] }),
-    ],
     Menu: [
         scenario('Side navigation', 'With a group that opens.', { style: { width: 260 }, items: [{ key: 'home', label: 'Home' }, { key: 'team', label: 'Team', children: [{ key: 'members', label: 'Members' }, { key: 'roles', label: 'Roles' }] }, { key: 'settings', label: 'Settings' }] }),
         scenario('Top navigation', 'Across the top of a page.', { mode: 'horizontal', style: full, items: ['Home', 'Products', 'Pricing', 'Docs'].map(label => ({ key: label, label })) }),
         scenario('Dark', 'For a side bar that stands apart.', { menuTheme: 'dark', style: { width: 260 }, items: [{ key: 'home', label: 'Home' }, { key: 'projects', label: 'Projects', extra: '12' }] }),
     ],
-    Result: [
-        scenario('Success', 'The job is done; say what comes next.', { status: 'success', title: 'Payment received', subTitle: 'A receipt is on its way to your inbox.', hasExtra: true, extra: [submit('Go to orders')] }),
-        scenario('Not found', 'A page that is not there.', { status: '404', title: 'Page not found', subTitle: 'It may have moved.', hasExtra: true, extra: [submit('Back to home')] }),
-    ],
-    Empty: [
-        scenario('First use', 'Nothing yet, and how to start.', { description: 'No projects yet', hasAction: true, action: submit('New project') }),
-        scenario('No match', 'A search that found nothing.', { description: 'No results for this search' }),
-    ],
-    Progress: [
-        scenario('Upload', 'Work that is under way.', { percent: 62, status: 'active', style: { width: 320 } }),
-        scenario('Failed', 'Where it stopped.', { percent: 40, status: 'exception', style: { width: 320 } }),
-        scenario('Quota', 'How much is used.', { type: 'dashboard', percent: 78 }),
-        scenario('Steps', 'Done in pieces.', { steps: 5, percent: 60, style: { width: 320 } }),
-        scenario('Two parts', 'What is finished, inside what is under way.', { percent: 70, success: { percent: 30 }, style: { width: 320 } }),
-    ],
-    Statistic: [
-        scenario('Money', 'With its unit and two decimals.', { title: 'Balance', value: '112893.5', precision: 2, hasPrefix: true, prefixText: '$' }),
-        scenario('Countdown', 'Time left.', { title: 'Offer ends in', value: '7200', timer: 'countdown' }),
-    ],
-    Badge: [
-        scenario('Unread', 'A count over what it counts.', { hasChildren: true, count: 5, children: avatar('A') }),
-        scenario('State', 'A dot with its word.', { type: 'status', status: 'success', hasText: true, label: 'Online' }),
-        scenario('Over the limit', 'A large count is cut short.', { hasChildren: true, count: 120, children: avatar('M') }),
-    ],
-    Avatar: [
-        scenario('Initials', 'When there is no photo.', { label: 'AL', color: 'primary' }),
-    ],
-    Spin: [
-        scenario('With words', 'Say what is being waited for.', { tip: 'Loading the report' }),
-    ],
-    InputNumber: [
-        scenario('Quantity', 'Buttons on both sides.', { mode: 'spinner', value: '2', min: 1, max: 10 }),
-        scenario('Price', 'With its currency.', { hasPrefix: true, prefixText: '$', value: '49', precision: 2, style: { width: 200 } }),
-    ],
-    Divider: [
-        scenario('Named section', 'A line with a heading.', { hasText: true, placement: 'start', label: 'Billing', style: full }),
-    ],
-    IconButton: [
-        scenario('Row actions', 'An icon alone, where a label would crowd.', { variant: 'text', color: 'default', icon: el('SettingIcon') }),
-        scenario('Floating', 'Stands over the page.', { type: 'float', shape: 'circle', variant: 'solid', color: 'primary', icon: el('SearchIcon') }),
-    ],
-    Checkbox: [
-        scenario('Agreement', 'Said before going on.', { hasLabel: true, label: 'I accept the terms of service' }),
-        scenario('Partly picked', 'Some of the items under it are on.', { indeterminate: true, hasLabel: true, label: 'All notifications' }),
-    ],
-    Switch: [
-        scenario('Setting', 'Takes effect at once.', { checked: true }),
-        scenario('Saving', 'While the change is stored.', { checked: true, loading: true }),
-    ],
-    Radio: [
-        scenario('One answer', 'Picked, and only one of its set.', { checked: true, hasLabel: true, label: 'Pay monthly' }),
-    ],
-    CheckableTag: [
-        scenario('Topic filter', 'Pressed on and off.', { checked: true, label: 'Design' }),
-    ],
     AvatarGroup: [
         scenario('Team', 'Who is on it, the rest counted.', { maxCount: 3, children: ['A', 'G', 'L', 'M', 'T'].map(avatar) }),
-    ],
-    Text: [
-        scenario('Hint', 'Quieter than the text around it.', { type: 'secondary', label: 'Last saved two minutes ago' }),
-        scenario('Copyable', 'A value to take away.', { code: true, copyable: true, label: 'npm install midas' }),
-    ],
-    Title: [
-        scenario('Page heading', 'The name of the page.', { level: 'h2', label: 'Project settings' }),
-    ],
-    Paragraph: [
-        scenario('Long text', 'Cut to two lines until asked.', { ellipsis: true, rows: 2, expandable: true, expandText: 'More', label: 'Midas keeps one source of truth for design and code: what is drawn on the canvas is what runs in Play and what is exported. Variables carry every value, so a theme changes all of it at once.', style: { width: 320 } }),
-    ],
-    Link: [
-        scenario('New tab', 'Leaves the page open behind.', { label: 'Read the documentation', href: 'https://example.com', target: '_blank' }),
-    ],
-    Notification: [
-        scenario('With detail', 'What happened, and what to do.', { type: 'success', label: 'Export finished', description: 'Your file is ready to download.', closable: true }),
-    ],
-    Message: [
-        scenario('Done', 'One line that goes away.', { type: 'success', label: 'Changes saved' }),
-        scenario('Working', 'Stays until the work is done.', { type: 'loading', label: 'Uploading' }),
-    ],
-    CardMeta: [
-        scenario('Person', 'Avatar, name and role.', { hasAvatar: true, avatar: avatar('G'), title: 'Grace Hopper', description: 'Engineering lead' }),
-    ],
-    SearchField: [
-        scenario('With a button', 'Search on Enter or by the button.', { style: { width: 320 }, children: [el('Input', { placeholder: 'Search projects', allowClear: true }), el('IconButton', { variant: 'solid', color: 'primary', icon: el('SearchIcon') })] }),
-    ],
-    ListItem: [
-        scenario('Member', 'Who, what they do, and an action.', { title: 'Ada Lovelace', description: 'Designer', hasAvatar: true, avatar: avatar('A'), hasActions: true, actions: el('Link', { label: 'Edit' }), style: { width: 360 } }),
-    ],
-    Pagination: [
-        scenario('With the total', 'How many there are, page by page.', { total: 120, pageSize: 10, showTotal: true, totalFormat: '{start}-{end} of {total}' }),
-        scenario('Short', 'Where room is tight.', { simple: true, total: 50, pageSize: 10 }),
-    ],
-    Autocomplete: [
-        scenario('Suggestions', 'Type and pick.', { placeholder: 'Find a city', allowClear: true, options: options(['Bandung', 'Jakarta', 'Surabaya']), style: { width: 280 } }),
-    ],
-    Cascader: [
-        scenario('Region', 'Level by level.', { placeholder: 'Choose a region', options: [{ value: 'id', label: 'Indonesia', children: [{ value: 'jb', label: 'West Java', children: [{ value: 'bdg', label: 'Bandung' }] }] }, { value: 'sg', label: 'Singapore' }], style: { width: 280 } }),
-        scenario('Several places', 'Tick whole branches or single ones.', { multiple: true, showSearch: true, placeholder: 'Choose regions', options: [{ value: 'id', label: 'Indonesia', children: [{ value: 'bdg', label: 'Bandung' }, { value: 'jkt', label: 'Jakarta' }] }, { value: 'sg', label: 'Singapore' }], style: { width: 320 } }),
-    ],
-    Anchor: [
-        scenario('On this page', 'Jumps between sections.', { items: [{ key: 'intro', href: '#intro', title: 'Introduction' }, { key: 'usage', href: '#usage', title: 'Usage' }, { key: 'api', href: '#api', title: 'API' }] }),
-        scenario('Nested', 'Sections inside a section.', { items: [{ key: 'start', href: '#start', title: 'Start' }, { key: 'api', href: '#api', title: 'API', children: [{ key: 'props', href: '#props', title: 'Props' }, { key: 'events', href: '#events', title: 'Events' }] }] }),
-    ],
-    Skeleton: [
-        scenario('Profile', 'Where a person will be.', { type: 'text', avatar: true, title: true, rows: 3, active: true, style: { width: 320 } }),
     ],
     List: [
         scenario('Titled', 'A boxed list with its heading.', { bordered: true, header: 'Recent files', footer: '3 files', style: { width: 360 }, items: ['Brief.pdf', 'Logo.svg', 'Notes.md'].map(title => el('ListItem', { title, style: full })) }),
         scenario('Grid', 'Items side by side.', { columns: '3', style: full, items: ['Brief', 'Logo', 'Notes', 'Budget', 'Plan', 'Report'].map(title => el('ListItem', { title, style: full })) }),
-    ],
-    Breadcrumb: [
-        scenario('Path', 'Where the page sits.', { items: [{ key: 'home', title: 'Home', href: '#' }, { key: 'projects', title: 'Projects', href: '#' }, { key: 'midas', title: 'Midas' }] }),
-        scenario('With a menu', 'One step of the path offers its neighbours.', { items: [{ key: 'home', title: 'Home', href: '#' }, { key: 'projects', title: 'Projects', menu: { items: [{ key: 'midas', label: 'Midas' }, { key: 'docs', label: 'Docs' }] } }, { key: 'settings', title: 'Settings' }] }),
     ],
     Profile: [
         scenario('Account menu', 'The person signed in.', { greeting: 'Ada Lovelace', role: 'Administrator', showAvatar: true, avatar: avatar('A'), items: [item('My profile'), item('Log out', { danger: true })] }),
@@ -298,14 +160,8 @@ export const SCENARIOS = {
     SectionHeader: [
         scenario('Settings block', 'Names the fields under it.', { title: 'Billing', description: 'Cards and invoices.', actions: primary('Add card'), style: full }),
     ],
-    Tooltip: [
-        scenario('Name an icon', 'Says what a button does.', { label: 'Settings', trigger: 'hover', triggerContent: el('IconButton', { icon: el('SettingIcon') }) }),
-    ],
     Popover: [
         scenario('More to read', 'A short note with a title.', { title: 'Storage', description: '8 of 10 GB used.', trigger: 'click', triggerContent: plain('Details') }),
-    ],
-    Popconfirm: [
-        scenario('Delete', 'Asks once before it is gone.', { title: 'Delete this file?', description: 'This cannot be undone.', okText: 'Delete', cancelText: 'Keep', triggerContent: el('Button', { label: 'Delete', color: 'danger' }) }),
     ],
     DropdownMenu: [
         scenario('More actions', 'What does not fit on the bar.', { trigger: 'click', triggerContent: plain('More'), items: [item('Rename'), item('Move'), item('Delete', { danger: true })] }),
@@ -319,54 +175,14 @@ export const SCENARIOS = {
     Steps: [
         scenario('Checkout', 'Where the order is.', { current: 1, style: full, children: [['Cart', 'Items picked'], ['Address', 'Where it goes'], ['Payment', 'How it is paid']].map(([title, description]) => el('Step', { title, description })) }),
     ],
-    Rate: [
-        scenario('Review', 'Stars, halves allowed.', { value: 3.5, allowHalf: true }),
-    ],
-    Slider: [
-        scenario('Price range', 'Two ends of a range.', { range: true, start: 20, value: 70, tooltipFormat: '${value}', style: { width: 320 } }),
-        scenario('Named steps', 'Marks under the rail.', { value: 50, marks: '0:Off,50:Half,100:Full', style: { width: 320 } }),
-    ],
-    Calendar: [
-        scenario('Pick a range', 'From one day to another.', { fullscreen: false, range: true }),
-    ],
-    DatePicker: [
-        scenario('Booking', 'From and to.', { range: true, style: { width: 280 } }),
-        scenario('Month', 'When the day does not matter.', { picker: 'month', style: { width: 280 } }),
-        scenario('With time', 'A day and the hour in it.', { showTime: true, style: { width: 280 } }),
-        scenario('Several days', 'Each one picked stays.', { multiple: true, style: { width: 280 } }),
-    ],
-    TimePicker: [
-        scenario('Opening hour', 'Hours and minutes.', { format: 'HH:mm', minuteStep: 15, style: { width: 200 } }),
-    ],
     Timeline: [
         scenario('Order history', 'What happened, newest last.', { items: [['Ordered', 'Monday, 09:10'], ['Packed', 'Monday, 15:40'], ['Shipped', 'Tuesday, 08:05']].map(([title, description]) => el('TimelineItem', { title, description })) }),
-    ],
-    TreeSelect: [
-        scenario('Folder', 'Where to save it.', { placeholder: 'Choose a folder', treeData: [{ value: 'design', title: 'Design', children: [{ value: 'icons', title: 'Icons' }] }, { value: 'code', title: 'Code' }], style: { width: 280 } }),
-    ],
-    Upload: [
-        scenario('Drop area', 'Drag files in or click.', { type: 'drag', dragText: 'Drop your files here', hint: 'PNG or PDF, up to 10 MB', multiple: true, style: { width: 360 } }),
-        scenario('Already uploaded', 'Files the record came with, and one that failed.', { defaultFileList: [{ uid: '1', name: 'brief.pdf', status: 'done' }, { uid: '2', name: 'logo.svg', status: 'error' }], trigger: el('Button', { label: 'Add file' }), style: { width: 360 } }),
-    ],
-    InputOTP: [
-        scenario('Verification code', 'Six digits from the message.', { length: 6 }),
-        scenario('Hidden', 'A PIN nobody reads over the shoulder.', { length: 4, mask: true, value: '1234' }),
     ],
     CheckboxGroup: [
         scenario('Channels', 'Any number of them.', { direction: 'vertical', options: options(['Email', 'SMS', 'Push']), value: ['email', 'push'] }),
     ],
-    CellValue: [
-        scenario('Plain', 'A value in a table cell.', { kind: 'text', value: 'Bandung' }),
-    ],
-    Chart: [
-        scenario('Sales by month', 'Two series side by side.', { type: 'column', title: 'Sales', categories: 'Jan,Feb,Mar,Apr', data: 'Online: 30,42,38,55|Store: 24,28,31,36', style: full }),
-        scenario('Share', 'Parts of a whole.', { type: 'donut', title: 'Traffic', categories: 'Search,Direct,Social', data: 'Search: 55|Direct: 30|Social: 15', style: { width: 360 } }),
-    ],
     Leaderboard: [
         scenario('Top sellers', 'Ranked by score.', { showRank: true, highlightTop: 3, style: { width: 360 }, children: [['Grace', 'Jakarta', '98'], ['Ada', 'Bandung', '91'], ['Alan', 'Surabaya', '87']].map(([name, detail, value], i) => el('LeaderboardEntry', { name, detail, value, rank: String(i + 1), showRank: true, highlighted: i < 3 })) }),
-    ],
-    GoalCard: [
-        scenario('Quarter target', 'How far along.', { title: 'New customers', current: '320', target: '400', deadline: 'Ends 31 March', percent: '80%', withStatus: true, status: el('Tag', { label: 'On track', color: 'success' }), progress: el('Progress', { percent: 80, showInfo: false, style: { width: 240 } }), style: { width: 320 } }),
     ],
     Space: [
         scenario('Stacked', 'Even gaps down a column.', { orientation: 'vertical', children: [input('First name'), input('Last name'), primary('Continue')] }),

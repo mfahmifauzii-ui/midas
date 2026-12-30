@@ -177,18 +177,6 @@ ${copyable(`import { ${c.info.icons[0]?.exportName ?? 'ArrowLeftIcon'} } from '$
 type Prop = Component['props'][number];
 export interface Demo { id: string; title: string; text: string; items: Record<string, unknown>[] }
 
-/** The examples of a component, read from its props: the basic one, every value of each choice side by side, and both sides of each switch. */
-export function demosOf(props: Prop[]): Demo[] {
-    const base: Record<string, unknown> = Object.fromEntries(props.flatMap(p => ((p.demo ?? p.start) === undefined ? [] : [[p.name, p.demo ?? p.start]])));
-    const free = props.filter(p => p.demo === undefined);
-    const about = (p: Prop) => p.label || `The ${p.name} prop.`;
-    return [
-        { id: 'basic', title: 'Basic', text: 'The component as it is.', items: [base] },
-        ...free.filter(p => p.type === 'enum' && Object.keys(p.values ?? {}).length > 1).map(p => ({ id: slugify(p.name), title: p.name, text: about(p), items: Object.values(p.values ?? {}).map(v => ({ ...base, [p.name]: v })) })),
-        ...free.filter(p => p.type === 'boolean').map(p => ({ id: slugify(p.name), title: p.name, text: about(p), items: [base, { ...base, [p.name]: !(base[p.name] ?? p.def) }] })),
-    ];
-}
-
 type Element = Record<string, unknown> & { $: string };
 const isElement = (v: unknown): v is Element => !!v && typeof v === 'object' && typeof (v as Element).$ === 'string';
 const holdsElement = (v: unknown): boolean => isElement(v) || (!!v && typeof v === 'object' && Object.values(v).some(holdsElement));
@@ -265,10 +253,10 @@ export function componentPage(c: DocsContext, comp: Component): string {
 <div class="d-stage${stretch}" id="stage" data-theme="light"></div><div class="d-src" id="code">${head('TSX')}<div></div></div></div>
 ${controls ? '<div class="d-controls"><p>Controls <button class="d-copy d-reset" type="button" id="reset">Reset</button></p><div id="controls"></div></div>' : ''}</div>
 <noscript><p class="d-warn">The live preview needs JavaScript.</p></noscript>`;
-    const [basic, ...variants] = demosOf(props);
+    // Examples show components put together; what one component does alone, the playground covers.
     const live = liveDemosOf(comp.exportName, new Set(c.info.components.map(k => k.exportName)));
-    const cases = (comp.examples ?? []).map(e => ({ id: `case-${slugify(e.title)}`, title: e.title, text: e.text, items: [e.props], named: true }));
-    const demos: (Demo & { named?: boolean })[] = [basic!, ...cases, ...variants];
+    const demos = (comp.examples ?? []).map(e => ({ id: `case-${slugify(e.title)}`, title: e.title, text: e.text, items: [e.props] }));
+    const shown = [...demos, ...live];
     const sample = props.filter(p => p.demo !== undefined);
     const fixed = sample.filter(p => p.name !== 'children').map(p => attrOf(p.name, p.demo));
     const inner = sample.find(p => p.name === 'children')?.demo;
@@ -305,8 +293,8 @@ s=M.imports+'\\n\\n'+s;
 var nums=s.split('\\n').map(function(_,i){return i+1}).join('\\n');
 document.querySelector('#code>div:last-child').innerHTML='<pre><span class="d-ln" aria-hidden="true">'+nums+'</span><code>'+esc(s).replace(/"[^"\\n]*"|'[^'\\n]*'/g,'<span class="t-s">$&</span>').replace(/(&lt;\\/?)([A-Z]\\w*)/g,'$1<span class="t-t">$2</span>')+'</code></pre>'}
 draw();${live.map(x => `(${x.run})(m,document.querySelector('#demo-${x.id} .d-show'));`).join('')}})()</script>`;
-    const examples = `<h2 id="examples">Examples</h2>
-${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show${stretch}" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre((x.named ? `import { ${importsOf(comp.exportName, x.items)} } from '${pkgOf(c)}';\n\n` : '') + x.items.map(i => jsxOf(comp.exportName, props, i)).join('\n'))}</div></div></section>`).join('')}${live.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show d-fill" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre(x.code(pkgOf(c)))}</div></div></section>`).join('')}`;
+    const examples = !shown.length ? '' : `<h2 id="examples">Examples</h2>
+${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show${stretch}" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre(`import { ${importsOf(comp.exportName, x.items)} } from '${pkgOf(c)}';\n\n` + x.items.map(i => jsxOf(comp.exportName, props, i)).join('\n'))}</div></div></section>`).join('')}${live.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show d-fill" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre(x.code(pkgOf(c)))}</div></div></section>`).join('')}`;
     const names = comp.tokens?.names ?? [];
     const tokens = names.length ? `<h2 id="tokens">Design tokens</h2><p class="d-sub">The CSS variables of the component, with the values of the playground above: change a control or the theme and they follow. Override one through the <code>style</code> prop.</p>
 <div class="d-box d-scroll d-tokens" data-root="${esc(comp.tokens!.root)}"><table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>${names.map(n => `<tr data-token="${esc(n)}"><td><code>${esc(n)}</code></td><td><i class="d-swatch" hidden></i><code></code></td></tr>`).join('')}</tbody></table></div>
@@ -314,7 +302,7 @@ ${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}<
 function fill(){wait=0;var el=stage.querySelector('.'+box.dataset.root)||stage.firstElementChild;if(!el)return;var s=getComputedStyle(el);box.querySelectorAll('tr[data-token]').forEach(function(tr){var v=s.getPropertyValue(tr.dataset.token).trim(),w=tr.querySelector('.d-swatch'),c=!!v&&!/^[\\d.-]/.test(v)&&CSS.supports('color',v);tr.hidden=!v;tr.querySelector('td+td code').textContent=v;w.hidden=!c;w.style.background=c?v:''})}
 function later(){if(!wait)wait=requestAnimationFrame(fill)}
 new MutationObserver(later).observe(stage,{attributes:true,childList:true,subtree:true});later()})()</script>` : '';
-    const toc = `<aside class="d-toc" aria-label="On this page"><b>On this page</b><a href="#playground">Playground</a><a href="#examples">Examples</a>${[...demos, ...live].map(x => `<a class="d-sec" href="#demo-${x.id}">${esc(x.title)}</a>`).join('')}<a href="#api">Props</a>${tokens ? '<a href="#tokens">Design tokens</a>' : ''}${d?.a11y?.length ? '<a href="#a11y">Accessibility</a>' : ''}</aside>`;
+    const toc = `<aside class="d-toc" aria-label="On this page"><b>On this page</b><a href="#playground">Playground</a>${shown.length ? '<a href="#examples">Examples</a>' : ''}${shown.map(x => `<a class="d-sec" href="#demo-${x.id}">${esc(x.title)}</a>`).join('')}<a href="#api">Props</a>${tokens ? '<a href="#tokens">Design tokens</a>' : ''}${d?.a11y?.length ? '<a href="#a11y">Accessibility</a>' : ''}</aside>`;
     const body = `<div class="d-page"><div>${d?.category || comp.group ? `<span class="d-pill">${esc(d?.category || comp.group!.name)}</span>` : ''}${comp.interactive ? '<span class="d-pill">Interactive</span>' : ''}${d?.status ? `<span class="d-pill">${esc(d.status)}</span>` : ''}<h1>${esc(comp.name)}</h1>
 ${d?.description ? `<p class="d-lead">${esc(d.description)}</p>` : ''}
 ${copyable(`import { ${comp.exportName} } from '${pkgOf(c)}';`)}
