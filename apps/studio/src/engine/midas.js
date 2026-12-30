@@ -1658,18 +1658,18 @@ function toggleStroke() {
         if (n.type === 'group')
             continue;
         if (n.strokeWidth > 0) {
-            n.strokeWidth = 0;
+            doc.set(n, 'strokeWidth', 0);
             for (const k of STROKE_PROPS)
-                delete n[k];
+                doc.unset(n, k);
         }
         else {
-            n.strokeWidth = 1;
+            doc.set(n, 'strokeWidth', 1);
             repairBoundStroke(n);
             if (!n.stroke || n.stroke === 'none')
-                n.stroke = '#000000';
-            n.strokeAlign = strokeClosed(n) ? 'inside' : 'center';
-            n.strokeJoin = RECT_LIKE.includes(n.type) ? 'miter' : 'round';
-            n.strokeCap = RECT_LIKE.includes(n.type) ? 'butt' : 'round';
+                doc.set(n, 'stroke', '#000000');
+            doc.set(n, 'strokeAlign', strokeClosed(n) ? 'inside' : 'center');
+            doc.set(n, 'strokeJoin', RECT_LIKE.includes(n.type) ? 'miter' : 'round');
+            doc.set(n, 'strokeCap', RECT_LIKE.includes(n.type) ? 'butt' : 'round');
         }
         doc.touch(n);
     } });
@@ -1761,7 +1761,7 @@ document.addEventListener('click', e => {
     if (strokePop && (el = t.closest('[data-st-side]'))) {
         const v = el.dataset.stSide;
         transaction('Stroke sides', () => { for (const n of selected()) {
-            setStrokeSides(n, v);
+            doc.mutate(n, x => setStrokeSides(x, v));
             doc.touch(n);
         } });
         closeStrokePop();
@@ -1774,7 +1774,7 @@ document.addEventListener('change', e => {
     const el = e.target;
     if (strokePop && el.matches?.('[data-stp]')) {
         const prop = el.dataset.stp;
-        if (prop === 'strokeGap' && el.value === '') { transaction('Clear dash gap', () => { const n = activeNode(); if (n && 'strokeGap' in n) { delete n.strokeGap; if (n.overrides) delete n.overrides.strokeGap; doc.touch(n); } changed({ ui: true, commit: true }); }); refreshStrokePop(); return; }
+        if (prop === 'strokeGap' && el.value === '') { transaction('Clear dash gap', () => { const n = activeNode(); if (n && 'strokeGap' in n) { doc.unset(n, 'strokeGap'); if (n.overrides) doc.unset(n, ['overrides', 'strokeGap']); doc.touch(n); } changed({ ui: true, commit: true }); }); refreshStrokePop(); return; }
         setProperty(prop, el.type === 'number' ? +el.value : el.value);
         refreshStrokePop();
     }
@@ -3197,14 +3197,20 @@ function needsRasterFill(n) {
 const PAINT_PROPS = ['fill', 'fill2', 'fillType', 'gradientAngle', 'fillOpacity'];
 function setPaint(n, prop, v) {
     if (prop === 'fill') {
-        n.fills = withTopColor(getFills(n), v);
+        doc.set(n, 'fills', withTopColor(getFills(n), v));
         return;
     }
     const top = topFillOf(getFills(n));
-    if (!top)
+    // A layer with no fill list has no fill to change.
+    if (!top || !n.fills?.includes(top))
         return;
-    if (prop === 'fillType') setFillType(top, v);
-    else top[{ fill2: 'color2', gradientAngle: 'angle', fillOpacity: 'opacity' }[prop]] = v;
+    if (prop === 'fillType') {
+        const next = { ...top };
+        setFillType(next, v);
+        for (const key of Object.keys(next))
+            if (next[key] !== top[key]) writePaint(n, top, { [key]: next[key] });
+    }
+    else writePaint(n, top, { [{ fill2: 'color2', gradientAngle: 'angle', fillOpacity: 'opacity' }[prop]]: v });
 }
 function coverFit(img, w, h) { const scale = Math.max(w / img.width, h / img.height), dw = img.width * scale, dh = img.height * scale; return [(w - dw) / 2, (h - dh) / 2, dw, dh]; }
 function containFit(img, w, h) { const scale = Math.min(w / img.width, h / img.height), dw = img.width * scale, dh = img.height * scale; return [(w - dw) / 2, (h - dh) / 2, dw, dh]; }
@@ -3674,14 +3680,11 @@ async function applyFillVideo(file) {
             for (const n of selected()) {
                 if (n.type === 'group' || n.type === 'text') continue;
                 const fills = fillsOfPicker(n);
-                if (!fills[idx]) fills.unshift({ type: 'video', video: id, poster: pid, mode: 'fill', scale: 1, opacity: 1, visible: true });
+                if (!fills[idx]) unshiftFill(n, fills, { type: 'video', video: id, poster: pid, mode: 'fill', scale: 1, opacity: 1, visible: true });
                 else {
-                    fills[idx].type = 'video';
-                    fills[idx].video = id;
-                    fills[idx].poster = pid;
-                    delete fills[idx].image;
-                    delete fills[idx].iw;
-                    delete fills[idx].ih;
+                    const f = fills[idx];
+                    writePaint(n, f, { type: 'video', video: id, poster: pid });
+                    for (const key of ['image', 'iw', 'ih']) doc.unset(n, [...paintPath(n, f), key]);
                     recordNaturalSizes([n]);
                 }
                 doc.touch(n);
@@ -3730,18 +3733,21 @@ function chooseFillImage(nodes, idx, id) {
         const fills = fillsOfPicker(n);
         const target = (fills[idx]?.type === 'image' || fills[idx]?.type === 'video') ? pictureTarget(n) : null;
         if (target) {
-            target.owner.behavior = setInstanceValue(target.owner, componentById(target.owner.sourceId), target.prop, id);
+            doc.set(target.owner, 'behavior', setInstanceValue(target.owner, componentById(target.owner.sourceId), target.prop, id));
             doc.touch(target.owner);
             syncInstance(target.owner);
             continue;
         }
         if (!fills[idx])
-            fills.unshift({ type: 'image', image: id, mode: 'fill', scale: 1, opacity: 1, visible: true });
+            unshiftFill(n, fills, { type: 'image', image: id, mode: 'fill', scale: 1, opacity: 1, visible: true });
         else {
-            setFillType(fills[idx], 'image');
-            fills[idx].image = id;
-            delete fills[idx].iw;
-            delete fills[idx].ih;
+            const f = fills[idx], next = { ...f };
+            setFillType(next, 'image');
+            next.image = id;
+            for (const key of Object.keys(next))
+                if (next[key] !== f[key]) writePaint(n, f, { [key]: next[key] });
+            doc.unset(n, [...paintPath(n, f), 'iw']);
+            doc.unset(n, [...paintPath(n, f), 'ih']);
             recordNaturalSizes([n]);
         }
         doc.touch(n);
@@ -6058,7 +6064,7 @@ function closeFillPicker() {
     if (FP.open && FP.target === 'stroke')
         for (const n of selected())
             if (n.strokeFill && n.strokeFill.type === 'solid' && (!n.strokeFill.blend || n.strokeFill.blend === 'normal'))
-                delete n.strokeFill;
+                doc.unset(n, 'strokeFill');
     FP.open = false;
     FP.target = 'fill';
     state.pickSource = null;
@@ -6067,12 +6073,18 @@ function closeFillPicker() {
 function pickerFillOf(n) { return n ? (FP.target === 'stroke' ? n.strokeFill : n.fills?.[FP.i]) : undefined; }
 /** The list the picker's edits run over: the fills, or (Stroke) a list of the one stroke paint. */
 function fillsOfPicker(n) { return FP.open && FP.target === 'stroke' ? (n.strokeFill ? [n.strokeFill] : []) : n.fills; }
+/** The path, from the layer, of a paint object of it (one of its fills, or its stroke paint), for a write through the document. */
+function paintPath(n, f) { return f === n.strokeFill ? ['strokeFill'] : ['fills', n.fills.indexOf(f)]; }
+/** A new paint under the list the picker edits, when that is the layer's fills (a stroke paint exists before it is edited). */
+function unshiftFill(n, fills, paint) { if (fills === n.fills) doc.set(n, 'fills', [paint, ...fills]); }
+/** Writes values on a paint object of a layer. */
+function writePaint(n, f, values) { const at = paintPath(n, f); for (const key of Object.keys(values)) doc.set(n, [...at, key], values[key]); }
 /** The key the open fill's colour variable binds to. */
 function pickerVarKey() { return FP.target === 'stroke' ? 'stroke' : `fills.${FP.i}`; }
 /** A stroke paint object for a stroked layer: the stroke colour as a solid paint, until the picker gives it another type. */
 function ensureStrokeFill(n) {
     if (!n.strokeFill)
-        n.strokeFill = { type: 'solid', color: n.stroke && n.stroke !== 'none' ? n.stroke : '#000000', opacity: n.strokeOpacity ?? 1, visible: true };
+        doc.set(n, 'strokeFill', { type: 'solid', color: n.stroke && n.stroke !== 'none' ? n.stroke : '#000000', opacity: n.strokeOpacity ?? 1, visible: true });
     return n.strokeFill;
 }
 /** After a stroke paint edit: a solid paint is the layer's stroke colour and opacity, any other keeps its colour as the stroke's fallback and its opacity as the stroke's. */
@@ -6385,8 +6397,8 @@ function pkAddStop(pos) {
             if (f && isGradientFill(f)) {
                 const color = gradientColorAt(f, pos);
                 at = gradientStops(f).filter(x => x.pos < pos).length;
-                if (n.vars && FP.target !== 'stroke') { n.vars = shiftStopKeys(n.vars, FP.i, at, 1); if (!Object.keys(n.vars).length) delete n.vars; }
-                f.stops = gradientSetStop(gradientAddStop(f, pos), at, { color }).stops;
+                if (n.vars && FP.target !== 'stroke') { doc.set(n, 'vars', shiftStopKeys(n.vars, FP.i, at, 1)); if (!Object.keys(n.vars).length) doc.unset(n, 'vars'); }
+                writePaint(n, f, { stops: gradientSetStop(gradientAddStop(f, pos), at, { color }).stops });
                 doc.touch(n);
             }
         }
@@ -6400,8 +6412,8 @@ function pkRemoveStop(gone) {
         for (const n of selected()) {
             const f = pickerFillOf(n);
             if (f && isGradientFill(f) && gradientStops(f).length > 2) {
-                if (n.vars && FP.target !== 'stroke') { n.vars = shiftStopKeys(n.vars, FP.i, gone, -1, gone); if (!Object.keys(n.vars).length) delete n.vars; }
-                f.stops = gradientRemoveStop(f, gone).stops;
+                if (n.vars && FP.target !== 'stroke') { doc.set(n, 'vars', shiftStopKeys(n.vars, FP.i, gone, -1, gone)); if (!Object.keys(n.vars).length) doc.unset(n, 'vars'); }
+                writePaint(n, f, { stops: gradientRemoveStop(f, gone).stops });
                 doc.touch(n);
             }
         }
@@ -6416,11 +6428,11 @@ function pkRotateGradient() {
             if (!f || !isGradientFill(f))
                 continue;
             if (f.type === 'linear' && !f.handles)
-                f.angle = ((f.angle ?? 90) + 90) % 360;
+                writePaint(n, f, { angle: ((f.angle ?? 90) + 90) % 360 });
             else {
                 const turn = p => ({ x: 1 - p.y, y: p.x });
                 const H = gradientHandlePoints(f);
-                f.handles = { a: turn(H.a), b: turn(H.b), ...(H.c ? { c: turn(H.c) } : {}) };
+                writePaint(n, f, { handles: { a: turn(H.a), b: turn(H.b), ...(H.c ? { c: turn(H.c) } : {}) } });
             }
             doc.touch(n);
         }
@@ -6461,11 +6473,9 @@ function pkCreateColorVariable() {
 function moveGradientStop(n, f, idx, pos, paintIdx) {
     const sorted = gradientStops(f), others = sorted.filter((_, k) => k !== idx), to = others.filter(st => st.pos <= pos).length;
     const next = [...others, { ...sorted[idx], pos }].sort((a, b) => a.pos - b.pos);
-    f.stops = next;
-    f.color = next[0].color;
-    f.color2 = next[next.length - 1].color;
+    writePaint(n, f, { stops: next, color: next[0].color, color2: next[next.length - 1].color });
     if (n.vars && to !== idx && FP.target !== 'stroke')
-        n.vars = moveStopKeys(n.vars, paintIdx, idx, to);
+        doc.set(n, 'vars', moveStopKeys(n.vars, paintIdx, idx, to));
     return to;
 }
 /** Drags a stop handle along the gradient bar (between its neighbours), or adds a stop where the bar is pressed and drags that. */
@@ -6599,9 +6609,7 @@ function wireFillPicker(el) {
                     const f = pickerFillOf(n);
                     if (f && (f.type === 'linear' || f.type === 'radial' || f.type === 'angular' || f.type === 'diamond')) {
                         const next = gradientReverse(f);
-                        f.stops = next.stops;
-                        f.color = next.color;
-                        f.color2 = next.color2;
+                        writePaint(n, f, { stops: next.stops, color: next.color, color2: next.color2 });
                         doc.touch(n);
                     }
                 }
@@ -6708,7 +6716,7 @@ function wireFillPicker(el) {
                     const f = pickerFillOf(n);
                     if (f) {
                         const next = gradientSetStop(f, idx, { alpha: Math.max(0, Math.min(1, v / 100)) });
-                        f.stops = next.stops;
+                        writePaint(n, f, { stops: next.stops });
                         doc.touch(n);
                     }
                 }
@@ -6725,9 +6733,7 @@ function wireFillPicker(el) {
                     const f = pickerFillOf(n);
                     if (f) {
                         const next = gradientSetStop(f, idx, { pos: Math.max(0, Math.min(1, v / 100)) });
-                        f.stops = next.stops;
-                        if (next.color) f.color = next.color;
-                        if (next.color2) f.color2 = next.color2;
+                        writePaint(n, f, { stops: next.stops, ...(next.color ? { color: next.color } : {}), ...(next.color2 ? { color2: next.color2 } : {}) });
                         doc.touch(n);
                     }
                 }
@@ -6743,9 +6749,7 @@ function wireFillPicker(el) {
                     if (f) {
                         if (idx === 0) detachFillVar(n, FP.i, 0); else detachStopVar(n, FP.i, idx);
                         const next = gradientSetStop(f, idx, { color });
-                        f.stops = next.stops;
-                        if (next.color) f.color = next.color;
-                        if (next.color2) f.color2 = next.color2;
+                        writePaint(n, f, { stops: next.stops, ...(next.color ? { color: next.color } : {}), ...(next.color2 ? { color2: next.color2 } : {}) });
                         doc.touch(n);
                     }
                 }
@@ -7012,22 +7016,22 @@ function scSetColor(g, color, opacity) {
             if (!fl)
                 return;
             if (color)
-                fl.color = color;
+                doc.set(n, ['fills', u.i, 'color'], color);
             if (opacity !== undefined)
-                fl.opacity = opacity;
+                doc.set(n, ['fills', u.i, 'opacity'], opacity);
         }
         else {
             if (color)
-                n.stroke = color;
+                doc.set(n, 'stroke', color);
             if (opacity !== undefined)
-                n.strokeOpacity = opacity;
+                doc.set(n, 'strokeOpacity', opacity);
         }
     });
 }
 function scBind(g, id) {
     scApply(g, (n, u) => {
         const prop = u.kind === 'fill' ? 'fills.' + u.i : 'stroke';
-        n.vars = { ...(n.vars || {}), [prop]: id };
+        doc.set(n, 'vars', { ...(n.vars || {}), [prop]: id });
         if (u.kind === 'stroke')
             repairBoundStroke(n);
     });
@@ -7036,13 +7040,9 @@ function scDetach(g) {
     scApply(g, (n, u) => {
         if (!n.vars)
             return;
-        if (u.kind === 'fill') {
-            delete n.vars['fills.' + u.i];
-        }
-        else
-            delete n.vars.stroke;
+        doc.unset(n, ['vars', u.kind === 'fill' ? 'fills.' + u.i : 'stroke']);
         if (!Object.keys(n.vars).length)
-            delete n.vars;
+            doc.unset(n, 'vars');
     });
 }
 const scGroupOf = el => { const key = el.closest('[data-sc-key]')?.dataset.scKey; return key ? selColorGroups().find(g => g.key === key) : null; };
@@ -14370,12 +14370,12 @@ function applyFillHandle(g, w, e) {
     if (!m || !world?.inverse) return;
     const local = point(world.inverse, w.x, w.y);
     if (g.which === 'crop-move') {
-        f.crop = { ...(f.crop || {}), x: clamp(local.x / n.w, 0, 1), y: clamp(local.y / n.h, 0, 1) };
+        writePaint(n, f, { crop: { ...(f.crop || {}), x: clamp(local.x / n.w, 0, 1), y: clamp(local.y / n.h, 0, 1) } });
     } else if (g.which === 'crop-rotate') {
         const c = point(m, n.w / 2, n.h / 2);
-        f.rotation = cropRotateFor(g.startRot, g.startAngle, Math.atan2(w.y - c.y, w.x - c.x) * 180 / Math.PI, !!e.shiftKey);
+        writePaint(n, f, { rotation: cropRotateFor(g.startRot, g.startAngle, Math.atan2(w.y - c.y, w.x - c.x) * 180 / Math.PI, !!e.shiftKey) });
     } else if (g.which && g.which.startsWith('crop-')) {
-        f.crop = { ...(f.crop || {}), scale: cropZoomFor(g.startScale, g.startDist, Math.hypot(local.x - g.focalX, local.y - g.focalY)) };
+        writePaint(n, f, { crop: { ...(f.crop || {}), scale: cropZoomFor(g.startScale, g.startDist, Math.hypot(local.x - g.focalX, local.y - g.focalY)) } });
     } else if (g.which.startsWith('grad-stop-')) {
         const H = gradientHandlePoints(f, { w: n.w, h: n.h }), ax = H.a.x, ay = H.a.y, dx = H.b.x - ax, dy = H.b.y - ay, len2 = dx * dx + dy * dy || 1;
         const t = ((local.x / n.w - ax) * dx + (local.y / n.h - ay) * dy) / len2;
@@ -14385,7 +14385,7 @@ function applyFillHandle(g, w, e) {
     } else {
         const seeded = f.handles ? f : { ...f, handles: gradientHandlePoints(f, { w: n.w, h: n.h }) };
         const next = gradientHandleMove(seeded, g.which.slice(5), { x: local.x / n.w, y: local.y / n.h });
-        if (next !== f) f.handles = next.handles;
+        if (next !== f) writePaint(n, f, { handles: next.handles });
     }
     g.moved = true;
     if (g.stroke)

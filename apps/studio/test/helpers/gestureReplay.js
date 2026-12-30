@@ -12,11 +12,13 @@ const FUNCTIONS = ['localMatrix', 'isAutoLayout', 'textModeOf', 'xyForTopLeft', 
     'alignSelection', 'distribute', 'flipSelection', 'applyFramePreset', 'setProperty', 'hugText',
     'materializeEffects', 'addEffect', 'editEffect', 'toggleEffect', 'removeEffect', 'reorderFillVars', 'moveFill', 'addFill', 'remapFillVars', 'toggleFill', 'removeFill', 'toggleCorners', 'toggleStrokeVisibility',
     'detachStopVar', 'detachFillVar', 'editFill', 'setFillType', 'syncStrokePaint',
+    'setPaint', 'writePaint', 'paintPath', 'unshiftFill', 'pickerFillOf', 'fillsOfPicker', 'ensureStrokeFill', 'chooseFillImage', 'scApply', 'scSetColor', 'scBind', 'scDetach',
+    'toggleStroke', 'pkAddStop', 'pkRemoveStop', 'pkRotateGradient', 'moveGradientStop', 'closeFillPicker',
     'node', 'enableAutoLayout', 'removeAutoLayout', 'reorderDrag', 'nestNodesInside', 'reparentNode', 'applyDrop', 'dropTargetFor', 'placeAmongChildren', 'blockOf', 'moveToLastChild', 'placeCopiesAfter',
     'groupSelection', 'ungroupSelection', 'unframeSelection', 'reorder', 'boxOf', 'union', 'setLayoutSetting', 'setLayoutMode', 'lyEach', 'insideInstance',
     'setTextMode', 'typoSelectedText', 'typoAttach', 'typoDetach', 'remeasureText', 'writeTypography', 'writeBound', 'applyVariables', 'varStore', 'varItem', 'varColl', 'nodeMode', 'varValue',
     'pickFont', 'finishText', 'writeBackCanvasText', 'isTemplateLayer', 'replaceInText', 'bindVariable', 'bindVariableOn', 'detachVariable', 'repairBoundStroke'];
-const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS', 'TYPOGRAPHY_FIELDS'];
+const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS', 'TYPOGRAPHY_FIELDS', 'STROKE_PROPS'];
 
 function cut(src, name) {
     const head = src.indexOf(`\nfunction ${name}(`) + 1;
@@ -34,7 +36,7 @@ function cutConst(src, name) {
  * @param {object[]} nodes the layers, plain objects
  * @param {{ source?: string, guarded?: boolean }} [options] another source of midas.js, and whether writes are checked
  */
-export function gestureReplay(nodes, { source = studio(), guarded = !process.env.MIDAS_UNGUARDED, variables, editor } = {}) {
+export function gestureReplay(nodes, { source = studio(), guarded = !process.env.MIDAS_UNGUARDED, variables, editor, fp = { open: false, i: 0, sel: 0, target: 'fill' } } = {}) {
     const hold = n => (guarded ? guard(n) : n);
     // The page's own list: the document hands it out guarded, so a splice of it by a command throws.
     const sheet = { id: 'p', nodes: nodes.map(hold) };
@@ -74,7 +76,7 @@ export function gestureReplay(nodes, { source = studio(), guarded = !process.env
     const history = { pending: null, begin(label) { this.pending ??= { label }; }, cancel() { this.pending = null; }, commit() { this.pending = null; return false; } };
     let serial = 0;
     const stubs = {
-        doc, state, history, options: {}, FP: { open: false }, overlay: { style: {} }, constraintSizes: new WeakMap(),
+        doc, state, history, options: {}, FP: fp, recordNaturalSizes() {}, strokeClosed: core.strokeClosed, gradientColorAt: core.gradientColorAt, gradientSetStop: core.gradientSetStop, gradientAddStop: core.gradientAddStop, gradientRemoveStop: core.gradientRemoveStop, gradientHandlePoints: core.gradientHandlePoints, moveStopKeys: core.moveStopKeys, shiftStopKeys: core.shiftStopKeys, overlay: { style: {} }, constraintSizes: new WeakMap(),
         changed() {}, refreshUI() {}, renderInspector() {}, renderLayers() {}, renderFillPicker() {}, invalidate() {}, setTool() {}, applyGuideHost() {}, pageGuides: () => [], toast() {},
         smartSnap: (dx, dy) => ({ dx, dy }), findDropTarget: () => null, insideNodeBox: () => false, altDuplicate: () => [],
         transaction: (label, fn) => fn(), refusedManaged: () => false, selectedRoots: () => doc.roots([...state.selection]), selected: () => doc.roots([...state.selection]),
@@ -83,7 +85,7 @@ export function gestureReplay(nodes, { source = studio(), guarded = !process.env
         normalizeVectorGeometry: (n, sx, sy) => core.normalizeVectorGeometry(raw(n), sx, sy), pathContours: core.pathContours, structuredClone: v => structuredClone(raw(v)),
         findPreset: key => ({ name: key, w: 390, h: 844 }), FRAME_PRESETS: [],
         hasRadii: core.hasRadii, colSpanPatch: v => v, clampMM: (n, dim, v) => Math.min(Math.max(v, n[dim === 'w' ? 'minW' : 'minH'] ?? -Infinity), n[dim === 'w' ? 'maxW' : 'maxH'] ?? Infinity),
-        moveFillKeys: core.moveFillKeys, remapFillKeys: core.remapFillKeys, activeNode: () => doc.get([...state.selection][0]), noteNaturalSize: () => false, gradientStops: core.gradientStops, stopBindingKey: core.stopBindingKey, BLEND_MODES: core.BLEND_MODES, document: { getElementById: () => ({ click() {} }) },
+        moveFillKeys: core.moveFillKeys, remapFillKeys: core.remapFillKeys, activeNode: () => doc.get([...state.selection][0]), noteNaturalSize: () => false, gradientStops: core.gradientStops, stopBindingKey: core.stopBindingKey, BLEND_MODES: core.BLEND_MODES, document: { getElementById: () => ({ click() {}, remove() {} }) },
         $: () => editor, componentById: () => null, varTargets: () => doc.roots([...state.selection]), renderer: {}, saveSoon() {}, closeFontPicker() {}, gfInfo: () => null, gfNearestWeight: w => w, gfLoadFace: async () => false, gfScanSoon() {}, gfRefresh() {},
         WEIGHT_NUMBER: core.WEIGHT_NUMBER, parseStopKey: core.parseStopKey, isGradientFill: core.isGradientFill, fillParamType: core.fillParamType, withTopColor: core.withTopColor, topFillOf: core.topFillOf, getFills: core.getFills, fixBoundAxes: core.fixBoundAxes, setStrokeWeight: core.setStrokeWeight, restoreStrokePaint: core.restoreStrokePaint, typographyOf: core.typographyOf, variableValue: core.variableValue, attachedVars: core.attachedVars, detachedVars: core.detachedVars, nodeFieldsOf: core.nodeFieldsOf, variantValues: () => [], parentSetOf: () => null, literalTargetsOf: () => ({ target: {} }), fxDefaults: type => ({ type, visible: true, radius: 4 }), getEffects: () => [], clamp: (v, a, b) => Math.min(b, Math.max(a, v)), hex6: v => v, closeFillPicker() {}, closeFxWindow() {}, renderInspector() {}, cornersOpen: new Set(), RECT_LIKE: ['rect', 'frame'], pictureTarget: () => null,
         invalidate() {}, renderLayoutSettings() {}, paintOf: core.paintOf, uid: () => `new-${(serial += 1)}`,
@@ -93,5 +95,5 @@ export function gestureReplay(nodes, { source = studio(), guarded = !process.env
     const functions = FUNCTIONS.map(name => [name, cut(source, name)]).filter(([, text]) => text);
     const body = `${CONSTS.map(n => cutConst(source, n)).join('\n')}\n${functions.map(([, text]) => text).join('\n')}\nreturn { ${[...CONSTS, ...functions.map(([n]) => n)].join(', ')} };`;
     const lib = new Function(...Object.keys(stubs), body)(...Object.values(stubs));
-    return { ...lib, doc, state, history, touched, nodes, byId, order: () => sheet.nodes.map(n => n.id) };
+    return { ...lib, fp, doc, state, history, touched, nodes, byId, order: () => sheet.nodes.map(n => n.id) };
 }

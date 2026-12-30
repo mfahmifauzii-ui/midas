@@ -66,6 +66,24 @@ test('Design panel edits of fills, strokes, effects and corners, and undo back t
     await click(page, '[data-pk-blend="multiply"]');
     a = await at('a');
     assert.deepEqual([a.fills[0].type, a.fills[0].blend], ['linear', 'multiply']);
+
+    // Its stops: add one, recolour and move it, reverse, turn, drag a stop along the bar, remove one.
+    await click(page, '[data-pk-add-stop]');
+    assert.equal((await at('a')).fills[0].stops.length, 3);
+    await type(page, '[data-pk-stop-hex="1"]', '00FF00');
+    await type(page, '[data-pk-stop-pos="1"]', '40');
+    await type(page, '[data-pk-stop-alpha="1"]', '60');
+    await click(page, '[data-pk-reverse]');
+    await click(page, '[data-pk-rotate]');
+    const handle = await page.locator('[data-pk-gh="1"]').boundingBox(), bar = await page.locator('[data-pk-gbar]').boundingBox();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width * .8, bar.y + bar.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await settle(page, 3);
+    await click(page, '[data-pk-remove-stop="2"]');
+    a = await at('a');
+    assert.equal(a.fills[0].stops.length, 2);
     await page.keyboard.press('Escape');
     await settle(page, 3);
     await select(page, ['a']);

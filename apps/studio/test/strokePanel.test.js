@@ -37,7 +37,7 @@ test('Dash, Gap and Cap rows show only for a dashed stroke', () => {
 });
 
 test('clearing Gap deletes the key so it follows Dash again', () => {
-    assert.ok(src.includes('delete n.strokeGap'), 'Gap has a delete path');
+    assert.ok(src.includes("doc.unset(n, 'strokeGap')"), 'Gap has a delete path');
 });
 
 test('the gap field displays the effective value: explicit gap, else the dash', () => {
