@@ -66,3 +66,8 @@ test('a component that is empty on its own is shown holding published components
     assert.equal(items.demo[0].$, 'ListItem');
     assert.deepEqual(sampleDataOf('List', '  items?: ReactNode;\n', new Set()), []); // not published: nothing to hold
 });
+
+test('a template component says the group of related components it belongs to, and its place in the docs', () => {
+    const [button] = build(['button']).components;
+    assert.deepEqual(button.group, { name: 'Button', order: 0 });
+});

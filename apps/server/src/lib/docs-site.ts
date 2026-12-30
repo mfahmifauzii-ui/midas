@@ -91,15 +91,22 @@ function layout(c: DocsContext, active: string, title: string, body: string, ext
     const base = `/docs/${c.slug}`;
     const groups = new Map<string, Component[]>();
     for (const comp of visible(c.info)) {
-        const cat = comp.doc?.category && CATEGORY_ORDER.includes(comp.doc.category) ? comp.doc.category : comp.doc?.category || 'Other';
+        const cat = comp.doc?.category || comp.group?.name || 'Other';
         (groups.get(cat) || groups.set(cat, []).get(cat)!).push(comp);
     }
-    const cats = [...groups.keys()].sort((a, b) => (CATEGORY_ORDER.indexOf(a) + 1 || 99) - (CATEGORY_ORDER.indexOf(b) + 1 || 99));
+    // The author's categories first, then the groups of related components in the Design System's order, then the rest.
+    const place = (k: Component) => k.group?.order ?? Infinity;
+    const rank = (cat: string) => {
+        if (cat === 'Other') return 1e6;
+        if (groups.get(cat)!.every(k => k.group && !k.doc?.category)) return Math.min(...groups.get(cat)!.map(place));
+        return CATEGORY_ORDER.indexOf(cat) - 1e6;
+    };
+    const cats = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const nav = [
         `<a class="${active === 'home' ? 'd-on' : ''}" href="${base}${q}">Getting started</a>`,
         `<a class="${active === 'versions' ? 'd-on' : ''}" href="${base}/versions${q}">Versions &amp; release notes</a>`,
         `<a class="${active === 'icons' ? 'd-on' : ''}" href="${base}/icons${q}">Icons (${c.info.icons.length})</a>`,
-        ...cats.map(cat => `<section><h4>${esc(cat)}</h4>${groups.get(cat)!.sort((a, b) => a.name.localeCompare(b.name)).map(k => `<a class="${active === `c:${k.exportName}` ? 'd-on' : ''}" data-name="${esc(k.name.toLowerCase())}" href="${base}/components/${slugify(k.exportName)}${q}">${esc(k.name)}</a>`).join('')}</section>`),
+        ...cats.map(cat => `<section><h4>${esc(cat)}</h4>${groups.get(cat)!.sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name)).map(k => `<a class="${active === `c:${k.exportName}` ? 'd-on' : ''}" data-name="${esc(k.name.toLowerCase())}" href="${base}/components/${slugify(k.exportName)}${q}">${esc(k.name)}</a>`).join('')}</section>`),
     ].join('');
     const options = c.versions.map(v => `<option value="${v.seq}" ${v.seq === c.seq ? 'selected' : ''}>1.0.${v.seq}${v.seq === c.versions[0]?.seq ? ' (latest)' : ''}</option>`).join('');
     const side = `<div class="d-side"><p>Components <span class="d-count">${visible(c.info).length}</span></p><div><input id="search" type="search" placeholder="Filter components…" aria-label="Filter components"></div></div>`;
@@ -243,7 +250,7 @@ draw()})()</script>`;
     const examples = `<h2 id="examples">Examples</h2>
 ${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre(x.items.map(i => jsxOf(comp.exportName, props, i)).join('\n'))}</div></div></section>`).join('')}`;
     const toc = `<aside class="d-toc" aria-label="On this page"><b>On this page</b><a href="#playground">Playground</a><a href="#examples">Examples</a>${demos.map(x => `<a class="d-sec" href="#demo-${x.id}">${esc(x.title)}</a>`).join('')}<a href="#api">Props</a>${d?.a11y?.length ? '<a href="#a11y">Accessibility</a>' : ''}</aside>`;
-    const body = `<div class="d-page"><div>${d?.category ? `<span class="d-pill">${esc(d.category)}</span>` : ''}${comp.interactive ? '<span class="d-pill">Interactive</span>' : ''}${d?.status ? `<span class="d-pill">${esc(d.status)}</span>` : ''}<h1>${esc(comp.name)}</h1>
+    const body = `<div class="d-page"><div>${d?.category || comp.group ? `<span class="d-pill">${esc(d?.category || comp.group!.name)}</span>` : ''}${comp.interactive ? '<span class="d-pill">Interactive</span>' : ''}${d?.status ? `<span class="d-pill">${esc(d.status)}</span>` : ''}<h1>${esc(comp.name)}</h1>
 ${d?.description ? `<p class="d-lead">${esc(d.description)}</p>` : ''}
 ${copyable(`import { ${comp.exportName} } from '${pkgOf(c)}';`)}
 ${preview}

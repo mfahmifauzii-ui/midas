@@ -2,6 +2,7 @@
 // with every prop of its template, its states, its interaction and its own stylesheet.
 import { componentNameOf, generateComponent } from '../behavior-engine/codegen.js';
 import { TEMPLATES } from '../behavior-engine/registry.js';
+import { DESIGN_SYSTEM_PAGES } from '../behavior-engine/design-system-pages.js';
 import { kebabCase } from './screen.js';
 
 /**
@@ -129,6 +130,12 @@ export function sampleDataOf(name, source, published = new Set()) {
     return out;
 }
 
+/** The group of related components a template is in (the Design System's pages), and its place among all of them. */
+function groupOf(template) {
+    const page = DESIGN_SYSTEM_PAGES.findIndex(([, ids]) => ids.includes(template.id));
+    return page < 0 ? undefined : { name: DESIGN_SYSTEM_PAGES[page][0], order: page * 100 + DESIGN_SYSTEM_PAGES[page][1].indexOf(template.id) };
+}
+
 /** The declaration of a component file: its imports and types, and each component it exports. */
 function declarationOf(source) {
     const head = source.slice(0, source.search(/^(export )?const \w+ = |^(export )?function /m)).replace(/^import \{[^}]*\} from '\.\/[^']*';\n/gm, '');
@@ -179,7 +186,7 @@ export function templateComponents(published, publishedVariables) {
         }
         const source = b.files[`${b.name}.tsx`];
         files[`dist/templates/${b.name}.d.ts`] = declarationOf(source);
-        components.set(key, { exportName: b.name, exports: [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), props: [...propsOf(b.template, source).map(p => (STARTS[b.name]?.[p.name] === undefined ? p : { ...p, start: STARTS[b.name][p.name] })), ...sampleDataOf(b.name, source, new Set([...built.values()].map(x => x.name)))] });
+        components.set(key, { exportName: b.name, group: groupOf(b.template), exports: [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), props: [...propsOf(b.template, source).map(p => (STARTS[b.name]?.[p.name] === undefined ? p : { ...p, start: STARTS[b.name][p.name] })), ...sampleDataOf(b.name, source, new Set([...built.values()].map(x => x.name)))] });
     }
     return { components, files, css: css.join('\n'), issues };
 }

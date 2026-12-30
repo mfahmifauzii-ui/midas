@@ -205,7 +205,7 @@ export function libraryPackage(snapshot, opts = {}) {
     Object.assign(files, templates.files);
     for (const c of uiComps) {
         const t = templates.components.get(c.id);
-        if (t) components.push({ key: c.id, name: c.name, exportName: t.exportName, internal: isInternal(c.name), interactive: true, props: t.props });
+        if (t) components.push({ key: c.id, name: c.name, exportName: t.exportName, internal: isInternal(c.name), interactive: true, props: t.props, group: t.group });
     }
     for (const i of templates.issues) addIssue(i.component, 'warning', i.message);
 
