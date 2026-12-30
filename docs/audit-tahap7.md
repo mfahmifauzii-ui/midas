@@ -25,7 +25,7 @@ Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `init
 | Input (`input`) | variant (outlined, filled, borderless, underlined seperti v6, 2026-12-27), status, size, value, placeholder, min/maxLength, allowClear, showCount, prefix, suffix, disabled, readOnly; kind text, password, textarea (rows, autoSize, resize) | `addonBefore`/`addonAfter` lewat Space.Compact + Space Addon (antd v5 sendiri mengarahkan ke Space.Compact); `count` (strategy, max, exceedFormatter); Password `visibilityToggle` (selalu ada mata); `onPressEnter` dan `onClear` di export selesai (2026-12-28) |
 | Search Field (`antd-search`) | Input disambung tombol search seperti antd, `enterButton`, `loading`, placeholder, allowClear, disabled (selesai 2026-12-26) | `onSearch` di export selesai (2026-12-28); tombol berteks (ganti Icon Button dengan Button di slot) |
 | Autocomplete (`antd-autocomplete`) | Input family, daftar Select Option yang disaring di Play | `backfill`, `defaultActiveFirstOption`, `notFoundContent`, `filterOption`/`onSearch`/`onSelect` di export, isi TextArea, opsi berkelompok; export belum menyimpan state saran |
-| Checkbox (`checkbox`) | checked, indeterminate, label, disabled, Color, Size | lengkap untuk prop antd; demo "check all" (Group + indeterminate) masuk halaman contoh situs docs (Tahap 9 item 41) |
+| Checkbox (`checkbox`) | checked, indeterminate, label, disabled, Color, Size | lengkap untuk prop antd; demo "check all" ada di halaman CheckboxGroup situs docs |
 | Radio (`radio`) dan Radio Group (`antd-radio-group`) | checked, label, disabled; Group: direction, disabled, options/value di export; Radio.Button `optionType`, `buttonStyle`, `block` (selesai 2026-12-26) | - |
 | Switch (`switch`) | checked, loading, disabled, checkedChildren/unCheckedChildren (teks atau ikon), Size | lengkap untuk prop antd |
 | Cascader (`antd-cascader`) | trigger dan popup Select, kolom per level, path dengan " / ", placeholder, clear, loading, placement | `changeOnSelect`, `showSearch` (path utuh) dan `multiple` (checkbox, induk mengikuti anak, chip, `showCheckedStrategy` parent dan child; di Play) selesai (2026-12-26); `expandTrigger: 'hover'` selesai (2026-12-28, Play dan export); `loadData`, `Cascader.Panel`; `displayRender` selesai (2026-12-28, export: `(labels) => ReactNode`, bukan untuk multiple); export menggambar `options` (kolom, search, multiple, chip) sejak 2026-12-26 |
@@ -48,7 +48,7 @@ Form (`antd-form`) selesai 2026-12-28: `layout`, `labelAlign`, `disabled`, `init
 
 | Komponen | Sudah ada | Selisih dari antd |
 |---|---|---|
-| Alert (`antd-alert`) | type, Variant, showIcon, title, description, action, closable, banner, Size | antd tidak punya Variant (tambahan Midas, tetap); `onClose` di export sudah ada; `afterClose` selesai (2026-12-28, export); demo banner loop (marquee) masuk Tahap 9 item 41 |
+| Alert (`antd-alert`) | type, Variant, showIcon, title, description, action, closable, banner, Size | antd tidak punya Variant (tambahan Midas, tetap); `onClose` di export sudah ada; `afterClose` selesai (2026-12-28, export); demo banner berganti tidak ada di situs docs (contoh hanya untuk komponen gabungan, 2026-12-30) |
 | Dialog / Modal (`antd-dialog`) | title, closable, close icon, description, footer (slot Button), closeOnEsc, Size; buka dan tutup lewat overlay Prototype | `okText`, `cancelText`, `okType`, `confirmLoading` selesai (2026-12-26: Cancel dan OK Button asli di footer, keduanya menutup dialog); `open`, `centered`, `mask`, `maskClosable`, `onOk` selesai di export (2026-12-28), `loading` selesai (2026-12-28: Skeleton menggantikan body dan footer); `Modal.confirm/info/...` dan `useModal` |
 | Spin (`antd-spin`) | spinning, type (dots, arc, ring), Color, Size | `tip` selesai (2026-12-26: baris di bawah indikator, root jadi kolom); `percent` selesai (2026-12-28; `'auto'` belum); `delay` di export selesai (2026-12-28); `fullscreen` selesai (2026-12-28: mask di belakang indikator putih, menutup jendela di export dan frame di Play; `spin-fullscreen.browser.test.mjs`); Spin yang membungkus isi (children diredupkan) |
 | Tooltip (`antd-tooltip`) | trigger slot, bubble hover, placement, ikon depan, Size | `arrow`, `pointAtCenter`, `trigger`, `color` (preset) selesai (2026-12-26); latar colorBgSpotlight, padding 6 x 8, shadow seperti antd selesai (2026-12-26); `mouseEnterDelay`/`mouseLeaveDelay` selesai (2026-12-28: detik, 0,1 bawaan, Play dan export); `open` terkendali di export selesai (2026-12-28) |
@@ -178,7 +178,7 @@ Export hanya menggambar prop yang diberikan; komponen ini belum bisa dipakai tan
 | Progress | Tidak ada (`percentPosition` `inner`, `strokeWidth` circle selesai di export 2026-12-29) |
 | Upload | Tidak ada (`itemRender`, `progress` selesai di export 2026-12-29) |
 | Layout Sider | Tidak ada (`zeroWidthTriggerStyle` di export; logo ikut menyempit di canvas 2026-12-29); di Play item terlipat tanpa tooltip |
-| Contoh | Tidak ada (demo banner berganti dan "check all" selesai 2026-12-30) |
+| Contoh | Tidak ada (contoh hanya untuk komponen gabungan, 2026-12-30) |
 
 Sudah dicek dan bukan selisih: Empty `imageStyle` (deprecated di antd).
 
