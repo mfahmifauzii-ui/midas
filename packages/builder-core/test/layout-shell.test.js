@@ -122,7 +122,7 @@ test('Upload picture-card and picture-circle: the files are cards in a wrapping 
 test('CellValue shows one form by Kind: text, Tags, a Rating or actions, each a content slot in its own container', () => {
     const cell = get('antd-cell-value');
     assert.deepEqual(validateTemplateSchema(cell), []);
-    assert.deepEqual(cell.slots.map(s => [s.id, s.accepts, s.parent]), [['badges', ['antd-tag'], 'badgesBox'], ['rating', ['antd-rate'], 'ratingBox'], ['actions', ['icon-button', 'button', 'antd-dropdown-menu'], 'actionsBox']]);
+    assert.deepEqual(cell.slots.map(s => [s.id, s.accepts, s.parent]), [['tags', ['antd-tag'], 'tagsBox'], ['rating', ['antd-rate'], 'ratingBox'], ['actions', ['icon-button', 'button', 'antd-dropdown-menu'], 'actionsBox']]);
     assert.deepEqual(templateDependencies(cell, [...TEMPLATES.values()]).sort(), ['antd-dropdown-menu', 'antd-rate', 'antd-tag', 'button', 'icon-button']);
 });
 
