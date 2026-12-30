@@ -26,8 +26,21 @@ test('componentPage: each demo has a stage and its code, the page lists them, th
         assert.match(page, new RegExp(`id="demo-${id}"`));
         assert.match(page, new RegExp(`href="#demo-${id}"`));
     }
-    assert.match(page, /&lt;Button label=&quot;Save&quot; variant=&quot;Outlined&quot; \/&gt;/);
-    assert.match(page, /&lt;Button label=&quot;Save&quot; closable=\{false\} \/&gt;/);
+    const text = page.replace(/<span class="t-[a-z]">|<\/span>/g, '');
+    assert.match(text, /&lt;Button label=&quot;Save&quot; variant=&quot;Outlined&quot; \/&gt;/);
+    assert.match(text, /&lt;Button label=&quot;Save&quot; closable=\{false\} \/&gt;/);
     assert.match(page, /id="search"/);
     assert.match(homePage(ctx), /id="search"/);
+});
+
+test('componentPage: laid out as Modula: crumbs, category pill, playground with controls, then examples with tabs', () => {
+    const page = componentPage(ctx, comp as never);
+    assert.match(page, /class="crumb"[^>]*>DS <i>\/<\/i> <b>Button<\/b>/);
+    assert.match(page, /class="pill">Action</);
+    assert.ok(page.indexOf('id="playground"') < page.indexOf('id="examples"'));
+    assert.match(page, /id="controls"/);
+    assert.match(page, /data-bg="dots"/);
+    assert.match(page, /data-tab="code"/);
+    assert.match(page, /On this page/);
+    assert.match(page, /class="count">1</);
 });
