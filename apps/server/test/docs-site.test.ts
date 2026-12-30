@@ -44,3 +44,15 @@ test('componentPage: laid out as Modula: crumbs, category pill, playground with 
     assert.match(page, /On this page/);
     assert.match(page, /class="count">1</);
 });
+
+test('the docs styles lose to the library styles: they sit in a layer declared before midas', () => {
+    const css = /<style>([\s\S]*?)<\/style>/.exec(componentPage(ctx, comp as never))![1]!.trim();
+    assert.match(css, /^@layer docs,midas;\s*@layer docs\s*\{/);
+    assert.match(css, /\}\s*$/);
+    assert.match(css, /--bg:#101828;--surface:#1d2939/); // Modula's own dark
+});
+
+test('componentPage: a component with no props has no empty controls panel', () => {
+    const page = componentPage(ctx, { ...comp, props: [] } as never);
+    assert.doesNotMatch(page, /id="controls"/);
+});
