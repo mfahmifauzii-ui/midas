@@ -10,7 +10,7 @@ test('a managed text goes before the content slot of its container', () => {
     const nodes = instanceFor(modelFor(TEMPLATES.get('antd-leaderboard-entry')), {});
     const lead = nodes.find(n => (n.behavior?.group ?? n.name) === 'lead');
     const inside = nodes.filter(n => n.parentId === lead.id).map(n => n.behavior?.slot ?? n.propBind?.slot);
-    assert.deepEqual(inside, ['rank', 'avatar']);
+    assert.deepEqual(inside, ['rankBox', 'avatar']);
 });
 
 test('a content slot the props add lands among its container\'s slots in the template\'s order', () => {

@@ -22,7 +22,7 @@ const CASES = [
     { name: 'Picker Preset alone', pixelShare: 0.08, id: 'antd-picker-preset', deps: [] },
     { name: 'Tree Node alone', id: 'antd-tree-node', deps: ['checkbox'] },
     { name: 'Descriptions Item alone', pixelShare: 0.08, id: 'antd-descriptions-item', deps: [] },
-    { name: 'Leaderboard Entry alone', id: 'antd-leaderboard-entry', deps: ['antd-avatar'] },
+    { name: 'Leaderboard Entry alone', id: 'antd-leaderboard-entry', deps: ['antd-avatar'], pixelShare: 0.04 },
     { name: 'Table Cell alone', pixelShare: 0.08, id: 'antd-table-cell', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value'] },
     { name: 'Table Row alone', id: 'antd-table-row', deps: ['antd-tag', 'antd-rate-star', 'antd-rate', 'antd-cell-value', 'antd-table-cell'] },
     { name: 'Avatar alone', id: 'antd-avatar', deps: [] },

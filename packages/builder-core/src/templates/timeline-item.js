@@ -69,11 +69,11 @@ export const TIMELINE_ITEM = {
         { id: 'content', name: 'Content', description: 'Content of the item: anything', holds: 'content', min: 0, showEmpty: true, layout: 'vertical', fill: true, parent: 'contentBox', shownWhen: { prop: 'hasContent', is: true } },
     ],
     tokens: {
-        fromSize: ['dotSize', 'dotBorder', 'gap', 'textGap', 'contentPad', 'tailThickness', 'labelTypography', 'titleTypography', 'descriptionTypography', 'bg', 'tail-bg', 'fgTitle', 'fgText', 'pendingSize'],
+        fromSize: ['dotSize', 'dotInset', 'noInset', 'dotBorder', 'gap', 'textGap', 'contentPad', 'tailThickness', 'labelTypography', 'titleTypography', 'descriptionTypography', 'bg', 'tail-bg', 'fgTitle', 'fgText', 'pendingSize'],
         fromColor: ['dot-ring'],
     },
     tokenKinds: {
-        dotSize: 'length', dotBorder: 'length', gap: 'length', textGap: 'length', contentPad: 'length', tailThickness: 'length', pendingSize: 'length',
+        dotSize: 'length', dotInset: 'length', noInset: 'length', dotBorder: 'length', gap: 'length', textGap: 'length', contentPad: 'length', tailThickness: 'length', pendingSize: 'length',
         labelTypography: 'typography', titleTypography: 'typography', descriptionTypography: 'typography',
         bg: 'color', 'dot-ring': 'color', 'tail-bg': 'color', fgTitle: 'color', fgText: 'color',
     },
@@ -81,6 +81,9 @@ export const TIMELINE_ITEM = {
         // antd: a 10 px dot with a 2 px ring at the default size, the tail 2 px of the split colour, 20 under each item's content.
         dotSize: spaceLadder([6, 8, 10, 12, 14]),
         dotBorder: 'space-2',
+        // The dot sits in the middle of the title's line, as antd's: half the line height (16, 20, 20, 24, 24) less the dot.
+        dotInset: spaceLadder([5, 6, 5, 6, 5]),
+        noInset: 'space-0',
         pendingSize: roleLadder(['icon-xs', 'icon-xs', 'icon-sm', 'icon-sm', 'icon-md']),
         gap: roleLadder(['gap-sm', 'gap', 'gap-lg', 'gap-xl', 'gap-xl']),
         textGap: spaceLadder([2, 2, 2, 4, 4]),
@@ -100,13 +103,16 @@ export const TIMELINE_ITEM = {
         ringDot: { prop: 'ringDot', tokens: {}, marker: true },
         pending: { prop: 'pending', tokens: {}, marker: true },
         last: { prop: 'last', tokens: {}, marker: true },
+        // A dot of your own (an Avatar) starts at the top, as antd's custom dot fills the line.
+        customDot: { prop: 'customDot', tokens: { dotInset: 'noInset' }, marker: true },
     },
     previewStates: {},
-    statePseudo: { ringDot: '[data-ring-dot]', pending: '[data-pending]', last: '[data-last]' },
+    statePseudo: { ringDot: '[data-ring-dot]', pending: '[data-pending]', last: '[data-last]', customDot: '[data-custom-dot]' },
     parts: [],
     playOnly: [],
     display: {
         root: { gap: 'gap' },
+        dotBox: { paddingTop: 'dotInset' },
         labelBox: { paddingBottom: 'contentPad' },
         label: { fill: 'fgText', typography: 'labelTypography' },
         dot: { fill: 'bg', stroke: 'dot-ring', strokeWidth: 'dotBorder', radius: 'dotSize', size: 'dotSize' },

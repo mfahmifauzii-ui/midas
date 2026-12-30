@@ -15,7 +15,9 @@ export const LEADERBOARD_ENTRY = {
     element: { tag: 'li', attrs: {}, blockClickProps: [] },
     anatomy: [
         { id: 'lead', kind: 'frame', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center' },
-        { id: 'rank', name: 'Rank', kind: 'text', parent: 'lead', optional: true, managed: true, typography: 'rank', shownWhen: { prop: 'showRank', is: true } },
+        // One width for the place, so the avatars and names line up (a "1" is narrower than a "2").
+        { id: 'rankBox', kind: 'frame', parent: 'lead', layout: 'horizontal', primaryAlign: 'start', counterAlign: 'center', managed: true, shownWhen: { prop: 'showRank', is: true } },
+        { id: 'rank', name: 'Rank', kind: 'text', parent: 'rankBox', optional: true, managed: true, typography: 'rank', shownWhen: { prop: 'showRank', is: true } },
         { id: 'textBox', kind: 'frame', layout: 'vertical', primaryAlign: 'start', counterAlign: 'start', fill: true },
         { id: 'name', name: 'Name', kind: 'text', parent: 'textBox', optional: true, managed: true, typography: 'name', shownWhen: { prop: 'name', empty: false } },
         { id: 'detail', name: 'Detail', kind: 'text', parent: 'textBox', optional: true, managed: true, typography: 'note', shownWhen: { prop: 'detail', empty: false } },
@@ -40,10 +42,10 @@ export const LEADERBOARD_ENTRY = {
         { id: 'avatar', name: 'Avatar', description: 'The person', holds: 'instance', accepts: ['antd-avatar'], onlyAccepts: true, min: 0, max: 1, showEmpty: true, layout: 'horizontal', parent: 'lead', seedOnCreate: true, seed: [{ template: 'antd-avatar', follow: { size: 'size' } }] },
     ],
     tokens: {
-        fromSize: ['gap', 'paddingX', 'paddingY', 'radius', 'rankTypography', 'nameTypography', 'noteTypography', 'fgName', 'fgNote', 'fgRank', 'bg', 'bg-highlight'],
+        fromSize: ['gap', 'paddingX', 'paddingY', 'radius', 'rankTypography', 'rankWidth', 'nameTypography', 'noteTypography', 'fgName', 'fgNote', 'fgRank', 'bg', 'bg-highlight'],
     },
     tokenKinds: {
-        gap: 'length', paddingX: 'length', paddingY: 'length', radius: 'length',
+        rankWidth: 'length', gap: 'length', paddingX: 'length', paddingY: 'length', radius: 'length',
         rankTypography: 'typography', nameTypography: 'typography', noteTypography: 'typography',
         fgName: 'color', fgNote: 'color', fgRank: 'color', bg: 'color', 'bg-highlight': 'color',
     },
@@ -59,6 +61,7 @@ export const LEADERBOARD_ENTRY = {
         fgNote: 'fg-secondary',
         fgRank: 'fg-secondary',
         bg: 'bg',
+        rankWidth: spaceLadder([16, 18, 20, 22, 24]),
         'bg-highlight': 'preset-primary-subtle',
     },
     persistentStates: { highlighted: { prop: 'highlighted', tokens: { bg: 'bg-highlight' }, marker: true } },
@@ -70,6 +73,7 @@ export const LEADERBOARD_ENTRY = {
         root: { fill: 'bg', radius: 'radius', gap: 'gap', paddingX: 'paddingX', paddingY: 'paddingY' },
         lead: { gap: 'gap' },
         textBox: {},
+        rankBox: { minWidth: 'rankWidth' },
         rank: { fill: 'fgRank', typography: 'rankTypography' },
         name: { fill: 'fgName', typography: 'nameTypography' },
         detail: { fill: 'fgNote', typography: 'noteTypography' },
