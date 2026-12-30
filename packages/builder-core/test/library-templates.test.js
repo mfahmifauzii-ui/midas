@@ -71,3 +71,16 @@ test('a template component says the group of related components it belongs to, a
     const [button] = build(['button']).components;
     assert.deepEqual(button.group, { name: 'Button', order: 0 });
 });
+
+test('a component that would show nothing on its own starts with sample content in the docs', () => {
+    const names = list => list.map(p => [p.name, p.type]);
+    const all = new Set(['Button', 'Input', 'FormItem']);
+    assert.deepEqual(names(sampleDataOf('Image', '  src?: string | null;\n', all)), [['src', 'string']]);
+    assert.deepEqual(names(sampleDataOf('Upload', '  trigger?: ReactNode;\n', all)), [['trigger', 'node']]);
+    assert.deepEqual(names(sampleDataOf('Form', '  children?: ReactNode;\n  actions?: ReactNode;\n', all)), [['children', 'node'], ['actions', 'node']]);
+});
+
+test('a library icon put into an icon slot takes the size of the slot', () => {
+    const out = build(['button']);
+    assert.match(out.templateCss, /\.button-iconStart>svg\.mds-icon[^{]*\{width:100%;height:100%\}/);
+});

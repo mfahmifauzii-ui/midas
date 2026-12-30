@@ -94,6 +94,12 @@ export function tokensCss(variables) {
     return `/* Theme tokens of the library (Variables). The first mode of a collection is the default; the other modes switch with data-theme. */\n${block(':root', root)}${[...themes].map(([t, e]) => `\n${block(`[data-theme="${t}"]`, e)}`).join('')}`;
 }
 
+/** A library icon in a template's icon slot fills the slot, whatever size it starts with. The slots are the classes sized by an icon size token. */
+function iconSlotCss(css) {
+    const slots = [...new Set([...css.matchAll(/\.([\w-]+)\s*\{[^}]*width: var\(--[\w-]*icon[\w-]*\)/gi)].map(m => m[1]))];
+    return slots.length ? `\n${slots.map(s => `.${s}>svg.mds-icon`).join(',')}{width:100%;height:100%}\n` : '';
+}
+
 const CREATE_ICON = `import { createElement, forwardRef } from 'react';
 import type { SVGProps } from 'react';
 
@@ -103,7 +109,7 @@ type Part = { tag: 'path' | 'rect' | 'ellipse'; attrs: Record<string, string | n
 /** An icon component from SVG parts. It draws in \`currentColor\`, so the colour follows the text colour (or \`color\` / \`style\`). */
 export function createIcon(displayName: string, width: number, height: number, parts: Part[]) {
     const Icon = forwardRef<SVGSVGElement, IconProps>(({ size = 24, ...rest }, ref) =>
-        createElement('svg', { ref, width: size, height: size, viewBox: \`0 0 \${width} \${height}\`, fill: 'currentColor', 'aria-hidden': true, focusable: false, ...rest },
+        createElement('svg', { ref, width: size, height: size, viewBox: \`0 0 \${width} \${height}\`, fill: 'currentColor', 'aria-hidden': true, focusable: false, ...rest, className: rest.className ? 'mds-icon ' + rest.className : 'mds-icon' },
             parts.map((p, i) => createElement(p.tag, { key: i, ...p.attrs }))));
     Icon.displayName = displayName;
     return Icon;
@@ -301,5 +307,5 @@ ${exported.map(c => `### ${c.exportName}\n${c.props.map(propLine).join('\n') || 
 ${icons.length ? icons.map(i => `\`${i.exportName}\``).join(' · ') : '_none_'} — every icon takes \`size\` and draws in the current text colour.
 `;
     const warnings = issues.filter(i => i.kind === 'code').map(i => `${i.component}: ${i.layer ? `${i.layer}: ` : ''}${i.message}`);
-    return { files, components, icons, issues, warnings, packageName, version, classes: [...classes].sort(), themeCss, templateCss: templates.css };
+    return { files, components, icons, issues, warnings, packageName, version, classes: [...classes].sort(), themeCss, templateCss: templates.css + iconSlotCss(templates.css) };
 }

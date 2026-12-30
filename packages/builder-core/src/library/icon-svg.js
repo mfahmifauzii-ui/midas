@@ -19,7 +19,7 @@ function contourPath(points, closed, t) {
 /** Fill / stroke attributes of a layer: a plain fill follows `currentColor`; a stroke-only layer keeps its stroke width. */
 function paintAttrs(n) {
     const attrs = {};
-    const filled = n.fill && n.fill !== 'none' && (!Array.isArray(n.fills) || n.fills.some(f => f.visible !== false));
+    const filled = Array.isArray(n.fills) ? n.fills.some(f => f.visible !== false) : !!n.fill && n.fill !== 'none';
     const stroked = n.stroke && n.stroke !== 'none' && n.strokeWidth > 0;
     if (!filled) attrs.fill = 'none';
     if (stroked) Object.assign(attrs, { stroke: 'currentColor', strokeWidth: fx(n.strokeWidth), strokeLinecap: n.strokeCap === 'butt' ? 'butt' : 'round', strokeLinejoin: n.strokeJoin === 'miter' ? 'miter' : 'round' });

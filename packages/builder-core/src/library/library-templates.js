@@ -95,6 +95,8 @@ const el = ($, props) => ({ $, ...props });
 const titles = (component, prop, extra = {}) => THREE.map(([, text]) => el(component, { [prop]: text, ...extra }));
 const picture = fill => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="${fill}"/></svg>`)}`;
 const button = el('Button', { label: 'Button' });
+// An icon the library does not hold draws nothing.
+const searchIcon = el('SearchIcon');
 /** What a component holding others starts with, per component. */
 const CONTENT = {
     List: { items: titles('ListItem', 'title', { description: 'Description' }) },
@@ -108,14 +110,26 @@ const CONTENT = {
     Badge: { children: el('Avatar', { shape: 'square' }) },
     AvatarGroup: { children: ['A', 'B', 'C', 'D'].map(label => el('Avatar', { label })) },
     ImageGroup: { children: ['#91caff', '#b7eb8f', '#ffd591'].map(fill => el('Image', { src: picture(fill), width: 120, height: 80 })) },
-    SearchField: { children: [el('Input', {}), el('IconButton', {})] },
+    SearchField: { children: [el('Input', {}), el('IconButton', { icon: searchIcon })] },
     SpaceCompact: { children: [el('Input', {}), button] },
     CalendarRow: { children: ['1', '2', '3', '4', '5', '6', '7'].map(label => el('DayCell', { label })) },
     TableRow: { cells: titles('TableCell', 'label') },
+    Form: { children: ['Name', 'Email'].map(label => el('FormItem', { label, children: el('Input', {}) })), actions: button },
+    Upload: { trigger: el('Button', { label: 'Upload' }) },
+    Image: { src: picture('#91caff') },
+    Layout: { header: el('PageHeader', { title: 'Header' }), sider: el('Menu', { menuTheme: 'dark', items: THREE.map(([key, label]) => ({ key, label })) }), content: el('Content', { children: 'Content' }), footer: el('Footer', { children: 'Footer' }) },
+    Drawer: { body: 'Content', footerContent: button },
+    FormItem: { children: el('Input', {}) },
+    PickerPresets: { children: ['Today', 'Yesterday', 'Last 7 days'].map(label => el('PickerPreset', { label })) },
+    IconButton: { icon: searchIcon },
 };
 
 /** Values a component starts with in the docs, where its own defaults show nothing. The control still changes them. */
-const STARTS = { Badge: { count: 5, hasChildren: true } };
+const STARTS = {
+    Badge: { count: 5, hasChildren: true },
+    Input: { placeholder: 'Input' }, InputNumber: { placeholder: 'Number' }, Autocomplete: { placeholder: 'Search' },
+    Descriptions: { column: 2 },
+};
 
 /** @returns {{ name: string, type: 'node', demo: unknown }[]} */
 export function sampleDataOf(name, source, published = new Set()) {
@@ -124,8 +138,8 @@ export function sampleDataOf(name, source, published = new Set()) {
         const demo = by[name] ?? by.default;
         return demo && has(prop) ? [{ name: prop, type: 'node', demo }] : [];
     });
-    const usable = v => [v].flat().every(e => published.has(e.$));
-    for (const [prop, demo] of Object.entries(CONTENT[name] ?? {})) if (has(prop) && usable(demo)) out.push({ name: prop, type: 'node', demo });
+    const usable = v => typeof v === 'string' || [v].flat().every(e => published.has(e.$) || e.$.endsWith('Icon'));
+    for (const [prop, demo] of Object.entries(CONTENT[name] ?? {})) if (has(prop) && usable(demo)) out.push({ name: prop, type: typeof demo === 'string' ? 'string' : 'node', demo });
     if (CONTAINERS.has(name) && has('children')) out.push({ name: 'children', type: 'node', demo: 'Content' });
     return out;
 }
@@ -186,7 +200,8 @@ export function templateComponents(published, publishedVariables) {
         }
         const source = b.files[`${b.name}.tsx`];
         files[`dist/templates/${b.name}.d.ts`] = declarationOf(source);
-        components.set(key, { exportName: b.name, group: groupOf(b.template), exports: [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), props: [...propsOf(b.template, source).map(p => (STARTS[b.name]?.[p.name] === undefined ? p : { ...p, start: STARTS[b.name][p.name] })), ...sampleDataOf(b.name, source, new Set([...built.values()].map(x => x.name)))] });
+        const samples = sampleDataOf(b.name, source, new Set([...built.values()].map(x => x.name)));
+        components.set(key, { exportName: b.name, group: groupOf(b.template), exports: [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), props: [...propsOf(b.template, source).filter(p => !samples.some(s => s.name === p.name)).map(p => (STARTS[b.name]?.[p.name] === undefined ? p : { ...p, start: STARTS[b.name][p.name] })), ...samples] });
     }
     return { components, files, css: css.join('\n'), issues };
 }
