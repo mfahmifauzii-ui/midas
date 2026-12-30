@@ -23232,6 +23232,7 @@ function placeExamples(master, template, row) {
     for (const example of template.examples ?? []) {
         const outer = placeDemoInstance(master, template, row, example.props);
         outer.name = example.name;
+        if (!example.nest) continue;
         const layer = slotLayerOf(outer, example.nest.slot);
         const seeded = doc.children(layer.id).map(n => n.id);
         doc.remove(seeded);
