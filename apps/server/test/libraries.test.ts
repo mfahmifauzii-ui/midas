@@ -313,3 +313,37 @@ test('concurrent publishes each get their own version and keep their own snapsho
         assert.equal(nodes, sets[results.indexOf(r)].length + 1);
     }
 });
+
+// Modula (and any other tool) reads the design system with an API token, no session.
+test('the design system API: a token lists the libraries and reads components, props, tokens and CSS', async () => {
+    const pub = await call('POST', `/api/libraries/${dsFile}/versions`, { name: 'Api DS', snapshot: snapshot(), componentKeys: ['btn'] });
+    assert.equal(pub.status, 200, JSON.stringify(pub.body));
+    const seq = pub.body.library.version;
+    const token = (await call('POST', '/api/tokens', { name: 'modula' })).body.token as string;
+    const get = (url: string, auth: string | undefined = `Bearer ${token}`) => app.inject({ method: 'GET', url, headers: auth ? { authorization: auth } : {} });
+    const base = '/api/design-system/libraries';
+
+    assert.equal((await get(base, '')).statusCode, 401);
+    assert.equal((await get(base, 'Bearer mdt_wrong')).statusCode, 401);
+    const list = (await get(base)).json();
+    assert.deepEqual(list.libraries.filter((l: { id: string }) => l.id === dsFile).map((l: { name: string; seq: number; packageName: string }) => [l.name, l.seq, l.packageName]), [['Api DS', seq, '@midas/api-ds']]);
+
+    const one = (await get(`${base}/${dsFile}`)).json();
+    assert.equal(one.package.version, `1.0.${seq}`);
+    assert.equal(one.package.registry.endsWith('/api/registry/'), true);
+    assert.equal(one.components.length > 0, true);
+    for (const c of one.components) assert.equal(typeof c.name === 'string' && Array.isArray(c.props), true);
+    assert.equal((await get(`${base}/${dsFile}/tokens`)).statusCode, 200);
+    for (const file of ['styles.css', 'tokens.css']) {
+        const css = await get(`${base}/${dsFile}/${file}`);
+        assert.equal(css.statusCode, 200, file);
+        assert.match(String(css.headers['content-type']), /text\/css/);
+    }
+    assert.equal((await get(`${base}/${dsFile}?seq=999`)).statusCode, 404);
+    assert.equal((await get(`${base}/nope`)).statusCode, 404);
+
+    // The token sees what its user sees.
+    const restricted = await login(app, restrictedEmail);
+    const own = (await app.inject({ method: 'POST', url: '/api/tokens', payload: { name: 'r' }, headers: { cookie: restricted } })).json().token as string;
+    assert.equal((await get(`${base}/${dsFile}`, `Bearer ${own}`)).statusCode, 404);
+});

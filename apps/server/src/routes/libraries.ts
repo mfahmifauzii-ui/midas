@@ -37,7 +37,7 @@ export async function latestVersion(libraryId: string): Promise<VersionRow | nul
 }
 
 /** A library version: the one asked for with `?seq=`, else the latest. */
-async function versionFor(libraryId: string, seq?: string): Promise<VersionRow | null> {
+export async function versionFor(libraryId: string, seq?: string): Promise<VersionRow | null> {
     if (!seq)
         return latestVersion(libraryId);
     const [v] = await db.select().from(libraryVersions).where(and(eq(libraryVersions.libraryId, libraryId), eq(libraryVersions.seq, Number(seq)))).limit(1);
