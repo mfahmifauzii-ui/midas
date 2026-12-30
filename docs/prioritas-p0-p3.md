@@ -490,7 +490,7 @@ Aturan Generate, lihat `parity.md`:
 
 **Naik dari P1 ke P2, cek:**
 - [x] P1 bisa bikin 1 halaman penuh tanpa P2 (`p1-page.browser.test.mjs`, 2026-12-23)
-- [ ] Semua komponen P1 lolos parity: token, geometry, style, behavior (lihat 4.1a; tersisa tombol menu dan Truncate PageHeader)
+- [ ] Semua komponen P1 lolos parity: token, geometry, style, behavior (lihat 4.1a; tombol menu dan Truncate PageHeader lulus 2026-12-30)
 - [x] Tidak ada komponen P1 yang depend ke P2 atau P3 (Tooltip, Popover, Drawer, Segmented, Accordion, Stepper, Rating, Slider, Calendar, pickers, Progress, Timeline, Tree dinaikkan ke P1)
 
 **Naik dari P2 ke P3, cek:**

@@ -9,7 +9,7 @@ Diperbarui 2026-12-25. Sumber: [prioritas-p0-p3.md](prioritas-p0-p3.md) (bagian 
 | Bagian | Keadaan |
 |---|---|
 | P0 Foundations | Selesai (2026-12-14) |
-| P1 | Selesai. Tahap 1 sampai 7 selesai (2026-12-30); parity canvas vs Play lulus per file. Belum dijalankan di browser: tombol menu dan Truncate PageHeader (`prioritas-p0-p3.md` 4.1a) |
+| P1 | Selesai. Tahap 1 sampai 7 selesai (2026-12-30); parity canvas vs Play lulus per file. |
 | P2 dan P3 | Sebagian dibangun; status per komponen di `prioritas-p0-p3.md` 4.1a dan 6.1 |
 | Stabilisasi Button | Selesai |
 | Prototype + Play | Selesai (conditional, variable, overlay) |
