@@ -12,11 +12,12 @@ use std::fmt;
 pub const BEHAVIOR_DATA_VERSION: f64 = 2.0;
 
 /// A type a record's field may have.
-trait Field: Sized {
+pub(crate) trait Field: Sized {
     fn accepts(value: &Value) -> bool;
     /// The field of a value [`Field::accepts`] took.
     fn read(value: Value) -> Self;
     fn write(&self, w: &mut Writer);
+    fn into_value(self) -> Value;
     /// The members under this one that are modelled by name but hold another type.
     fn mistyped(&self, _path: &str, _out: &mut Vec<String>) {}
 }
@@ -31,6 +32,9 @@ impl Field for Value {
     fn write(&self, w: &mut Writer) {
         w.value(self);
     }
+    fn into_value(self) -> Value {
+        self
+    }
 }
 
 impl Field for bool {
@@ -42,6 +46,9 @@ impl Field for bool {
     }
     fn write(&self, w: &mut Writer) {
         w.bool(*self);
+    }
+    fn into_value(self) -> Value {
+        Value::Bool(self)
     }
 }
 
@@ -55,6 +62,9 @@ impl Field for f64 {
     fn write(&self, w: &mut Writer) {
         w.number(*self);
     }
+    fn into_value(self) -> Value {
+        Value::Num(self)
+    }
 }
 
 impl Field for String {
@@ -66,6 +76,9 @@ impl Field for String {
     }
     fn write(&self, w: &mut Writer) {
         w.string(self);
+    }
+    fn into_value(self) -> Value {
+        Value::Str(self)
     }
 }
 
@@ -82,6 +95,9 @@ impl<T: Field> Field for Option<T> {
             Some(v) => v.write(w),
             None => w.value(&Value::Null),
         }
+    }
+    fn into_value(self) -> Value {
+        self.map_or(Value::Null, T::into_value)
     }
     fn mistyped(&self, path: &str, out: &mut Vec<String>) {
         if let Some(v) = self {
@@ -100,11 +116,34 @@ impl<T: Field> Field for Vec<T> {
     fn write(&self, w: &mut Writer) {
         w.array(self, |w, item| item.write(w));
     }
+    fn into_value(self) -> Value {
+        Value::Arr(self.into_iter().map(T::into_value).collect())
+    }
     fn mistyped(&self, path: &str, out: &mut Vec<String>) {
         for (i, item) in self.iter().enumerate() {
             item.mistyped(&format!("{path}[{i}]"), out);
         }
     }
+}
+
+/// The members of a record by name, typed or not, as a JavaScript object's properties: an existing one keeps its place, a new one is
+/// written last (or before the one named), a removed one leaves no place behind.
+pub trait Record {
+    fn member(&self, key: &str) -> Option<Value>;
+    /// The member written after `key`, `None` when `key` is the last or missing.
+    fn key_after(&self, key: &str) -> Option<&str>;
+    fn set_member(&mut self, key: &str, value: Value, before: Option<&str>);
+    fn remove_member(&mut self, key: &str);
+}
+
+/// The record of a value that is an object, or `None`.
+pub(crate) fn record_of<T: Field>(value: Value) -> Option<T> {
+    T::accepts(&value).then(|| T::read(value))
+}
+
+/// The value a record is written as.
+pub(crate) fn value_of<T: Field + Clone>(record: &T) -> Value {
+    record.clone().into_value()
 }
 
 /// The place of one member of a record in its object.
@@ -176,7 +215,113 @@ macro_rules! record {
             }
         }
 
+        impl Record for $name {
+            fn member(&self, key: &str) -> Option<Value> {
+                let slot = &self.order[self.place(key)?];
+                match slot {
+                    Slot::Other(_, v) => Some(v.clone()),
+                    Slot::Field(at) => {
+                        let mut i = 0u8;
+                        $(
+                            if *at == i {
+                                return self.$field.clone().map(Field::into_value);
+                            }
+                            i += 1;
+                        )*
+                        let _ = i;
+                        None
+                    }
+                }
+            }
+
+            fn key_after(&self, key: &str) -> Option<&str> {
+                let next = self.order.get(self.place(key)? + 1)?;
+                Some(Self::name_of(next))
+            }
+
+            fn set_member(&mut self, key: &str, value: Value, before: Option<&str>) {
+                let found = self.place(key);
+                let index = found.unwrap_or_else(|| before.and_then(|b| self.place(b)).unwrap_or(self.order.len()));
+                let slot = 'slot: {
+                    let mut at = 0u8;
+                    $(
+                        if key == $key {
+                            if <$type as Field>::accepts(&value) {
+                                self.$field = Some(Field::read(value));
+                                break 'slot Slot::Field(at);
+                            }
+                            self.$field = None;
+                            break 'slot Slot::Other(key.to_string(), value);
+                        }
+                        at += 1;
+                    )*
+                    let _ = at;
+                    Slot::Other(key.to_string(), value)
+                };
+                if found.is_some() {
+                    self.order[index] = slot;
+                }
+                else {
+                    self.order.insert(index, slot);
+                }
+            }
+
+            fn remove_member(&mut self, key: &str) {
+                let Some(index) = self.place(key) else { return };
+                if let Slot::Field(mut at) = self.order.remove(index) {
+                    $(
+                        if at == 0 {
+                            self.$field = None;
+                        }
+                        at = at.wrapping_sub(1);
+                    )*
+                    let _ = at;
+                }
+            }
+        }
+
+        impl $name {
+            fn name_of(slot: &Slot) -> &str {
+                match slot {
+                    Slot::Field(at) => Self::KEYS[usize::from(*at)],
+                    Slot::Other(k, _) => k,
+                }
+            }
+
+            fn place(&self, key: &str) -> Option<usize> {
+                self.order.iter().position(|slot| Self::name_of(slot) == key)
+            }
+        }
+
         impl Field for $name {
+            fn into_value(self) -> Value {
+                let $name { order, $(mut $field,)* } = self;
+                let mut out = Object::default();
+                for slot in order {
+                    match slot {
+                        Slot::Other(k, v) => {
+                            out.insert(k, v);
+                        }
+                        Slot::Field(at) => {
+                            let mut i = 0u8;
+                            $(
+                                if at == i && let Some(v) = $field.take() {
+                                    out.insert($key.to_string(), Field::into_value(v));
+                                }
+                                i += 1;
+                            )*
+                            let _ = i;
+                        }
+                    }
+                }
+                // A field assigned in code on a record that did not have it is written last.
+                $(
+                    if let Some(v) = $field {
+                        out.insert($key.to_string(), Field::into_value(v));
+                    }
+                )*
+                Value::Obj(out)
+            }
             fn accepts(value: &Value) -> bool {
                 matches!(value, Value::Obj(_))
             }

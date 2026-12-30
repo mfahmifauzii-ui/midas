@@ -1,0 +1,184 @@
+//! Transactions, undo and redo from the inverses of the operations, with the rules of the editor's `History`: a transaction that
+//! changes nothing leaves no step, a new step drops the redo list, forty steps are kept, `undo` commits an open transaction first and
+//! `cancel` takes it back.
+use crate::document::Document;
+use crate::edit::{Command, Editor, Key, List, Op, Target, same};
+use crate::json::Value;
+use std::collections::{HashMap, HashSet};
+
+/// The steps kept for undo.
+pub const UNDO_LIMIT: usize = 40;
+
+/// One step: the inverses of what it applied, oldest first.
+struct Entry {
+    label: String,
+    inverses: Vec<Op>,
+}
+
+struct Pending {
+    entry: Entry,
+    /// The ids of each list an insert, delete or reorder touched, as they were.
+    lists: Vec<(List, Vec<String>)>,
+}
+
+pub struct History {
+    editor: Editor,
+    pending: Option<Pending>,
+    undo: Vec<Entry>,
+    redo: Vec<Entry>,
+}
+
+impl History {
+    pub fn new(doc: Document) -> History {
+        History { editor: Editor::new(doc), pending: None, undo: Vec::new(), redo: Vec::new() }
+    }
+
+    pub fn editor(&mut self) -> &mut Editor {
+        &mut self.editor
+    }
+
+    pub fn save(&self) -> String {
+        self.editor.document().save()
+    }
+
+    /// Opens a transaction; inside one it does nothing.
+    pub fn begin(&mut self, label: &str) {
+        if self.pending.is_none() {
+            self.pending = Some(Pending { entry: Entry { label: label.to_string(), inverses: Vec::new() }, lists: Vec::new() });
+        }
+    }
+
+    /// Applies commands as part of the open transaction, or as a step of their own. All or none: a command that fails takes back the
+    /// ones before it. Gives the applied primitives.
+    pub fn apply(&mut self, commands: Vec<Command>) -> Result<Vec<Op>, String> {
+        let alone = self.pending.is_none();
+        self.begin("Edit");
+        let kept = self.pending.as_ref().map_or(0, |p| p.entry.inverses.len());
+        let mut diff = Vec::new();
+        let result = commands.into_iter().try_for_each(|command| {
+            for op in self.editor.expand(command)? {
+                self.remember(&op);
+                if let Some((applied, inverse)) = self.editor.primitive(op)? {
+                    diff.push(applied);
+                    self.pending.as_mut().expect("a transaction is open").entry.inverses.push(inverse);
+                }
+            }
+            Ok::<_, String>(())
+        });
+        if let Err(problem) = result {
+            let taken = self.pending.as_mut().map(|p| p.entry.inverses.split_off(kept)).unwrap_or_default();
+            self.revert(taken);
+            if alone {
+                self.pending = None;
+            }
+            return Err(problem);
+        }
+        if alone {
+            self.commit();
+        }
+        Ok(diff)
+    }
+
+    /// The ids of a list before the first structural operation of the transaction on it.
+    fn remember(&mut self, op: &Op) {
+        let (Op::Insert { list, .. } | Op::Delete { list, .. } | Op::Reorder { list, .. }) = op else { return };
+        let Some(pending) = &mut self.pending else { return };
+        if pending.lists.iter().any(|(l, _)| l == list) {
+            return;
+        }
+        if let Ok(ids) = self.editor.ids(list) {
+            pending.lists.push((list.clone(), ids));
+        }
+    }
+
+    /// Whether the document is back to what it was when the transaction opened.
+    fn unchanged(&mut self, pending: &Pending) -> bool {
+        for (list, ids) in &pending.lists {
+            if self.editor.ids(list).unwrap_or_default() != *ids {
+                return false;
+            }
+        }
+        // Per path, its first inverse holds the first value, and the first removal of it the first place.
+        let mut paths: HashMap<(&Target, &[Key]), (Op, bool)> = HashMap::new();
+        let mut removed = HashSet::new();
+        for op in &pending.entry.inverses {
+            match op {
+                Op::Set { on, path, before, .. } => {
+                    let (first, placed) = paths.entry((on, path)).or_insert_with(|| (op.clone(), false));
+                    if let (Op::Set { before: place, .. }, false) = (first, &placed)
+                        && before.is_some()
+                    {
+                        place.clone_from(before);
+                        *placed = true;
+                    }
+                }
+                Op::Remove { on, path } => {
+                    paths.entry((on, path)).or_insert_with(|| (op.clone(), false));
+                }
+                Op::Insert { list, value, .. } => {
+                    let Value::Obj(object) = value else { continue };
+                    let Some(Value::Str(id)) = object.get("id") else { continue };
+                    let was_there = pending.lists.iter().any(|(l, ids)| l == list && ids.contains(id));
+                    if was_there && removed.insert((list, id)) && !self.editor.item(list, id).is_some_and(|now| same(&now, value)) {
+                        return false;
+                    }
+                }
+                _ => {}
+            }
+        }
+        paths.values().all(|(first, _)| self.editor.holds(first))
+    }
+
+    /// Ends the transaction. `false` when there was none or it changed nothing.
+    pub fn commit(&mut self) -> bool {
+        let Some(pending) = self.pending.take() else { return false };
+        if pending.entry.inverses.is_empty() || self.unchanged(&pending) {
+            return false;
+        }
+        self.undo.push(pending.entry);
+        if self.undo.len() > UNDO_LIMIT {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+        true
+    }
+
+    /// Applies inverses, newest first. Gives what was applied and the inverses of that.
+    fn revert(&mut self, inverses: Vec<Op>) -> (Vec<Op>, Vec<Op>) {
+        let (mut diff, mut back) = (Vec::new(), Vec::new());
+        for op in inverses.into_iter().rev() {
+            // An inverse is applied to the state its operation left, so it cannot fail.
+            if let Some((applied, inverse)) = self.editor.primitive(op).expect("an inverse applies") {
+                diff.push(applied);
+                back.push(inverse);
+            }
+        }
+        (diff, back)
+    }
+
+    /// Takes the open transaction back.
+    pub fn cancel(&mut self) -> Vec<Op> {
+        let Some(pending) = self.pending.take() else { return Vec::new() };
+        self.revert(pending.entry.inverses).0
+    }
+
+    /// The step's label and the diff, or `None` with nothing to undo.
+    pub fn undo(&mut self) -> Option<(String, Vec<Op>)> {
+        self.commit();
+        let entry = self.undo.pop()?;
+        let (diff, inverses) = self.revert(entry.inverses);
+        self.redo.push(Entry { label: entry.label.clone(), inverses });
+        Some((entry.label, diff))
+    }
+
+    /// `None` with nothing to redo, or while a transaction is open.
+    pub fn redo(&mut self) -> Option<(String, Vec<Op>)> {
+        if self.pending.as_ref().is_some_and(|p| !p.entry.inverses.is_empty()) {
+            return None;
+        }
+        let entry = self.redo.pop()?;
+        let (diff, inverses) = self.revert(entry.inverses);
+        self.undo.push(Entry { label: entry.label.clone(), inverses });
+        Some((entry.label, diff))
+    }
+}

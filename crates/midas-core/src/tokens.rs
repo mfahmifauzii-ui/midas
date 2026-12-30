@@ -138,6 +138,14 @@ impl Store {
         Store { collections, collection_at, items, by_id, first_id, by_name }
     }
 
+    /// Replaces the values of one variable, the one edit that leaves every lookup as it is. `false` when the id does not name exactly
+    /// one variable: the store then has to be made again.
+    pub(crate) fn set_values(&mut self, id: &str, values: Option<&Value>) -> bool {
+        let Some(&at) = self.by_id.get(id).filter(|at| self.first_id.get(id) == Some(at)) else { return false };
+        self.items[at].values = values.and_then(Value::as_object).map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
+        true
+    }
+
     fn collection(&self, id: &str) -> Option<&Collection> {
         self.collection_at.get(id).map(|&at| &self.collections[at])
     }
