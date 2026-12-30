@@ -160,6 +160,73 @@ fn the_token_store_follows_the_variables() {
     assert_eq!(read(&mut history, "m"), r#"{"--t-padding":"4px"}"#);
 }
 
+fn derive(history: &mut History, commands: &str) -> Result<String, String> {
+    history.apply_unrecorded(parse_commands(commands).unwrap()).map(|ops| diff_text(&ops))
+}
+
+#[test]
+fn an_unrecorded_apply_is_no_step_and_keeps_redo() {
+    let mut history = open();
+    run(&mut history, r#"[{"op":"set","on":["node","a"],"path":["x"],"value":5}]"#);
+    history.undo().unwrap();
+    let diff = derive(&mut history, r#"[{"op":"set","on":["node","b"],"path":["x"],"value":7}]"#).unwrap();
+    assert_eq!(diff, r#"[{"op":"set","on":["node","b"],"path":["x"],"value":7}]"#);
+    assert!(history.undo().is_none());
+    history.redo().unwrap();
+    history.undo().unwrap();
+    assert_eq!(history.save(), DOC.replace(r#""parentId":"a","x":0"#, r#""parentId":"a","x":7"#));
+}
+
+#[test]
+fn an_unrecorded_apply_inside_a_transaction_is_not_taken_back() {
+    let mut history = open();
+    history.begin("Drag");
+    derive(&mut history, r#"[{"op":"set","on":["node","b"],"path":["x"],"value":7}]"#).unwrap();
+    assert!(!history.commit(), "a derived write alone is no step");
+    history.begin("Drag");
+    run(&mut history, r#"[{"op":"set","on":["node","a"],"path":["x"],"value":5}]"#);
+    derive(&mut history, r#"[{"op":"set","on":["node","b"],"path":["x"],"value":8}]"#).unwrap();
+    history.cancel();
+    assert_eq!(history.save(), DOC.replace(r#""parentId":"a","x":0"#, r#""parentId":"a","x":8"#));
+}
+
+#[test]
+fn layers_that_arrive_late_are_inserted_unrecorded_and_stay_through_undo() {
+    let mut history = open();
+    run(&mut history, r#"[{"op":"set","on":["page","q"],"path":["name"],"value":"Late"}]"#);
+    derive(&mut history, r#"[{"op":"insert","list":["nodes","q"],"value":{"id":"e","type":"rect","parentId":null}}]"#).unwrap();
+    history.undo().unwrap();
+    assert_eq!(history.save(), DOC.replace(r#""nodes":[]"#, r#""nodes":[{"id":"e","type":"rect","parentId":null}]"#));
+}
+
+#[test]
+fn an_unrecorded_apply_refuses_what_would_break_history_and_takes_nothing() {
+    let mut history = open();
+    for refused in [
+        r#"{"op":"delete","list":["nodes","p"],"id":"d"}"#,
+        r#"{"op":"reorder","list":["nodes","p"],"id":"d","index":0}"#,
+        r#"{"op":"move","id":"d","parent":"a"}"#,
+        r#"{"op":"set","on":["node","nope"],"path":["x"],"value":1}"#,
+    ] {
+        let batch = format!(r#"[{{"op":"set","on":["node","a"],"path":["x"],"value":5}},{refused}]"#);
+        assert!(derive(&mut history, &batch).is_err(), "{refused}");
+        assert_eq!(history.save(), DOC, "{refused}");
+    }
+    history.begin("Draw");
+    run(&mut history, r#"[{"op":"insert","list":["nodes","p"],"value":{"id":"e"}}]"#);
+    assert!(derive(&mut history, r#"[{"op":"insert","list":["nodes","p"],"value":{"id":"f"}}]"#).is_err(), "the list the transaction changed");
+}
+
+#[test]
+fn undo_skips_what_an_unrecorded_apply_took_away() {
+    let mut history = open();
+    run(&mut history, r#"[{"op":"set","on":["node","a"],"path":["odd","k"],"value":2},{"op":"set","on":["node","a"],"path":["x"],"value":5}]"#);
+    derive(&mut history, r#"[{"op":"remove","on":["node","a"],"path":["odd"]}]"#).unwrap();
+    history.undo().unwrap();
+    assert_eq!(history.save(), DOC.replace(r#""odd":{"k":1,"l":[1,2,3]},"#, ""));
+    history.redo().unwrap();
+}
+
 #[test]
 fn every_repository_file_takes_edits_and_gives_its_bytes_back() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");

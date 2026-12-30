@@ -160,3 +160,14 @@ test('a seeded write sequence on a generated Design System saves as the editor s
     const { doc } = generatedDesignSystem();
     assert.ok(replay(bytes(doc.data), 7, 15) > 0);
 });
+
+test('an unrecorded write reaches the mirror and is no undo step', () => {
+    const first = JSON.stringify(JSON.parse(fs.readFileSync(new URL('../../../testing.midas', import.meta.url), 'utf8')));
+    const core = openDocument(first), mirrored = JSON.parse(first), mirror = documentMirror(mirrored);
+    const id = mirrored.pages[0].nodes[0].id;
+    mirror.apply(core.applyUnrecorded([{ op: 'set', on: ['node', id], path: ['x'], value: 123.5 }]));
+    assert.equal(mirrored.pages[0].nodes[0].x, 123.5);
+    assert.ok(JSON.stringify(mirrored) === core.save(), 'mirror equals core');
+    assert.equal(core.undo(), null);
+    core.free();
+});

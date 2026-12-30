@@ -82,6 +82,11 @@ impl DocumentHandle {
         let diff = self.history.apply(edit::parse_commands(commands)?)?;
         Ok(edit::diff_text(&diff))
     }
+
+    pub fn apply_unrecorded_text(&mut self, commands: &str) -> Result<String, String> {
+        let diff = self.history.apply_unrecorded(edit::parse_commands(commands)?)?;
+        Ok(edit::diff_text(&diff))
+    }
 }
 
 #[wasm_bindgen]
@@ -94,6 +99,11 @@ impl DocumentHandle {
     /// Applies a list of commands, all or none, and gives the diff.
     pub fn apply(&mut self, commands: &str) -> Result<String, JsError> {
         self.apply_text(commands).map_err(|e| JsError::new(&e))
+    }
+
+    /// Applies writes that are no edit (no step, nothing to undo) and gives the diff.
+    pub fn apply_unrecorded(&mut self, commands: &str) -> Result<String, JsError> {
+        self.apply_unrecorded_text(commands).map_err(|e| JsError::new(&e))
     }
 
     pub fn begin(&mut self, label: &str) {
@@ -145,6 +155,9 @@ mod tests {
         let diff = handle.apply_text(r#"[{"op":"set","on":["node","a"],"path":["x"],"value":2}]"#).unwrap();
         assert_eq!(diff, r#"[{"op":"set","on":["node","a"],"path":["x"],"value":2}]"#);
         assert_eq!(handle.undo().unwrap(), r#"[{"op":"set","on":["node","a"],"path":["x"],"value":1}]"#);
+        assert!(handle.undo().is_none());
+        let derived = handle.apply_unrecorded_text(r#"[{"op":"set","on":["node","a"],"path":["x"],"value":3}]"#).unwrap();
+        assert_eq!(derived, r#"[{"op":"set","on":["node","a"],"path":["x"],"value":3}]"#);
         assert!(handle.undo().is_none());
         assert!(handle.apply_text("[{}]").unwrap_err().contains("unknown command"));
     }

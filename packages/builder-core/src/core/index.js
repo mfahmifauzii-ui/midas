@@ -113,6 +113,7 @@ export function roundTripDocument(text) {
 
 /**
  * A file's text opened in the Rust core for writing. `apply` takes commands and gives the diff a mirror applies (`documentMirror`);
+ * `applyUnrecorded` writes what is no edit (layout's derived values, the layers of a page that arrives late): no step, nothing to undo.
  * `begin`, `commit`, `cancel`, `undo` and `redo` follow the editor's history rules; `save` is the file's text. Call `free` when done.
  * The studio does not use it yet (docs/rust-plan.md, 3b).
  * @param {string} text
@@ -123,6 +124,8 @@ export function openDocument(text) {
     return {
         /** @param {object[]} commands */
         apply: commands => /** @type {import('./mirror.js').DiffOp[]} */ (JSON.parse(handle.apply(JSON.stringify(commands)))),
+        /** @param {object[]} commands */
+        applyUnrecorded: commands => /** @type {import('./mirror.js').DiffOp[]} */ (JSON.parse(handle.apply_unrecorded(JSON.stringify(commands)))),
         /** @param {string} label */
         begin: label => handle.begin(label),
         commit: () => handle.commit(),

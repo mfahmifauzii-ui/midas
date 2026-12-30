@@ -79,6 +79,35 @@ impl History {
         Ok(diff)
     }
 
+    /// Writes that are no edit (what layout derives, the layers of a page that arrives late): applied, but no step and no inverse, so
+    /// undo and redo pass them by. All or none. A layer is only added, since taking one out or moving it would move the places the
+    /// kept inverses name.
+    pub fn apply_unrecorded(&mut self, commands: Vec<Command>) -> Result<Vec<Op>, String> {
+        let (mut diff, mut inverses) = (Vec::new(), Vec::new());
+        let result = commands.into_iter().try_for_each(|command| {
+            if !matches!(command, Command::Set { .. } | Command::Remove { .. } | Command::Insert { .. }) {
+                return Err("an unrecorded apply only sets, removes and inserts".to_string());
+            }
+            for op in self.editor.expand(command)? {
+                if let Op::Insert { list, .. } = &op
+                    && self.pending.as_ref().is_some_and(|p| p.lists.iter().any(|(l, _)| l == list))
+                {
+                    return Err("the open transaction has changed this list".to_string());
+                }
+                if let Some((applied, inverse)) = self.editor.primitive(op)? {
+                    diff.push(applied);
+                    inverses.push(inverse);
+                }
+            }
+            Ok(())
+        });
+        if let Err(problem) = result {
+            self.revert(inverses);
+            return Err(problem);
+        }
+        Ok(diff)
+    }
+
     /// The order of a list before the first structural operation of the transaction on it.
     fn remember(&mut self, op: &Op) {
         let (Op::Insert { list, .. } | Op::Delete { list, .. } | Op::Reorder { list, .. }) = op else { return };
@@ -147,8 +176,9 @@ impl History {
     fn revert(&mut self, inverses: Vec<Op>) -> (Vec<Op>, Vec<Op>) {
         let (mut diff, mut back) = (Vec::new(), Vec::new());
         for op in inverses.into_iter().rev() {
-            // An inverse is applied to the state its operation left, so it cannot fail.
-            if let Some((applied, inverse)) = self.editor.primitive(op).expect("an inverse applies") {
+            // An inverse is applied to the state its operation left. Only an unrecorded write can have taken away what it names
+            // (an object a value was in), and then there is nothing to take back: what is derived is derived again.
+            if let Ok(Some((applied, inverse))) = self.editor.primitive(op) {
                 diff.push(applied);
                 back.push(inverse);
             }
