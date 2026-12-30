@@ -186,6 +186,8 @@ A part-migrated editor has two states, and the core's is stale after the first d
 | Prototype | every interaction edit and the scroll behavior | flow start and frame overlay settings written by builder-core plans |
 | Pages, guides | | page add, delete, duplicate, rename and move, guides (page lists, need a page-level command) |
 
+Checked in a browser after the last change (2026-12-30): 33 tests of 19 editing files, 32 pass in one run; the `bind-fixes` spinner size check failed once by measuring the turning spinner's box and passes alone. `structure-edit` and `style-edit` give the same layers as the pre-migration `midas.js` (07b388a1). Undo still works from the snapshot history; the writes do not yet build an inverse.
+
 To settle in the core before step 3:
 
 - **Derived writes.** `scene()` runs variables, constraints and layout, which write layers outside any transaction and outside the change record. Built in the core (2026-12-30): `History::apply_unrecorded` (`applyUnrecorded` on the handle) sets, removes and inserts with no step; the studio does not call it yet.
