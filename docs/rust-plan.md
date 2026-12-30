@@ -2,6 +2,8 @@
 
 Goal: Midas becomes a fast native desktop app with the same capabilities as today (auto design system, auto variables, live Play), built on a Rust core.
 
+**Decision (user, 2026-12-30):** the target is full Rust, as FigCraft is built: the UI moves to egui too, so Phase 7 is decided and Phase 5 is no longer gated on a measurement. Play stays real DOM. The phases still go one at a time, with Midas running after each.
+
 ## Target architecture
 
 - **Rust core (native):** document model, commands and undo/redo, paint and stroke geometry, auto design system and variable engines, canvas renderer, scene-to-HTML compiler for Play.
