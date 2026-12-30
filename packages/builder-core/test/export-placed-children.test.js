@@ -25,3 +25,11 @@ test('the export gives a host\'s items what the box gives its own: the owner\'s 
 test('a box that writes nothing on its items draws them as given', () => {
     assert.doesNotMatch(jsxOf('antd-card'), /placed\(/);
 });
+
+test('a Calendar still draws its own grid when the host gives no rows', () => {
+    const template = TEMPLATES.get('antd-calendar'), m = modelFor(template);
+    const rowModels = new Map(['antd-calendar-row', 'antd-day-cell'].map(id => [id, modelFor(TEMPLATES.get(id))]));
+    const composed = id => { const own = rowModels.get(id); return own && { binding: own.binding, variables: own.variables }; };
+    const files = generateComponent(m.template ?? template, m.binding, m.variables, 'Calendar', m.frame, pid => m.created.filter(n => n.parentId === pid), { composed }).files;
+    assert.match(files['Calendar.jsx'] ?? files['Calendar.tsx'], /\?\? calendarRows\}/);
+});

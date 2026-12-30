@@ -164,7 +164,7 @@ export function calendarExportJsx(jsx, template, plan) {
     out = out.replace(/^( {2}const blocked = [^\n]*\n)/m, `$1${stateLines(plan).join('\n')}\n`);
     out = out.replace(/^( {2}return \(\n {4}<)/m, `${rowLines(plan).join('\n')}\n$1`);
     out = out.replaceAll(/onCalendar\?\.\(("[a-zA-Z]+")\)/g, 'move($1)');
-    out = out.replace(/\{rows \?\? \(<>\s*<\/>\)\}/, '{rows ?? calendarRows}');
+    out = out.replace(/\{(rows|placed\(rows, [^\n]*?\}\)\)) \?\? \(<>\s*<\/>\)\}/, '{$1 ?? calendarRows}');
     for (const key of controls) out = out.replace(`{${plan[key].slot.id}}`, controlJsx(template, plan, key));
     return out;
 }
