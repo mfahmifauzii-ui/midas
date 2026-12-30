@@ -65,7 +65,7 @@ test('no class of the docs chrome can meet a published component class (.card, .
 
 test('the sidebar groups related components, groups and members in the order of the Design System', () => {
     const of = (name: string, group?: { name: string; order: number }) => ({ ...comp, name, exportName: name.replace(/ /g, ''), key: name, group, doc: undefined });
-    const info = { ...ctx.info, components: [of('Loose'), of('Tab Pane', { name: 'Tabs', order: 602 }), of('Icon Button', { name: 'Button', order: 1 }), of('Tabs', { name: 'Tabs', order: 600 }), of('Button', { name: 'Button', order: 0 })] };
+    const info = { ...ctx.info, components: [of('Loose'), of('Tab Pane', { name: 'Tabs', order: 602 }), of('Icon Button', { name: 'Button', order: 1 }), of('Tabs', { name: 'Tabs', order: 600 }), of('Button', { name: 'Button', order: 0 }), of('Layout', { name: 'Layout', order: 200 })] };
     const nav = /<nav>([\s\S]*?)<\/nav>/.exec(componentPage({ ...ctx, info } as never, comp as never))![1]!;
     assert.deepEqual([...nav.matchAll(/<h4>(.*?)<\/h4>|data-name="(.*?)"/g)].map(m => m[1] ?? m[2]), ['Button', 'button', 'icon button', 'Layout', 'layout', 'Tabs', 'tabs', 'tab pane', 'Other', 'loose']);
 });
