@@ -178,7 +178,7 @@ A part-migrated editor has two states, and the core's is stale after the first d
 
 | Area | Moved (2026-12-30) | Left |
 |---|---|---|
-| Geometry | pointer gestures (move, resize, rotate, create, line end, arc; `dragMove` and friends), release (default size, instance overrides), path box (`normalizePath`), nudge, align, distribute, flip, rotate 90, frame preset and orientation, paste here, `constrainChildren`, `setFromMatrix` | path point and handle drags and pen, the fill handle (crop rotate), drop and reparent (`applyDrop`, `reorderDrag`), arrow reorder and `reorder` (need `reorder`/`move` in the API), duplicate, paste, group, instantiate, create at centre (layers not yet in the document), agent ops, plugin API, layout engine (derived: unrecorded apply) |
+| Geometry | pointer gestures (move, resize, rotate, create, line end, arc; `dragMove` and friends), release (default size, instance overrides), panel values (`setProperty`: every Design-panel field that goes through it, with `hugText`), path box (`normalizePath`), nudge, align, distribute, flip, rotate 90, frame preset and orientation, paste here, `constrainChildren`, `setFromMatrix` | path point and handle drags and pen, the fill handle (crop rotate), drop and reparent (`applyDrop`, `reorderDrag`), arrow reorder and `reorder` (need `reorder`/`move` in the API), duplicate, paste, group, instantiate, create at centre (layers not yet in the document), agent ops, plugin API, layout engine (derived: unrecorded apply) |
 
 To settle in the core before step 3:
 

@@ -4,6 +4,7 @@
 // pass over a function it did not run. Nothing here re-implements studio logic.
 import fs from 'node:fs';
 import * as core from '@midas/builder-core';
+import { documentWrites } from '../../src/engine/documentWrites.js';
 
 // midas.js is CRLF on disk; the slicer below matches LF-only boundaries.
 const src = fs.readFileSync(new URL('../../src/engine/midas.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -23,6 +24,7 @@ function sliceFunction(name) {
  * that `add` extends and `refresh` rebuilds from the page, so a read that needs a refresh it did not get sees the stale answer, as in the editor.
  */
 export class FakeDoc {
+    static { Object.assign(this.prototype, documentWrites); }
     constructor() {
         this.data = { name: 'file', pageId: 'p1', assets: {}, variables: { collections: [], items: [] }, pages: [{ id: 'p1', name: 'Page 1', nodes: [] }] };
         this.revision = 0;

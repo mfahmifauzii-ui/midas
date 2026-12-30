@@ -122,3 +122,36 @@ test('a layer set from a matrix keeps its flip', () => {
     assert.equal('flipX' in run.nodes[0], false);
     assert.deepEqual(at(run.nodes[0], ['x', 'y', 'rotation']), [7, 9, 0]);
 });
+
+test('a panel value writes the layer, its sizing, its override and its children', () => {
+    const run = gestureReplay([
+        layer('f', { type: 'frame', w: 200, h: 100, sourceId: 's', vars: { w: 'v1' } }),
+        layer('c', { parentId: 'f', x: 10, constraintH: 'right' }),
+        layer('r', { maxW: 120, lockRatio: true, radius: 2 }),
+        layer('t', { type: 'text', text: 'abcd', fontSize: 10, lineHeight: 1.5, autoW: false })
+    ]);
+    const set = (id, prop, value) => { run.state.selection = new Set([id]); run.setProperty(prop, value); };
+    set('f', 'w', '260');
+    assert.deepEqual([run.nodes[0].w, run.nodes[0].layoutSizingH, run.nodes[0].overrides.w, run.nodes[1].x], [260, 'fixed', 260, 70]);
+    assert.equal('vars' in run.nodes[0], false);
+    set('r', 'w', '200');
+    assert.deepEqual([run.nodes[2].w, run.nodes[2].h, run.nodes[2].aspect, run.nodes[2].layoutSizingV], [120, 100, 2, 'fixed']);
+    set('r', 'radius', '8');
+    set('r', 'rTR', '3');
+    assert.deepEqual([run.nodes[2].radius, run.nodes[2].radii], [8, [8, 3, 8, 8]]);
+    set('r', 'radius', '5');
+    assert.deepEqual(run.nodes[2].radii, [5, 5, 5, 5]);
+    set('f', 'padH', '4');
+    set('f', 'maxH', undefined);
+    assert.deepEqual([run.nodes[0].padL, run.nodes[0].padR, 'maxH' in run.nodes[0]], [4, 4, false]);
+    set('t', 'layoutSizingH', 'hug');
+    assert.deepEqual([run.nodes[3].autoW, run.nodes[3].w, run.nodes[3].h], [true, 24, 15]);
+    set('t', 'layoutSizingH', 'fixed');
+    set('t', 'fontSize', '20');
+    assert.equal(run.nodes[3].h, 30);
+    set('t', 'w', '90');
+    assert.deepEqual([run.nodes[3].w, run.nodes[3].h, run.nodes[3].autoW], [90, 30, false]);
+    set('t', 'h', '90');
+    set('t', 'layoutSizingV', 'hug');
+    assert.equal(run.nodes[3].h, 30);
+});

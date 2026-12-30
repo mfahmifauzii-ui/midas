@@ -9,8 +9,8 @@ const studio = () => fs.readFileSync(new URL('../../src/engine/midas.js', import
 
 const FUNCTIONS = ['localMatrix', 'isAutoLayout', 'textModeOf', 'xyForTopLeft', 'setFromMatrix', 'saveOriginals', 'arcLocal', 'snapRotateDelta',
     'constrainChildren', 'normalizePath', 'pointerMove', 'pointerUp', 'dragArc', 'dragLineEnd', 'dragCreate', 'dragMove', 'dragResize', 'dragRotate',
-    'alignSelection', 'distribute', 'flipSelection', 'applyFramePreset'];
-const CONSTS = ['identity', 'multiply', 'inverse', 'point'];
+    'alignSelection', 'distribute', 'flipSelection', 'applyFramePreset', 'setProperty', 'hugText'];
+const CONSTS = ['identity', 'multiply', 'inverse', 'point', 'PAINT_PROPS'];
 
 function cut(src, name) {
     const head = src.indexOf(`\nfunction ${name}(`) + 1;
@@ -62,9 +62,11 @@ export function gestureReplay(nodes, { source = studio(), guarded = true } = {})
         smartSnap: (dx, dy) => ({ dx, dy }), findDropTarget: () => null, applyDrop() {}, reorderDrag() {}, insideNodeBox: () => false, altDuplicate: () => [],
         transaction: (label, fn) => fn(), refusedManaged: () => false, selectedRoots: () => doc.roots([...state.selection]), selected: () => doc.roots([...state.selection]),
         eventPoint: e => ({ x: e.clientX, y: e.clientY }), screenToWorld: (x, y) => ({ x, y }), select: ids => { state.selection = new Set(ids); },
-        layoutText: n => ({ height: n.fontSize * n.lineHeight, lines: [] }), clamp: core.clamp, sizingOf: core.sizingOf, arcParams: core.arcParams,
+        layoutText: n => ({ height: n.fontSize * n.lineHeight, lines: n.text ? [n.text] : [] }), clamp: core.clamp, sizingOf: core.sizingOf, arcParams: core.arcParams,
         normalizeVectorGeometry: (n, sx, sy) => core.normalizeVectorGeometry(raw(n), sx, sy), pathContours: core.pathContours, structuredClone: v => structuredClone(raw(v)),
-        findPreset: key => ({ name: key, w: 390, h: 844 }), FRAME_PRESETS: []
+        findPreset: key => ({ name: key, w: 390, h: 844 }), FRAME_PRESETS: [],
+        hasRadii: core.hasRadii, colSpanPatch: v => v, clampMM: (n, dim, v) => Math.min(Math.max(v, n[dim === 'w' ? 'minW' : 'minH'] ?? -Infinity), n[dim === 'w' ? 'maxW' : 'maxH'] ?? Infinity),
+        setPaint() {}, setStrokeWeight() {}, setStrokeSide() {}, applyLayout() {}, measureCanvas: { getContext: () => ({ measureText: t => ({ width: t.length * 6 }) }) }, fontSpec: () => ''
     };
     const functions = FUNCTIONS.map(name => [name, cut(source, name)]).filter(([, text]) => text);
     const body = `${CONSTS.map(n => cutConst(source, n)).join('\n')}\n${functions.map(([, text]) => text).join('\n')}\nreturn { ${[...CONSTS, ...functions.map(([n]) => n)].join(', ')} };`;

@@ -1,5 +1,5 @@
 // Editing geometry with a real pointer and keyboard: drag, nudge, resize (one and several layers), rotate, draw, align, distribute,
-// flip, and undo back to the file. These writes go through the document (docs/rust-plan.md, 3b). The final layers are written to
+// flip, panel values, and undo back to the file. These writes go through the document (docs/rust-plan.md, 3b). The final layers are written to
 // .artifacts/geometry-edit.json.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -92,6 +92,15 @@ test('pointer and keyboard edits of geometry, and undo back to the file', async 
     await select(page, ['frame', 'a', 'b']);
     await page.evaluate(() => window.midas.actions.distributeH());
     await settle(page, 3);
+
+    await select(page, ['child']);
+    for (const [prop, value] of [['x', '12'], ['y', '14'], ['w', '50'], ['h', '60'], ['rotation', '15']]) {
+        await page.locator(`#inspector input[data-prop="${prop}"]`).first().fill(value);
+        await page.locator(`#inspector input[data-prop="${prop}"]`).first().press('Enter');
+        await settle(page, 3);
+    }
+    const typed = (await layers(page)).find(n => n.name === 'child');
+    assert.deepEqual([typed.x, typed.y, typed.w, typed.h, typed.rotation, typed.sizing], [12, 14, 50, 60, 15, ['fixed', 'fixed']]);
 
     await select(page, []);
     await page.keyboard.press('r');

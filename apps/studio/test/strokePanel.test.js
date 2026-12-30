@@ -57,6 +57,6 @@ test('dash, gap, cap and style never bind: the purge and the allowlist agree', (
 });
 
 test('a designer width edit detaches its binding and records overrides, so sync keeps it', () => {
-    assert.ok(src.includes('delete n.vars[prop]'), 'a literal edit detaches');
-    assert.ok(src.includes('n.overrides[prop] = v'), 'an instance edit overrides the master');
+    assert.ok(src.includes("doc.unset(n, ['vars', prop])"), 'a literal edit detaches');
+    assert.ok(src.includes("doc.set(n, ['overrides', prop], v)"), 'an instance edit overrides the master');
 });

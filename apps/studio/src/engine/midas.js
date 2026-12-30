@@ -13301,9 +13301,9 @@ function setProperty(prop, value, { live = false } = {}) {
         }
         const ow = n.w, oh = n.h;
         if (n.vars?.[prop]) {
-            delete n.vars[prop];
+            doc.unset(n, ['vars', prop]);
             if (!Object.keys(n.vars).length)
-                delete n.vars;
+                doc.unset(n, 'vars');
         }
         if (prop === 'strokeWidth') {
             setStrokeWeight(n, v);
@@ -13322,74 +13322,75 @@ function setProperty(prop, value, { live = false } = {}) {
         if (['rTL', 'rTR', 'rBR', 'rBL'].includes(prop)) {
             if (!hasRadii(n)) {
                 const r0 = n.radius || 0;
-                n.radii = [r0, r0, r0, r0];
+                doc.set(n, 'radii', [r0, r0, r0, r0]);
             }
-            n.radii = [...n.radii];
-            n.radii[{ rTL: 0, rTR: 1, rBR: 2, rBL: 3 }[prop]] = v;
+            doc.set(n, 'radii', [...n.radii]);
+            doc.set(n, ['radii', { rTL: 0, rTR: 1, rBR: 2, rBL: 3 }[prop]], v);
             doc.touch(n, { keys: [prop] });
             continue;
         }
         if (prop === 'radius' && hasRadii(n))
-            n.radii = [v, v, v, v];
+            doc.set(n, 'radii', [v, v, v, v]);
         if (n.lockRatio && (prop === 'w' || prop === 'h') && ow > 0 && oh > 0) {
-            n.aspect = n.aspect > 0 ? n.aspect : ow / oh;
+            doc.set(n, 'aspect', n.aspect > 0 ? n.aspect : ow / oh);
             if (prop === 'w') {
-                n.h = Math.max(.1, +(oh * v / ow).toFixed(3));
-                n.layoutSizingV = 'fixed';
+                doc.set(n, 'h', Math.max(.1, +(oh * v / ow).toFixed(3)));
+                doc.set(n, 'layoutSizingV', 'fixed');
             }
             else {
-                n.w = Math.max(.1, +(ow * v / oh).toFixed(3));
-                n.layoutSizingH = 'fixed';
+                doc.set(n, 'w', Math.max(.1, +(ow * v / oh).toFixed(3)));
+                doc.set(n, 'layoutSizingH', 'fixed');
                 if (n.type === 'text')
-                    n.autoW = false;
+                    doc.set(n, 'autoW', false);
             }
         }
         if (prop === 'padH') {
-            n.padL = v;
-            n.padR = v;
+            doc.set(n, 'padL', v);
+            doc.set(n, 'padR', v);
         }
         else if (prop === 'padV') {
-            n.padT = v;
-            n.padB = v;
+            doc.set(n, 'padT', v);
+            doc.set(n, 'padB', v);
         }
         else if (v === undefined)
-            delete n[prop];
+            doc.unset(n, prop);
         else
-            n[prop] = v;
+            doc.set(n, prop, v);
         if (prop === 'w')
-            n.layoutSizingH = 'fixed';
+            doc.set(n, 'layoutSizingH', 'fixed');
         if (prop === 'h')
-            n.layoutSizingV = 'fixed';
+            doc.set(n, 'layoutSizingV', 'fixed');
         if (['w', 'h', 'minW', 'maxW', 'minH', 'maxH'].includes(prop)) {
-            n.w = clampMM(n, 'w', n.w);
-            n.h = clampMM(n, 'h', n.h);
+            doc.set(n, 'w', clampMM(n, 'w', n.w));
+            doc.set(n, 'h', clampMM(n, 'h', n.h));
         }
         if (n.type === 'text' && prop === 'layoutSizingH') {
-            n.autoW = v === 'hug';
+            doc.set(n, 'autoW', v === 'hug');
             if (n.autoW)
                 hugText(n);
         }
         if (n.type === 'text' && prop === 'layoutSizingV' && v === 'hug' && !n.autoW)
-            n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+            doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
         if (n.sourceId) {
-            n.overrides ||= {};
-            n.overrides[prop] = v;
+            if (!n.overrides)
+                doc.set(n, 'overrides', {});
+            doc.set(n, ['overrides', prop], v);
         }
         if (prop === 'w' || prop === 'h')
             constrainChildren(n, ow, oh);
         if (n.type === 'text' && prop === 'w')
-            n.autoW = false;
+            doc.set(n, 'autoW', false);
         if (n.type === 'text' && prop === 'h')
-            n.autoW = false;
+            doc.set(n, 'autoW', false);
         if (n.type === 'text' && prop === 'w' && textModeOf(n) === 'auto-h')
-            n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+            doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
         if (n.type === 'text' && ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'fontStyle', 'textCase', 'maxLines', 'textList', 'textTruncate', 'textWrap'].includes(prop)) {
             if (n.autoW)
                 hugText(n);
             else if (textModeOf(n) === 'auto-h' || prop === 'maxLines' || prop === 'textTruncate')
-                n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+                doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
             else
-                n.h = Math.max(n.h, layoutText(n).height);
+                doc.set(n, 'h', Math.max(n.h, layoutText(n).height));
         }
         if (['layout', 'gap', 'padding', 'layoutAlign'].includes(prop))
             applyLayout(n);
@@ -15980,8 +15981,8 @@ function hugText(n) {
     ctx.font = fontSpec(n);
     ctx.letterSpacing = `${n.letterSpacing || 0}px`;
     // The box is the text width as measured, not rounded: Play sizes the same text by its own width.
-    n.w = Math.max(1, Math.max(0, ...l.lines.map(t => ctx.measureText(t).width)));
-    n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, l.height));
+    doc.set(n, 'w', Math.max(1, Math.max(0, ...l.lines.map(t => ctx.measureText(t).width))));
+    doc.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, l.height)));
 }
 function startPendingText(x, y, parentId, fill) {
     finishText();
