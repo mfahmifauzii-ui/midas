@@ -3,7 +3,7 @@
 import { componentNameOf, generateComponent } from '../behavior-engine/codegen.js';
 import { TEMPLATES } from '../behavior-engine/registry.js';
 import { DESIGN_SYSTEM_PAGES } from '../behavior-engine/design-system-pages.js';
-import { SCENE_STARTS, SCENES } from './sample-scenes.js';
+import { SCENARIOS, SCENE_STARTS, SCENES } from './sample-scenes.js';
 import { kebabCase } from './screen.js';
 
 /**
@@ -151,6 +151,14 @@ export function sampleDataOf(name, source, published = new Set()) {
     return out;
 }
 
+/** The named cases of a component, without what the library did not publish. */
+export function examplesOf(name, published = new Set()) {
+    return (SCENARIOS[name] ?? []).flatMap(({ title, text, props }) => {
+        const kept = publishedOnly(props, published);
+        return kept ? [{ title, text, props: kept }] : [];
+    });
+}
+
 /** The group of related components a template is in (the Design System's pages), and its place among all of them. */
 function groupOf(template) {
     const page = DESIGN_SYSTEM_PAGES.findIndex(([, ids]) => ids.includes(template.id));
@@ -207,8 +215,9 @@ export function templateComponents(published, publishedVariables) {
         }
         const source = b.files[`${b.name}.tsx`];
         files[`dist/templates/${b.name}.d.ts`] = declarationOf(source);
-        const samples = sampleDataOf(b.name, source, new Set([...built.values()].map(x => x.name)));
-        components.set(key, { exportName: b.name, group: groupOf(b.template), exports: [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), props: [...propsOf(b.template, source).filter(p => !samples.some(s => s.name === p.name)).map(p => (STARTS[b.name]?.[p.name] === undefined ? p : { ...p, start: STARTS[b.name][p.name] })), ...samples] });
+        const published = new Set([...built.values()].map(x => x.name));
+        const samples = sampleDataOf(b.name, source, published);
+        components.set(key, { exportName: b.name, group: groupOf(b.template), examples: examplesOf(b.name, published), exports: [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1]), props: [...propsOf(b.template, source).filter(p => !samples.some(s => s.name === p.name)).map(p => (STARTS[b.name]?.[p.name] === undefined ? p : { ...p, start: STARTS[b.name][p.name] })), ...samples] });
     }
     return { components, files, css: css.join('\n'), issues };
 }

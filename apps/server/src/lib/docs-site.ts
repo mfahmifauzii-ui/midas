@@ -231,14 +231,14 @@ function jsxOf(exportName: string, props: Prop[], item: Record<string, unknown>)
 }
 
 /** Every component a preview of `exportName` renders: itself and the elements of its sample content. */
-function importsOf(exportName: string, props: Prop[]): string[] {
+function importsOf(exportName: string, values: unknown[]): string {
     const names = new Set([exportName]);
     const walk = (v: unknown) => {
         if (isElement(v)) names.add(v.$);
         if (v && typeof v === 'object') Object.values(v).forEach(walk);
     };
-    props.forEach(p => walk(p.demo));
-    return [...names];
+    values.forEach(walk);
+    return [...names].join(', ');
 }
 
 /** Components wide enough to take the whole row in the playground; their controls go under the preview. */
@@ -262,11 +262,13 @@ export function componentPage(c: DocsContext, comp: Component): string {
 <div class="d-stage${stretch}" id="stage" data-theme="light"></div><div class="d-src" id="code">${head('TSX')}<div></div></div></div>
 ${controls ? '<div class="d-controls"><p>Controls <button class="d-copy d-reset" type="button" id="reset">Reset</button></p><div id="controls"></div></div>' : ''}</div>
 <noscript><p class="d-warn">The live preview needs JavaScript.</p></noscript>`;
-    const demos = demosOf(props);
+    const [basic, ...variants] = demosOf(props);
+    const cases = (comp.examples ?? []).map(e => ({ id: `case-${slugify(e.title)}`, title: e.title, text: e.text, items: [e.props], named: true }));
+    const demos: (Demo & { named?: boolean })[] = [basic!, ...cases, ...variants];
     const sample = props.filter(p => p.demo !== undefined);
     const fixed = sample.filter(p => p.name !== 'children').map(p => attrOf(p.name, p.demo));
     const inner = sample.find(p => p.name === 'children')?.demo;
-    const imports = `import { ${importsOf(comp.exportName, props).join(', ')} } from '${pkgOf(c)}';`;
+    const imports = `import { ${importsOf(comp.exportName, props.map(p => p.demo))} } from '${pkgOf(c)}';`;
     const meta = { exportName: comp.exportName, imports, fixed, inner: inner === undefined ? '' : [inner].flat().map(x => (isElement(x) ? elementOf(x) : String(x))).join('\n'), demos: demos.map(x => ({ id: x.id, items: x.items })), props: props.map(p => ({ name: p.name, type: p.type, values: p.type === 'enum' ? Object.values(p.values ?? {}) : undefined, def: p.def, demo: p.demo, start: p.start })) };
     const script = `<script id="meta" type="application/json">${JSON.stringify(meta).replace(/</g, '\\u003c')}</script>
 <script src="/docs/${c.slug}/_/preview.js?v=${c.seq}"></script>
@@ -300,7 +302,7 @@ var nums=s.split('\\n').map(function(_,i){return i+1}).join('\\n');
 document.querySelector('#code>div:last-child').innerHTML='<pre><span class="d-ln" aria-hidden="true">'+nums+'</span><code>'+esc(s).replace(/"[^"\\n]*"|'[^'\\n]*'/g,'<span class="t-s">$&</span>').replace(/(&lt;\\/?)([A-Z]\\w*)/g,'$1<span class="t-t">$2</span>')+'</code></pre>'}
 draw()})()</script>`;
     const examples = `<h2 id="examples">Examples</h2>
-${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show${stretch}" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre(x.items.map(i => jsxOf(comp.exportName, props, i)).join('\n'))}</div></div></section>`).join('')}`;
+${demos.map(x => `<section id="demo-${x.id}" class="d-demo"><h3>${esc(x.title)}</h3><p class="d-sub">${esc(x.text)}</p><div class="d-box"><div class="d-tabs" role="tablist"><button type="button" role="tab" data-tab="preview" aria-selected="true">Preview</button><button type="button" role="tab" data-tab="code" aria-selected="false">Code</button></div><div class="d-show${stretch}" data-theme="light"></div><div class="d-src" hidden>${head('TSX')}${pre((x.named ? `import { ${importsOf(comp.exportName, x.items)} } from '${pkgOf(c)}';\n\n` : '') + x.items.map(i => jsxOf(comp.exportName, props, i)).join('\n'))}</div></div></section>`).join('')}`;
     const toc = `<aside class="d-toc" aria-label="On this page"><b>On this page</b><a href="#playground">Playground</a><a href="#examples">Examples</a>${demos.map(x => `<a class="d-sec" href="#demo-${x.id}">${esc(x.title)}</a>`).join('')}<a href="#api">Props</a>${d?.a11y?.length ? '<a href="#a11y">Accessibility</a>' : ''}</aside>`;
     const body = `<div class="d-page"><div>${d?.category || comp.group ? `<span class="d-pill">${esc(d?.category || comp.group!.name)}</span>` : ''}${comp.interactive ? '<span class="d-pill">Interactive</span>' : ''}${d?.status ? `<span class="d-pill">${esc(d.status)}</span>` : ''}<h1>${esc(comp.name)}</h1>
 ${d?.description ? `<p class="d-lead">${esc(d.description)}</p>` : ''}

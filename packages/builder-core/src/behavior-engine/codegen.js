@@ -3117,7 +3117,8 @@ function timePanelRules(template) {
  */
 function boxSelector(template, key) {
     const holds = (template.slots ?? []).some(slot => slot.holds !== 'image' && boxesOf(slot).includes(key)) && template.anatomy.some(s => s.id === key && s.parent === undefined);
-    return `${holds ? ' >' : ''} .${template.id}-${key}`;
+    // The export wraps a <form>'s boxes in a fieldset (form-export.js); forms do not nest, so a descendant selector stays its own.
+    return `${holds && !template.form ? ' >' : ''} .${template.id}-${key}`;
 }
 
 /**

@@ -89,3 +89,47 @@ export const SCENE_STARTS = {
     Profile: { showAvatar: true },
     CardMeta: { hasAvatar: true },
 };
+
+// ---- named cases (as antd names its examples by the job, not by the prop)
+const submit = (label, extra = {}) => el('Button', { label, variant: 'solid', color: 'primary', htmlType: 'submit', ...extra });
+const tag = (label, color) => el('Tag', { label, color });
+const person = (key, name, email, status, role) => ({ key, name, email, status: tag(status, status === 'Active' ? 'success' : 'neutral'), role, action: el('Link', { label: 'Edit' }) });
+const people = [person(1, 'Olivia Rhye', 'olivia@example.com', 'Active', 'Product Designer'), person(2, 'Phoenix Baker', 'phoenix@example.com', 'Inactive', 'Product Manager'), person(3, 'Lana Steiner', 'lana@example.com', 'Active', 'Frontend Developer')];
+const peopleColumns = [{ title: 'Name', dataIndex: 'name' }, { title: 'Email', dataIndex: 'email' }, { title: 'Status', dataIndex: 'status' }, { title: 'Role', dataIndex: 'role' }, { title: 'Action', dataIndex: 'action' }];
+const peopleTable = extra => ({ style: full, columns: peopleColumns, dataSource: people, ...extra });
+const login = [field('Email', input('ada@example.com'), { required: true }), field('Password', input('Your password', { kind: 'password' }), { required: true })];
+const scenario = (title, text, props) => ({ title, text, props });
+
+export const SCENARIOS = {
+    Form: [
+        scenario('Login', 'Two fields, a remember-me box and one button.', { style: { width: 320 }, children: [...login, el('Checkbox', { label: 'Remember me', checked: true })], actions: submit('Sign in') }),
+        scenario('Inline', 'Fields side by side, for a toolbar or a header.', { layout: 'inline', style: full, children: [field('Email', input('ada@example.com'), { style: { width: 220 } }), field('City', input('Bandung'), { style: { width: 180 } }), field('\u00a0', submit('Subscribe'), { style: { width: 'auto' } })] }),
+        scenario('Horizontal', 'Labels beside the controls.', { layout: 'horizontal', style: { width: 480 }, children: signUp, actions: [submit('Register'), plain('Reset')] }),
+    ],
+    Table: [
+        scenario('Members', 'Status as tags and a link to act on each row.', peopleTable()),
+        scenario('Selection and pages', 'Rows are picked with checkboxes; the list is paged.', peopleTable({ rowSelection: {}, pagination: { pageSize: 2 } })),
+        scenario('Loading', 'While the data is on its way.', peopleTable({ loading: true })),
+    ],
+    Card: [
+        scenario('Figure', 'A number with its title.', { header: false, style: { width: 260 }, body: el('Statistic', { title: 'Monthly revenue', value: '48200', hasPrefix: true, prefixText: '$' }) }),
+        scenario('Person', 'Who it is, with what can be done.', { header: false, actions: true, style: { width: 320 }, body: el('CardMeta', { title: 'Ada Lovelace', description: 'Product designer', avatar: avatar('A') }), action1: el('Button', { label: 'Message', variant: 'text' }), action2: el('Button', { label: 'Call', variant: 'text' }), action3: el('Button', { label: 'Profile', variant: 'text' }) }),
+        scenario('Loading', 'The body waits for its data.', { title: 'Report', loading: true, skeleton: el('Skeleton', { type: 'paragraph', style: full }), style: { width: 320 } }),
+    ],
+    Layout: [
+        scenario('Top navigation', 'No sider: the header carries the menu.', { hasSider: false, style: full, header: el('Menu', { mode: 'horizontal', items: ['Home', 'Products', 'Pricing'].map(label => ({ key: label, label })) }), content: el('Content', { style: full, children: stats }), footer: el('Footer', { style: full, children: 'Midas © 2026' }) }),
+    ],
+    Input: [
+        scenario('With affixes', 'What the value always carries is written beside it.', { hasPrefix: true, prefixText: 'https://', hasSuffix: true, suffixText: '.com', placeholder: 'midas', style: { width: 320 } }),
+        scenario('Counted', 'A limit the writer can see.', { showCount: true, maxLength: 40, placeholder: 'Project name', style: { width: 320 } }),
+        scenario('Error', 'The status colours the field.', { status: 'error', value: 'ada@', style: { width: 320 } }),
+    ],
+    Alert: [
+        scenario('With an action', 'A message that can be acted on.', { type: 'warning', label: 'Your trial ends in 3 days', description: true, descriptionText: 'Upgrade to keep your projects.', action: true, closable: true, children: plain('Upgrade'), style: { width: 480 } }),
+        scenario('Banner', 'Across the top of a page.', { banner: true, type: 'info', label: 'Maintenance tonight at 22:00', closable: true, style: full }),
+    ],
+    Dialog: [
+        scenario('Confirm a delete', 'Says what is lost before it happens.', { type: 'warning', title: 'Delete this project?', descriptionText: 'Its files are removed and cannot be restored.', okText: 'Delete' }),
+        scenario('Done', 'Says it worked.', { type: 'success', title: 'Invite sent', descriptionText: 'They will get an email in a minute.', okText: 'Got it' }),
+    ],
+};
