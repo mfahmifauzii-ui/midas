@@ -184,9 +184,9 @@ A part-migrated editor has two states, and the core's is stale after the first d
 | Style | fills, gradient stops (picker and canvas handles), reverse, rotate, pattern/crop/video/image fill, stroke paint, `toggleStroke`, sides and weight, effects, corners, selection colors, `setPaint` | the measured natural size (`noteNaturalSize`, derived), image assets (document-level) |
 | Components | create component, slots, component properties and their defaults, variants, instance swap, detach, reset and push overrides, override marking, master-to-instance sync and constraint layout, instance behavior writes, masks, rename, hide, lock, change kind | builder-core functions that write layers inside the sync (`applyBindTokens`, anatomy and syncs of the box templates), Generate Design System, Figma import and library snapshots |
 | Prototype | every interaction edit and the scroll behavior | flow start and frame overlay settings written by builder-core plans |
-| Pages, guides | | page add, delete, duplicate, rename and move, guides (page lists, need a page-level command) |
+| Pages, guides | (2026-12-31) page add, delete, duplicate, rename, move and switch (`addPage`, `removePage`, `arrangePages`), ruler guides | the temporary page switches that read another page (view state), library and thumbnail pages (never saved), Figma import pages |
 
-Checked in a browser after the last change (2026-12-30): 33 tests of 19 editing files, 32 pass in one run; the `bind-fixes` spinner size check failed once by measuring the turning spinner's box and passes alone. `structure-edit` and `style-edit` give the same layers as the pre-migration `midas.js` (07b388a1). Undo still works from the snapshot history; the writes do not yet build an inverse.
+Checked in a browser after the last change (2026-12-30): 33 tests of 19 editing files, 32 pass in one run; the `bind-fixes` spinner size check failed once by measuring the turning spinner's box and passes alone. `structure-edit` and `style-edit` give the same layers as the pre-migration `midas.js` (07b388a1). Pages and guides (2026-12-31): `test/pageWrites` and `test/browser/page-edit` pass. Undo still works from the snapshot history; the writes do not yet build an inverse.
 
 To settle in the core before step 3:
 

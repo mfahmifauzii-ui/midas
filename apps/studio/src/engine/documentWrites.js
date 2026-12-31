@@ -42,6 +42,18 @@ export const documentWrites = {
         for (const key of Object.keys(draft)) if (!(key in target) || draft[key] !== target[key]) this.set(target, key, draft[key]);
         return result;
     },
+    // The page list (the core's `insert`, `delete`, `reorder` of the pages). A page's own members are written by `set`.
+    addPage(page, at = this.data.pages.length) {
+        this.data.pages.splice(at, 0, page);
+    },
+    removePage(page) {
+        const at = this.data.pages.indexOf(page);
+        if (at >= 0) this.data.pages.splice(at, 1);
+    },
+    /** The same pages in another order. */
+    arrangePages(pages) {
+        this.data.pages.splice(0, this.data.pages.length, ...pages);
+    },
     // The layer order and the layers of a page (the core's `reorder`, `insert`, `delete`, `move`). None of these rebuilds the
     // document's indexes: the caller does (`refresh`), as it did when it wrote the list itself. `add` and `remove` are the
     // document's own.

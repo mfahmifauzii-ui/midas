@@ -5584,7 +5584,7 @@ document.addEventListener('change', e => {
 
 // ===== ruler guides =====
 const RULER = 17;
-function pageGuides() { return doc.page.guides ||= []; }
+function pageGuides() { return doc.page.guides || []; }
 // A guide is either page-level (absolute world value) or bound to a frame
 // (frameId + offset from the frame's top-left): bound guides move with the frame.
 function guideHostBox(gd) { return gd.frameId && doc.get(gd.frameId) ? doc.world(gd.frameId).box : null; }
@@ -7659,7 +7659,7 @@ class DocumentModel {
         this.page.nodes = this.nodes.filter(n => !all.has(n.id));
         // Guides bound to a removed frame are its children: they go with it.
         if (this.page.guides)
-            this.page.guides = pruneGuides(this.page.guides, all);
+            this.set(this.page, 'guides', pruneGuides(this.page.guides, all));
         this.refresh();
     }
     scene() {
@@ -10427,7 +10427,7 @@ function switchPage(id) {
     hideReturnBar(); // the shortcut only lives on the page it was made for
     finishText();
     state.pageViews.set(doc.page.id, { camera: { ...state.camera }, selection: [...state.selection] });
-    doc.data.pageId = id;
+    doc.set(doc.data, 'pageId', id);
     doc.refresh();
     syncComponents(true); // instances that were imported or edited elsewhere get their layers when the page opens
     state.selection.clear();
@@ -10477,7 +10477,7 @@ function renderPages() {
     $('#page-list').innerHTML = out.join('') || '<div class="empty-state" style="padding:14px">No pages yet.</div>';
 }
 function movePage(srcIds, targetId, mode) {
-    const pages = doc.data.pages, ids = String(srcIds).split(',').filter(Boolean);
+    const pages = [...doc.data.pages], ids = String(srcIds).split(',').filter(Boolean);
     const isDescendantOf = (id, of) => {
         let c = pages.find(p => p.id === id);
         while (c && c.parentId) {
@@ -10499,13 +10499,14 @@ function movePage(srcIds, targetId, mode) {
             pages.splice(pages.indexOf(p), 1);
         const t = targetId && pages.find(p => p.id === targetId);
         if (!t) {
-            for (const b of blocks) { b[0].parentId = null; pages.push(...b); }
+            for (const b of blocks) { doc.set(b[0], 'parentId', null); pages.push(...b); }
+            doc.arrangePages(pages);
             return;
         }
         let at;
         if (mode === 'into' && !pageHasNodes(t)) {
             for (const b of blocks)
-                b[0].parentId = t.id;
+                doc.set(b[0], 'parentId', t.id);
             state.expandedPages.add(t.id);
             at = pages.indexOf(t) + 1;
             while (pages[at] && isDescendantOf(pages[at].id, t.id))
@@ -10513,7 +10514,7 @@ function movePage(srcIds, targetId, mode) {
         }
         else {
             for (const b of blocks)
-                b[0].parentId = t.parentId || null;
+                doc.set(b[0], 'parentId', t.parentId || null);
             at = pages.indexOf(t);
             if (mode === 'after') {
                 at++;
@@ -10522,6 +10523,7 @@ function movePage(srcIds, targetId, mode) {
             }
         }
         pages.splice(at, 0, ...blocks.flat());
+        doc.arrangePages(pages);
         state.pageSel = new Set();
     });
 }
@@ -10533,7 +10535,7 @@ function renamePageInline(id) {
     const el = row?.querySelector('.page-name') || row;
     if (!el)
         return;
-    inlineRename(el, p.name, name => transaction('Rename page', () => { p.name = name; }));
+    inlineRename(el, p.name, name => transaction('Rename page', () => { doc.set(p, 'name', name); }));
 }
 // Layer icon for vectors: a miniature of the real shape, scaled to fit a 13px box (like Figma).
 function vectorThumb(n) {
@@ -13425,7 +13427,7 @@ function cloneNodes(roots, offset = 20, asInstance = false, report = []) {
         }
         // Frame-bound guides are children of the frame: copies get their own.
         if (!asInstance)
-            pageGuides().push(...clonedGuides(pageGuides(), map, uid));
+            doc.set(doc.page, 'guides', [...pageGuides(), ...clonedGuides(pageGuides(), map, uid)]);
     }
     if (!asInstance)
         for (const r of results) {
@@ -15105,7 +15107,7 @@ function pointerDown(e) {
                 // Starts page-level; pointerMove binds it to a frame when the drag
                 // enters one, and pointerUp settles where it was dropped.
                 gd = { id: uid(), axis, value: Math.round(axis === 'x' ? w.x : w.y) };
-                pageGuides().push(gd);
+                doc.set(doc.page, 'guides', [...pageGuides(), gd]);
             }
             state.gesture = { kind: 'guide', id: gd.id, p };
             overlay.style.cursor = gd.axis === 'x' ? 'col-resize' : 'row-resize';
@@ -15510,7 +15512,7 @@ function pointerMove(e) {
             const raw = snapGuide(gd.axis, gd.axis === 'x' ? w.x : w.y);
             // Live rebind: inside a frame the guide becomes that frame's child
             // (drawn only in there, following it); outside it is page-level again.
-            applyGuideHost(gd, frameHostAt(w), raw);
+            doc.mutate(gd, draft => applyGuideHost(draft, frameHostAt(w), raw));
             g.p = p;
         }
         changed({ ui: false });
@@ -15847,10 +15849,10 @@ function pointerUp(e) {
     if (g.kind === 'guide') {
         const gd = pageGuides().find(x => x.id === g.id), q = eventPoint(e);
         if (gd && (gd.axis === 'x' ? q.x < RULER : q.y < RULER))
-            doc.page.guides = pageGuides().filter(x => x.id !== g.id);
+            doc.set(doc.page, 'guides', pageGuides().filter(x => x.id !== g.id));
         else if (gd)
             // Dropped inside a frame: the guide stays bound to it as its child.
-            applyGuideHost(gd, frameHostAt(screenToWorld(q.x, q.y)), guideValue(gd));
+            doc.mutate(gd, draft => applyGuideHost(draft, frameHostAt(screenToWorld(q.x, q.y)), guideValue(gd)));
         changed({ commit: true });
         overlay.style.cursor = toolCursor();
         return;
@@ -16469,8 +16471,8 @@ function addPage() {
         const under = id => { for (let c = doc.data.pages.find(x => x.id === id); c && c.parentId; c = doc.data.pages.find(x => x.id === c.parentId)) if (c.parentId === cur.id) return true; return false; };
         while (cur && doc.data.pages[at] && under(doc.data.pages[at].id))
             at++;
-        doc.data.pages.splice(at, 0, p);
-        doc.data.pageId = p.id;
+        doc.addPage(p, at);
+        doc.set(doc.data, 'pageId', p.id);
         doc.refresh();
         state.selection.clear();
         fit();
@@ -16497,8 +16499,8 @@ function duplicatePage(id) {
         const under = pid => { for (let c = doc.data.pages.find(x => x.id === pid); c && c.parentId; c = doc.data.pages.find(x => x.id === c.parentId)) if (c.parentId === src.id) return true; return false; };
         while (doc.data.pages[at] && under(doc.data.pages[at].id))
             at++;
-        doc.data.pages.splice(at, 0, p);
-        doc.data.pageId = p.id;
+        doc.addPage(p, at);
+        doc.set(doc.data, 'pageId', p.id);
         doc.refresh();
         state.selection.clear();
         fit();
@@ -16524,10 +16526,10 @@ async function deletePage(id) {
         const i = doc.data.pages.indexOf(p);
         for (const c of doc.data.pages)
             if (c.parentId === p.id)
-                c.parentId = p.parentId || null;
-        doc.data.pages.splice(i, 1);
+                doc.set(c, 'parentId', p.parentId || null);
+        doc.removePage(p);
         if (doc.data.pageId === p.id)
-            doc.data.pageId = (doc.data.pages[i] || doc.data.pages[i - 1] || doc.data.pages[0]).id;
+            doc.set(doc.data, 'pageId', (doc.data.pages[i] || doc.data.pages[i - 1] || doc.data.pages[0]).id);
         doc.refresh();
         state.selection.clear();
         fit();
@@ -16578,8 +16580,8 @@ function newFile() { libNew('blank'); }
 function stressTest() {
     transaction('Generate rendering stress test', () => {
         const p = { id: uid(), name: 'GPU stress test · 5,000 shapes', nodes: [] };
-        doc.data.pages.push(p);
-        doc.data.pageId = p.id;
+        doc.addPage(p);
+        doc.set(doc.data, 'pageId', p.id);
         doc.refresh();
         for (let i = 0; i < 5000; i++) {
             const x = (i % 100) * 30, y = Math.floor(i / 100) * 30;
@@ -18036,9 +18038,9 @@ function importIcons() {
         transaction('Import icons', () => {
             Object.assign(doc.data.assets, assets);
             if (existing)
-                existing.nodes = page.nodes;
+                doc.set(existing, 'nodes', page.nodes);
             else
-                doc.data.pages.push(page);
+                doc.addPage(page);
             doc.refresh();
         });
         switchPage((existing || page).id);

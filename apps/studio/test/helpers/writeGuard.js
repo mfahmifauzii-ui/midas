@@ -59,6 +59,9 @@ export const guardedWrites = {
     mutate(target, change) {
         return documentWrites.mutate.call(this, raw(target), change);
     },
+    addPage(page, at) { documentWrites.addPage.call({ data: raw(this.data) }, raw(page), at); },
+    removePage(page) { documentWrites.removePage.call({ data: raw(this.data) }, raw(page)); },
+    arrangePages(pages) { documentWrites.arrangePages.call({ data: raw(this.data) }, pages.map(raw)); },
     // A page's list holds the guarded layers, so these look them up by their guards in the list under the page's own.
     reorder(layer, index, page = this.page) { documentWrites.reorder(guard(layer), index, raw(page)); },
     place(layers, at, page = this.page) { documentWrites.place(layers.map(guard), at, raw(page)); },
