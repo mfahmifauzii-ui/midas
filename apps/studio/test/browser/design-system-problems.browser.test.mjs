@@ -1,5 +1,4 @@
-// Generate Design System on an empty file counts no problem of its own making: the three left are the Form Item's required Control,
-// which the designer fills (master, demo, example). The number in the toast is what the document check finds once it is drawn.
+// Generate Design System on an empty file leaves no problem: the toast names none, and the document check finds none once it is drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -12,7 +11,7 @@ const FILE = {
     pages: [{ id: 'p1', name: 'Page 1', nodes: [{ id: 'f', type: 'frame', name: 'f', parentId: null, x: 0, y: 0, w: 300, h: 200 }] }]
 };
 
-test('generate counts no problem of its own making', { timeout: 500000 }, async t => {
+test('generate leaves no problem', { timeout: 500000 }, async t => {
     const stop = await ensureDevServers();
     t.after(stop);
     const browser = await launchBrowser();
@@ -24,10 +23,10 @@ test('generate counts no problem of its own making', { timeout: 500000 }, async 
     await page.getByRole('button', { name: 'Components' }).first().click();
     await settle(page, 4);
     await page.locator('[data-generate-design-system]').click();
-    await page.getByText(/masters created.*, 3 problems\./).first().waitFor({ timeout: 400000 });
+    await page.getByText(/masters created \(\d+ already present\), 0 problems\./).first().waitFor({ timeout: 400000 });
     await settle(page, 30);
     const data = await page.evaluate(() => JSON.parse(JSON.stringify(window.midas.doc.data)));
     const found = diagnoseDocument(data).filter(f => f.severity === 'error' || f.severity === 'warning');
-    assert.deepEqual(found.map(f => f.code), ['slot-below-min', 'slot-below-min', 'slot-below-min']);
+    assert.deepEqual(found.map(f => f.code), []);
     assert.deepEqual(errors, []);
 });
