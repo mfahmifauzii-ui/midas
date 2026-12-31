@@ -147,7 +147,7 @@ const FUNCTIONS = [
  * Compiles the functions against a fresh fake document. Returns the document, the toasts and every function by name.
  * @param {Record<string, unknown>} [extra] more stubs, by name
  */
-export function studioReplay(extra = {}, { guarded = false } = {}) {
+export function studioReplay(extra = {}, { guarded = false, place = false } = {}) {
     const doc = new FakeDoc({ guarded });
     const toasts = [];
     const stubs = {
@@ -171,7 +171,14 @@ export function studioReplay(extra = {}, { guarded = false } = {}) {
         _kidsMap: { get: id => doc.data.pages.flatMap(p => p.nodes).filter(n => n.parentId === id) },
         FP: { open: false, target: 'fill' }, DESIGN_SYSTEM_LABEL: 'Generate Design System', transaction: (label, fn) => fn(), transactionDepth: 0, failedPages: new Set(), refreshUI: () => {}, history: { cancelled: 0, cancel() { this.cancelled++; } }, ...extra,
     };
-    const body = `with (S) {\n${FUNCTIONS.filter(name => !(name in stubs)).map(sliceFunction).join('\n')}\nreturn { ${FUNCTIONS.filter(name => !(name in stubs)).join(', ')} };\n}`;
+    // `place`: the real placement functions instead of the Divider stub, with the editor state they read.
+    const functions = place ? [...FUNCTIONS, 'instantiate', 'cloneNodes', 'duplicateName', 'nextLayerName', 'newLayerName', 'parentSetOf', 'spreadSections', 'writeVarMode', 'subtreeOf'] : FUNCTIONS;
+    if (place) {
+        delete stubs.instantiate;
+        delete stubs.writeVarMode;
+        Object.assign(stubs, { state: { selection: new Set(), expanded: new Set(), camera: { x: 0, y: 0, z: 1 } }, screenToWorld: () => ({ x: 0, y: 0 }), area: { clientWidth: 1000, clientHeight: 800 }, select: () => {}, freshInstanceIds: new Set(), pageGuides: () => [], clonedGuides: () => [], point: (m, x, y) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] }), subtreeFrom: (ix, id) => { const layers = doc.data.pages.flatMap(p => p.nodes), out = layers.filter(n => n.id === id); for (let i = 0; i < out.length; i++) out.push(...layers.filter(n => n.parentId === out[i].id)); return out; }, _nodeMap: { get: id => doc.data.pages.flatMap(p => p.nodes).find(n => n.id === id) }, planCopiedInteractions: core.planCopiedInteractions, ...extra });
+    }
+    const body = `with (S) {\n${functions.filter(name => !(name in stubs)).map(sliceFunction).join('\n')}\nreturn { ${functions.filter(name => !(name in stubs)).join(', ')} };\n}`;
     const scope = new Proxy(stubs, { has: (target, key) => typeof key === 'string' && key in target, get: (target, key) => (key === Symbol.unscopables ? undefined : target[key]) });
     const fns = new Function('S', body)(scope);
     return { doc, toasts, stubs, ...fns };
@@ -186,6 +193,8 @@ export function generatedDesignSystem(options) {
     const counts = { variables: 0, icons: 0, iconsPresent: 0, created: 0, present: 0, problems: 0 };
     counts.variables += core.applyBasePlan(replay.varStore(), core.planFromSnapshot(core.BASE_SNAPSHOT), replay.stubs.uid).items;
     replay.onPage(page.id, () => replay.buildDesignSystemPage(counts));
+    // As runDesignSystem: each section on its component's own page.
+    if (options?.place) replay.spreadSections(page);
     doc.set(doc.data, 'pageId', page.id);
     doc.refresh();
     return { ...replay, page, counts };
