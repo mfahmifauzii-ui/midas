@@ -192,3 +192,17 @@ test('fill, stroke paint, effect and corner commands write through the document'
     run.editFill(0, 'opacity', 40, true, 'stroke');
     assert.deepEqual([s.strokeFill.opacity, s.stroke, s.strokeOpacity], [.4, '#222222', .4]);
 });
+
+test('a vector anchor and a Bézier handle are dragged, on the first contour and on another', () => {
+    const points = () => [{ x: 0, y: 0 }, { x: 100, y: 50, in: { x: 90, y: 50 }, out: { x: 110, y: 50 } }];
+    const run = gestureReplay([layer('p', { type: 'path', pathW: 100, pathH: 50, points: points(), contours: [{ points: points(), closed: true }] })]);
+    const drag = (contour, key, to) => {
+        const n = run.nodes[0];
+        run.state.gesture = { kind: 'path-edit', id: 'p', handle: { index: 1, key, contour, matrix: run.identity() }, original: structuredClone(n) };
+        run.pointerMove(event(...to));
+    };
+    drag(0, 'anchor', [120, 60]);
+    assert.deepEqual(run.nodes[0].points[1], { x: 120, y: 60, in: { x: 110, y: 60 }, out: { x: 130, y: 60 } });
+    drag(1, 'out', [130, 40]);
+    assert.deepEqual(run.nodes[0].contours[0].points[1], { x: 100, y: 50, in: { x: 70, y: 60 }, out: { x: 130, y: 40 } });
+});

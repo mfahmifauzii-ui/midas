@@ -13522,7 +13522,7 @@ function duplicate() {
                 const minX = Math.min(...boxes.map(b => b.x)), maxR = Math.max(...boxes.map(b => b.x + b.w));
                 const dx = Math.round((maxR - minX) + 48);
                 for (const c of copies) {
-                    c.x = Math.round(c.x + dx);
+                    doc.set(c, 'x', Math.round(c.x + dx));
                     doc.touch(c);
                 }
             }
@@ -14049,7 +14049,7 @@ function instantiate(id, at = null, parent = null, opts = {}) {
     });
 }
 function createAtCenter(type, props = {}) { const c = screenToWorld(area.clientWidth / 2, area.clientHeight / 2); let n; transaction(`Insert ${type}`, () => { n = node(type, props.name || type === 'text' ? props : { ...props, name: newLayerName(layerLabelOf(type)) }); n.x = Math.round(c.x - n.w / 2); n.y = Math.round(c.y - n.h / 2); doc.add(n); select([n.id]); }); return n; }
-function createTextAtCenter(text) { const n = createAtCenter('text', { text, name: text.slice(0, 28), w: 360, h: 70, fontSize: 28, fills: paintOf(contrastTextColor(null)) }); n.h = layoutText(n).height; doc.touch(n); changed({ commit: true }); }
+function createTextAtCenter(text) { const n = createAtCenter('text', { text, name: text.slice(0, 28), w: 360, h: 70, fontSize: 28, fills: paintOf(contrastTextColor(null)) }); doc.set(n, 'h', layoutText(n).height); doc.touch(n); changed({ commit: true }); }
 function insertAsset(type) {
     const center = screenToWorld(area.clientWidth / 2, area.clientHeight / 2);
     transaction('Insert ' + type, () => {
@@ -14216,8 +14216,7 @@ async function importImages(files, location = null) {
         transaction('Arrange images', () => {
             let x = nodes[0].x;
             for (const n of nodes) {
-                n.x = Math.round(x);
-                n.y = nodes[0].y;
+                doc.assign(n, { x: Math.round(x), y: nodes[0].y });
                 x += n.w + 24;
                 doc.touch(n);
             }
@@ -15439,19 +15438,21 @@ function pointerMove(e) {
     if (g.kind === 'path-edit') {
         const n = doc.get(g.id), q = point(inverse(g.handle.matrix), w.x, w.y), ci = g.handle.contour || 0;
         const a = pathContours(n)[ci].points[g.handle.index], orig = pathContours(g.original)[ci].points[g.handle.index];
+        // Where the point is in the layer: the first contour is `points`, the others are in `contours`.
+        const at = ci ? ['contours', ci - 1, 'points', g.handle.index] : ['points', g.handle.index];
         if (g.handle.key === 'anchor') {
             const dx = q.x - orig.x, dy = q.y - orig.y;
-            a.x = q.x;
-            a.y = q.y;
+            doc.set(n, [...at, 'x'], q.x);
+            doc.set(n, [...at, 'y'], q.y);
             for (const key of ['in', 'out'])
                 if (orig[key])
-                    a[key] = { x: orig[key].x + dx, y: orig[key].y + dy };
+                    doc.set(n, [...at, key], { x: orig[key].x + dx, y: orig[key].y + dy });
         }
         else {
-            a[g.handle.key] = q;
+            doc.set(n, [...at, g.handle.key], q);
             if (!e.altKey) {
                 const other = g.handle.key === 'in' ? 'out' : 'in';
-                a[other] = { x: 2 * a.x - q.x, y: 2 * a.y - q.y };
+                doc.set(n, [...at, other], { x: 2 * a.x - q.x, y: 2 * a.y - q.y });
             }
         }
         doc.touch(n);
@@ -23564,7 +23565,7 @@ class PluginNode {
     set fill(v) {
         pluginBegin();
         const n = this._n;
-        n.fills = withTopColor(getFills(n), String(v));
+        doc.set(n, 'fills', withTopColor(getFills(n), String(v)));
         pluginDirty(n);
     }
     get cornerRadius() { return this._n.radius || 0; }
@@ -23587,18 +23588,15 @@ class PluginNode {
     set fontSize(v) { this._set('fontSize', Math.max(1, +v)); }
     get children() { return doc.children(this._n.id).map(c => new PluginNode(c)); }
     get parent() { const p = this._n.parentId && doc.get(this._n.parentId); return p ? new PluginNode(p) : null; }
-    _set(k, v) { pluginBegin(); this._n[k] = v; pluginDirty(this._n); }
+    _set(k, v) { pluginBegin(); doc.set(this._n, k, v); pluginDirty(this._n); }
     get(prop) { return structuredClone(this._n[prop]); }
     set(prop, value) { this._set(prop, structuredClone(value)); }
     resize(w, h) {
         pluginBegin();
         const n = this._n, ow = n.w, oh = n.h;
-        n.w = Math.max(.1, +w);
-        n.h = Math.max(.1, +h);
-        n.layoutSizingH = 'fixed';
-        n.layoutSizingV = 'fixed';
+        doc.assign(n, { w: Math.max(.1, +w), h: Math.max(.1, +h), layoutSizingH: 'fixed', layoutSizingV: 'fixed' });
         if (n.type === 'text')
-            n.autoW = false;
+            doc.set(n, 'autoW', false);
         if (n.w !== ow || n.h !== oh)
             constrainChildren(n, ow, oh);
         pluginDirty(n);
@@ -23653,7 +23651,7 @@ function buildPluginApi(run) {
         createEllipse: () => make('ellipse', { w: 100, h: 100, name: 'Ellipse' }),
         createFrame: () => make('frame', { w: 200, h: 200, name: 'Frame', fills: paintOf('#ffffff'), clip: true }),
         createLine: () => make('line', { w: 100, h: .1, name: 'Line' }),
-        createText: (chars = 'Text') => make('text', { text: String(chars), name: String(chars).slice(0, 28) || 'Text', w: 160, h: 24, fontSize: 16, fills: paintOf(options.theme === 'dark' ? '#f0eaf8' : '#282431') }, n => { n.h = layoutText(n).height; }),
+        createText: (chars = 'Text') => make('text', { text: String(chars), name: String(chars).slice(0, 28) || 'Text', w: 160, h: 24, fontSize: 16, fills: paintOf(options.theme === 'dark' ? '#f0eaf8' : '#282431') }, n => { doc.set(n, 'h', layoutText(n).height); }),
         getNodeById: id => { const n = doc.get(id); return n ? wrap(n) : null; },
         notify: msg => { run.notified = true; toast(String(msg)); },
         closePlugin: msg => { if (msg)
