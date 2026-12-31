@@ -851,7 +851,11 @@ function renderTemplate(n, template, parent, scope) {
     // A width a prop writes on the root (a FormItem's layout) is a class width too: a grid child and a filling one take their columns' or their holder's.
     const propWidth = fieldWritersOf(template).some(w => w.field === 'width' && w.key === 'root');
     const spanned = parent?.layout === 'grid' || parent?.columnRow === true;
-    const ownWidth = (rootClassWidth(master) !== null && (ownSizingOf(n, 'h') !== 'fixed' || spanned)) || (propWidth && (ownSizingOf(n, 'h') === 'fill' || spanned)) ? { width: 'auto' } : {};
+    // In a plain (non-auto-layout) parent the instance is positioned absolutely, where width auto shrinks to its content: a
+    // filling instance takes the parent's width there instead, as the canvas lays it out.
+    const inFlow = !parent || spanned || isAutoLayout(parent);
+    const plainPadsH = (parent?.padL ?? parent?.padding ?? 0) + (parent?.padR ?? parent?.padding ?? 0);
+    const ownWidth = (rootClassWidth(master) !== null && (ownSizingOf(n, 'h') !== 'fixed' || spanned)) || (propWidth && (ownSizingOf(n, 'h') === 'fill' || spanned)) ? { width: !inFlow && ownSizingOf(n, 'h') === 'fill' ? (plainPadsH ? `calc(100% - ${plainPadsH}px)` : '100%') : 'auto' } : {};
     const style = { display: ownSizingOf(n, 'h') === 'hug' && !parent ? 'inline-flex' : 'flex', boxSizing: 'border-box', ...fields.vars, ...fields.style, ...placement(n, parent, scope.responsive, scope.childrenOf(n.id)), ...ownWidth, ...rootLayoutOf(instanceLayoutOf(master, n), flowCount) };
     // The host draws its own border, and the box is positioned for it.
     if (hasStroke) {
@@ -897,6 +901,16 @@ function renderTemplate(n, template, parent, scope) {
         if (key === 'root') continue;
         const layer = below(n.id).find(c => c.behavior?.slot === key || c.behavior?.group === key || c.behavior?.part === key) ?? (key === primarySlotOf(template) ? labelEntry?.node : undefined);
         if (layer) keyOf.set(layer.id, key);
+    }
+    // Anatomy containers and content slots the template maps nothing for either (an Actions slot's gap): their layers are keyed by
+    // their frame/slot id, so overrideStyleOf draws the fill and gap the node holds, as the canvas lays them out.
+    for (const a of template.anatomy.filter(s => s.kind === 'frame')) {
+        const layer = below(n.id).find(c => c.behavior?.group === a.id || c.behavior?.slot === a.id);
+        if (layer && !keyOf.has(layer.id)) keyOf.set(layer.id, a.id);
+    }
+    for (const slot of template.slots ?? []) {
+        const layer = below(n.id).find(c => c.propBind?.slot === slot.id || c.behavior?.slot === slot.id);
+        if (layer && !keyOf.has(layer.id)) keyOf.set(layer.id, slot.id);
     }
     const drawOverrides = (el, node) => {
         const key = node && keyOf.get(node.id);
@@ -969,9 +983,17 @@ function placement(n, parent, responsive, children = []) {
     const style = {};
     if (!parent) {
         // A top-level layer is its frame's size, unless it hugs its content (a component instance): then its content gives the size, as it does on the canvas.
-        // Responsive fills the window with a top-level frame only; a top-level component instance keeps its own size (as in actual size), so a
-        // loose Button is not stretched over the window and its box and fill are not lost.
+        // Responsive fills the window with a top-level frame. A top-level component instance does the same on the axes it does not hug:
+        // a screen component (a Layout instance) takes the window width at scale 1, while one that hugs its width is a control sized
+        // by its content (a loose Button) and keeps its size on both axes, so its box and fill are not lost. An instance's height follows
+        // the window only when it fills it; a fixed or hugging height is its own.
         if (responsive && !n.isInstance) Object.assign(style, { width: '100%', height: '100%' });
+        else if (responsive && n.isInstance) {
+            const hugW = ownSizingOf(n, 'h') === 'hug';
+            if (!hugW) style.width = '100%';
+            if (!hugW && ownSizingOf(n, 'v') === 'fill') style.height = '100%';
+            else if (ownSizingOf(n, 'v') !== 'hug') style.height = `${n.h}px`;
+        }
         else Object.assign(style, ownSizingOf(n, 'h') === 'hug' ? {} : { width: `${n.w}px` }, ownSizingOf(n, 'v') === 'hug' ? {} : { height: `${n.h}px` });
     }
     else if (isAutoLayout(parent) && n.layoutPositioning !== 'absolute') {
@@ -981,7 +1003,11 @@ function placement(n, parent, responsive, children = []) {
         // A lifted part (a dot on a ring) sits at a fractional place: a `translate`, not left and top, since Chrome rounds the box of a DOM element to whole pixels and the canvas draws it where it is.
         if (!isLiftedNode(n) || (Number.isInteger(n.x) && Number.isInteger(n.y))) Object.assign(style, { position: 'absolute', left: `${n.x}px`, top: `${n.y}px` });
         else Object.assign(style, { position: 'absolute', left: '0px', top: '0px', translate: `${n.x}px ${n.y}px` });
-        if (ownSizingOf(n, 'h') !== 'hug') style.width = `${n.w}px`;
+        // Responsive: a filling layer in a plain frame follows the frame's width (less its padding), as a fill child in an auto layout
+        // frame does; at the design size that is the width it was laid out at, and outside responsive it keeps its stored width.
+        const padsH = (parent.padL ?? parent.padding ?? 0) + (parent.padR ?? parent.padding ?? 0);
+        if (responsive && ownSizingOf(n, 'h') === 'fill') style.width = padsH ? `calc(100% - ${padsH}px)` : '100%';
+        else if (ownSizingOf(n, 'h') !== 'hug') style.width = `${n.w}px`;
         if (ownSizingOf(n, 'v') !== 'hug') style.height = `${n.h}px`;
     }
     // A frame's own min and max sizes bound it, as on the canvas (a hug Switch track keeps its minimum width). An instance reads them from its class rule, which follows its mode.

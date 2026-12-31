@@ -84,10 +84,17 @@ const firstFamily = f => String(f ?? '').split(',')[0].replace(/["']/g, '').trim
  * @returns {Record<string, string>}
  */
 export function overrideStyleOf({ template, key, node, tokenVars, variables, modeOf }) {
-    const kind = targetKindOf(template, key);
+    // A content slot names no anatomy slot, so targetKindOf has no kind for it: its layer is a frame, and is drawn as one.
+    const kind = targetKindOf(template, key) ?? (node?.type === 'frame' ? 'frame' : null);
     const mapped = template.display?.[key];
     const out = {};
-    if (!mapped || (kind !== 'frame' && kind !== 'text')) return out;
+    if (kind !== 'frame' && kind !== 'text') return out;
+    // A frame the template maps no fill or gap for still paints its node's own (a Content root a designer fills, an Actions slot's
+    // gap): with no token giving the value, the node's own (bound or raw) is drawn, as every other mapped property is. The implicit
+    // entries carry no token, so nothing the stylesheet gives for another key is compared against them.
+    const props = mapped ? Object.entries(mapped) : [];
+    if (kind === 'frame' && mapped?.fill === undefined) props.push(['fill', undefined]);
+    if (kind === 'frame' && mapped?.gap === undefined) props.push(['gap', undefined]);
     const items = variables?.items ?? [];
     const readMode = collectionId => modeOf((variables?.collections ?? []).find(c => c.id === collectionId)) ?? undefined;
     const boundItem = prop => {
@@ -97,9 +104,9 @@ export function overrideStyleOf({ template, key, node, tokenVars, variables, mod
         }
         return undefined;
     };
-    for (const [prop, token] of Object.entries(mapped)) {
+    for (const [prop, token] of props) {
         const spec = PROPS[kind]?.[prop];
-        const gives = tokenVars[cssVarOf(template.id, token)];
+        const gives = token === undefined ? undefined : tokenVars[cssVarOf(template.id, token)];
         if (spec) {
             const item = boundItem(prop);
             if (item && stateOwned(template, token, item)) continue;

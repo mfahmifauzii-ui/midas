@@ -20208,7 +20208,7 @@ function instancePropsHtml(owner, holder) {
         if (p.type === 'instance')
             return swapButtonHtml(`data-swap-iprop="${p.id}" ${attrs}`, v);
         const page = pageOfNode(owner.id), slot = page && pageTree(page, owner.id).find(y => y.propBind?.slot === p.id);
-        return slot ? slotRowHtml({ slotId: slot.id, count: doc.children(slot.id).length, owned: slotKeepsContent(slot), esc, icons: { slot: CPROP_ICON.slot, plus: icon('plus', 12), clear: icon('close', 12), reset: icon('rotate', 12) } }) : `<span class="cmp-slot">${CPROP_ICON.slot}${esc('Slot')}</span>`;
+        return slot ? slotRowHtml({ slotId: slot.id, count: doc.children(slot.id).length, owned: slotKeepsContent(slot), esc, icons: { plus: icon('plus', 12), clear: icon('close', 12), reset: icon('rotate', 12) } }) : `<span class="cmp-slot">${CPROP_ICON.slot}${esc('Slot')}</span>`;
     };
     const row = (o, p, attrs) => `<div class="cmp-prop2"><span title="${esc(p.name)}">${CPROP_ICON[p.type]} ${esc(p.name)}</span><div class="cmp-ctl">${ctl(o, p, attrs)}</div></div>`;
     const page = pageOfNode(owner.id), tree = page ? instanceTree(page, owner.id) : [];

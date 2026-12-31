@@ -184,6 +184,25 @@ test('responsive: the top-level frame takes the viewport width and height, whate
     assert.equal(root.style.height, '100%');
 });
 
+test('responsive: a top-level instance takes the viewport width unless it hugs its width; its height follows only when it fills', () => {
+    const screen = extra => toDomTree(doc([frame('S', { isInstance: true, w: 375, h: 667, ...extra })]), 'S', { responsive: true }).root.style;
+    // A screen component at a fixed size: the width follows the window at scale 1, the height stays its own.
+    assert.deepEqual([screen({ layoutSizingH: 'fixed', layoutSizingV: 'fixed' }).width, screen({ layoutSizingH: 'fixed', layoutSizingV: 'fixed' }).height], ['100%', '667px']);
+    // Filling on both axes fills the window on both.
+    assert.deepEqual([screen({ layoutSizingH: 'fill', layoutSizingV: 'fill' }).width, screen({ layoutSizingH: 'fill', layoutSizingV: 'fill' }).height], ['100%', '100%']);
+    // A control that hugs its width keeps its size on both axes.
+    const control = screen({ layoutSizingH: 'hug', layoutSizingV: 'fixed', h: 24 });
+    assert.deepEqual([control.width, control.height], [undefined, '24px']);
+    // Without the flag an instance keeps its size, as before.
+    const fixed = toDomTree(doc([frame('S', { isInstance: true, w: 375, h: 667, layoutSizingH: 'fixed', layoutSizingV: 'fixed' })]), 'S').root.style;
+    assert.deepEqual([fixed.width, fixed.height], ['375px', '667px']);
+    // Through the template path: a fixed-size instance of a template takes the window width, a hugging one keeps its content width.
+    const templated = extra => toDomTree(doc([buttonMaster, frame('S', { isInstance: true, sourceId: 'btn', w: 375, h: 200, ...extra })]), 'S', { responsive: true }).root.style;
+    assert.equal(templated({ layoutSizingH: 'fixed', layoutSizingV: 'fixed' }).width, '100%');
+    assert.equal(templated({ layoutSizingH: 'fixed', layoutSizingV: 'fixed' }).height, '200px');
+    assert.notEqual(templated({ layoutSizingH: 'hug', layoutSizingV: 'fixed' }).width, '100%');
+});
+
 test('responsive: a child filling the column stretches across it, and a hugging or fixed child keeps its size rules', () => {
     const d = doc([frame('A', { layout: 'vertical' }), child('fill', 'A', { layoutSizingH: 'fill', layoutSizingV: 'fixed', w: 40, h: 20 }), child('hug', 'A', { layoutSizingH: 'hug', layoutSizingV: 'hug' }), child('fixed', 'A', { layoutSizingH: 'fixed', w: 60, h: 20 })]);
     const { root } = toDomTree(d, 'A', { responsive: true });

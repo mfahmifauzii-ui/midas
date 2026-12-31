@@ -9,7 +9,7 @@ const icons = { slot: '<i-slot/>', plus: '<i-plus/>', clear: '<i-clear/>', reset
 const row = (count, owned, slotId = 's1') => slotRowHtml({ slotId, count, owned, esc, icons });
 
 test('the Add instances button says what the slot holds, as it always did', () => {
-    assert.equal(row(0, false), '<button class="cmp-slot add" data-slot-add="s1" title="Add instances to this slot"><i-slot/><span>Empty</span><i><i-plus/></i></button>');
+    assert.equal(row(0, false), '<button class="cmp-slot add" data-slot-add="s1" title="Add instances to this slot"><span>Empty</span><i><i-plus/></i></button>');
     assert.match(row(1, false), /<span>1 layer<\/span>/);
     assert.match(row(3, false), /<span>3 layers<\/span>/);
 });

@@ -70,6 +70,14 @@ test('a child of a plain frame is placed absolutely: a hugging size is left to t
     assert.equal(fixed.height, '50px');
 });
 
+test('responsive: a fill child of a plain frame follows the frame width (less its padding); without the flag it keeps its stored width', () => {
+    const child = { layoutSizingH: 'fill', layoutSizingV: 'fixed', w: 375 };
+    assert.equal(childStyle({}, child, { responsive: true }).width, '100%');
+    assert.equal(childStyle({ padL: 24, padR: 24 }, child, { responsive: true }).width, 'calc(100% - 48px)');
+    assert.equal(childStyle({}, child).width, '375px');
+    assert.equal(childStyle({ padL: 24, padR: 24 }, child).width, '375px');
+});
+
 test('responsive: the top-level frame takes the window in both directions; without the flag it keeps its size', () => {
     const doc = docOf([frame('root', null, { layout: 'vertical' })]);
     const responsive = toDomTree(doc, 'root', { responsive: true }).root.style;

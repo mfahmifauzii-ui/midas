@@ -26,3 +26,11 @@ test("a designer's own variable on the same layer is still drawn inline", () => 
     const node = { vars: { 'fills.0': 'v-own' } };
     assert.deepEqual(overrideStyleOf({ template: tab, key: 'indicator', node, tokenVars, variables, modeOf }), { backgroundColor: '#ff0000' });
 });
+
+test('a frame key the template maps nothing for draws its own fill and gap, bound or raw', () => {
+    const vars2 = { ...variables, items: [...variables.items, { id: 'v-gap', collectionId: 'c', name: 'own-gap', type: 'number', values: { m: 12 } }] };
+    const raw = { type: 'frame', gap: 8, fills: [{ type: 'solid', color: '#123456', opacity: 1, visible: true }] };
+    assert.deepEqual(overrideStyleOf({ template: tab, key: 'actions', node: raw, tokenVars: {}, variables: vars2, modeOf }), { backgroundColor: '#123456', gap: '8px' });
+    const bound = { type: 'frame', gap: 8, vars: { gap: 'v-gap' } };
+    assert.deepEqual(overrideStyleOf({ template: tab, key: 'actions', node: bound, tokenVars: {}, variables: vars2, modeOf }), { gap: '12px' });
+});

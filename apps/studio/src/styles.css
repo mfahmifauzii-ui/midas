@@ -1496,9 +1496,10 @@ button svg {
 .selection-name-input:focus { outline: 0; border-color: var(--accent); background: var(--field) }
 .cmp-split { display: inline-flex; align-items: center; gap: 0 }
 .cmp-props { display: grid; gap: 8px }
-.cmp-prop2 { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 12px; color: var(--text-secondary) }
-.cmp-prop2 > span { overflow: hidden; text-overflow: ellipsis; white-space: normal; line-height: 1.3 }
+.cmp-prop2 { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 12px; color: var(--text-secondary) }
+.cmp-prop2 > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3 }
 .cmp-ctl { display: flex; align-items: center; gap: 6px; min-width: 0 }
+.cmp-ctl .small-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .cmp-ctl select { flex: 1; min-width: 0; height: 28px; border: 0; border-radius: 6px; background: var(--field); color: var(--text); padding: 0 8px; font-size: 12px }
 .cmp-ctl .var-chip-row { flex: 1; margin: 0; min-width: 0 }
 /* A segmented control in a row is the width of the inputs beside it (the row's control), its segments share that width equally, and it is as tall as an input. */
@@ -3140,7 +3141,7 @@ input[type=checkbox]:not([role=switch]):disabled { opacity: .45; cursor: default
 .pp-row textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; border: 1px solid transparent; border-radius: 6px; background: var(--field); color: var(--text); padding: 8px 10px; font: inherit; font-size: 12px }
 .pp-row textarea:focus { outline: 0; border-color: var(--accent) }
 .pp-pref { display: flex; align-items: center; justify-content: space-between; padding: 4px 14px; font-size: 12px }
-.cmp-slot.add { border: 0; background: var(--field); color: var(--text-secondary); border-radius: 6px; height: 28px; padding: 0 8px; cursor: pointer; width: 100%; justify-content: space-between } .cmp-slot.add:hover { background: var(--hover); color: var(--text) } .cmp-slot.add i { display: grid; place-items: center }
+.cmp-slot.add { border: 0; background: var(--field); color: var(--text-secondary); border-radius: 6px; height: 28px; padding: 0 8px; cursor: pointer; flex: 1; min-width: 0; justify-content: space-between } .cmp-slot.add:hover { background: var(--hover); color: var(--text) } .cmp-slot.add i { display: grid; place-items: center } .cmp-slot.add > svg, .cmp-slot.add > i { flex: none } .cmp-slot.add > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
 /* Slot frames get their own colour in the layers panel (like Figma) */
 :root { --slot: #ff5ccb }
@@ -3886,3 +3887,13 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
 .bp-group > .cmp-props { padding: 4px 0 8px 16px }
 /* A layer that covers the screen (antd's fullscreen) covers the Play frame, not the studio window. */
 .play-overlay .play-frame [data-covers-screen] { position: absolute !important; }
+
+.behavior-only-minus {
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+.cmp-slot.add:hover + .behavior-only-minus,
+.behavior-only-minus:hover {
+    opacity: 1;
+}
+
