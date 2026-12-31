@@ -172,7 +172,7 @@ export function studioReplay(extra = {}, { guarded = false, place = false } = {}
         FP: { open: false, target: 'fill' }, DESIGN_SYSTEM_LABEL: 'Generate Design System', transaction: (label, fn) => fn(), transactionDepth: 0, failedPages: new Set(), refreshUI: () => {}, history: { cancelled: 0, cancel() { this.cancelled++; } }, ...extra,
     };
     // `place`: the real placement functions instead of the Divider stub, with the editor state they read.
-    const functions = place ? [...FUNCTIONS, 'instantiate', 'cloneNodes', 'duplicateName', 'nextLayerName', 'newLayerName', 'parentSetOf', 'spreadSections', 'writeVarMode', 'subtreeOf'] : FUNCTIONS;
+    const functions = place ? [...FUNCTIONS, 'instantiate', 'cloneNodes', 'duplicateName', 'nextLayerName', 'newLayerName', 'parentSetOf', 'spreadSections', 'writeVarMode', 'subtreeOf', 'swapInstanceTo', 'managedOwnerOf'] : FUNCTIONS;
     if (place) {
         delete stubs.instantiate;
         delete stubs.writeVarMode;

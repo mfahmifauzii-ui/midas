@@ -261,7 +261,7 @@
 - Server icons are libraries (2026-12-30): a published file's `Icon/<name>` components show in the icon picker of a file that uses it, the slot holding the library copy id; no separate icon store.
 
 - Leaderboard rows fill its width (`fillCounter` and a filling `itemsBox`), stand `gap-xs` apart, and hold the place in `rankBox` (one width, so avatars line up). Timeline dot sits mid title line (`dotInset` per Size, none for a custom dot).
-- Copying a component (place, duplicate, seed): a layer's `sourceId` is `copySourceId` (content-slots.js): a nested instance a slot owns, and its inner layers, keep their own component's ids (2026-12-31).
+- Copying a component (place, duplicate, seed): a layer's `sourceId` is `copySourceId` (content-slots.js): a nested instance a slot owns, and its inner layers, keep their own component's ids (2026-12-31). The editor's copy paths use `copyLink`: a nested template instance outside an owned slot (a Button in a user's component) keeps its component and holds its place by `swapOf`. An icon swapped from the Design tab writes the slot's own prop on the owning instance (`swapInstanceTo`). Guard: `apps/studio/test/placeComponents.test.js`.
 
 ## Code map
 

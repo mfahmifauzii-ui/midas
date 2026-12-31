@@ -94,3 +94,72 @@ test('every content slot of a placed component takes each template it accepts', 
     }
     assert.deepEqual(failures, []);
 });
+
+test("a user's own component that holds library components is placed with the same layers", () => {
+    const r = generatedDesignSystem({ place: true });
+    const { doc } = r;
+    const masters = doc.data.pages.flatMap(p => p.nodes).filter(n => n.component && n.behavior?.templateId);
+    const home = doc.data.pageId;
+    const failures = [];
+    for (const [index, master] of masters.entries()) {
+        const id = `u${index}`, mine = `mine${index}`;
+        doc.addPage({ id, name: id, nodes: [], parentId: null });
+        doc.set(doc.data, 'pageId', id); doc.refresh();
+        try {
+            doc.add({ id: mine, name: 'Mine', type: 'frame', component: true, x: 0, y: 0, w: 400, h: 400, fills: [], visible: true, layout: 'vertical' });
+            r.instantiate(master.id, null, doc.get(mine), { keepSelection: true });
+            r.syncComponents(true); doc.refresh();
+            const inside = doc.descendants(mine).map(n => n.name).join();
+            let root;
+            r.instantiate(mine, null, null, { keepSelection: true, onCreated: n => (root = n) });
+            r.syncComponents(true); doc.refresh();
+            r.syncComponents(true); doc.refresh();
+            const problem = core.behaviorProblem(doc.data);
+            const placed = doc.descendants(root.id).map(n => n.name).join();
+            if (problem) failures.push([master.behavior.templateId, problem.name, problem.problem]);
+            else if (placed !== inside) failures.push([master.behavior.templateId, `${inside.split(',').length} layers became ${placed.split(',').length}`]);
+        } catch (error) {
+            failures.push([master.behavior.templateId, 'threw', error.message]);
+        } finally {
+            doc.data.pages.splice(doc.data.pages.findIndex(p => p.id === id), 1);
+            doc.set(doc.data, 'pageId', home); doc.refresh();
+        }
+    }
+    assert.deepEqual(failures, []);
+});
+
+test("swapping a slot's icon from the Design tab changes that slot, on every component", () => {
+    const r = generatedDesignSystem({ place: true });
+    const { doc } = r;
+    const all = () => doc.data.pages.flatMap(p => p.nodes);
+    const masters = all().filter(n => n.component && n.behavior?.templateId);
+    // An icon that is no role's glyph of a status: a status glyph picked by hand follows the status (applyTypeGlyph).
+    const other = all().find(n => n.component && n.name === 'Icon/star');
+    const home = doc.data.pageId;
+    const failures = [];
+    for (const [index, master] of masters.entries()) {
+        const id = `i${index}`;
+        doc.addPage({ id, name: id, nodes: [], parentId: null });
+        doc.set(doc.data, 'pageId', id); doc.refresh();
+        let root;
+        r.instantiate(master.id, null, null, { keepSelection: true, onCreated: n => (root = n) });
+        r.syncComponents(true); doc.refresh();
+        for (const slot of doc.descendants(root.id).filter(n => n.behavior && 'slot' in n.behavior && !n.propBind)) {
+            const icon = doc.get(slot.id) && doc.children(slot.id).find(c => c.isInstance);
+            if (!icon) continue;
+            try {
+                r.swapInstanceTo(icon, other.id);
+                r.syncComponents(true); doc.refresh();
+                const shown = doc.get(slot.id) && doc.children(slot.id).find(c => c.isInstance)?.sourceId;
+                const problem = core.behaviorProblem(doc.data);
+                if (problem) failures.push([master.behavior.templateId, slot.behavior.slot, problem.problem]);
+                else if (shown !== undefined && shown !== other.id) failures.push([master.behavior.templateId, slot.behavior.slot, 'not swapped']);
+            } catch (error) {
+                failures.push([master.behavior.templateId, slot.behavior.slot, 'threw', error.message]);
+            }
+        }
+        doc.data.pages.splice(doc.data.pages.findIndex(p => p.id === id), 1);
+        doc.set(doc.data, 'pageId', home); doc.refresh();
+    }
+    assert.deepEqual(failures, []);
+});

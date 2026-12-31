@@ -2,7 +2,7 @@
 // "its master has no behavior binding".
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copySourceId } from '@midas/builder-core';
+import { copyLink, copySourceId } from '@midas/builder-core';
 
 const layers = [
     { id: 'master' },
@@ -16,4 +16,15 @@ const of = id => copySourceId(byId.get(id), 'master', at => byId.get(at));
 
 test('an instance a slot owns, and what is inside it, keeps its own component; every other layer is a copy of the master layer', () => {
     assert.deepEqual(['master', 'box', 'item', 'label', 'icon'].map(of), ['master', 'box', 'itemMaster', 'itemLabel', 'icon']);
+});
+
+test("a nested instance with a behaviour of its own keeps its component and takes the layer's place as a swap", () => {
+    const own = [
+        { id: 'master' },
+        { id: 'rate', parentId: 'master', isInstance: true, sourceId: 'rateMaster', behavior: { props: {} } },
+        { id: 'box', parentId: 'rate', sourceId: 'rateBox' },
+    ];
+    const map = new Map(own.map(n => [n.id, n]));
+    const link = id => copyLink(map.get(id), 'master', at => map.get(at));
+    assert.deepEqual(['rate', 'box'].map(link), [{ sourceId: 'rateMaster', swapOf: 'rate' }, { sourceId: 'rateBox' }]);
 });

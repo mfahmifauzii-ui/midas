@@ -57,6 +57,22 @@ export function copySourceId(node, rootId, getNode) {
 }
 
 /**
+ * How the copy of `node` links back when the component `rootId` is placed. A nested instance with a behaviour of its own (a Button inside a
+ * user's component) stays linked to its own component, where its binding is, and holds its place as a swapped instance does (`swapOf`);
+ * so do the layers inside it. Every other layer links as copySourceId says. Without a `swapOf` the copy holds none.
+ * @param {any} node @param {string} rootId @param {(id: string) => any} getNode
+ * @returns {{ sourceId: string | undefined, swapOf?: string }}
+ */
+export function copyLink(node, rootId, getNode) {
+    const sourceId = copySourceId(node, rootId, getNode);
+    if (node.id === rootId || sourceId !== node.id) return { sourceId };
+    for (let p = node, i = 0; p && p.id !== rootId && i < 200; p = getNode(p.parentId), i++)
+        if (p.isInstance && p.behavior && 'props' in p.behavior)
+            return p === node ? { sourceId: node.sourceId, swapOf: node.id } : { sourceId: node.sourceId };
+    return { sourceId };
+}
+
+/**
  * Whether a layer can become a slot: a frame of a main component, so not a component, a component set, an instance or a section, and not
  * inside an instance. `hasHolder` is whether the layer has a main component to hold the property.
  * @param {any} n
