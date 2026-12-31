@@ -10711,8 +10711,13 @@ function behaviorTabHtml(n) {
     const semantic = collections.find(c => c.name === 'Semantic');
     if (template) panel.theme = themeRow(collections, semantic ? nodeMode(doc, n, semantic) : null);
     for (const r of panel.rows) if (r.kind === 'icon') r.name = componentById(r.value)?.name ?? null;
+    // A slot of one names the instance it holds, on the button that changes it.
+    for (const e of panel.slots ?? []) if (e.single) {
+        const layer = slotLayerOf(n, e.id);
+        e.items = layer ? doc.children(layer.id).filter(c => c.isInstance).map(c => ({ id: c.id, name: componentById(c.sourceId)?.name ?? c.name })) : [];
+    }
     // An addable slot lists its instances (the ones of the one template it accepts), each row with its own remove.
-    for (const e of panel.slots ?? []) if (e.addable) {
+    for (const e of panel.slots ?? []) if (e.addable && !e.single) {
         const layer = slotLayerOf(n, e.id);
         e.items = layer ? doc.children(layer.id).filter(c => componentById(c.sourceId)?.behavior?.templateId === e.addTemplate).map((c, i) => ({ id: c.id, name: `${e.name} ${i + 1}`, ...itemTextOf(c) })) : [];
     }
@@ -11163,7 +11168,7 @@ function onBehaviorClick(e) {
     if (slotFill) {
         const owner = activeNode();
         const layer = owner && doc.descendants(owner.id).find(y => y.propBind?.slot === slotFill.dataset.bpSlot);
-        return layer ? whenAllPagesLoaded(() => openAddInstances(layer.id, { anchor: slotFill })) : undefined;
+        return layer ? whenAllPagesLoaded(() => openAddInstances(layer.id, { anchor: slotFill, replace: slotFill.dataset.bpNode })) : undefined;
     }
     const iconButton = e.target.closest?.('[data-bp-action="icon"]');
     if (iconButton) {
@@ -13023,7 +13028,8 @@ function followNestedModes(owner, prop) {
         const made = [...(def.seed ?? []).map(seed => ({ template: seed.template, follow: seed.follow })), ...(def.separator ? [{ template: def.separator.template, follow: def.separator.follow }] : [])];
         for (const { template: templateId, follow: map } of made) {
             const follow = Object.fromEntries(Object.entries(map ?? {}).filter(([, ownerProp]) => ownerProp === prop));
-            if (Object.keys(follow).length) setFollowedModes(owner, doc.children(layer.id).filter(c => componentById(c.sourceId)?.behavior?.templateId === templateId), follow);
+            // A slot of one may hold another template than its seed (a Select for a Form Item's Input): it follows the same.
+            if (Object.keys(follow).length) setFollowedModes(owner, doc.children(layer.id).filter(c => def.max === 1 || componentById(c.sourceId)?.behavior?.templateId === templateId), follow);
         }
         // What the slot propagates from this prop by a map reaches every instance it holds, not only its seeds (a SubMenu put in a Menu takes the Menu's Size), and on down.
         const entries = Object.entries(def.propagate ?? {}).filter(([key, spec]) => spec.map !== undefined && (spec.from ?? key) === prop);
@@ -18866,7 +18872,7 @@ function openAddInstances(slotId, opts = {}) {
     const el = document.createElement('div');
     el.className = 'prop-pop add-inst';
     document.body.appendChild(el);
-    addInst = { el, slotId, q: '', src: 'file', folder: null, kind: '', pick: opts.pick || null, accepts: !opts.pick && p ? e => slotAccepts(p, { ids: [e.id], templates: e.templates }) : null, requires: !opts.pick && p && slotRestricts(p) ? slotRefusal(p) : null };
+    addInst = { el, slotId, replace: opts.replace ?? null, q: '', src: 'file', folder: null, kind: '', pick: opts.pick || null, accepts: !opts.pick && p ? e => slotAccepts(p, { ids: [e.id], templates: e.templates }) : null, requires: !opts.pick && p && slotRestricts(p) ? slotRefusal(p) : null };
     addInst.away = ev => { if (!el.contains(ev.target) && !ev.target.closest('.stp-menu, [data-cmp="edit-cprop"]'))
         closeAddInstances(); };
     setTimeout(() => addInst && document.addEventListener('pointerdown', addInst.away, true), 0);
@@ -18914,17 +18920,49 @@ function openAddInstances(slotId, opts = {}) {
             }
             else {
                 closeAddInstances();
-                addInstanceToSlot(w.slotId, id, lib);
+                addInstanceToSlot(w.slotId, id, lib, w.replace);
             }
         }
     });
 }
-async function addInstanceToSlot(slotId, compId, libId = null) {
+/** A library component to place, mounted from its snapshot: the id of its main component (a set's default variant). */
+async function libMainId(libId, compId) {
+    const snap = await libSnap(libId);
+    if (!snap?.components.some(c => c.id === compId))
+        return toast('This library component is no longer available.');
+    const root = libMountedRoot(libId, snap, compId);
+    return (root?.componentSet ? defaultVariantOf(root) : root)?.id;
+}
+/** Another instance in the place of the one a slot of one holds, in one undo step. It takes the owner's modes the slot's seed follows (its Size). */
+async function changeSlotInstance(slot, itemId, compId, libId) {
+    let id = compId;
+    if (libId)
+        id = await libMainId(libId, compId);
+    else {
+        const node = doc.get(compId) || allNodes().find(n => n.id === compId);
+        id = (node?.componentSet ? defaultVariantOf(node) : node)?.id;
+    }
+    const item = doc.get(itemId);
+    if (!id || !item || item.sourceId === id)
+        return;
+    transaction('Change instance', () => {
+        doc.remove([itemId]);
+        instantiate(id, null, slot);
+        const owner = ancestorInstancesOf(slot)[0], def = owner && templateOfInstance(owner)?.slots?.find(s => s.id === slot.propBind.slot);
+        const follow = def?.seed?.[0]?.follow;
+        if (follow)
+            setFollowedModes(owner, doc.children(slot.id), follow);
+    });
+    renderInspector();
+}
+async function addInstanceToSlot(slotId, compId, libId = null, replace = null) {
     const slot = doc.get(slotId), prop = slot && cpropOf(slot, slot.propBind?.slot);
     if (!slot)
         return;
     if (doc.mutate(slot, claimSlot))
         doc.touch(slot);
+    if (replace)
+        return changeSlotInstance(slot, replace, compId, libId);
     if (slotCounts(prop, doc.children(slot.id).length).full)
         return toast(slotFullMessage(prop.max));
     if (libId)

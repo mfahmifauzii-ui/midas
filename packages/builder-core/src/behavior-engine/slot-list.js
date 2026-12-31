@@ -5,7 +5,7 @@ import { conditionHolds } from './display.js';
 import { boxesOf, iconDefOn, iconDefsOf, slotsOfValue } from './anatomy.js';
 
 /**
- * @typedef {{ id: string, name: string, kind: 'icon' | 'text' | 'instance' | 'content' | 'image', prop?: string, accepts?: string[], addable?: boolean, addTemplate?: string, min?: number }} SlotEntry
+ * @typedef {{ id: string, name: string, kind: 'icon' | 'text' | 'instance' | 'content' | 'image', prop?: string, accepts?: string[], addable?: boolean, addTemplate?: string, min?: number, single?: boolean }} SlotEntry
  * `kind`: `icon` and `instance` hold only instances (an icon slot's glyph, a Link, a Button, an Icon Button); `content` holds anything and is managed in the Design tab;
  * `image` is a frame drawn as a picture (a Card's cover): the image prop `prop` holds the picture, edited in both tabs by one control. `text` is a managed text layer whose text the prop `prop` backs. `prop` also names the icon prop of an `icon` entry.
  */
@@ -86,7 +86,9 @@ export function slotListOf(template, values) {
         // A count-driven box takes its items from the count prop, so it has no Plus row.
         const addable = holds === 'instance' && slot.onlyAccepts === true && !!slot.seed?.length && box !== undefined && slot.count === undefined && slot.chipsOf === undefined;
         const addTemplate = addable ? slot.seed[0].template : undefined;
-        found.push({ rank, entry: { id: slot.id, name: slot.name, kind: holds, ...(imageProp ? { prop: imageProp } : {}), ...(slot.accepts ? { accepts: slot.accepts } : {}), ...(addable ? { addable: true, addTemplate, min: slot.min ?? 0, ...(slot.columns ? { columns: slot.columns } : {}) } : {}) } });
+        // A slot that takes one instance is not added to but changed, like an icon slot.
+        const single = holds === 'instance' && slot.max === 1;
+        found.push({ rank, entry: { id: slot.id, name: slot.name, kind: holds, ...(single ? { single: true } : {}), ...(imageProp ? { prop: imageProp } : {}), ...(slot.accepts ? { accepts: slot.accepts } : {}), ...(addable ? { addable: true, addTemplate, min: slot.min ?? 0, ...(slot.columns ? { columns: slot.columns } : {}) } : {}) } });
     }
     // A stable sort keeps the declared order within a rank.
     return found.map((f, i) => ({ ...f, i })).sort((a, b) => a.rank - b.rank || a.i - b.i).map(f => f.entry);

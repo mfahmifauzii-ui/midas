@@ -108,6 +108,12 @@ function masterHtml(panel, esc, findings, code, autoFix = null, expanded = false
         + (panel.templateId.startsWith('custom-') ? customHtml(custom, esc) : '');
 }
 
+/** The button of a slot that takes an instance from a picker: empty it inserts one; a slot of one names the instance it holds, and picking changes it. */
+function slotButton(e, esc) {
+    const held = e.single ? e.items?.[0] : undefined;
+    return `<button class="cmp-input" data-bp-action="slot-fill" data-bp-slot="${esc(e.id)}"${held ? ` data-bp-node="${esc(held.id)}"` : ''} aria-label="${esc(e.name)}">${held ? esc(held.name) : 'Insert instance'}</button>`;
+}
+
 /** An addable slot: its header row (the count and Plus) and one row per instance it holds, each with a Remove. */
 function addableRows(e, esc) {
     const items = e.items ?? [];
@@ -142,8 +148,8 @@ function instanceHtml(panel, esc, findings, preview, expanded = false, groups) {
     // A toggle that adds a part is a Prop; the part is a slot. The Slots block is the template's slot list, in its order, the one the component's slot properties show.
     const rowFor = e => literal.find(r => r.prop === e.prop && (e.kind === 'text' || e.kind === 'image' || r.kind === 'icon' && r.label === e.name));
     const slotRow = e => e.kind === 'icon' || e.kind === 'text' || e.kind === 'image' ? (rowFor(e) ? literalRow(rowFor(e), esc) : '')
-        : e.kind === 'instance' && e.addable ? addableRows(e, esc)
-        : e.kind === 'instance' ? row(e.name, `<button class="cmp-input" data-bp-action="slot-fill" data-bp-slot="${esc(e.id)}" aria-label="${esc(e.name)}">Insert instance</button>`, esc, e.id)
+        : e.kind === 'instance' && e.addable && !e.single ? addableRows(e, esc)
+        : e.kind === 'instance' ? row(e.name, slotButton(e, esc), esc, e.id)
         : row(e.name, '<span class="small-label">Edit in the Design tab</span>', esc, e.id);
     const shown = literal.filter(r => !r.slot);
     const props = segmentedModes + shown.filter(r => !r.group).map(r => literalRow(r, esc)).join('') + groupRows(panel.templateId, shown.filter(r => r.group), esc, groups);

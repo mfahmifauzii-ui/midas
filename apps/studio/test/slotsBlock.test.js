@@ -53,3 +53,31 @@ test('the Cover row in the component\'s slot properties names the slot and selec
     assert.ok(slotListOf(template, values).some(e => e.kind === 'image' && e.name === 'Cover'));
     assert.deepEqual(names(slots), slotListOf(template, values).map(e => e.name));
 });
+
+test('a slot of one that holds an instance names it on a button that changes it; a slot of more keeps adding', () => {
+    const template = TEMPLATES.get('formitem');
+    const entry = slotListOf(template, resolveProps(template, {})).find(e => e.id === 'control');
+    assert.equal(entry.single, true);
+    const rows = items => behaviorPanelHtml({ kind: 'instance', panel: { templateId: 'formitem', rows: [], slots: [{ ...entry, items }] }, esc });
+    const filled = rows([{ id: 'n1', name: 'Input' }]);
+    assert.match(filled, /data-bp-action="slot-fill" data-bp-slot="control" data-bp-node="n1"[^>]*>Input</);
+    assert.doesNotMatch(filled, /Insert instance/);
+    assert.match(rows([]), />Insert instance</);
+    const actions = slotListOf(TEMPLATES.get('antd-page-header'), resolveProps(TEMPLATES.get('antd-page-header'), {})).find(e => e.id === 'actions');
+    assert.equal(actions.single, undefined);
+});
+
+test('every template: each listed slot of one that holds instances is changed, no other', () => {
+    let checked = 0;
+    for (const template of TEMPLATES.values()) {
+        // Every boolean on, so the slots a switch adds are listed too.
+        const on = Object.fromEntries(Object.entries(template.props).filter(([, d]) => d.type === 'boolean').map(([name]) => [name, true]));
+        for (const entry of slotListOf(template, resolveProps(template, on))) {
+            if (entry.kind !== 'instance') continue;
+            const max = template.slots.find(s => s.id === entry.id).max;
+            assert.equal(entry.single === true, max === 1, `${template.id} ${entry.id}`);
+            if (entry.single) checked++;
+        }
+    }
+    assert.ok(checked > 30, `${checked} slots of one`);
+});
