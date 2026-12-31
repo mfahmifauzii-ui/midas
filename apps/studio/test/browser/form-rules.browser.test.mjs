@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { cleanStage, frameComponent, isolatedStage, setProp, templateAlone } from './parity-helpers.mjs';
+import { emptySlot, cleanStage, frameComponent, isolatedStage, setProp, templateAlone } from './parity-helpers.mjs';
 
 const MESSAGE = 'This field is required';
 
@@ -16,6 +16,8 @@ async function formInPlay(page, templateId, deps, { props = {}, rule, item = {} 
     const control = await masterOf(await templateAlone(page, templateId, { name: templateId }));
     const id = await templateAlone(page, 'formitem', { name: 'formitem' });
     await frameComponent(page, id, { fill: '#ffffff' });
+    // A new Form Item holds the Input seeded into it: out first, so the slot holds the control under test alone.
+    await emptySlot(page, await page.evaluate(id => window.midas.doc.descendants(id).find(n => n.propBind?.slot === 'control')?.id, id));
     const [controlId, buttonId] = await page.evaluate(([id, control]) => {
         const doc = window.midas.doc, all = () => doc.data.pages.flatMap(p => p.nodes);
         const holder = doc.descendants(id).find(n => n.behavior?.slot === 'control' || n.propBind?.slot === 'control');

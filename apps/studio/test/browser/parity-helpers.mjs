@@ -369,3 +369,12 @@ export function cleanStage(file) {
     writeFileSync(file, JSON.stringify(data));
     return file;
 }
+
+/** Takes out what a slot holds (a Form Item's seeded Input), before a test puts in its own: a slot of one would hold two. */
+export async function emptySlot(page, holderId) {
+    await page.evaluate(id => {
+        const { doc, transaction } = window.midas;
+        transaction('Empty the slot', () => doc.remove(doc.children(id).map(n => n.id)));
+    }, holderId);
+    await settle(page, 4);
+}

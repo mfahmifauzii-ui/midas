@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { cleanStage, frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
+import { emptySlot, cleanStage, frameComponent, templateAlone, isolatedStage, measurePair, setProp } from './parity-helpers.mjs';
 
 test('a created FormItem with an Input measures the same on the canvas and in Play at every Size, within 0.5px', async t => {
     const stop = await ensureDevServers();
@@ -18,6 +18,8 @@ test('a created FormItem with an Input measures the same on the canvas and in Pl
     const demo = await templateAlone(page, 'input', { name: 'input' });
     const inputMaster = await page.evaluate(id => window.midas.doc.get(id).sourceId, demo);
     const id = await templateAlone(page, 'formitem', { name: 'formitem' });
+    // A new Form Item holds the Input seeded into it: out first, so the control holder gets exactly the one dropped here.
+    await emptySlot(page, await page.evaluate(id => window.midas.doc.descendants(id).find(n => n.propBind?.slot === 'control')?.id, id));
     // Drop an Input into the control holder of this FormItem (the slot's frame in the instance).
     await page.evaluate(({ id, inputMaster }) => {
         const doc = window.midas.doc;

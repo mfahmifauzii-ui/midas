@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ARTIFACTS, ensureDevServers, openImportedFile, launchBrowser, settle } from './harness.mjs';
-import { frameComponent, isolatedStage, measurePair, setProp, templateAlone } from './parity-helpers.mjs';
+import { emptySlot, frameComponent, isolatedStage, measurePair, setProp, templateAlone } from './parity-helpers.mjs';
 
 // Every master, dependencies before what is seeded from them. All are P1 (§4.1).
 const MASTERS = [
@@ -61,12 +61,13 @@ test('a full page of P1 components: canvas and Play agree, and the page works in
     const parts = {};
     for (const templateId of ['antd-title', 'antd-tabs', 'formitem', 'formitem', 'antd-select', 'checkbox', 'antd-radio-group', 'switch', 'button', 'antd-divider', 'antd-card', 'antd-table'])
         (parts[templateId] ??= []).push(await put(templateId));
-    // A FormItem starts with no control: an Input goes into each one's slot.
+    // A Form Item starts with a seeded Input: it is taken out, then an Input or a Select goes into each one's slot.
     const inputs = [];
     for (const [index, item] of parts.formitem.entries()) {
         const control = ['input', 'antd-select'][index];
         const slot = await page.evaluate(item => window.midas.doc.descendants(item).find(n => n.propBind?.slot === 'control')?.id, item);
         assert.ok(slot, 'the FormItem has a control slot');
+        await emptySlot(page, slot);
         await page.evaluate(([master, slot]) => window.midas.instantiate(master, null, window.midas.doc.get(slot), { keepSelection: true }), [masters[control], slot]);
         await settle(page, 4);
         const [placed] = await partsOf(page, item, control);
