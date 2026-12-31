@@ -57,7 +57,10 @@ export const guardedWrites = {
         documentWrites.override.call(this, raw(target), values);
     },
     mutate(target, change) {
-        return documentWrites.mutate.call(this, raw(target), change);
+        return documentWrites.mutate.call(this, target, change);
+    },
+    mutateAll(targets, change) {
+        return documentWrites.mutateAll.call(this, targets.map(raw), change);
     },
     addPage(page, at) { documentWrites.addPage.call({ data: raw(this.data) }, raw(page), at); },
     removePage(page) { documentWrites.removePage.call({ data: raw(this.data) }, raw(page)); },

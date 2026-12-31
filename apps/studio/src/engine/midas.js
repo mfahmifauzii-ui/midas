@@ -1143,7 +1143,7 @@ function applyVariables(d) {
             if (prop.startsWith('cprop:')) {
                 const vi = items.get(id), pid = prop.slice(6);
                 if (!vi || !cpropById(pid)) {
-                    delete n.vars[prop];
+                    doc.unset(n, ['vars', prop]);
                     touched.add(n);
                     continue;
                 }
@@ -1536,7 +1536,7 @@ function handleVarClick(e) {
     if (pd) {
         const n = activeNode(), field = pd.dataset.propDetach;
         if (n?.propBind) {
-            transaction('Detach property', () => { delete n.propBind[field]; if (!Object.keys(n.propBind).length) delete n.propBind; doc.touch(n); });
+            transaction('Detach property', () => { doc.unset(n, ['propBind', field]); if (!Object.keys(n.propBind).length) doc.unset(n, 'propBind'); doc.touch(n); });
         }
         return;
     }
@@ -2646,7 +2646,7 @@ function wireVarsWindow(win) {
                             i.values[m] = varDefault(i.type);
                 for (const n of doc.nodes) {
                     if (n.varModes)
-                        delete n.varModes[id];
+                        doc.unset(n, ['varModes', id]);
                 }
                 vw.coll = s.collections[0]?.id ?? null;
             });
@@ -2765,7 +2765,7 @@ function wireVarsWindow(win) {
                     delete i.values[id];
                 for (const n of doc.nodes)
                     if (n.varModes?.[coll.id] === id)
-                        delete n.varModes[coll.id];
+                        doc.unset(n, ['varModes', coll.id]);
             });
             return;
         }
@@ -7426,7 +7426,7 @@ function lgSetType(g, type) {
     const fresh = newLayoutGrid(type);
     g.type = type;
     if (type !== 'grid')
-        Object.assign(g, { count: g.count ?? fresh.count, gutter: g.gutter ?? fresh.gutter, margin: g.margin ?? fresh.margin, align: g.align ?? fresh.align });
+        doc.assign(g, { count: g.count ?? fresh.count, gutter: g.gutter ?? fresh.gutter, margin: g.margin ?? fresh.margin, align: g.align ?? fresh.align });
     g.size = g.size || fresh.size;
 }
 document.addEventListener('change', e => {
@@ -7646,7 +7646,7 @@ class DocumentModel {
         for (const id of ids) {
             const n = this.get(id), p = n && this.get(n.parentId);
             if (isContentSlot(p))
-                claimSlot(p); // the instance now decides what this slot holds
+                this.mutate(p, claimSlot); // the instance now decides what this slot holds
         }
         const all = new Set(ids);
         for (const id of ids)
@@ -9957,7 +9957,7 @@ function autoMatchUnbound() {
     autoMatchKey = key;
     const masters = doc.data.pages.flatMap(p => p.nodes || []).filter(n => n.behavior && 'templateId' in n.behavior);
     for (const { node, variables } of planAutoMatch(masters, collections)) {
-        applyPlan(node, { changed: true, binding: { ...node.behavior, variables: { ...node.behavior.variables, ...variables } }, updates: [] });
+        writePlan(node, { changed: true, binding: { ...node.behavior, variables: { ...node.behavior.variables, ...variables } }, updates: [] });
         doc.touch(node);
         bindMasterTokens(node); // the auto-matched collections resolve the tokens now
     }
@@ -11022,7 +11022,7 @@ function bindMasterTokens(master, { announce = false } = {}) {
     const layers = pageMasterLayers(master, template);
     const { ops, problems } = planBindTokens({ template, binding, layers, variables: varStore() });
     if (announce && problems.length) toast(`Not bound: ${problems.map(p => `${p.key} ${p.prop} (${p.token}, ${p.reason})`).join('; ')}.`);
-    for (const n of applyBindTokens(layers, ops)) doc.touch(n);
+    for (const n of bindTokens(layers, ops)) doc.touch(n);
     for (const { node } of layers) repairBoundStroke(node);
     // The layers pinned to the master's box (the handler column, the grip) are placed from its size, as an instance's are.
     placePinned(master, template, binding, resolveProps(template, template.sampleProps ?? {}));
@@ -11051,9 +11051,11 @@ function fixableAutoFix(master) {
 /** Applies an Auto Fix plan to a master: the variables it needs, the binding, and its instances' layers. One undo step; the Design System bundle runs it inside its own. */
 function applyAutoFixPlan(master, plan) {
     let result;
-    const binding = master.behavior;
     transaction('Auto Fix', () => {
+        // Auto Fix writes the collections it made into the binding: a copy of it, written back through the document.
+        const binding = { ...master.behavior, variables: { ...master.behavior.variables } };
         result = applyAutoFix(varStore(), binding, plan, uid);
+        doc.set(master, 'behavior', binding);
         bindMasterTokens(master);
         for (const inst of instancesOf(master.id)) syncInstance(inst);
     });
@@ -11236,7 +11238,7 @@ async function whenAllPagesLoaded(fn) {
 function commitPlan(label, master, plan) {
     let reason = null;
     transaction(label, () => {
-        applyPlan(master, plan);
+        writePlan(master, plan);
         doc.touch(master);
         for (const u of plan.updates) doc.touch(u.node);
         bindMasterTokens(master); // the collections just bound resolve the tokens now
@@ -11253,14 +11255,14 @@ function onPage(pageId, fn) {
     if (!pageId || pageId === doc.data.pageId)
         return fn();
     const old = doc.data.pageId, indexes = doc.indexes();
-    doc.data.pageId = pageId;
+    doc.set(doc.data, 'pageId', pageId);
     doc.refresh({ structure: false });
     try {
         return fn();
     }
     finally {
         // The page's indexes are still valid: the layers of the page we came from were not changed inside fn.
-        doc.data.pageId = old;
+        doc.set(doc.data, 'pageId', old);
         doc.setIndexes(indexes);
     }
 }
@@ -11331,18 +11333,18 @@ function placeIconInSlot(slot, componentId) {
     const ids = new Map(copies.map(n => [n.id, uid()]));
     for (const n of copies) {
         const src = n.id;
-        n.id = ids.get(src);
-        n.parentId = src === comp.id ? slot.id : ids.get(n.parentId);
-        n.sourceId = src;
-        n.component = false;
-        n.isInstance = src === comp.id || !!n.isInstance;
+        doc.set(n, 'id', ids.get(src));
+        doc.set(n, 'parentId', src === comp.id ? slot.id : ids.get(n.parentId));
+        doc.set(n, 'sourceId', src);
+        doc.set(n, 'component', false);
+        doc.set(n, 'isInstance', src === comp.id || !!n.isInstance);
         delete n.swapOf;
-        n.overrides = {};
-        n.version = 0;
+        doc.set(n, 'overrides', {});
+        doc.set(n, 'version', 0);
         doc.add(n);
     }
-    Object.assign(doc.get(ids.get(comp.id)), { x: 0, y: 0, layoutSizingH: 'fill', layoutSizingV: 'fill' });
-    delete doc.get(ids.get(comp.id)).layoutPositioning;
+    doc.assign(doc.get(ids.get(comp.id)), { x: 0, y: 0, layoutSizingH: 'fill', layoutSizingV: 'fill' });
+    doc.unset(doc.get(ids.get(comp.id)), 'layoutPositioning');
     return true;
 }
 /**
@@ -11352,8 +11354,8 @@ function placeIconInSlot(slot, componentId) {
 function setSlotIcon(slot, componentId) {
     doc.remove(doc.children(slot.id).map(c => c.id));
     const shown = !!componentId && placeIconInSlot(slot, componentId);
-    if (shown) Object.assign(slot, { layout: 'horizontal', padding: 0, gap: 0, padT: 0, padR: 0, padB: 0, padL: 0, fills: [], clip: true });
-    else Object.assign(slot, { layout: 'none', fills: [], clip: false });
+    if (shown) doc.assign(slot, { layout: 'horizontal', padding: 0, gap: 0, padT: 0, padR: 0, padB: 0, padL: 0, fills: [], clip: true });
+    else doc.assign(slot, { layout: 'none', fills: [], clip: false });
     doc.touch(slot);
 }
 /** The variable a name names in the collection an instance's master binds to a dimension of the template (Variant or Size). */
@@ -11393,7 +11395,7 @@ function applyIconSlotBindings(inst) {
         if (kind === 'slot') {
             const icon = doc.children(holder.id).find(c => c.isInstance && c.sourceId);
             const sizing = icon && iconFillSizing(icon);
-            if (sizing) { Object.assign(icon, sizing); doc.touch(icon); }
+            if (sizing) { doc.assign(icon, sizing); doc.touch(icon); }
             layers = icon ? [icon, ...doc.descendants(icon.id)].map(n => ({ id: n.id, fillIndexes: (n.fills || []).flatMap((f, i) => (f.visible !== false ? [i] : [])), stroke: !!n.stroke && n.strokeWidth > 0 })) : [];
         }
         else {
@@ -11475,7 +11477,7 @@ function syncParts(inst) {
             const n = doc.add(managedPartLayer(template, part.id, resolved, { id: uid(), parentId: holder.id }));
             const layers = [{ key: part.id, node: n }];
             const { ops } = planBindTokens({ template, binding: master.behavior, layers, variables: varStore() });
-            for (const touched of applyBindTokens(layers, ops)) doc.touch(touched);
+            for (const touched of bindTokens(layers, ops)) doc.touch(touched);
             if (part.parent === undefined) {
                 // A part on a side sits by the label for its side, like a fresh instance's (see sidedPartOrder).
                 sidedPartOrder(template, doc.children(holder.id), resolved).forEach((id, i) => placeAmongChildren(holder, doc.get(id), i));
@@ -11559,17 +11561,17 @@ function syncSeparators(inst, template) {
             const made = doc.children(layer.id).find(c => !before.has(c.id));
             if (!made) continue;
             // It fills the box across, as an override: the master's own width would run past a box narrower than it (a bordered List's padding).
-            made.layoutSizingH = 'fill';
-            made.overrides = { ...(made.overrides || {}), layoutSizingH: 'fill' };
+            doc.set(made, 'layoutSizingH', 'fill');
+            doc.set(made, 'overrides', { ...(made.overrides || {}), layoutSizingH: 'fill' });
             if (orient !== undefined) {
                 // The Divider lies across the direction the items run in; a vertical one hugs its line.
-                made.slotSeparator = def.id;
+                doc.set(made, 'slotSeparator', def.id);
                 const across = values[orient] === 'vertical' ? 'horizontal' : 'vertical';
-                made.behavior = setInstanceValue(made, componentById(made.sourceId), 'orientation', across);
+                doc.set(made, 'behavior', setInstanceValue(made, componentById(made.sourceId), 'orientation', across));
                 doc.touch(made);
                 syncInstance(made);
-                made.layoutSizingH = across === 'horizontal' ? 'fill' : 'hug';
-                made.overrides = { ...(made.overrides || {}), layoutSizingH: made.layoutSizingH };
+                doc.set(made, 'layoutSizingH', across === 'horizontal' ? 'fill' : 'hug');
+                doc.set(made, 'overrides', { ...(made.overrides || {}), layoutSizingH: made.layoutSizingH });
             }
             setFollowedModes(inst, [made], def.separator.follow ?? {});
             placeAmongChildren(layer, made, doc.children(layer.id).filter(c => c !== made).indexOf(items[i]));
@@ -11597,7 +11599,7 @@ function syncSelected(inst, template) {
         // Back to a single value: only the first of the chosen items stays.
         if (def.multiple && !holdsMany(def, values)) for (const extra of items.filter(i => i.behavior?.props?.[def.selected] === true).slice(1)) { extra.behavior = setInstanceValue(extra, componentById(extra.sourceId), def.selected, false); doc.touch(extra); syncInstance(extra); }
         const first = def.multiple || def.emptyProp !== undefined ? undefined : items.find(i => i.id === selectedAtStart(items, def.selected));
-        if (first) { first.behavior = setInstanceValue(first, componentById(first.sourceId), def.selected, true); doc.touch(first); syncInstance(first); }
+        if (first) { doc.set(first, 'behavior', setInstanceValue(first, componentById(first.sourceId), def.selected, true)); doc.touch(first); syncInstance(first); }
     }
     syncMirror(inst, template);
 }
@@ -11633,7 +11635,7 @@ function writeChoiceList(layer, labels, chosen) {
         let changed = false;
         for (const [prop, value] of [['label', labels[i]], [selectedProp, i === chosen]]) {
             if (prop === undefined || own[prop] === value) continue;
-            option.behavior = setInstanceValue(option, componentById(option.sourceId), prop, value);
+            doc.set(option, 'behavior', setInstanceValue(option, componentById(option.sourceId), prop, value));
             changed = true;
         }
         if (!changed) return;
@@ -11665,7 +11667,7 @@ function syncMirror(inst, template) {
         const blank = def.emptyProp !== undefined && !picked && !chosen.length;
         const label = picked && labelOf(picked);
         const next = blank ? String(own()[def.emptyProp] ?? '') : many ? (chosen.length ? chosen.join(def.multiple.separator) : def.multiple.empty) : label ? label.text ?? '' : text.text;
-        if (text.text !== next) { text.text = next; doc.touch(text); doc.refresh(); }
+        if (text.text !== next) { doc.set(text, 'text', next); doc.touch(text); doc.refresh(); }
         if (def.emptyFlag !== undefined && inst.isInstance && !!own()[def.emptyFlag] !== blank) {
             doc.set(inst, 'behavior', setInstanceValue(inst, componentById(inst.sourceId), def.emptyFlag, blank));
             doc.touch(inst);
@@ -11693,14 +11695,14 @@ function syncChips(inst, def, options) {
         doc.children(box.id).forEach((chip, i) => {
             const { text, on, more } = options[i];
             const off = !on;
-            if (more === true && !chip.chipMore) { chip.chipMore = true; doc.touch(chip); }
+            if (more === true && !chip.chipMore) { doc.set(chip, 'chipMore', true); doc.touch(chip); }
             // The chip that counts the hidden ones closes nothing.
-            if ((chip.behavior?.props?.closable ?? true) === (more === true)) { chip.behavior = setInstanceValue(chip, componentById(chip.sourceId), 'closable', more !== true); doc.touch(chip); syncInstance(chip); }
-            if (chip.behavior?.props?.label !== text) { chip.behavior = setInstanceValue(chip, componentById(chip.sourceId), 'label', text); doc.touch(chip); syncInstance(chip); }
+            if ((chip.behavior?.props?.closable ?? true) === (more === true)) { doc.set(chip, 'behavior', setInstanceValue(chip, componentById(chip.sourceId), 'closable', more !== true)); doc.touch(chip); syncInstance(chip); }
+            if (chip.behavior?.props?.label !== text) { doc.set(chip, 'behavior', setInstanceValue(chip, componentById(chip.sourceId), 'label', text)); doc.touch(chip); syncInstance(chip); }
             if (chip.chipOff !== off || (chip.visible ?? true) !== on) {
-                chip.chipOff = off;
-                chip.visible = on;
-                chip.overrides = { ...(chip.overrides ?? {}), visible: on };
+                doc.set(chip, 'chipOff', off);
+                doc.set(chip, 'visible', on);
+                doc.set(chip, 'overrides', { ...(chip.overrides ?? {}), visible: on });
                 doc.touch(chip);
             }
         });
@@ -11739,7 +11741,7 @@ function syncCount(inst, template) {
             let changed = false;
             for (const prop of ['label', 'value']) {
                 if (item.behavior?.props?.[prop] === text) continue;
-                item.behavior = setInstanceValue(item, comp, prop, text);
+                doc.set(item, 'behavior', setInstanceValue(item, comp, prop, text));
                 changed = true;
             }
             if (changed) { doc.touch(item); syncInstance(item); }
@@ -11753,7 +11755,7 @@ function syncCount(inst, template) {
             let changed = false;
             for (const [prop, v] of Object.entries(next)) {
                 if (item.behavior?.props?.[prop] === v) continue;
-                item.behavior = setInstanceValue(item, comp, prop, v);
+                doc.set(item, 'behavior', setInstanceValue(item, comp, prop, v));
                 changed = true;
             }
             if (changed) { doc.touch(item); syncInstance(item); }
@@ -11775,7 +11777,7 @@ function syncCalendar(inst, template) {
         let changed = false;
         for (const [prop, v] of Object.entries(next)) {
             if (item.behavior?.props?.[prop] === v || (item.behavior?.props?.[prop] === undefined && comp?.behavior && resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[prop] === v)) continue;
-            item.behavior = setInstanceValue(item, comp, prop, v);
+            doc.set(item, 'behavior', setInstanceValue(item, comp, prop, v));
             changed = true;
         }
         if (changed) { doc.touch(item); syncInstance(item); }
@@ -11847,7 +11849,7 @@ function syncSliderMarks(inst, template) {
         // Under the rail the label's middle is at its point; beside a standing rail (the minimum at the bottom) its middle is that far up.
         // Reversed, it is that far from the other end.
         const along = standing !== reversed ? length - centre : centre;
-        Object.assign(label, standing ? { x: 0, y: Math.round((along - label.h / 2) * 100) / 100 } : { x: Math.round((along - label.w / 2) * 100) / 100, y: 0 });
+        doc.assign(label, standing ? { x: 0, y: Math.round((along - label.h / 2) * 100) / 100 } : { x: Math.round((along - label.w / 2) * 100) / 100, y: 0 });
         doc.touch(label);
     }
     // A dot on the rail at each mark, under the thumb: ringed in the primary colour while the filled part reaches it (antd's dot).
@@ -11981,7 +11983,7 @@ function syncShare(inst, template) {
     for (const item of layer ? doc.children(layer.id).filter(c => c.isInstance) : []) {
         const value = Math.min(100, share.percent);
         if (resolveProps(templateOfInstance(item), item.behavior?.props ?? {})[sh.prop] === value) continue;
-        item.behavior = setInstanceValue(item, componentById(item.sourceId), sh.prop, value);
+        doc.set(item, 'behavior', setInstanceValue(item, componentById(item.sourceId), sh.prop, value));
         doc.touch(item); syncInstance(item);
     }
 }
@@ -11996,8 +11998,8 @@ function syncRowSpans(inst, template, values) {
             const changed = Object.entries(fields).filter(([field, value]) => items[i][field] !== value);
             if (!changed.length) return;
             for (const [field, value] of changed) {
-                if (value === undefined) delete items[i][field];
-                else items[i][field] = value;
+                if (value === undefined) doc.unset(items[i], field);
+                else doc.set(items[i], field, value);
             }
             doc.touch(items[i]);
         });
@@ -12037,7 +12039,7 @@ function syncStatuses(inst, template) {
             const next = write(def[kind], own, all);
             items.forEach((item, i) => {
                 if (own[i] === next[i]) return;
-                item.behavior = setInstanceValue(item, componentById(item.sourceId), prop, next[i]);
+                doc.set(item, 'behavior', setInstanceValue(item, componentById(item.sourceId), prop, next[i]));
                 doc.touch(item);
                 syncInstance(item);
             });
@@ -12053,8 +12055,8 @@ function syncColumnSpans(inst, template, values) {
         for (const item of doc.children(layer.id)) {
             const changed = Object.entries(spans).filter(([key, value]) => item[key] !== value);
             for (const [key, value] of changed) {
-                if (value === undefined) { delete item[key]; if (item.overrides) delete item.overrides[key]; }
-                else { item[key] = value; item.overrides = { ...(item.overrides || {}), [key]: value }; }
+                if (value === undefined) { doc.unset(item, key); if (item.overrides) doc.unset(item, ['overrides', key]); }
+                else { doc.set(item, key, value); doc.set(item, 'overrides', { ...(item.overrides || {}), [key]: value }); }
             }
             if (changed.length) doc.touch(item);
         }
@@ -12105,13 +12107,13 @@ function syncPropagated(inst, template) {
                 if (to === 'disabled') {
                     // Inherited, never written over an item's own.
                     const next = inheritedDisabled(item, value === true);
-                    if (next) { item.behavior = next; doc.touch(item); syncInstance(item); }
+                    if (next) { doc.set(item, 'behavior', next); doc.touch(item); syncInstance(item); }
                     continue;
                 }
                 if (itemValues[to] === value) continue;
                 // Through the same plan as a prop edit, so a newly shown icon slot takes its default (a Closable tab's close icon).
                 const master = componentById(item.sourceId);
-                item.behavior = planInstanceEdit({ instance: item, master, prop: to, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds(), modes: instanceModeNamesOf(item, master?.behavior) } }).behavior;
+                doc.set(item, 'behavior', planInstanceEdit({ instance: item, master, prop: to, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds(), modes: instanceModeNamesOf(item, master?.behavior) } }).behavior);
                 doc.touch(item); syncInstance(item);
             }
             // The item passes its own values on to its items (a Table's header row to its cells), whether or not this edit changed it.
@@ -12141,7 +12143,7 @@ function propagateModes(layer, def, values, modeNames = {}) {
             // A literal enum of the item takes the mapped value through the same plan as a prop edit.
             if (!collectionId && itemTemplate?.props[spec.prop]?.source === 'literal' && spec.map[own] !== undefined) {
                 if (resolveProps(itemTemplate, item.behavior?.props ?? {})[spec.prop] !== spec.map[own]) {
-                    item.behavior = planInstanceEdit({ instance: item, master, prop: spec.prop, value: spec.map[own], parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds() } }).behavior;
+                    doc.set(item, 'behavior', planInstanceEdit({ instance: item, master, prop: spec.prop, value: spec.map[own], parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds() } }).behavior);
                     doc.touch(item); syncInstance(item);
                 }
                 continue;
@@ -12156,7 +12158,7 @@ function propagateModes(layer, def, values, modeNames = {}) {
             if (!also || !itemTemplate?.props[also.prop]) continue;
             const value = values[also.when] ? also.map[values[source]] : itemTemplate.props[also.prop].default;
             if (resolveProps(itemTemplate, item.behavior?.props ?? {})[also.prop] === value) continue;
-            item.behavior = planInstanceEdit({ instance: item, master, prop: also.prop, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds() } }).behavior;
+            doc.set(item, 'behavior', planInstanceEdit({ instance: item, master, prop: also.prop, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds() } }).behavior);
             doc.touch(item); syncInstance(item);
         }
     }
@@ -12171,7 +12173,7 @@ function syncComposed(inst, template, values) {
             const master = componentById(item.sourceId), itemTemplate = templateOfInstance(item);
             for (const [prop, value] of Object.entries(writes.props)) {
                 if (resolveProps(itemTemplate, item.behavior?.props ?? {})[prop] === value) continue;
-                item.behavior = planInstanceEdit({ instance: item, master, prop, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds(), modes: instanceModeNamesOf(item, master?.behavior) } }).behavior;
+                doc.set(item, 'behavior', planInstanceEdit({ instance: item, master, prop, value, parent: layer, siblings: doc.children(layer.id), iconDefaults: { defaultIcon: defaultIconId(), roleIcons: roleIconIds(), modes: instanceModeNamesOf(item, master?.behavior) } }).behavior);
                 doc.touch(item);
             }
             for (const [prop, name] of Object.entries(writes.modes)) {
@@ -12200,7 +12202,7 @@ function syncBetween(inst, template) {
         if (def.current !== undefined) items.forEach((item, i) => {
             const on = i === items.length - 1;
             if ((item.behavior?.props?.[def.current] === true) !== on) {
-                item.behavior = setInstanceValue(item, componentById(item.sourceId), def.current, on);
+                doc.set(item, 'behavior', setInstanceValue(item, componentById(item.sourceId), def.current, on));
                 doc.touch(item);
                 syncInstance(item);
             }
@@ -12219,8 +12221,8 @@ function syncBetween(inst, template) {
             // An item that already shows as the plan says keeps its overrides untouched.
             const visible = plan.items[i].visible;
             if ((item.visible ?? true) !== visible) {
-                item.visible = visible;
-                item.overrides = { ...(item.overrides ?? {}), visible };
+                doc.set(item, 'visible', visible);
+                doc.set(item, 'overrides', { ...(item.overrides ?? {}), visible });
                 doc.touch(item);
             }
             if (i >= 1 && plan.gaps[i].visible && (def.between.kind === undefined ? values[def.between.text] !== '' : !iconKind || icon)) {
@@ -12251,15 +12253,15 @@ function makeSeparator(inst, def, template, values, layer) {
     const made = doc.children(layer.id).find(c => !before.has(c.id));
     if (!made) throw new Error(`${template.name}: the separator icon did not make a layer`);
     // The icon is the box's own layer too: marked as its separator, so the sync finds it again and the diagnostics do not count it.
-    made.behavior = { version: BEHAVIOR_DATA_VERSION, between: def.between.layer };
+    doc.set(made, 'behavior', { version: BEHAVIOR_DATA_VERSION, between: def.between.layer });
     // The icon is as wide and as tall as the item's line height: the separator size token of the Size collection the Breadcrumb holds.
     const collectionId = componentById(inst.sourceId)?.behavior?.variables?.size;
     const sizeName = variableKey(def.between.size);
     const sizeItem = (varStore().items || []).find(i => i.collectionId === collectionId && variableKey(i.name) === sizeName);
     if (!sizeItem) throw new Error(`${template.name}: the Size collection has no "${def.between.size}" variable for the separator icon`);
-    made.layoutSizingH = 'fixed';
-    made.layoutSizingV = 'fixed';
-    for (const n of applyBindTokens([{ key: 'separator', node: made }], [{ key: 'separator', varKey: 'w', itemId: sizeItem.id }, { key: 'separator', varKey: 'h', itemId: sizeItem.id }])) doc.touch(n);
+    doc.set(made, 'layoutSizingH', 'fixed');
+    doc.set(made, 'layoutSizingV', 'fixed');
+    for (const n of bindTokens([{ key: 'separator', node: made }], [{ key: 'separator', varKey: 'w', itemId: sizeItem.id }, { key: 'separator', varKey: 'h', itemId: sizeItem.id }])) doc.touch(n);
     return made;
 }
 /** The ellipsis a truncated box shows between its first item and the first hidden one: a text layer of the box. */
@@ -12322,12 +12324,12 @@ function seedSlot(owner, layer, def) {
         const base = { ...template.sampleProps, ...(seed.props ?? {}) };
         const props = { ...base, ...createdIconDefaults(template, base, defaultIconId(), roleIconIds()), ...(icon === undefined ? {} : { icon }) };
         const copies = instanceOf(template, master, masterDescendantsOf(master), props, { id: () => uid(), varModes });
-        copies[0].parentId = layer.id;
-        copies[0].x = 0;
-        copies[0].y = 0;
+        doc.set(copies[0], 'parentId', layer.id);
+        doc.set(copies[0], 'x', 0);
+        doc.set(copies[0], 'y', 0);
         for (const n of copies) doc.add(n);
         doc.refresh();
-        markManagedContainers(template, doc.descendants(copies[0].id));
+        doc.mutateAll(doc.descendants(copies[0].id), drafts => markManagedContainers(template, drafts));
         doc.touch(copies[0]);
         syncInstance(copies[0]);
         // The boxes the seed holds start with their own seeds (a Table Row's cells), then the seed's props reach them (a header row's Header to its cells).
@@ -12336,29 +12338,29 @@ function seedSlot(owner, layer, def) {
         if (def.box !== undefined && def.columns) matchColumns(owner, copies[0], def);
         // A box that stacks its instances (a List's items), or a vertical slot that asks (fillCounter), gives each one the holder's width: set after the sync, which takes the master's hug.
         // An override, as the slot's own fill is: the sync from the main component keeps it.
-        if ((def.box !== undefined || def.fillCounter === true) && layer.layout === 'vertical') { copies[0].layoutSizingH = 'fill'; copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }; doc.touch(copies[0]); }
+        if ((def.box !== undefined || def.fillCounter === true) && layer.layout === 'vertical') { doc.set(copies[0], 'layoutSizingH', 'fill'); doc.set(copies[0], 'overrides', { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }); doc.touch(copies[0]); }
         // A content-share box (a Table Row's cells) fills its items: each takes its content and the free width in equal parts (see naturalOn).
-        if (layer.contentShare === true) { copies[0].layoutSizingH = 'fill'; copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }; doc.touch(copies[0]); }
+        if (layer.contentShare === true) { doc.set(copies[0], 'layoutSizingH', 'fill'); doc.set(copies[0], 'overrides', { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }); doc.touch(copies[0]); }
         // A slot that fills its row across (a Table's selection cell) gives its item the same: the item takes the slot's height, as an override the sync keeps.
-        if (def.fillCross === true) { copies[0].layoutSizingV = 'fill'; copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingV: 'fill' }; doc.touch(copies[0]); }
+        if (def.fillCross === true) { doc.set(copies[0], 'layoutSizingV', 'fill'); doc.set(copies[0], 'overrides', { ...(copies[0].overrides || {}), layoutSizingV: 'fill' }); doc.touch(copies[0]); }
         // A seed may take its width from a variable of the owner (a Pagination's size changer: antd's Select there is as wide as its sizes, not a form field).
         if (seed.width !== undefined) {
             const ownerTemplate = templateOfInstance(owner);
             const width = ownerTemplate && ownerBinding ? tokenItemOf(ownerTemplate, ownerBinding, varStore().items, seed.width) : null;
             if (width) {
-                copies[0].vars = { ...(copies[0].vars || {}), w: width.id };
-                copies[0].w = Number(varValue(doc, width, owner)) || copies[0].w;
-                copies[0].layoutSizingH = 'fixed';
+                doc.set(copies[0], 'vars', { ...(copies[0].vars || {}), w: width.id });
+                doc.set(copies[0], 'w', Number(varValue(doc, width, owner)) || copies[0].w);
+                doc.set(copies[0], 'layoutSizingH', 'fixed');
                 // The binding is the instance's own, as one the designer makes: kept through the syncs (an override of its vars), so the width follows the owner's Size.
-                copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fixed', vars: structuredClone(copies[0].vars) };
+                doc.set(copies[0], 'overrides', { ...(copies[0].overrides || {}), layoutSizingH: 'fixed', vars: structuredClone(copies[0].vars) });
                 doc.touch(copies[0]);
             }
         }
         // A seed that fills takes what its row leaves (a Search's Input beside its button), as an override the sync keeps.
-        if (seed.fill === true) { copies[0].layoutSizingH = 'fill'; copies[0].overrides = { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }; doc.touch(copies[0]); }
+        if (seed.fill === true) { doc.set(copies[0], 'layoutSizingH', 'fill'); doc.set(copies[0], 'overrides', { ...(copies[0].overrides || {}), layoutSizingH: 'fill' }); doc.touch(copies[0]); }
         // The instance now decides what this slot holds: a sync from the main component keeps what was put there.
         const slot = doc.get(layer.id);
-        if (claimSlot(slot)) doc.touch(slot);
+        if (doc.mutate(slot, claimSlot)) doc.touch(slot);
     }
 }
 /**
@@ -12537,8 +12539,8 @@ function applyVariantStroke(inst, only) {
     for (const target of only ? [only] : [...('stroke' in (template.display.root ?? {}) ? [inst] : []), ...doc.descendants(inst.id).filter(c => c.type === 'line' && c.behavior?.slot !== undefined)]) {
         const patch = variantStrokePatch(target, style);
         if (!patch) continue;
-        Object.assign(target, patch);
-        if (patch.strokeStyle === 'dash' && !('strokeGap' in patch)) delete target.strokeGap;
+        doc.assign(target, patch);
+        if (patch.strokeStyle === 'dash' && !('strokeGap' in patch)) doc.unset(target, 'strokeGap');
         doc.touch(target);
     }
 }
@@ -12590,14 +12592,14 @@ function placePinned(host, template, binding, props) {
         const part = lifted.find(p => layer.behavior?.part === p.id);
         if (part) {
             const at = liftedPartFrame(template, part, vars);
-            if (layer.x !== at.x || layer.y !== at.y || layer.w !== at.w || layer.h !== at.h) { Object.assign(layer, at); doc.touch(layer); }
+            if (layer.x !== at.x || layer.y !== at.y || layer.w !== at.w || layer.h !== at.h) { doc.assign(layer, at); doc.touch(layer); }
             continue;
         }
         const slot = pinned.find(s => (layer.behavior?.slot ?? layer.behavior?.group) === s.id);
         const at = slot && pinnedFrame(template, slot, host, vars);
         // A box the sync made (a header cell's split) is not yet out of the flow, as the master's copy would be.
         if (!at || (layer.layoutPositioning === 'absolute' && layer.x === at.x && layer.y === at.y && layer.w === at.w && layer.h === at.h)) continue;
-        Object.assign(layer, at, { layoutPositioning: 'absolute' });
+        doc.assign(layer, { ...at, layoutPositioning: 'absolute' });
         doc.touch(layer);
     }
 }
@@ -12654,7 +12656,7 @@ function applyRatioWidths(inst, template, target, props) {
         const w = Math.max(0.1, ratioPx({ from, to: props[l.to], min, max, total, reserve }));
         for (const [name, v] of Object.entries(nodeFieldPatch(tall ? 'height' : 'width', w, layer.type, layer, doc.data.assets))) {
             if (layer[name] === v) continue;
-            layer[name] = v;
+            doc.set(layer, name, v);
             doc.touch(layer);
         }
     }
@@ -12673,7 +12675,7 @@ function applyLiteralFields(inst) {
         for (const [name, v] of Object.entries(nodeFieldPatch(field, value, n.type, n, doc.data.assets))) {
             // A list (the fills a picture writes) is the same when it holds the same data, so a sync that changes nothing touches nothing.
             if (n[name] === v || (v && typeof v === 'object' && JSON.stringify(n[name]) === JSON.stringify(v))) continue;
-            n[name] = v;
+            doc.set(n, name, v);
             changed = true;
         }
         if (!changed) continue;
@@ -12753,7 +12755,7 @@ function applyManagedTextBindings(inst) {
     const layers = managedTextLayersOf(inst, template).map(node => ({ key: node.behavior.slot, node }));
     if (!layers.length) return;
     const { ops } = planManagedTextBindings({ template, binding, props: resolveProps(template, inst.behavior?.props ?? {}), layers, variables: varStore() });
-    for (const n of applyBindTokens(layers, ops)) doc.touch(n);
+    for (const n of bindTokens(layers, ops)) doc.touch(n);
 }
 /** Writes the derived bindings. A layer whose value is null loses that binding; a layer left with none loses its vars. */
 function applyStateBindings(inst, ops) {
@@ -12868,16 +12870,16 @@ function syncMaxBy(inst, template) {
         items.forEach((item, i) => {
             const shown = max === 0 || i < max;
             if (item.visible === shown && item.overrides?.visible === shown && !!item.placeOff === !shown) return;
-            item.visible = shown;
-            item.overrides = { ...(item.overrides || {}), visible: shown };
-            if (shown) delete item.placeOff; else item.placeOff = true;
+            doc.set(item, 'visible', shown);
+            doc.set(item, 'overrides', { ...(item.overrides || {}), visible: shown });
+            if (shown) doc.unset(item, 'placeOff'); else doc.set(item, 'placeOff', true);
             doc.touch(item);
         });
         const hidden = max === 0 ? 0 : Math.max(0, items.length - max);
         const box = doc.descendants(inst.id).find(n => n.behavior?.slot === def.maxBy.box || n.behavior?.group === def.maxBy.box);
         const text = box && doc.descendants(box.id).find(n => n.type === 'text' && (n.behavior?.slot ?? n.name) === def.maxBy.text);
-        if (box && box.visible !== hidden > 0) { box.visible = hidden > 0; doc.touch(box); }
-        if (text && text.text !== `+${hidden}`) { text.text = `+${hidden}`; doc.touch(text); remeasureText(text); }
+        if (box && box.visible !== hidden > 0) { doc.set(box, 'visible', hidden > 0); doc.touch(box); }
+        if (text && text.text !== `+${hidden}`) { doc.set(text, 'text', `+${hidden}`); doc.touch(text); remeasureText(text); }
     }
 }
 function syncShownBy(inst, template) {
@@ -12889,10 +12891,10 @@ function syncShownBy(inst, template) {
             const key = keys[i], tpl = key && templateOfInstance(key);
             const shown = !!(tpl && resolveProps(tpl, key.behavior?.props ?? {})[def.showBy.prop] === true);
             if (item.visible === shown && item.overrides?.visible === shown && !!item.placeOff === !shown) return;
-            item.visible = shown;
-            item.overrides = { ...(item.overrides || {}), visible: shown };
+            doc.set(item, 'visible', shown);
+            doc.set(item, 'overrides', { ...(item.overrides || {}), visible: shown });
             // Play draws a pane that is off too (hidden), so a click on its tab can show it.
-            if (shown) delete item.placeOff; else item.placeOff = true;
+            if (shown) doc.unset(item, 'placeOff'); else doc.set(item, 'placeOff', true);
             doc.touch(item);
         });
     }
@@ -12907,8 +12909,8 @@ function syncBoxItemSizing(inst, template) {
         if (!layer || (layer.layout !== 'vertical' && layer.layout !== 'horizontal')) continue;
         const want = layer.layout === 'vertical' ? 'fill' : 'hug';
         for (const item of doc.children(layer.id).filter(c => c.isInstance && c.layoutSizingH !== want)) {
-            item.layoutSizingH = want;
-            item.overrides = { ...(item.overrides || {}), layoutSizingH: want };
+            doc.set(item, 'layoutSizingH', want);
+            doc.set(item, 'overrides', { ...(item.overrides || {}), layoutSizingH: want });
             doc.touch(item);
         }
     }
@@ -13967,10 +13969,10 @@ function instantiate(id, at = null, parent = null, opts = {}) {
         const old = doc.data.pageId;
         let root;
         if (sourcePage.id !== old) {
-            doc.data.pageId = sourcePage.id;
+            doc.set(doc.data, 'pageId', sourcePage.id);
             doc.refresh();
             const all = [source, ...doc.descendants(source.id)].map(n => structuredClone(n));
-            doc.data.pageId = old;
+            doc.set(doc.data, 'pageId', old);
             doc.refresh();
             const ids = new Map(all.map(n => [n.id, uid()]));
             for (const n of all) {
@@ -14005,7 +14007,7 @@ function instantiate(id, at = null, parent = null, opts = {}) {
         // A slot that is on from the start (an always visible icon) holds the library's default icon from creation, as one switched on later does (setInstanceValueTo).
         // The master's managed containers (the stepper) are the clone's slot-marked frames, and a new instance starts with the template's sample props (a placeholder that reads), like the
         // demo instance Generate Design System places.
-        if (tpl) markManagedContainers(tpl, doc.descendants(root.id));
+        if (tpl) doc.mutateAll(doc.descendants(root.id), drafts => markManagedContainers(tpl, drafts));
         if (tpl && root.behavior && 'props' in root.behavior) root.behavior = { ...root.behavior, props: { ...tpl.sampleProps, ...root.behavior.props, ...createdIconDefaults(tpl, { ...tpl.sampleProps, ...root.behavior.props }, defaultIconId(), roleIconIds()) } };
         const c = at || screenToWorld(area.clientWidth / 2, area.clientHeight / 2);
         if (parent) {
@@ -14017,7 +14019,7 @@ function instantiate(id, at = null, parent = null, opts = {}) {
             doc.unset(root, 'layoutPositioning');
             state.expanded.add(parent.id);
             if (!opts.boxLayer && isContentSlot(parent)) {
-                claimSlot(parent); // the instance now decides what this slot holds
+                doc.mutate(parent, claimSlot); // the instance now decides what this slot holds
                 // The slot's counter axis: filled once, when the layer is put there. An override, so the sync from the main component keeps it.
                 for (const [k, v] of Object.entries(slotFillPatch(cpropOf(parent, parent.propBind.slot), isAutoLayout(parent) ? parent.layout : null))) {
                     doc.set(root, k, v);
@@ -16222,14 +16224,14 @@ function refreshBooleans() {
         const worlds = new Map(kids.map(k => [k.id, doc.world(k.id).matrix]));
         if (res.length) {
             const g = buildPathNode(res, b, b.name);
-            Object.assign(b, { x: g.x, y: g.y, w: g.w, h: g.h, pathW: g.pathW, pathH: g.pathH, points: g.points, rotation: 0, flipX: false, flipY: false });
+            doc.assign(b, { x: g.x, y: g.y, w: g.w, h: g.h, pathW: g.pathW, pathH: g.pathH, points: g.points, rotation: 0, flipX: false, flipY: false });
             if (g.contours)
                 b.contours = g.contours;
             else
                 delete b.contours;
         }
         else
-            Object.assign(b, { points: [], contours: undefined });
+            doc.assign(b, { points: [], contours: undefined });
         doc.touch(b);
         // Keep the operands where they were on the canvas while the group's frame moves under them.
         const gi = inverse(doc.world(b.id).matrix);
@@ -16806,7 +16808,7 @@ function vwDeleteCollection(id) {
                     i.values[m] = varDefault(i.type);
         for (const n of doc.nodes)
             if (n.varModes)
-                delete n.varModes[id];
+                doc.unset(n, ['varModes', id]);
         vw.coll = s.collections[0]?.id ?? null;
     });
 }
@@ -18239,7 +18241,7 @@ function renderLibThumb(snap, c) {
             }
         const page = { id: uid(), name: '__libthumb', nodes }, prev = doc.data.pageId;
         doc.data.pages.push(page);
-        doc.data.pageId = page.id;
+        doc.set(doc.data, 'pageId', page.id);
         doc.refresh();
         try {
             const root = nodes[0], src = await renderer.exportCanvas([root.id], Math.max(.05, Math.min(1, 240 / Math.max(root.w, root.h, 1))));
@@ -18251,7 +18253,7 @@ function renderLibThumb(snap, c) {
             return out.toDataURL('image/png');
         }
         finally {
-            doc.data.pageId = prev;
+            doc.set(doc.data, 'pageId', prev);
             doc.data.pages = doc.data.pages.filter(x => x !== page);
             for (const id of added)
                 delete doc.data.assets[id];
@@ -18921,7 +18923,7 @@ async function addInstanceToSlot(slotId, compId, libId = null) {
     const slot = doc.get(slotId), prop = slot && cpropOf(slot, slot.propBind?.slot);
     if (!slot)
         return;
-    if (claimSlot(slot))
+    if (doc.mutate(slot, claimSlot))
         doc.touch(slot);
     if (slotCounts(prop, doc.children(slot.id).length).full)
         return toast(slotFullMessage(prop.max));
@@ -18950,7 +18952,7 @@ function resetSlot(slotId) {
         const ids = doc.children(slot.id).map(c => c.id);
         if (ids.length)
             doc.remove(ids); // removing a layer makes the instance the owner, so it is released after
-        releaseSlot(slot);
+        doc.mutate(slot, releaseSlot);
         doc.touch(slot);
     });
 }
@@ -20088,7 +20090,7 @@ function openFloatingPop(anchor, state) {
                 transaction('Slot limits', () => { setCprop(holder, p, kind, v); doc.touch(holder); });
             }
             else if (t.matches('[data-cp-opt]'))
-                transaction('Slot settings', () => { Object.assign(p, slotOptionPatch(t.dataset.cpOpt, t.checked)); doc.touch(holder); });
+                transaction('Slot settings', () => { doc.assign(p, slotOptionPatch(t.dataset.cpOpt, t.checked)); doc.touch(holder); });
             else if (t.matches('[data-cp-def]'))
                 setPropDefault(holder, p.id, p.type === 'boolean' ? (t.type === 'checkbox' ? t.checked : t.value === 'true') : t.value);
         }
@@ -20479,13 +20481,13 @@ async function runThumbQueue() {
             continue;
         }
         const prev = doc.data.pageId;
-        doc.data.pageId = page.id;
+        doc.set(doc.data, 'pageId', page.id);
         doc.refresh();
         try {
             await run(list);
         }
         finally {
-            doc.data.pageId = prev;
+            doc.set(doc.data, 'pageId', prev);
             doc.refresh();
         }
     }
@@ -20706,7 +20708,7 @@ async function figToMidas(file, onProgress, abortSignal) {
             if (prop && id && bindTypes(prop).includes(varTypeOf.get(id)))
                 (n.vars ||= {})[prop] = id;
             else if (prop && !e.variableData && n.vars)
-                delete n.vars[prop]; // an entry without a variable is a binding removed on this layer (e.g. on an instance)
+                doc.unset(n, ['vars', prop]); // an entry without a variable is a binding removed on this layer (e.g. on an instance)
         }
         // Variant properties bound to variables (instance: Type = variable ...).
         for (const e of f.variableConsumptionMap?.entries || [])
@@ -23106,8 +23108,19 @@ function templateChoices() {
  * nothing it already has is removed. Works inside the caller's transaction. `binding` is the master's own when it already has one (the Design System
  * bundle completing a master); a new master takes the collections its template finds by name.
  */
+/** `applyBindTokens` on copies of the layers: what it changes is written through the document. Gives back the layers it touched. */
+function bindTokens(layers, ops) {
+    const nodes = layers.map(l => l.node);
+    return doc.mutateAll(nodes, drafts => applyBindTokens(layers.map((l, i) => ({ ...l, node: drafts[i] })), ops).map(n => nodes[drafts.indexOf(n)]));
+}
+/** `applyPlan` on copies of the master and of the layers the plan names. */
+function writePlan(master, plan) {
+    const updates = plan.updates ?? [];
+    doc.mutateAll([master, ...updates.map(u => u.node)], ([draft, ...nodes]) => applyPlan(draft, { ...plan, updates: updates.map((u, i) => ({ ...u, node: nodes[i] })) }));
+}
 function applyTemplateNodes(frame, template, binding = setMasterTemplate(template.id, varStore().collections || [])) {
-    const out = applyTemplateToFrame(template, { frame, children: doc.descendants(frame.id), binding, variables: varStore(), idOf: () => uid() });
+    // The generator writes the frame and the layers it matches: it runs on copies, and the document writes what changed.
+    const out = doc.mutateAll([frame, ...doc.descendants(frame.id)], ([draft, ...children]) => applyTemplateToFrame(template, { frame: draft, children, binding, variables: varStore(), idOf: () => uid() }));
     for (const n of out.created)
         doc.add(n);
     // The layers the bind made go where the anatomy puts them: before the layer that follows them; unrelated layers keep their places.
@@ -23212,9 +23225,9 @@ function placeExamples(master, template, row) {
         const inner = placeDemoInstance(master, template, layer, example.nest.props);
         // It fills the slot as a component put there by hand does: an override, so the sync from the main component keeps it.
         const fill = slotFillPatch(cpropOf(layer, example.nest.slot), isAutoLayout(layer) ? layer.layout : null);
-        Object.assign(inner, fill);
+        doc.assign(inner, fill);
         inner.overrides = { ...(inner.overrides || {}), ...fill };
-        claimSlot(layer);
+        doc.mutate(layer, claimSlot);
         doc.touch(inner);
     }
 }
@@ -23225,7 +23238,7 @@ function seedSlotPreferred(master, template) {
         const prop = master.cprops?.find(p => p.id === slot.id);
         if (!prop) continue;
         const masters = designSystemNodes().filter(n => n.component && slot.accepts.includes(n.behavior?.templateId)).map(n => n.id);
-        Object.assign(prop, { onlyPreferred: true, preferred: masters });
+        doc.assign(prop, { onlyPreferred: true, preferred: masters });
     }
 }
 function buildDesignSystemPage(counts) {

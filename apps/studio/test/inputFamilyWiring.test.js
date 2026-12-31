@@ -61,6 +61,6 @@ test('the editor places the layers pinned to a box, on a master and an instance,
     assert.ok(fields.includes('placePinned(inst, template, binding, props)'), 'an instance');
     assert.ok(body('bindMasterTokens').includes('placePinned(master, template, binding,'), 'and a master');
     const place = body('placePinned');
-    assert.ok(place.includes('pinnedFrame(template, slot, host, vars)') && place.includes('Object.assign(layer, at)'), 'x, y, w and h come from the tokens, not from the layer');
+    assert.ok(place.includes('pinnedFrame(template, slot, host, vars)') && place.includes('doc.assign(layer, at)'), 'x, y, w and h come from the tokens, not from the layer');
     assert.ok(midas.includes('const walk = id => { for (const c of doc.children(id)) { out.push(c); if (isContainer(c)) walk(c.id); } };'), 'the managed layers are found through nested containers');
 });

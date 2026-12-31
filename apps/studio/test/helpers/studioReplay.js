@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import * as core from '@midas/builder-core';
 import { documentWrites } from '../../src/engine/documentWrites.js';
+import { guard, raw, guardedWrites } from './writeGuard.js';
 
 // midas.js is CRLF on disk; the slicer below matches LF-only boundaries.
 const src = fs.readFileSync(new URL('../../src/engine/midas.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -23,13 +24,47 @@ function sliceFunction(name) {
  * A document with the parts of DocumentModel the path uses, with its indexes kept the way the real one keeps them: a lookup map and a children list per parent
  * that `add` extends and `refresh` rebuilds from the page, so a read that needs a refresh it did not get sees the stale answer, as in the editor.
  */
+const RAW = Symbol('raw');
+/** A copy without the guards: the editor's layers have none, so `structuredClone` (builder-core's too) must take them. */
+const unguarded = value => {
+    const object = raw(value);
+    if (Array.isArray(object)) return object.map(unguarded);
+    if (!object || Object.getPrototypeOf(object) !== Object.prototype) return object;
+    return Object.fromEntries(Object.entries(object).map(([key, member]) => [key, unguarded(member)]));
+};
+const clone = globalThis.structuredClone;
+globalThis.structuredClone = (value, options) => clone(unguarded(value), options);
+
 export class FakeDoc {
-    static { Object.assign(this.prototype, documentWrites); }
-    constructor() {
-        this.data = { name: 'file', pageId: 'p1', assets: {}, variables: { collections: [], items: [] }, pages: [{ id: 'p1', name: 'Page 1', nodes: [] }] };
+    static {
+        Object.assign(this.prototype, documentWrites);
+        // The layers and the page lists are guarded (writeGuard.js): a write that does not go through the document throws. The
+        // lists hold the plain objects, so the order commands are given those.
+        const { set, unset, assign, override, mutate, mutateAll } = guardedWrites;
+        Object.assign(this.prototype, {
+            unset, assign, override, mutate, mutateAll,
+            set(target, path, value) { set(target[RAW] ?? target, path, value); },
+            addPage(page, at) { documentWrites.addPage.call({ data: this._data }, raw(page), at); },
+            removePage(page) { documentWrites.removePage.call({ data: this._data }, raw(page)); },
+            arrangePages(pages) { documentWrites.arrangePages.call({ data: this._data }, pages.map(raw)); },
+            reorder(layer, index, page = this.page) { documentWrites.reorder(raw(layer), index, raw(page)); },
+            place(layers, at, page = this.page) { documentWrites.place(layers.map(raw), at, raw(page)); },
+            arrange(places, layers, page = this.page) { documentWrites.arrange(places, layers.map(raw), raw(page)); },
+            append(layer, page = this.page) { documentWrites.append(raw(layer), raw(page)); },
+            discard(ids, page = this.page) { documentWrites.discard(ids, raw(page)); }
+        });
+    }
+    constructor({ guarded = false } = {}) {
+        this.hold = guarded ? guard : n => n;
+        this._data = { name: 'file', pageId: 'p1', assets: {}, variables: { collections: [], items: [] }, pages: [{ id: 'p1', name: 'Page 1', nodes: [] }] };
         this.revision = 0;
         this.structure = 0;
         this.refresh();
+    }
+    // The variables and assets are the document's own, not layers: they are written directly.
+    get data() {
+        const data = this.hold(this._data);
+        return data === this._data ? data : new Proxy(data, { get: (target, key) => (key === RAW ? this._data : key === 'variables' || key === 'assets' ? this._data[key] : target[key]) });
     }
     get page() { return this.data.pages.find(p => p.id === this.data.pageId) || this.data.pages[0]; }
     get nodes() { return this.page.nodes; }
@@ -39,22 +74,21 @@ export class FakeDoc {
     refresh({ structure = true } = {}) {
         this._map = new Map();
         this._byParent = new Map();
-        for (const n of this.nodes) {
-            this._map.set(n.id, n);
-            const pid = n.parentId || null;
-            if (!this._byParent.has(pid)) this._byParent.set(pid, []);
-            this._byParent.get(pid).push(n);
-        }
+        for (const n of this.nodes) this.index(n);
         this.revision++;
         if (structure) this.structure++;
     }
-    add(n) {
-        this.nodes.push(n);
+    index(n) {
         this._map.set(n.id, n);
         const pid = n.parentId || null;
         if (!this._byParent.has(pid)) this._byParent.set(pid, []);
         this._byParent.get(pid).push(n);
-        return n;
+    }
+    add(n) {
+        documentWrites.append(raw(n), raw(this.page));
+        const layer = this.hold(raw(n));
+        this.index(layer);
+        return layer;
     }
     children(id) { return this._byParent.get(id || null) || []; }
     descendants(id) {
@@ -67,7 +101,7 @@ export class FakeDoc {
     remove(ids) {
         const all = new Set(ids);
         for (const id of ids) for (const n of this.descendants(id)) all.add(n.id);
-        this.page.nodes = this.nodes.filter(n => !all.has(n.id));
+        documentWrites.discard(all, raw(this.page));
         this.refresh();
     }
     touch() { this.revision++; }
@@ -95,7 +129,7 @@ export class FakeDoc {
 
 /** The functions of midas.js the replay runs, in no particular order (function declarations hoist). */
 const FUNCTIONS = [
-    'runDesignSystem', 'designSystemRoot', 'moveSections', 'designSystemSections', 'gatherSections', 'spreadSections', 'designSystemNodes', 'designSystemContent', 'bySiblings', 'buildDesignSystemPage', 'sectionFor', 'nodeFromSpec', 'fixMaster', 'placeDemoInstance', 'placeExamples', 'applyTemplateNodes', 'pageMasterLayers', 'bindMasterTokens', 'applyAutoFixPlan',
+    'runDesignSystem', 'designSystemRoot', 'moveSections', 'designSystemSections', 'gatherSections', 'spreadSections', 'designSystemNodes', 'designSystemContent', 'bySiblings', 'buildDesignSystemPage', 'sectionFor', 'nodeFromSpec', 'fixMaster', 'placeDemoInstance', 'placeExamples', 'applyTemplateNodes', 'bindTokens', 'writePlan', 'pageMasterLayers', 'bindMasterTokens', 'applyAutoFixPlan',
     'syncInstance', 'syncParts', 'anatomyPlanOf', 'managedLayersOf', 'containerOf', 'managedTextLayersOf', 'managedTemplateOf', 'placeAmongChildren', 'depthFirstOf',
     'applyStateBindings', 'stateBindingsOf', 'applyVariantStroke', 'copyPairsOf', 'masterDescendantsOf', 'instanceLabelOf', 'applyManagedTextBindings', 'literalTargetsOf', 'applyLiteralFields', 'placePinned', 'instanceModesOf', 'partLayersOf', 'groupLayersOf',
     'textSlotLayersOf', 'applyIconSlotBindings', 'setIconVars', 'iconVariableId', 'iconOfSlot', 'setSlotIcon', 'placeIconInSlot', 'defaultIconId', 'roleIconIds', 'setInstanceValueTo', 'exclusiveScopeOf', 'ancestorInstancesOf', 'syncSelectedWithin', 'syncBoxItemSizing', 'syncShownBy', 'syncMaxBy', 'syncSliderMarks', 'syncSegments', 'instanceModeNamesOf', 'applyTypeGlyph', 'onPage', 'componentById',
@@ -111,8 +145,8 @@ const FUNCTIONS = [
  * Compiles the functions against a fresh fake document. Returns the document, the toasts and every function by name.
  * @param {Record<string, unknown>} [extra] more stubs, by name
  */
-export function studioReplay(extra = {}) {
-    const doc = new FakeDoc();
+export function studioReplay(extra = {}, { guarded = false } = {}) {
+    const doc = new FakeDoc({ guarded });
     const toasts = [];
     const stubs = {
         chipSyncs: new Set(), ...core, e: core.escapeAttr, f: core.svgNumber, doc, uid: (() => { let n = 0; return () => `u${++n}`; })(), toast: message => toasts.push(String(message)),
@@ -142,15 +176,15 @@ export function studioReplay(extra = {}) {
 }
 
 /** The run as runDesignSystem makes it, on a new Design System page of a plain file, then the page is shown (switchPage). */
-export function generatedDesignSystem() {
-    const replay = studioReplay();
+export function generatedDesignSystem(options) {
+    const replay = studioReplay({}, options);
     const { doc } = replay;
     const page = { id: 'ds', name: core.DESIGN_SYSTEM_PAGE, nodes: [], parentId: null };
-    doc.data.pages.push(page);
+    doc.addPage(page);
     const counts = { variables: 0, icons: 0, iconsPresent: 0, created: 0, present: 0, problems: 0 };
     counts.variables += core.applyBasePlan(replay.varStore(), core.planFromSnapshot(core.BASE_SNAPSHOT), replay.stubs.uid).items;
     replay.onPage(page.id, () => replay.buildDesignSystemPage(counts));
-    doc.data.pageId = page.id;
+    doc.set(doc.data, 'pageId', page.id);
     doc.refresh();
     return { ...replay, page, counts };
 }

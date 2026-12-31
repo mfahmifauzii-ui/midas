@@ -262,7 +262,7 @@
 
 ## Code map
 
-- Layer writes in `midas.js` go through the document write API (`apps/studio/src/engine/documentWrites.js`: `set`, `unset`, `assign`, `override`, `mutate`, order commands), never `n.x =`; replay tests over guarded layers enforce it (`test/*Writes.test.js`; what is left: `docs/rust-plan.md`, Migration progress).
+- Layer writes in `midas.js` go through the document write API (`apps/studio/src/engine/documentWrites.js`: `set`, `unset`, `assign`, `override`, `mutate`, order commands), never `n.x =`; a builder-core function that writes layers runs on copies (`doc.mutate`/`mutateAll`); replay tests over guarded layers enforce it (`test/*Writes.test.js`, Generate Design System included: `studioReplay(..., { guarded: true })`; what is left: `docs/rust-plan.md`, Migration progress).
 - Button template: `packages/builder-core/src/templates/button.js`. Engine: `packages/builder-core/src/behavior-engine/` (`codegen.js`, `preview.js`, `anatomy.js`, `icon-slot.js`, `display.js`).
 - Play DOM: `packages/builder-core/src/prototype/dom-tree.js` (`renderButton` plus codegen stylesheet). Panel: `apps/studio/src/engine/behaviorPanel.js`.
 - An instance prop write is one plan: `planInstanceEdit` (`behavior-engine/instance-edit.js`: next behaviour, box-sibling deselect, placeholder use). `setInstanceValueTo` in midas.js only applies it in one transaction; box scope lives in the engine. The layer kind of each anatomy op is `syncOpKindOf` (`behavior-engine/sync-ops.js`), applied by `syncInstance`. A multiline control's min and max height is `multilineLayerBounds` (display.js), which reads a ratio line height at the font size.

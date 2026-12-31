@@ -36,10 +36,16 @@ export const documentWrites = {
      * it changed. Gives back what the function returned.
      */
     mutate(target, change) {
-        const draft = { ...target };
-        const result = change(draft);
-        for (const key of Object.keys(target)) if (!(key in draft)) this.unset(target, key);
-        for (const key of Object.keys(draft)) if (!(key in target) || draft[key] !== target[key]) this.set(target, key, draft[key]);
+        return this.mutateAll([target], ([draft]) => change(draft));
+    },
+    /** `mutate` over several layers: a layer listed twice has one copy. */
+    mutateAll(targets, change) {
+        const drafts = new Map(targets.map(target => [target, { ...target }]));
+        const result = change(targets.map(target => drafts.get(target)));
+        for (const [target, draft] of drafts) {
+            for (const key of Object.keys(target)) if (!(key in draft)) this.unset(target, key);
+            for (const key of Object.keys(draft)) if (!(key in target) || draft[key] !== target[key]) this.set(target, key, draft[key]);
+        }
         return result;
     },
     // The page list (the core's `insert`, `delete`, `reorder` of the pages). A page's own members are written by `set`.

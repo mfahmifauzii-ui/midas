@@ -43,7 +43,7 @@ test('managed text layers are found by the template anatomy: a slot marker whose
     const lookup = body('managedTextLayersOf');
     assert.ok(lookup.includes('c.behavior?.slot !== undefined') && lookup.includes("s.kind !== 'icon'"));
     const bind = body('applyManagedTextBindings');
-    for (const part of ['managedTextLayersOf(inst, template)', 'planManagedTextBindings(', 'resolveProps(template, inst.behavior?.props', 'applyBindTokens(layers, ops)']) assert.ok(bind.includes(part), `applyManagedTextBindings uses ${part}`);
+    for (const part of ['managedTextLayersOf(inst, template)', 'planManagedTextBindings(', 'resolveProps(template, inst.behavior?.props', 'bindTokens(layers, ops)']) assert.ok(bind.includes(part), `applyManagedTextBindings uses ${part}`);
 });
 
 test('applyLiteralFields writes the primary layer under the template\'s primary slot, and a managed text layer by its slot id', () => {
