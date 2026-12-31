@@ -18947,7 +18947,7 @@ async function changeSlotInstance(slot, itemId, compId, libId) {
         return;
     transaction('Change instance', () => {
         doc.remove([itemId]);
-        instantiate(id, null, slot);
+        instantiate(id, null, slot, { keepSelection: true });
         const owner = ancestorInstancesOf(slot)[0], def = owner && templateOfInstance(owner)?.slots?.find(s => s.id === slot.propBind.slot);
         const follow = def?.seed?.[0]?.follow;
         if (follow)

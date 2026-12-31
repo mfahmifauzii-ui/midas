@@ -25,6 +25,8 @@ test('the Control of a Form Item is changed from the Behavior tab', async t => {
     await page.screenshot({ path: resolve(ARTIFACTS, 'slot-change-panel.png') });
     const master = await page.evaluate(id => window.midas.doc.get(id).sourceId, checkbox);
     await button.click();
+    await page.locator('[data-ai-search]').fill('checkbox');
+    await page.screenshot({ path: resolve(ARTIFACTS, 'slot-change-picker.png') });
     await page.locator(`[data-ai-comp="${master}"]`).click();
     await settle(page, 6);
     const held = await page.evaluate(id => {
