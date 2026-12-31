@@ -42,6 +42,21 @@ export function slotOwnerOf(node, rootId, getNode, limit = 200) {
 }
 
 /**
+ * The `sourceId` of the copy of `node` in a placed instance of the component `rootId`. An instance a slot owns, and the layers inside it, stay
+ * linked to their own component (its binding is there, and no sync copies it again); every other layer is a copy of the component's layer.
+ * @param {any} node @param {string} rootId @param {(id: string) => any} getNode
+ */
+export function copySourceId(node, rootId, getNode) {
+    let inInstance = false;
+    // A component's own slot layer has no sourceId, so isContentSlot does not see it: the property and the ownership say it.
+    for (let p = node, i = 0; p && p.id !== rootId && i < 200; p = getNode(p.parentId), i++) {
+        if (inInstance && p.propBind?.slot && slotKeepsContent(p)) return node.sourceId ?? node.id;
+        inInstance ||= !!p.isInstance;
+    }
+    return node.id;
+}
+
+/**
  * Whether a layer can become a slot: a frame of a main component, so not a component, a component set, an instance or a section, and not
  * inside an instance. `hasHolder` is whether the layer has a main component to hold the property.
  * @param {any} n
