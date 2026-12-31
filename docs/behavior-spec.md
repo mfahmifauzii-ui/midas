@@ -95,6 +95,8 @@ A component with a Size variable that holds an instance in a slot, where that ne
 
 ## Status
 
+2026-12-31 (slots and Generate Design System): a slot of one (`max: 1`, holds instances) is changed from the Behavior tab, not added to: its button names the held instance and picking another component replaces it (`slot-change.browser.test.mjs`). A Form Item starts with an Input in its Control slot, and a clean Generate Design System run reports 0 problems (`design-system-problems.browser.test.mjs`).
+
 2026-12-30 (user decision): Tahap 8 (ColorPicker, Transfer, Mentions, Tour, Carousel, Splitter, Affix, FloatButton, Masonry, schedule Calendar, Anchor scrolling) is out of the plan; the ColorPicker trigger built for it is removed.
 
 2026-12-30 (docs, CellValue, export): the docs site shows Examples only for components that hold other components. CellValue's Kind `badge` is `tag` and its slot `tags`. `export-patches.test.js` fails when an export text patch no longer finds its pattern. Roadmap items 41 to 43 are done.

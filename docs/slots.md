@@ -104,12 +104,12 @@ No screen emitter exists (a frame as `Frame<Name>.tsx` with instances as compone
 
 - Canvas: unchanged (pink box, "+" on the axis side, empty placeholder).
 - Design panel (instance): the existing "Add instances" row stays; it is Figma's.
-- Behavior panel: **no slot controls and no drop zones**, as decided. A slot is not a Behavior prop.
+- Behavior panel: a Slots block lists the template's slots (no drop zones; a slot is not a Behavior prop). A slot of one (`max: 1`) has one button naming the held instance, and picking replaces it; a slot of more adds (a Plus row, or "Insert instance").
 
 ### 2.6 The templates that use it
 
 - **Custom**: slots come from the pasted schema (`slots`), so a document can define them without code.
-- **FormItem**: one slot, `accepts: ["input", "select"]`, extendable by the schema.
+- **FormItem**: one slot of one that accepts the form controls, seeded with an Input.
 - **Form, Card, Modal**: one or more named slots (`header`, `body`, `footer`).
 - **List**: one box slot of List Items (`items`); the Plus row adds one, the separator puts a Divider between them (2026-11-25, superseded decisions 4, 7 and the repeat).
 
@@ -163,7 +163,7 @@ Both need a screen emitter; neither is built:
 - **Slot content has no display mapping or token binding.** A slot frame's gap, padding and alignment are the master node's own values, not tokens. This is why the List item gap is node-owned (decision 7): the spacing between copies is the item frame's auto layout gap. Binding it to a variable needs a display mapping for content slots (an engine change, not List code).
 - **List** is built (2026-11-25): a box slot of List Items, seeded with one, Plus adds one, and a separator option puts Dividers between them. The Item count and `repeat` are gone.
 - **FormItem `required`, `layout`, `labelWidth` and `labelGap` are built** (a label box holding the mark and the label; the gap is the `labelGap` prop alone). An empty control slot takes the same room on the canvas, in Play and in the export (below); the required mark text is a prop (`requiredMark`, default `*`). The Input's managed text layers (a fresh Input showing one text node) are designed in `input-managed-text.md`, awaiting a decision.
-- **There is no Select template.** The registry refuses an `accepts` id it does not hold, so FormItem's control slot accepts `['input']` only; `select` joins it when the template exists.
+- **FormItem's control slot accepts every form control** and starts with an Input (2026-12-31).
 - **List `disabled` is aria-only.** The element needs a disabled state, so the root says `aria-disabled`; nothing about the List looks different.
 - **`@types/react` and `@types/react-dom` are 19.3.0 while react is 19.3.1**: the newest the types packages have for 19.3.x.
 - **`typescript` and `esbuild` are resolved by hoisting**, not declared in the studio: the type-check and render tests import them from the root `node_modules` (`typescript` is a devDependency of the server, `esbuild` comes with the server and vite). A clean install that stops hoisting them would break those two test files; declaring them is a `package.json` decision not yet taken.
