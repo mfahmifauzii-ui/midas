@@ -54,6 +54,8 @@ export class FakeDoc {
             discard(ids, page = this.page) { documentWrites.discard(ids, raw(page)); }
         });
     }
+    // No layout engine here: the bound values are not written onto the layers.
+    scene() {}
     constructor({ guarded = false } = {}) {
         this.hold = guarded ? guard : n => n;
         this._data = { name: 'file', pageId: 'p1', assets: {}, variables: { collections: [], items: [] }, pages: [{ id: 'p1', name: 'Page 1', nodes: [] }] };
@@ -159,7 +161,7 @@ export function studioReplay(extra = {}, { guarded = false } = {}) {
         // A propagated mode (a Calendar's header Selects take a Size a step under its own) is not part of the place and count either.
         writeVarMode: () => {},
         instantiate: (masterId, _at, parent) => doc.add({ id: `i-${Math.random().toString(36).slice(2)}`, name: 'Divider', type: 'frame', sourceId: masterId, parentId: parent.id, w: 100, h: 1, visible: true, fills: [], layoutSizingH: 'hug', layoutSizingV: 'hug' }),
-        node: (type, props) => ({ id: `n-${Math.random().toString(36).slice(2)}`, name: type, type, x: 0, y: 0, w: 100, h: 100, rotation: 0, visible: true, locked: false, fills: [], ...props }),
+        node: (type, props) => ({ id: `n-${Math.random().toString(36).slice(2)}`, name: type, type, x: 0, y: 0, w: 160, h: 100, rotation: 0, fills: [{ type: 'solid', color: '#0058CA', opacity: 1, visible: true }], stroke: '#000000', strokeWidth: 0, radius: 0, opacity: 1, visible: true, locked: false, clip: false, version: 0, ...props }),
         hugText: () => {}, applyAllLayouts: () => {}, layoutText: () => ({ height: 0 }), ensureGlobalIndexes: () => {},
         // The document-wide indexes midas.js keeps (components, instances, pages, children), read live from the pages.
         _compMap: { get: id => doc.data.pages.flatMap(p => p.nodes).find(n => n.id === id && n.component) },

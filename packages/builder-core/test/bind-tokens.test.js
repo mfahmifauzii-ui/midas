@@ -167,3 +167,9 @@ test('a master with a bound stroke but no paint still gets a stroke op, and appl
     assert.equal(centred.strokeWidth, 2);
     assert.equal(centred.strokeAlign, 'center');
 });
+
+test('rebinding a stroke whose width is already bound keeps the width its token wrote', () => {
+    const node = { id: 'n', type: 'frame', strokeWidth: 0, vars: { strokeWidth: 's-width' } };
+    applyBindTokens([{ key: 'root', node }], [{ key: 'root', varKey: 'stroke', itemId: 'v-border' }]);
+    assert.equal(node.strokeWidth, 0);
+});

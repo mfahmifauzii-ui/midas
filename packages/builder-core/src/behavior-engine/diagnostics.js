@@ -202,7 +202,7 @@ export function diagnoseDocument(doc, { only = null } = {}) {
             out.push({ severity: 'warning', code: 'part-missing', node: m.name, nodeId: m.id, layer: spec.key, message: `${m.name}: the ${spec.key} layer is missing: ${template.name} needs it. Auto Fix adds it.` });
         }
         const known = new Set(items.map(i => i.id));
-        for (const [layer, prop, token] of unboundTokens(template, m, childrenOf, known)) {
+        for (const [layer, prop, token] of unboundTokens(template, m, childrenOf, known, token => tokenValueOf(template, m.behavior, variables, token))) {
             // A text part is bound to its typography role (the token minus its suffix), and Auto Fix binds it.
             const message = prop === 'typography' ? `${m.name}: text ${layer} is not bound to ${token.replace(/Typography$/, '')}.` : `${m.name}: ${layer} ${prop} is not bound to "${token}".`;
             out.push({ severity: 'warning', code: 'unbound-token', node: m.name, nodeId: m.id, layer, prop, token, message });
@@ -272,8 +272,9 @@ function instanceLayers(inst, master, childrenOf, primary) {
  * @param {any} master
  * @param {(id: string) => any[]} childrenOf
  * @param {Set<string>} known the ids of the variables that still exist
+ * @param {(token: string) => any} valueOf a token of the template resolved for this master: a bound stroke 0 wide draws nothing, and that is not a missing paint
  */
-function unboundTokens(template, master, childrenOf, known) {
+function unboundTokens(template, master, childrenOf, known, valueOf) {
     const tokens = Object.values(template.tokens).flat();
     const layers = new Map(masterLayersOf(master, childrenOf, primarySlotOf(template)).map(({ key, node }) => [key, node]));
     /** @type {[string, string, string][]} */
@@ -283,7 +284,7 @@ function unboundTokens(template, master, childrenOf, known) {
         if (!layer) continue;
         for (const [prop, source] of Object.entries(props)) {
             if (!tokens.includes(source)) continue;
-            for (const varKey of VARIABLE_KEYS[prop] || []) if (layer.vars?.[varKey] === undefined || !known.has(layer.vars[varKey]) || (prop === 'stroke' && strokePaintMissing(layer))) out.push([key, prop, source]);
+            for (const varKey of VARIABLE_KEYS[prop] || []) if (layer.vars?.[varKey] === undefined || !known.has(layer.vars[varKey]) || (prop === 'stroke' && strokePaintMissing(layer) && !(layer.stroke && valueOf(props.strokeWidth) === 0))) out.push([key, prop, source]);
         }
     }
     return out;

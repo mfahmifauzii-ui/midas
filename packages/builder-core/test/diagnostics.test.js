@@ -194,3 +194,10 @@ test('the same document gives the same diagnostics, in the same order', () => {
     const d = doc({ props: { disabled: true }, instance: { vars: { 'fills.0': 'v-fg' } } });
     assert.deepEqual(diagnoseDocument(d), diagnoseDocument(d));
 });
+
+test('a bound stroke whose width token is 0 draws nothing and is not unbound', () => {
+    const items = model.items.map(i => (i.name === 'borderWidth' ? { ...i, values: Object.fromEntries(Object.keys(i.values).map(mode => [mode, 0])) } : i));
+    const d = doc({ variables: { items } });
+    d.pages[0].nodes[0].strokeWidth = 0;
+    assert.deepEqual(diagnoseDocument(d).filter(f => f.code === 'unbound-token'), []);
+});

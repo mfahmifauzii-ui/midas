@@ -1157,7 +1157,7 @@ function applyVariables(d) {
                     next = comp.id;
                 }
                 if (val !== undefined && n.propValues?.[pid] !== next) {
-                    n.propValues = { ...(n.propValues || {}), [pid]: next };
+                    doc.set(n, 'propValues', { ...(n.propValues || {}), [pid]: next });
                     touched.add(n);
                     if (!varSwapQueued) {
                         varSwapQueued = true;
@@ -23302,6 +23302,8 @@ function buildDesignSystemPage(counts) {
         if (template?.slots?.some(s => s.count !== undefined)) { syncCount(master, template); syncStatuses(master, template); }
         if (template?.slots?.some(s => s.mirror !== undefined)) syncMirror(master, template);
     }
+    // The layout pass writes the bound values onto the layers: it runs first, so the check sees the file as it is drawn.
+    doc.scene();
     const ids = new Set(doc.nodes.map(n => n.id));
     counts.problems += diagnoseDocument(doc.data).filter(f => ids.has(f.nodeId) && (f.severity === 'error' || f.severity === 'warning')).length;
 }
