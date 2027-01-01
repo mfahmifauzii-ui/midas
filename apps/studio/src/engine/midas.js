@@ -10524,6 +10524,19 @@ function setStudioMode(mode) {
         tabsBar.querySelectorAll('[data-inspector-tab]').forEach(el => {
             el.style.display = showTabs && (mode === 'design' || el.dataset.inspectorTab !== 'behavior') ? '' : 'none';
         });
+        let modeLbl = tabsBar.querySelector('#inspector-mode-label');
+        if (!showTabs) {
+            if (!modeLbl) {
+                modeLbl = document.createElement('span');
+                modeLbl.id = 'inspector-mode-label';
+                modeLbl.className = 'inspector-mode-label';
+                tabsBar.prepend(modeLbl);
+            }
+            modeLbl.textContent = mode === 'photo' ? 'Photo' : mode === 'code' ? 'Inspect' : mode === 'develop' ? 'Develop' : mode;
+            modeLbl.style.display = '';
+        } else if (modeLbl) {
+            modeLbl.style.display = 'none';
+        }
     }
     if (mode === 'design' || mode === 'vector') {
         state.inspectorTab = 'design';
@@ -26745,17 +26758,16 @@ invalidate();
 // Explicit, inspectable automation surface. This is the same model and command path used by the UI.
 // A file opened at start is mounted with its libraries too (the boot path builds the document without loadIntoEditor).
 libMountUsed(doc.data).catch(e => console.warn('Mounting the libraries failed', e));
-window.addEventListener('load', () => {
-    $('#photo-top-bar')?.addEventListener('click', e => {
-        const btn = e.target.closest('[data-ptb-action]');
-        if (!btn) return;
-        const act = btn.dataset.ptbAction;
-        if (act === 'remove-bg') toast('Remove BG (Local) ready — zero server upload.');
-        else if (act === 'select-subject') toast('Select subject ready.');
-        else if (act === 'looks') { setStudioMode('photo'); $('#inspector')?.querySelector('[data-ph-lut]')?.focus(); }
-        else if (act === 'crop') { setTool('rect'); toast('Crop mode active — drag crop region.'); }
-        else if (act === 'transform') { setTool('scale'); toast('Scale / Transform tool active.'); }
-    });
+// Attach Photo top bar click handler immediately (midas.js loads lazily after window 'load').
+$('#photo-top-bar')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-ptb-action]');
+    if (!btn) return;
+    const act = btn.dataset.ptbAction;
+    if (act === 'remove-bg') toast('Remove BG (Local) ready — zero server upload.');
+    else if (act === 'select-subject') toast('Select subject ready.');
+    else if (act === 'looks') { setStudioMode('photo'); $('#inspector')?.querySelector('[data-ph-lut]')?.focus(); }
+    else if (act === 'crop') { setTool('rect'); toast('Crop mode active — drag crop region.'); }
+    else if (act === 'transform') { setTool('scale'); toast('Scale / Transform tool active.'); }
 });
 // Proportional Scale tool (K) drag handler so dragging scales bounds, radius, and fontSize together.
 {
