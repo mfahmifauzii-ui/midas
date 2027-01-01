@@ -4238,6 +4238,16 @@ async function loadIntoEditor(data, id, pending = []) {
     catch { }
     lib.fileId = id;
     connectAgentOps(id);
+    if (id) {
+        fetch(`/api/files/${encodeURIComponent(id)}/comments`, { credentials: 'include' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(res => {
+                if (lib.fileId !== id || !Array.isArray(res?.comments)) return;
+                doc.data.comments = res.comments;
+                syncCommentPinsOverlay();
+            })
+            .catch(() => {});
+    }
     libMountUsed(data).catch(e => console.warn("Mounting the libraries failed", e));
     try {
         await kvPut('last', id);
@@ -26758,6 +26768,27 @@ invalidate();
 // Explicit, inspectable automation surface. This is the same model and command path used by the UI.
 // A file opened at start is mounted with its libraries too (the boot path builds the document without loadIntoEditor).
 libMountUsed(doc.data).catch(e => console.warn('Mounting the libraries failed', e));
+// Bleed-style workspace & mode shortcuts guarded by KeyScope isolation.
+document.addEventListener('keydown', e => {
+    if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
+    const activeScope = resolveKeyScope({
+        modalOpen: !!document.querySelector('#modal-backdrop:not(.hidden)'),
+        editingText: !!document.activeElement?.matches?.('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]'),
+        mode: state.studioMode || 'design',
+    });
+    const combo = `Alt+Shift+${e.code}`;
+    if (!canRunShortcut(KeyScope.Global, activeScope, combo)) return;
+    const modeMap = { Digit1: 'vector', Digit2: 'design', Digit3: 'photo', Digit4: 'code', Digit5: 'develop' };
+    if (modeMap[e.code]) {
+        e.preventDefault();
+        setStudioMode(modeMap[e.code]);
+    } else if (e.code === 'KeyT') {
+        e.preventDefault();
+        state.workspace = toggleToolkit(state.workspace || DEFAULT_WORKSPACE);
+        document.documentElement.dataset.workspaceToolkit = state.workspace.toolkit;
+        toast(`Toolkit: ${state.workspace.toolkit === 'full' ? 'Full' : 'Essentials'}`);
+    }
+}, true);
 // Attach Photo top bar click handler immediately (midas.js loads lazily after window 'load').
 $('#photo-top-bar')?.addEventListener('click', e => {
     const btn = e.target.closest('[data-ptb-action]');

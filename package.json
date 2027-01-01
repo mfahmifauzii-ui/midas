@@ -16,6 +16,7 @@
     "build:desktop": "node scripts/desktop.mjs build",
     "build": "npm run build --workspaces --if-present",
     "db:migrate": "npm run db:migrate --workspace @midas/server",
+    "audit:ui": "node scripts/ui-audit.mjs",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down"
   },

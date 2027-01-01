@@ -123,7 +123,7 @@ export function fillShaderButtonsHtml(node) {
  */
 export function photoTabHtml(node) {
     if (!node) {
-        return `<section class="inspector-section"><div class="section-heading">Photo</div><div class="empty-state">Select a layer to edit adjustments, LUTs, filters, or remove background.</div></section>`;
+        return `<section class="inspector-section"><div class="empty-state">Select a layer to edit adjustments, LUTs, filters, or remove background.</div></section>`;
     }
     const allAdj = photoAdjustments();
     const lightAndColor = allAdj.filter(a => !FILTER_CATEGORIES.has(a.category));
