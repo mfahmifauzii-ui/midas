@@ -6,6 +6,7 @@ pub mod handles;
 pub mod selection;
 pub mod snapping;
 pub mod vector;
+pub mod vector_ops;
 pub mod vector_suite;
 
 use serde::{Deserialize, Serialize};

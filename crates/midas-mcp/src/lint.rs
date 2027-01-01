@@ -95,6 +95,69 @@ pub fn check_agent_turn_rules(
     out
 }
 
+/// Checks AI-slop / layout / surface / structure / genre rules on a node snapshot (agent-only).
+pub fn check_extended_agent_rules(
+    is_agent: bool,
+    width: f64,
+    height: f64,
+    uses_token: bool,
+    has_neon_glow: bool,
+    has_purple_gradient: bool,
+    override_count: usize,
+    max_overrides: usize,
+) -> Vec<LintIssue> {
+    if !is_agent {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    if width <= 0.0 || height <= 0.0 {
+        out.push(LintIssue {
+            code: "R048-zero-size".into(),
+            group: RuleGroup::Layout,
+            tier: RuleTier::Hard,
+            node_id: None,
+            message: "Layer has zero or negative width/height.".into(),
+        });
+    }
+    if !uses_token {
+        out.push(LintIssue {
+            code: "R100-off-token".into(),
+            group: RuleGroup::Structure,
+            tier: RuleTier::Justifiable,
+            node_id: None,
+            message: "Value should bind to a Variables token (Primitives -> Semantic).".into(),
+        });
+    }
+    if has_neon_glow {
+        out.push(LintIssue {
+            code: "R079-shadow-neon-glow".into(),
+            group: RuleGroup::Surface,
+            tier: RuleTier::Justifiable,
+            node_id: None,
+            message: "Avoid saturated neon drop-shadow glows on UI chrome.".into(),
+        });
+    }
+    if has_purple_gradient {
+        out.push(LintIssue {
+            code: "R111-ai-purple-gradient".into(),
+            group: RuleGroup::AiSlop,
+            tier: RuleTier::Advisory,
+            node_id: None,
+            message: "Avoid generic AI purple-to-indigo gradient fills.".into(),
+        });
+    }
+    if override_count > max_overrides {
+        out.push(LintIssue {
+            code: "R154-override-budget-exceeded".into(),
+            group: RuleGroup::Process,
+            tier: RuleTier::Hard,
+            node_id: None,
+            message: format!("Rule overrides ({override_count}) exceed budget ({max_overrides})."),
+        });
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,5 +168,7 @@ mod tests {
         let issues = check_agent_turn_rules(true, false, Some(9.0), Some(([128, 128, 128], [140, 140, 140])));
         assert_eq!(issues.len(), 3);
         assert!(contrast_ratio([0, 0, 0], [255, 255, 255]) > 20.9);
+        assert!(check_extended_agent_rules(false, 0.0, 0.0, false, true, true, 5, 2).is_empty());
+        assert_eq!(check_extended_agent_rules(true, 0.0, 10.0, false, true, true, 5, 2).len(), 5);
     }
 }
