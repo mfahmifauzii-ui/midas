@@ -148,7 +148,7 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 - [x] **UI Shell Core**: Command Palette Recent + synonyms (`midas.js`), `KeyScope` isolation (`keyScope.js`), math expression parser (`expr.js`).
 
 ### Fase 2 — Design Mode & Typography Parity
-- [x] Core CSS Grid track solver (`Fixed`, `Fr`, `Auto`, `MinMax` + explicit placement di `crates/midas-core/src/css_grid.rs`).
+- [x] Core CSS Grid track solver (`Fixed`, `Fr`, `Auto`, `MinMax` + explicit placement di `crates/midas-core/src/css_grid.rs`), perceptual Oklab gradient interpolation & `tidy_up_axis` (`crates/midas-core/src/paint_oklab.rs`).
 - [x] `DocUnit` converter (`px/pt/mm/cm/in/pc` di `apps/studio/src/engine/units.js`) dan Font Studio vibe search & pairing (`apps/studio/src/engine/fontStudio.js`).
 - [ ] Interleaved `PaintStack`, Gradient Mesh, Freeform Gradient, Pattern Maker, Oklab/Oklch, 24 arrowheads, VarWidth (`⇧W`), `BlendIf16`, Knockout, Luminance mask, G2 smoothing, Slice/Arrow/Code nodes, LayerStates, PerspectiveGrid, Tidy Up, Lazy Instances.
 - [ ] OpenType/Glyphs panel, Variable Fonts, Text on Path, Area Type, Threading, Vertical Writing, Hyphenation, 2D Vibe Map & Match Image.
@@ -162,7 +162,7 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 - [ ] 6 lazy WASM workers, Brush Engine v2, Object/Quick Select, Poisson Heal, Frequency Separation, DNG + 17-stage Develop compute graph, ICC v2/v4 + UltraHDR.
 
 ### Fase 5 — File Formats, Code Handoff & Prepress (`.midas`)
-- [x] Magic-byte sniffer & Drop Router (`crates/midas-io/src/sniffer.rs`, **eksklusif `.midas`, menolak `.bleed`**) + Prepress nested boxes (`MediaBox >= BleedBox >= TrimBox`), TAC 300%, & Preflight (`crates/midas-io/src/prepress.rs`).
+- [x] Magic-byte sniffer & Drop Router (`crates/midas-io/src/sniffer.rs`, **eksklusif `.midas`, menolak `.bleed`**), Prepress nested boxes (`MediaBox >= BleedBox >= TrimBox`), TAC 300%, & Preflight (`crates/midas-io/src/prepress.rs`), serta **git-diffable `.midas` folder unpack/pack** (`crates/midas-io/src/unpack.rs`).
 - [ ] Full `.pdf`/`.ai`/`.eps`/`.dxf`/EXR/RAW importers, PDF/X-1a/3/4/4p writer, 32-plate Separations, git-diffable `.midas` folder unpack/pack.
 
 ### Fase 6 — Real-Time Collaboration, Local-First Storage & Offline

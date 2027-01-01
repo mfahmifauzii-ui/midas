@@ -7,6 +7,7 @@ pub mod local_first;
 pub mod prepress;
 pub mod raster;
 pub mod sniffer;
+pub mod unpack;
 
 pub use codegen::{
     export_css, export_dtcg_tokens, export_html, export_react_tsx, export_swiftui, export_tailwind,

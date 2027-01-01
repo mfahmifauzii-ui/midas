@@ -8,6 +8,7 @@ pub mod geom;
 pub mod json;
 pub mod layout;
 pub mod paint;
+pub mod paint_oklab;
 pub mod stroke;
 pub mod sync;
 pub mod tokens;
