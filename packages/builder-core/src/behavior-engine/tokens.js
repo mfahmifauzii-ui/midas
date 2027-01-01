@@ -2,8 +2,7 @@
 // document's variables in, CSS custom properties and the unresolved tokens (with the reason) out. Nothing is guessed.
 import { variableProps } from './registry.js';
 import { dimensionOfGroup } from './validate-schema.js';
-import { typographyCss, typographyOf } from './typography.js';
-import { shadowCss } from '../geometry/format.js';
+import { coreEffectsCss, coreResolveTokens } from '../core/index.js';
 
 /** A variable name as it is matched: trimmed and lower case. Variables are named `<group>/<token>`, e.g. `button/bg`. */
 const nameKey = (/** @type {unknown} */ name) => String(name ?? '').trim().toLowerCase();
@@ -93,43 +92,6 @@ export function valueIn(item, modeOf, items, byId = null) {
     }
 }
 
-/**
- * The CSS text of a value of a kind, or null when the stored value does not fit the kind.
- * @param {string} kind
- * @param {unknown} value
- * @param {number[]} opacities alias opacities, outermost first (colours only)
- * @returns {string | null}
- */
-function formatOf(kind, value, opacities) {
-    if (kind === 'color') {
-        if (typeof value !== 'string') return null;
-        let text = value;
-        for (const percent of [...opacities].reverse()) {
-            const next = withOpacity(text, percent);
-            if (next === null) return null;
-            text = next;
-        }
-        return text;
-    }
-    if (kind === 'easing') return typeof value === 'string' ? value : null;
-    if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-    if (kind === 'duration') return `${value}ms`;
-    return kind === 'length' ? `${value}px` : String(value);
-}
-
-/** The box-shadow text of an effect list: its visible drop and inner shadows, or `none`. Null when the value is not a list of effects. */
-function effectsCss(value) {
-    if (!Array.isArray(value)) return null;
-    const shadows = value.filter(e => e && e.visible !== false && (e.type === 'drop' || e.type === 'inner')).map(shadowCss);
-    return shadows.length ? shadows.join(', ') : 'none';
-}
-
-/** The filter text of an effect list drawn as drop shadows (`drop-shadow(x y blur colour)`, no spread): a shadow that follows the box and what it draws past it (a popover's arrow). */
-function dropShadowsCss(value) {
-    if (!Array.isArray(value)) return null;
-    const shadows = value.filter(e => e && e.visible !== false && e.type === 'drop').map(e => `drop-shadow(${shadowCss({ ...e, spread: 0 }).replace(/ 0px (?=\S+$)/, ' ')})`);
-    return shadows.length ? shadows.join(' ') : 'none';
-}
 
 /** A mode name as it is matched: trimmed and lower case. */
 const modeKey = s => String(s ?? '').trim().toLowerCase();
@@ -175,7 +137,7 @@ export function semanticRootCss(variables, id, css) {
     const semantic = collections.find(c => c.name === 'Semantic');
     const textOf = (item, mode) => {
         const value = item && restOf(item, mode, items, collections)?.literal;
-        if (Array.isArray(value)) return effectsCss(value);
+        if (Array.isArray(value)) return coreEffectsCss(value);
         return typeof value === 'number' ? `${value}px` : typeof value === 'string' ? value : null;
     };
     const blocks = [];
@@ -214,60 +176,8 @@ export function indexItems(items) {
  * @param {{ collections?: any[], items?: any[] }} variables the document's variables
  * @returns {{ vars: Record<string, string>, unresolved: { token: string, dimension: string | null, reason: string }[] }}
  */
-export function resolveTokens(template, binding, selectedModes, variables, index = null) {
-    const collections = variables?.collections || [];
-    /** @type {any[]} */
-    const items = variables?.items || [];
-    /** @type {Record<string, string>} */
-    const vars = {};
-    /** @type {{ token: string, dimension: string | null, reason: string }[]} */
-    const unresolved = [];
-    const props = Object.fromEntries(variableProps(template));
-    const { byId, byName } = index ?? indexItems(items);
-    // The mode a collection is read in: the instance's mode of the dimension bound to it, else the collection's first mode.
-    const modeOf = collectionId => {
-        const dimension = Object.keys(binding.variables || {}).find(d => binding.variables[d] === collectionId);
-        if (dimension && selectedModes[dimension]) return selectedModes[dimension];
-        // A collection that is no dimension of the template (the theme, Semantic) is read in the mode the caller names by the collection's id, else its first mode.
-        if (selectedModes[collectionId]) return selectedModes[collectionId];
-        return collections.find(c => c.id === collectionId)?.modes?.[0]?.id ?? null;
-    };
-    for (const [group, names] of Object.entries(template.tokens)) {
-        const dimension = dimensionOfGroup(group, template.props);
-        for (const token of names) {
-            /** @param {string} reason */
-            const miss = reason => unresolved.push({ token, dimension, reason });
-            const kind = Object.hasOwn(template.tokenKinds, token) ? template.tokenKinds[token] : null;
-            if (!kind) { miss('no-kind'); continue; }
-            if (!dimension || !props[dimension]) { miss('no-dimension'); continue; }
-            const collectionId = binding.variables?.[dimension] ?? null;
-            if (!collectionId) { miss('dimension-unbound'); continue; }
-            const collection = collections.find(c => c.id === collectionId);
-            if (!collection) { miss('collection-missing'); continue; }
-            const mode = selectedModes[dimension] ?? null;
-            if (mode === null) { miss('no-mode-selected'); continue; }
-            if (!collection.modes?.some((/** @type {{ id: string }} */ m) => m.id === mode)) { miss('mode-missing'); continue; }
-            const named = byName.get(`${collection.id} ${variableKey(token)}`) ?? [];
-            if (named.length === 0) { miss('no-variable'); continue; }
-            if (named.length > 1) { miss('ambiguous'); continue; }
-            // A typography token is a whole style: one custom property per member, each in the mode the collection is read in.
-            if (kind === 'typography') {
-                if (named[0].type !== 'typography') { miss('type-mismatch'); continue; }
-                const { style, problems } = typographyOf(variables, named[0], coll => modeOf(coll.id));
-                if (!style) { miss(problems[0]); continue; }
-                for (const [css, text] of Object.entries(typographyCss(style))) vars[`${cssVarOf(template.id, token)}-${css}`] = text;
-                continue;
-            }
-            const found = valueIn(named[0], modeOf, items, byId);
-            if ('reason' in found) { miss(found.reason); continue; }
-            const wanted = kind === 'color' ? 'color' : kind === 'effect' || kind === 'dropShadow' ? 'effect' : kind === 'easing' ? 'string' : 'number';
-            if (named[0].type !== wanted || found.item.type !== wanted) { miss('type-mismatch'); continue; }
-            const text = kind === 'effect' ? effectsCss(found.value) : kind === 'dropShadow' ? dropShadowsCss(found.value) : formatOf(kind, found.value, found.opacities);
-            if (text === null) { miss('invalid-value'); continue; }
-            vars[cssVarOf(template.id, token)] = text;
-        }
-    }
-    return { vars, unresolved };
+export function resolveTokens(template, binding, selectedModes, variables, _index = null) {
+    return coreResolveTokens(variables ?? {}, template, binding?.variables ?? {}, selectedModes ?? {});
 }
 
 /**

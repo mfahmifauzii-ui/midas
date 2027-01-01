@@ -1,0 +1,13 @@
+[package]
+name = "midas-render"
+description = "Midas GPU renderer core (Fase 3): instanced scene batcher, WGSL shaders (WebGPU + WebGL2 fallback), and dynamic glyph atlas. Pure Rust with optional wgpu feature."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bytemuck = { version = "1", features = ["derive"] }
+midas-core = { path = "../midas-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,12 +1,16 @@
 //! Midas core: the document model and its commands, the token resolver, the paint model and the stroke geometry. Pure Rust, no bindings (see `midas-wasm` for the WASM ones).
+pub mod design_system;
 pub mod document;
 pub mod edit;
 pub mod history;
 pub mod geom;
 pub mod json;
+pub mod layout;
 pub mod paint;
 pub mod stroke;
+pub mod sync;
 pub mod tokens;
+pub mod wire;
 
 /// The version of the core.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

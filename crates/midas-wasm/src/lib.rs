@@ -3,8 +3,109 @@
 //! Every function takes and returns JSON text; a bad input throws a JS error. [`DocumentHandle`] keeps a document open and takes
 //! commands. There is no logic here: the core is pure Rust, and the
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
-use midas_core::{document, edit, geom, history, paint, stroke};
+use midas_core::{design_system, document, edit, geom, history, layout, paint, stroke, sync, tokens, wire};
+use midas_render::{Camera, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, GLYPH_SHADER_WGSL, TextStyle, build_scene, select_backend, shape_text};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
+
+thread_local! {
+    static CACHED_STORE: RefCell<Option<(String, tokens::Store)>> = const { RefCell::new(None) };
+}
+
+fn with_cached_store<R>(variables_json: &str, f: impl FnOnce(&tokens::Store) -> R) -> Result<R, JsError> {
+    CACHED_STORE.with(|slot| {
+        let mut borrow = slot.borrow_mut();
+        let needs_rebuild = match borrow.as_ref() {
+            Some((prev, _)) => prev != variables_json,
+            None => true,
+        };
+        if needs_rebuild {
+            let vars: serde_json::Value = serde_json::from_str(variables_json).map_err(|err| JsError::new(&format!("variables: {err}")))?;
+            *borrow = Some((variables_json.to_string(), tokens::Store::new(&vars)));
+        }
+        Ok(f(&borrow.as_ref().unwrap().1))
+    })
+}
+
+/// The CSS shadow text of one effect object (drop or inner shadow).
+#[wasm_bindgen]
+pub fn shadow_css(effect_json: &str) -> Result<String, JsError> {
+    let e: serde_json::Value = serde_json::from_str(effect_json).map_err(|err| JsError::new(&format!("shadow_css: {err}")))?;
+    Ok(tokens::shadow_css(&e, true))
+}
+
+/// The CSS `box-shadow` text of an effect list, or `none`.
+#[wasm_bindgen]
+pub fn effects_css(effects_json: &str) -> Result<String, JsError> {
+    let e: serde_json::Value = serde_json::from_str(effects_json).map_err(|err| JsError::new(&format!("effects_css: {err}")))?;
+    Ok(tokens::effects_css(&e).unwrap_or_else(|| "none".into()))
+}
+
+/// The CSS `filter` text of drop shadows in an effect list, or `none`.
+#[wasm_bindgen]
+pub fn drop_shadows_css(effects_json: &str) -> Result<String, JsError> {
+    let e: serde_json::Value = serde_json::from_str(effects_json).map_err(|err| JsError::new(&format!("drop_shadows_css: {err}")))?;
+    Ok(tokens::drop_shadows_css(&e).unwrap_or_else(|| "none".into()))
+}
+
+/// Resolves a single variable's value in the given collection→mode map using a cached Rust `Store`.
+#[wasm_bindgen]
+pub fn variable_value_json(variables_json: &str, item_id: &str, modes_json: &str) -> Result<String, JsError> {
+    let modes: HashMap<String, String> = serde_json::from_str(modes_json).map_err(|err| JsError::new(&format!("variable_value modes: {err}")))?;
+    let val = with_cached_store(variables_json, |store| store.variable_value_by_id(item_id, &modes))?;
+    serde_json::to_string(&val).map_err(|err| JsError::new(&err.to_string()))
+}
+
+/// Resolves a typography variable into `{ style, problems }` using a cached Rust `Store`.
+#[wasm_bindgen]
+pub fn typography_of_json(variables_json: &str, item_id: &str, modes_json: &str) -> Result<String, JsError> {
+    let modes: HashMap<String, String> = serde_json::from_str(modes_json).map_err(|err| JsError::new(&format!("typography_of modes: {err}")))?;
+    let out = with_cached_store(variables_json, |store| match store.typography_by_id(item_id, &modes) {
+        Ok(style) => serde_json::json!({ "style": style, "problems": [] }),
+        Err(msg) => serde_json::json!({ "style": null, "problems": msg.split('\n').collect::<Vec<_>>() }),
+    })?;
+    Ok(out.to_string())
+}
+
+/// Resolves all tokens of a template for one instance using a cached Rust `Store`.
+#[wasm_bindgen]
+pub fn resolve_tokens_json(variables_json: &str, template_json: &str, binding_json: &str, modes_json: &str) -> Result<String, JsError> {
+    let tpl_val: serde_json::Value = serde_json::from_str(template_json).map_err(|err| JsError::new(&format!("resolve_tokens template: {err}")))?;
+    let binding: serde_json::Map<String, serde_json::Value> = serde_json::from_str(binding_json).map_err(|err| JsError::new(&format!("resolve_tokens binding: {err}")))?;
+    let modes: serde_json::Map<String, serde_json::Value> = serde_json::from_str(modes_json).map_err(|err| JsError::new(&format!("resolve_tokens modes: {err}")))?;
+    let tpl = tokens::Template::new(&tpl_val);
+    let resolved = with_cached_store(variables_json, |store| store.resolve(&tpl, &binding, &modes))?;
+    serde_json::to_string(&resolved).map_err(|err| JsError::new(&err.to_string()))
+}
+
+/// Selects the GPU backend (`"webgpu"` or `"webgl2"`), refusing CPU Canvas 2D fallback (Fase 3).
+#[wasm_bindgen]
+pub fn select_render_backend(has_webgpu: bool, has_webgl2: bool) -> Result<String, JsError> {
+    let kind = select_backend(has_webgpu, has_webgl2).map_err(|e| JsError::new(e))?;
+    Ok(match kind {
+        midas_render::BackendKind::WebGpu => "webgpu".into(),
+        midas_render::BackendKind::WebGl2 => "webgl2".into(),
+    })
+}
+
+/// Returns the WGSL shader source for `"rect"`, `"shadow"`, or `"glyph"` (Fase 3).
+#[wasm_bindgen]
+pub fn render_shader_wgsl(name: &str) -> Result<String, JsError> {
+    match name {
+        "rect" => Ok(RECT_SHADER_WGSL.to_string()),
+        "shadow" => Ok(SHADOW_SHADER_WGSL.to_string()),
+        "glyph" => Ok(GLYPH_SHADER_WGSL.to_string()),
+        _ => Err(JsError::new(&format!("unknown shader: {name}"))),
+    }
+}
+
+/// Shapes text into wrapped lines and positioned `GlyphKey` entries (Fase 3).
+#[wasm_bindgen]
+pub fn shape_text_json(text: &str, max_width: Option<f32>, style_json: &str) -> Result<String, JsError> {
+    let style: TextStyle = serde_json::from_str(style_json).map_err(|e| JsError::new(&format!("shape_text style: {e}")))?;
+    serde_json::to_string(&shape_text(text, max_width, &style)).map_err(|e| JsError::new(&e.to_string()))
+}
 
 /// The version of the core the bridge loaded (the smoke test of the WASM bridge).
 #[wasm_bindgen]
@@ -70,16 +171,18 @@ pub fn document_round_trip(text: &str) -> Result<String, JsError> {
 #[wasm_bindgen]
 pub struct DocumentHandle {
     history: history::History,
+    dirty_ids: Vec<String>,
 }
 
 impl DocumentHandle {
     pub fn open_text(text: &str) -> Result<DocumentHandle, String> {
         let document = document::Document::load(text).map_err(|e| e.to_string())?;
-        Ok(DocumentHandle { history: history::History::new(document) })
+        Ok(DocumentHandle { history: history::History::new(document), dirty_ids: Vec::new() })
     }
 
     pub fn apply_text(&mut self, commands: &str) -> Result<String, String> {
         let diff = self.history.apply(edit::parse_commands(commands)?)?;
+        self.dirty_ids.extend(sync::touched_node_ids(&diff));
         Ok(edit::diff_text(&diff))
     }
 
@@ -126,6 +229,149 @@ impl DocumentHandle {
 
     pub fn redo(&mut self) -> Option<String> {
         self.history.redo().map(|(_, diff)| edit::diff_text(&diff))
+    }
+
+    pub fn undo_count(&self) -> usize {
+        self.history.undo_count()
+    }
+
+    pub fn redo_count(&self) -> usize {
+        self.history.redo_count()
+    }
+
+    pub fn pending_label(&self) -> Option<String> {
+        self.history.pending_label().map(str::to_string)
+    }
+
+    pub fn undo_label(&self) -> Option<String> {
+        self.history.undo_label().map(str::to_string)
+    }
+
+    pub fn redo_label(&self) -> Option<String> {
+        self.history.redo_label().map(str::to_string)
+    }
+
+    /// Applies binary-encoded commands (wire format, zero JSON) and returns a binary-encoded diff.
+    pub fn apply_bin(&mut self, bytes: &[u8]) -> Result<Vec<u8>, JsError> {
+        let cmds = wire::decode_commands(bytes).map_err(|e| JsError::new(&e))?;
+        let diff = self.history.apply(cmds).map_err(|e| JsError::new(&e))?;
+        self.dirty_ids.extend(sync::touched_node_ids(&diff));
+        Ok(wire::encode_diff(&diff))
+    }
+
+    /// Applies binary-encoded unrecorded writes (no undo step) and returns a binary-encoded diff.
+    pub fn apply_unrecorded_bin(&mut self, bytes: &[u8]) -> Result<Vec<u8>, JsError> {
+        let cmds = wire::decode_commands(bytes).map_err(|e| JsError::new(&e))?;
+        let diff = self.history.apply_unrecorded(cmds).map_err(|e| JsError::new(&e))?;
+        Ok(wire::encode_diff(&diff))
+    }
+
+    pub fn cancel_bin(&mut self) -> Vec<u8> {
+        wire::encode_diff(&self.history.cancel())
+    }
+
+    pub fn undo_bin(&mut self) -> Option<Vec<u8>> {
+        self.history.undo().map(|(_, diff)| wire::encode_diff(&diff))
+    }
+
+    pub fn redo_bin(&mut self) -> Option<Vec<u8>> {
+        self.history.redo().map(|(_, diff)| wire::encode_diff(&diff))
+    }
+
+    /// Incremental commit scope (Fase 1d) for the ids touched since the last sync.
+    pub fn commit_scope(&self) -> String {
+        let scope = sync::compute_commit_scope(self.history.document(), &self.dirty_ids);
+        serde_json::json!({
+            "affectsComponents": scope.affects_components,
+            "dirtyRoots": scope.dirty_roots,
+            "dirtyInstances": scope.dirty_instances,
+        }).to_string()
+    }
+
+    /// Syncs only instances of dirty masters (Fase 1d), returning a binary diff applied unrecorded.
+    pub fn sync_dirty_bin(&mut self) -> Result<Vec<u8>, JsError> {
+        let cmds = sync::plan_dirty_sync(self.history.document(), &self.dirty_ids);
+        if cmds.is_empty() {
+            return Ok(wire::encode_diff(&[]));
+        }
+        let diff = self.history.apply_unrecorded(cmds).map_err(|e| JsError::new(&e))?;
+        Ok(wire::encode_diff(&diff))
+    }
+
+    /// Runs incremental layout on dirty subtrees only (Fase 1e), returning a binary diff applied unrecorded.
+    pub fn layout_dirty_bin(&mut self, text_sizes_json: &str) -> Result<Vec<u8>, JsError> {
+        let parsed: HashMap<String, [f64; 2]> = if text_sizes_json.is_empty() {
+            HashMap::new()
+        } else {
+            serde_json::from_str(text_sizes_json).map_err(|e| JsError::new(&e.to_string()))?
+        };
+        let sizes: HashMap<String, (f64, f64)> = parsed.into_iter().map(|(k, v)| (k, (v[0], v[1]))).collect();
+        let cmds = layout::plan_dirty_layout(self.history.document(), &self.dirty_ids, &sizes);
+        self.dirty_ids.clear();
+        if cmds.is_empty() {
+            return Ok(wire::encode_diff(&[]));
+        }
+        let diff = self.history.apply_unrecorded(cmds).map_err(|e| JsError::new(&e))?;
+        Ok(wire::encode_diff(&diff))
+    }
+
+    pub fn clear_dirty(&mut self) {
+        self.dirty_ids.clear();
+    }
+
+    /// Resolves a variable's value using the live in-memory token store (zero reload).
+    pub fn variable_value(&mut self, item_id: &str, modes_json: &str) -> Result<String, JsError> {
+        let modes: HashMap<String, String> = serde_json::from_str(modes_json).map_err(|err| JsError::new(&format!("variable_value modes: {err}")))?;
+        let val = self.history.editor().store().variable_value_by_id(item_id, &modes);
+        serde_json::to_string(&val).map_err(|err| JsError::new(&err.to_string()))
+    }
+
+    /// Resolves a typography variable using the live in-memory token store (zero reload).
+    pub fn typography_of(&mut self, item_id: &str, modes_json: &str) -> Result<String, JsError> {
+        let modes: HashMap<String, String> = serde_json::from_str(modes_json).map_err(|err| JsError::new(&format!("typography_of modes: {err}")))?;
+        let out = match self.history.editor().store().typography_by_id(item_id, &modes) {
+            Ok(style) => serde_json::json!({ "style": style, "problems": [] }),
+            Err(msg) => serde_json::json!({ "style": null, "problems": msg.split('\n').collect::<Vec<_>>() }),
+        };
+        Ok(out.to_string())
+    }
+
+    /// Resolves all tokens of a template using the live in-memory token store (zero reload).
+    pub fn resolve_tokens(&mut self, template_json: &str, binding_json: &str, modes_json: &str) -> Result<String, JsError> {
+        let tpl_val: serde_json::Value = serde_json::from_str(template_json).map_err(|err| JsError::new(&format!("resolve_tokens template: {err}")))?;
+        let binding: serde_json::Map<String, serde_json::Value> = serde_json::from_str(binding_json).map_err(|err| JsError::new(&format!("resolve_tokens binding: {err}")))?;
+        let modes: serde_json::Map<String, serde_json::Value> = serde_json::from_str(modes_json).map_err(|err| JsError::new(&format!("resolve_tokens modes: {err}")))?;
+        let tpl = tokens::Template::new(&tpl_val);
+        let resolved = self.history.editor().store().resolve(&tpl, &binding, &modes);
+        serde_json::to_string(&resolved).map_err(|err| JsError::new(&err.to_string()))
+    }
+
+    /// The number a length token has in its collection's first mode, from the live token store.
+    pub fn token_value(&mut self, template_json: &str, binding_json: &str, token: &str) -> Result<Option<f64>, JsError> {
+        let tpl_val: serde_json::Value = serde_json::from_str(template_json).map_err(|err| JsError::new(&format!("token_value template: {err}")))?;
+        let binding: serde_json::Map<String, serde_json::Value> = serde_json::from_str(binding_json).map_err(|err| JsError::new(&format!("token_value binding: {err}")))?;
+        let tpl = tokens::Template::new(&tpl_val);
+        Ok(self.history.editor().store().token_value(&tpl, &binding, token))
+    }
+
+    /// Plans the Design System page in dependency order using a JSON array of templates (Fase 2).
+    pub fn plan_design_system(&self, templates_json: &str, page_id: &str) -> Result<String, JsError> {
+        let templates: Vec<serde_json::Value> = serde_json::from_str(templates_json).map_err(|err| JsError::new(&format!("plan_design_system: {err}")))?;
+        let plan = design_system::plan_design_system(&templates, self.history.document(), page_id);
+        serde_json::to_string(&plan).map_err(|err| JsError::new(&err.to_string()))
+    }
+
+    /// Diagnoses component masters in the live document against a JSON array of templates (Fase 2).
+    pub fn diagnose_document(&self, templates_json: &str) -> Result<String, JsError> {
+        let templates: Vec<serde_json::Value> = serde_json::from_str(templates_json).map_err(|err| JsError::new(&format!("diagnose_document: {err}")))?;
+        let diags = design_system::diagnose_document(&templates, self.history.document());
+        serde_json::to_string(&diags).map_err(|err| JsError::new(&err.to_string()))
+    }
+
+    /// Builds a zero-JSON binary GPU scene batch (`MRND` format) for `page_id` and `camera_json` (Fase 3).
+    pub fn build_scene_bin(&self, page_id: &str, camera_json: &str) -> Result<Vec<u8>, JsError> {
+        let camera: Camera = serde_json::from_str(camera_json).map_err(|err| JsError::new(&format!("build_scene_bin camera: {err}")))?;
+        Ok(build_scene(self.history.document(), page_id, camera).to_binary())
     }
 
     /// The file's text.

@@ -77,7 +77,7 @@ test('tile at a scale keeps the natural size of the picture on the fill, for Pla
     setInstanceValueTo(demo, 'coverImage', 'p2');
     const fill = imageFill(cover());
     fill.mode = 'tile';
-    noteNaturalSize(fill);
+    noteNaturalSize(cover(), fill);
     assert.deepEqual([fill.iw, fill.ih], [80, 40]);
     assert.equal(core.imageFillCss({ ...fill, scale: 0.5 }, doc.data.assets).backgroundSize, '40px 20px');
 });

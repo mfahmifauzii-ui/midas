@@ -17,7 +17,7 @@ Single-context repo:
 
 - **`GLOSSARY.md`** at the repo root.
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in.
-- **`docs/behavior-spec.md`**: the spec for the Behavior engine. Source of truth for Behavior decisions.
+- **`docs/behavior-spec.md`**: the spec for the Behavior engine (68 KB). Source of truth for Behavior decisions. Read only the sections the task touches (`graphify section "<heading>"` or `Select-String`), never the whole file.
 
 If any of these files don't exist, proceed silently.
 

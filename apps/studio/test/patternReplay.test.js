@@ -22,7 +22,7 @@ function setup() {
 test('pointing a pattern at a source layer measures that layer picture at once', () => {
     const { box, noteNaturalSize } = setup();
     const fill = box.fills[0];
-    assert.equal(noteNaturalSize(fill), true);
+    assert.equal(noteNaturalSize(box, fill), true);
     assert.deepEqual([fill.iw, fill.ih], [80, 40]);
 });
 
@@ -42,6 +42,6 @@ test('every sync measures pattern tiles too, from the live-linked source, never 
 test('a pattern fill with no resolvable picture measures nothing and draws the pending colour', () => {
     const { box, noteNaturalSize } = setup();
     box.fills[0].source = 'missing';
-    assert.equal(noteNaturalSize(box.fills[0]), false);
+    assert.equal(noteNaturalSize(box, box.fills[0]), false);
     assert.equal('iw' in box.fills[0], false);
 });

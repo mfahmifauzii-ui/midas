@@ -205,8 +205,24 @@ impl Store {
         Some(reached)
     }
 
-    /// The members of a typography variable as CSS declarations, or the first thing wrong with it.
-    fn typography<'a>(&'a self, item: &'a Item, mode_of: &ModeOf<'a>, depth: usize) -> Result<[(&'static str, String); 5], String> {
+    /// The value of a variable by id, reading each collection in the mode given by `modes` (falling back to first mode).
+    pub fn variable_value_by_id(&self, id: &str, modes: &HashMap<String, String>) -> Option<Value> {
+        let &at = self.first_id.get(id)?;
+        let item = &self.items[at];
+        let mode_of = |c: &str| modes.get(c).map(String::as_str);
+        self.variable_value(item, &mode_of, 0)
+    }
+
+    /// The resolved style object of a typography variable by id (fontFamily, fontSize, fontWeight, lineHeight, letterSpacing).
+    pub fn typography_by_id(&self, id: &str, modes: &HashMap<String, String>) -> Result<serde_json::Map<String, Value>, String> {
+        let &at = self.first_id.get(id).ok_or("not a typography variable")?;
+        let item = &self.items[at];
+        let mode_of = |c: &str| modes.get(c).map(String::as_str);
+        self.typography_style(item, &mode_of, 0)
+    }
+
+    /// The resolved raw members of a typography variable, or all problems found.
+    fn typography_style<'a>(&'a self, item: &'a Item, mode_of: &ModeOf<'a>, depth: usize) -> Result<serde_json::Map<String, Value>, String> {
         if item.kind != "typography" {
             return Err("not a typography variable".into());
         }
@@ -217,33 +233,46 @@ impl Store {
         let follow = |id: &Value| id.as_str().and_then(|id| self.first_id.get(id)).map(|&at| &self.items[at]);
         if let Some(alias) = raw.as_object().and_then(|o| o.get("alias")) {
             let target = follow(alias).filter(|t| t.kind == "typography").ok_or("style alias is missing or not typography")?;
-            return self.typography(target, mode_of, depth + 1);
+            return self.typography_style(target, mode_of, depth + 1);
         }
-        let mut values: Vec<Value> = Vec::with_capacity(5);
+        let mut style = serde_json::Map::new();
+        let mut problems = Vec::new();
         for (member, kind) in [("fontFamily", "string"), ("fontSize", "number"), ("fontWeight", "string"), ("lineHeight", "number"), ("letterSpacing", "number")] {
             let mut value = raw.get(member).cloned();
             if let Some(alias) = value.as_ref().and_then(Value::as_object).and_then(|o| o.get("alias")) {
-                let Some(target) = follow(alias).filter(|t| t.kind == kind) else { return Err(format!("{member} alias is missing or not a {kind}")) };
+                let Some(target) = follow(alias).filter(|t| t.kind == kind) else {
+                    problems.push(format!("{member} alias is missing or not a {kind}"));
+                    continue;
+                };
                 value = self.variable_value(target, mode_of, depth + 1);
             }
             if member == "fontWeight" && value.as_ref().and_then(Value::as_str).and_then(weight_number).is_none() {
-                return Err(format!("fontWeight \"{}\" is not a known weight", js_string(value.as_ref())));
+                problems.push(format!("fontWeight \"{}\" is not a known weight", js_string(value.as_ref())));
+                continue;
             }
             let Some(value) = value.filter(|v| if kind == "string" { v.is_string() } else { v.is_number() }) else {
-                return Err(format!("{member} has no {kind} value"));
+                problems.push(format!("{member} has no {kind} value"));
+                continue;
             };
             if member == "lineHeight" && value.as_f64().is_some_and(|n| n > 0.0 && n < 4.0) {
-                return Err("lineHeight is a ratio; it must be px".into());
+                problems.push("lineHeight is a ratio; it must be px".into());
+                continue;
             }
-            values.push(value);
+            style.insert(member.to_string(), value);
         }
-        let px = |at: usize| format!("{}px", number(values[at].as_f64().unwrap_or_default()));
+        if problems.is_empty() { Ok(style) } else { Err(problems.join("\n")) }
+    }
+
+    /// The members of a typography variable as CSS declarations, or the first thing wrong with it.
+    fn typography<'a>(&'a self, item: &'a Item, mode_of: &ModeOf<'a>, depth: usize) -> Result<[(&'static str, String); 5], String> {
+        let style = self.typography_style(item, mode_of, depth)?;
+        let px = |k: &str| format!("{}px", number(style.get(k).and_then(Value::as_f64).unwrap_or_default()));
         Ok([
-            ("font-family", font_family_css(values[0].as_str().unwrap_or_default())),
-            ("font-size", px(1)),
-            ("font-weight", weight_number(values[2].as_str().unwrap_or_default()).unwrap_or_default().to_string()),
-            ("line-height", px(3)),
-            ("letter-spacing", px(4)),
+            ("font-family", font_family_css(style.get("fontFamily").and_then(Value::as_str).unwrap_or_default())),
+            ("font-size", px("fontSize")),
+            ("font-weight", weight_number(style.get("fontWeight").and_then(Value::as_str).unwrap_or_default()).unwrap_or_default().to_string()),
+            ("line-height", px("lineHeight")),
+            ("letter-spacing", px("letterSpacing")),
         ])
     }
 
@@ -361,7 +390,7 @@ fn format_of(kind: &str, value: &Value, opacities: &[f64]) -> Option<String> {
 }
 
 /// The CSS shadow of one drop or inner effect. `spread` false leaves the spread out (a `drop-shadow` filter has none).
-fn shadow_css(e: &Value, spread: bool) -> String {
+pub fn shadow_css(e: &Value, spread: bool) -> String {
     let part = |key: &str| e.get(key).filter(|v| truthy(v)).map_or("0".to_string(), |v| js_string(Some(v)));
     let color = e.get("color").filter(|c| !c.is_null()).map_or("#000000".to_string(), |c| js_string(Some(c)));
     let opacity = e.get("opacity").filter(|o| !o.is_null()).map_or(0.25, |o| o.as_f64().unwrap_or(f64::NAN));
@@ -388,13 +417,13 @@ fn shown<'a>(value: &'a Value, types: &'a [&str]) -> Option<impl Iterator<Item =
 }
 
 /// The box-shadow text of an effect list, or `none`.
-fn effects_css(value: &Value) -> Option<String> {
+pub fn effects_css(value: &Value) -> Option<String> {
     let shadows: Vec<String> = shown(value, &["drop", "inner"])?.map(|e| shadow_css(e, true)).collect();
     Some(if shadows.is_empty() { "none".into() } else { shadows.join(", ") })
 }
 
 /// The filter text of an effect list drawn as drop shadows.
-fn drop_shadows_css(value: &Value) -> Option<String> {
+pub fn drop_shadows_css(value: &Value) -> Option<String> {
     let shadows: Vec<String> = shown(value, &["drop"])?.map(|e| format!("drop-shadow({})", shadow_css(e, false))).collect();
     Some(if shadows.is_empty() { "none".into() } else { shadows.join(" ") })
 }

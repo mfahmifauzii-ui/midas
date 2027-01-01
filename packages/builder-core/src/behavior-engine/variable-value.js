@@ -1,7 +1,23 @@
-// The value of a document variable in the modes a layer is read in (pure). The editor's Design panel, the canvas (through the stroke
-// and fill colours it writes) and the Behavior engine all read a bound variable through this one function, so a swatch, the canvas
-// and Play can never resolve the same variable in different modes.
-import { splitColor, withOpacity } from './tokens.js';
+// The value of a document variable in the modes a layer is read in. The editor's Design panel, the canvas (through the stroke
+// and fill colours it writes) and the Behavior engine all read a bound variable through the Rust core (`coreVariableValue`), so a swatch,
+// the canvas and Play can never resolve the same variable in different modes.
+import { coreVariableValue } from '../core/index.js';
+
+/**
+ * Converts a `modeOf(collection)` callback to a plain `{ [collectionId]: modeId }` map for the Rust core.
+ * @param {{ collections?: any[] } | undefined} variables
+ * @param {(collection: any) => string | undefined} modeOf
+ * @returns {Record<string, string>}
+ */
+export function modesMap(variables, modeOf) {
+    /** @type {Record<string, string>} */
+    const out = {};
+    for (const c of variables?.collections ?? []) {
+        const m = modeOf(c);
+        if (m !== undefined) out[c.id] = m;
+    }
+    return out;
+}
 
 /**
  * The stored value of a variable in the mode its collection is read in, falling back to the first mode, then to the first mode that has one.
@@ -20,26 +36,14 @@ export function valueInMode(variables, item, modeOf) {
 }
 
 /**
- * Follows a variable to its value. Every variable, including the targets of aliases, is read in the mode its own collection takes
- * (`modeOf`): an alias into another collection is read in that collection's mode, never the source's. A collection with no value
- * in that mode falls back to its first mode, then to the first mode that has one (Figma leaves modes unset). A colour alias can
- * carry its own opacity, multiplied onto the colour it reaches. Undefined when the value cannot be reached (missing target, a
- * target of another type, a cycle).
+ * Follows a variable to its value via the Rust core. Undefined when the value cannot be reached (missing target, type mismatch, cycle).
  * @param {{ collections: any[], items: any[] } | undefined} variables
  * @param {any} item
  * @param {(collection: any) => string | undefined} modeOf the mode a collection is read in
- * @param {number} [depth]
  * @returns {unknown}
  */
-export function variableValue(variables, item, modeOf, depth = 0) {
-    if (!variables) return undefined;
-    const value = valueInMode(variables, item, modeOf);
-    if (!value || typeof value !== 'object' || !('alias' in value)) return value;
-    const target = variables.items.find(i => i.id === value.alias);
-    if (!target || target.type !== item.type || depth > 20) return undefined;
-    const reached = variableValue(variables, target, modeOf, depth + 1);
-    if (item.type === 'color' && typeof reached === 'string' && value.opacity != null && value.opacity < 100 && splitColor(reached)) {
-        return withOpacity(reached, value.opacity);
-    }
-    return reached;
+export function variableValue(variables, item, modeOf) {
+    if (!variables || !item?.id) return undefined;
+    const out = coreVariableValue(variables, item.id, modesMap(variables, modeOf));
+    return out === null ? undefined : out;
 }

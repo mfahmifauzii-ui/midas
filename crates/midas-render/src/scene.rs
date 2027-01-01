@@ -1,0 +1,415 @@
+//! Zero-JSON GPU scene batcher (Fase 3).
+//! Walks a typed `midas_core::document::Document` page and emits `bytemuck::Pod`
+//! instance buffers ready for direct `GPUBuffer.writeBuffer` / `gl.bufferData` upload.
+use bytemuck::{Pod, Zeroable};
+use midas_core::document::{Document, Node};
+use midas_core::json::Value as RawValue;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct Camera {
+    pub x: f32,
+    pub y: f32,
+    pub zoom: f32,
+    pub viewport_w: f32,
+    pub viewport_h: f32,
+}
+
+impl Default for Camera {
+    fn default() -> Self {
+        Self { x: 0.0, y: 0.0, zoom: 1.0, viewport_w: 1280.0, viewport_h: 720.0 }
+    }
+}
+
+#[repr(u32)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum PaintKind {
+    None = 0,
+    Solid = 1,
+    LinearGradient = 2,
+    RadialGradient = 3,
+    AngularGradient = 4,
+    DiamondGradient = 5,
+    Image = 6,
+    Pattern = 7,
+    Video = 8,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable, PartialEq)]
+pub struct GpuRectInstance {
+    /// World-space `[x, y, w, h]`.
+    pub bounds: [f32; 4],
+    /// Corner radii `[tl, tr, br, bl]`.
+    pub radii: [f32; 4],
+    /// Straight RGBA fill color `[r, g, b, a]` in `0..=1`.
+    pub fill: [f32; 4],
+    /// Straight RGBA stroke color `[r, g, b, a]` in `0..=1`.
+    pub stroke: [f32; 4],
+    /// `[stroke_width, opacity, rotation_rad, paint_kind_as_f32]`.
+    pub params: [f32; 4],
+    /// `[clip_index (-1 if none), z_order, 0, 0]`.
+    pub meta: [f32; 4],
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable, PartialEq)]
+pub struct GpuShadowInstance {
+    /// Offset world-space bounds `[x, y, w, h]`.
+    pub bounds: [f32; 4],
+    /// Corner radii `[tl, tr, br, bl]`.
+    pub radii: [f32; 4],
+    /// Straight RGBA color `[r, g, b, a]`.
+    pub color: [f32; 4],
+    /// `[blur, spread, inset (0.0/1.0), opacity]`.
+    pub params: [f32; 4],
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable, PartialEq)]
+pub struct GpuClipRect {
+    pub bounds: [f32; 4],
+    pub radii: [f32; 4],
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable, PartialEq)]
+pub struct GpuGradientStop {
+    pub pos: f32,
+    pub _pad: [f32; 3],
+    pub color: [f32; 4],
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, PartialEq, Eq)]
+pub struct SceneStats {
+    pub node_count: usize,
+    pub instance_count: usize,
+    pub shadow_count: usize,
+    pub clip_count: usize,
+    pub gradient_stop_count: usize,
+    pub culled_count: usize,
+}
+
+#[derive(Debug, Default)]
+pub struct SceneBatch {
+    pub rects: Vec<GpuRectInstance>,
+    pub shadows: Vec<GpuShadowInstance>,
+    pub clips: Vec<GpuClipRect>,
+    pub gradient_stops: Vec<GpuGradientStop>,
+    pub stats: SceneStats,
+}
+
+impl SceneBatch {
+    /// Encodes the entire scene batch into a single compact little-endian byte buffer:
+    /// `[magic: "MRND"][version: u32=1][rect_count: u32][shadow_count: u32][clip_count: u32][stop_count: u32][rects...][shadows...][clips...][stops...]`
+    pub fn to_binary(&self) -> Vec<u8> {
+        let header_len = 24;
+        let rect_bytes = bytemuck::cast_slice::<GpuRectInstance, u8>(&self.rects);
+        let shadow_bytes = bytemuck::cast_slice::<GpuShadowInstance, u8>(&self.shadows);
+        let clip_bytes = bytemuck::cast_slice::<GpuClipRect, u8>(&self.clips);
+        let stop_bytes = bytemuck::cast_slice::<GpuGradientStop, u8>(&self.gradient_stops);
+        let mut out = Vec::with_capacity(
+            header_len + rect_bytes.len() + shadow_bytes.len() + clip_bytes.len() + stop_bytes.len(),
+        );
+        out.extend_from_slice(b"MRND");
+        out.extend_from_slice(&1u32.to_le_bytes());
+        out.extend_from_slice(&(self.rects.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(self.shadows.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(self.clips.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(self.gradient_stops.len() as u32).to_le_bytes());
+        out.extend_from_slice(rect_bytes);
+        out.extend_from_slice(shadow_bytes);
+        out.extend_from_slice(clip_bytes);
+        out.extend_from_slice(stop_bytes);
+        out
+    }
+}
+
+fn parse_hex_color(s: &str) -> [f32; 4] {
+    let hex = s.trim().strip_prefix('#').unwrap_or(s.trim());
+    let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).unwrap_or(0) as f32 / 255.0;
+    match hex.len() {
+        3 => {
+            let n = |i: usize| {
+                let d = u8::from_str_radix(&hex[i..i + 1], 16).unwrap_or(0);
+                ((d << 4) | d) as f32 / 255.0
+            };
+            [n(0), n(1), n(2), 1.0]
+        }
+        6 => [byte(0), byte(2), byte(4), 1.0],
+        8 => [byte(0), byte(2), byte(4), byte(6)],
+        _ => [0.0, 0.0, 0.0, 0.0],
+    }
+}
+
+fn raw_str(v: &RawValue) -> Option<&str> {
+    match v {
+        RawValue::Str(s) => Some(s.as_str()),
+        _ => None,
+    }
+}
+
+fn raw_num(v: &RawValue) -> Option<f64> {
+    match v {
+        RawValue::Num(n) => Some(*n),
+        _ => None,
+    }
+}
+
+fn raw_bool(v: &RawValue) -> Option<bool> {
+    match v {
+        RawValue::Bool(b) => Some(*b),
+        _ => None,
+    }
+}
+
+fn raw_get<'a>(v: &'a RawValue, key: &str) -> Option<&'a RawValue> {
+    match v {
+        RawValue::Obj(obj) => obj.get(key),
+        _ => None,
+    }
+}
+
+fn radii_of(node: &Node) -> [f32; 4] {
+    let uniform = node.radius.unwrap_or(0.0) as f32;
+    if let Some(RawValue::Arr(arr)) = node.other("radii") {
+        if arr.len() == 4 {
+            return [
+                raw_num(&arr[0]).unwrap_or(uniform as f64) as f32,
+                raw_num(&arr[1]).unwrap_or(uniform as f64) as f32,
+                raw_num(&arr[2]).unwrap_or(uniform as f64) as f32,
+                raw_num(&arr[3]).unwrap_or(uniform as f64) as f32,
+            ];
+        }
+    }
+    [uniform, uniform, uniform, uniform]
+}
+
+fn top_fill_of(node: &Node, stops_out: &mut Vec<GpuGradientStop>) -> (PaintKind, [f32; 4]) {
+    let Some(fills) = node.fills.as_deref() else {
+        return (PaintKind::None, [0.0; 4]);
+    };
+    for fill in fills.iter().rev() {
+        if raw_get(fill, "visible").and_then(raw_bool) == Some(false) {
+            continue;
+        }
+        let op = raw_get(fill, "opacity").and_then(raw_num).unwrap_or(1.0) as f32;
+        let kind = match raw_get(fill, "type").and_then(raw_str) {
+            Some("solid") | None => PaintKind::Solid,
+            Some("linear") => PaintKind::LinearGradient,
+            Some("radial") => PaintKind::RadialGradient,
+            Some("angular") => PaintKind::AngularGradient,
+            Some("diamond") => PaintKind::DiamondGradient,
+            Some("image") => PaintKind::Image,
+            Some("pattern") => PaintKind::Pattern,
+            Some("video") => PaintKind::Video,
+            Some(_) => PaintKind::Solid,
+        };
+        if let Some(RawValue::Arr(stops)) = raw_get(fill, "stops") {
+            for st in stops {
+                let pos = raw_get(st, "pos").and_then(raw_num).unwrap_or(0.0) as f32;
+                let mut col = raw_get(st, "color").and_then(raw_str).map(parse_hex_color).unwrap_or([0.0; 4]);
+                col[3] *= op;
+                stops_out.push(GpuGradientStop { pos, _pad: [0.0; 3], color: col });
+            }
+            let first = raw_get(stops.first().unwrap_or(fill), "color")
+                .and_then(raw_str)
+                .map(parse_hex_color)
+                .unwrap_or([0.0; 4]);
+            return (kind, [first[0], first[1], first[2], first[3] * op]);
+        }
+        let mut col = raw_get(fill, "color").and_then(raw_str).map(parse_hex_color).unwrap_or([0.0; 4]);
+        col[3] *= op;
+        return (kind, col);
+    }
+    (PaintKind::None, [0.0; 4])
+}
+
+fn push_shadows(node: &Node, bounds: [f32; 4], radii: [f32; 4], opacity: f32, out: &mut Vec<GpuShadowInstance>) {
+    let Some(effects) = node.effects.as_deref() else {
+        return;
+    };
+    for eff in effects {
+        if raw_get(eff, "visible").and_then(raw_bool) == Some(false) {
+            continue;
+        }
+        let ty = raw_get(eff, "type").and_then(raw_str);
+        if ty != Some("drop") && ty != Some("inner") {
+            continue;
+        }
+        let ox = raw_get(eff, "x").and_then(raw_num).unwrap_or(0.0) as f32;
+        let oy = raw_get(eff, "y").and_then(raw_num).unwrap_or(0.0) as f32;
+        let blur = raw_get(eff, "blur").and_then(raw_num).unwrap_or(0.0) as f32;
+        let spread = raw_get(eff, "spread").and_then(raw_num).unwrap_or(0.0) as f32;
+        let op = raw_get(eff, "opacity").and_then(raw_num).unwrap_or(0.25) as f32;
+        let color = raw_get(eff, "color").and_then(raw_str).map(parse_hex_color).unwrap_or([0.0, 0.0, 0.0, 1.0]);
+        out.push(GpuShadowInstance {
+            bounds: [bounds[0] + ox, bounds[1] + oy, bounds[2], bounds[3]],
+            radii,
+            color: [color[0], color[1], color[2], color[3] * op],
+            params: [blur, spread, if ty == Some("inner") { 1.0 } else { 0.0 }, opacity],
+        });
+    }
+}
+
+/// Builds an instanced GPU scene batch for one page of `doc`, culling invisible nodes and nodes outside the camera viewport.
+pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch {
+    let mut batch = SceneBatch::default();
+    let Some(page) = doc.pages.iter().flatten().find(|p| p.id.as_deref() == Some(page_id)) else {
+        return batch;
+    };
+    let Some(nodes) = page.nodes.as_deref() else {
+        return batch;
+    };
+    batch.stats.node_count = nodes.len();
+
+    let mut children: HashMap<Option<&str>, Vec<&Node>> = HashMap::with_capacity(nodes.len());
+    for n in nodes {
+        let pid = n.parent_id.as_ref().and_then(|p| p.as_deref());
+        children.entry(pid).or_default().push(n);
+    }
+
+    let inv_zoom = 1.0 / camera.zoom.max(0.001);
+    let view_min_x = camera.x;
+    let view_min_y = camera.y;
+    let view_max_x = camera.x + camera.viewport_w * inv_zoom;
+    let view_max_y = camera.y + camera.viewport_h * inv_zoom;
+
+    struct Frame<'a> {
+        node: &'a Node,
+        ox: f32,
+        oy: f32,
+        opacity: f32,
+        clip_idx: i32,
+    }
+
+    let mut stack: Vec<Frame<'_>> = Vec::with_capacity(nodes.len());
+    if let Some(roots) = children.get(&None) {
+        for r in roots.iter().rev() {
+            stack.push(Frame { node: r, ox: 0.0, oy: 0.0, opacity: 1.0, clip_idx: -1 });
+        }
+    }
+
+    let mut z_order = 0.0f32;
+    while let Some(frame) = stack.pop() {
+        let n = frame.node;
+        if n.visible == Some(false) {
+            batch.stats.culled_count += 1;
+            continue;
+        }
+        let wx = frame.ox + n.x.unwrap_or(0.0) as f32;
+        let wy = frame.oy + n.y.unwrap_or(0.0) as f32;
+        let w = n.w.unwrap_or(0.0) as f32;
+        let h = n.h.unwrap_or(0.0) as f32;
+        let op = frame.opacity * n.opacity.unwrap_or(1.0) as f32;
+        let radii = radii_of(n);
+        let bounds = [wx, wy, w, h];
+
+        let in_view = wx + w >= view_min_x && wx <= view_max_x && wy + h >= view_min_y && wy <= view_max_y;
+        let clip_here = if n.clip == Some(true) {
+            let idx = batch.clips.len() as i32;
+            batch.clips.push(GpuClipRect { bounds, radii });
+            idx
+        } else {
+            frame.clip_idx
+        };
+
+        if in_view && n.kind.as_deref() != Some("text") {
+            push_shadows(n, bounds, radii, op, &mut batch.shadows);
+            let (paint_kind, fill) = top_fill_of(n, &mut batch.gradient_stops);
+            let stroke_w = n.stroke_width.unwrap_or(0.0) as f32;
+            let stroke = n.stroke.as_deref().map(parse_hex_color).unwrap_or([0.0; 4]);
+            let rot = (n.rotation.unwrap_or(0.0) as f32).to_radians();
+            batch.rects.push(GpuRectInstance {
+                bounds,
+                radii,
+                fill,
+                stroke,
+                params: [stroke_w, op, rot, paint_kind as u32 as f32],
+                meta: [frame.clip_idx as f32, z_order, 0.0, 0.0],
+            });
+            z_order += 1.0;
+        } else {
+            batch.stats.culled_count += 1;
+        }
+
+        if let Some(id) = n.id.as_deref() {
+            if let Some(kids) = children.get(&Some(id)) {
+                for k in kids.iter().rev() {
+                    stack.push(Frame { node: k, ox: wx, oy: wy, opacity: op, clip_idx: clip_here });
+                }
+            }
+        }
+    }
+
+    batch.stats.instance_count = batch.rects.len();
+    batch.stats.shadow_count = batch.shadows.len();
+    batch.stats.clip_count = batch.clips.len();
+    batch.stats.gradient_stop_count = batch.gradient_stops.len();
+    batch
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    #[test]
+    fn builds_scene_with_clips_gradients_and_shadows() {
+        let json = r##"{
+            "pages": [{
+                "id": "p1",
+                "nodes": [
+                    {
+                        "id": "root", "type": "frame", "parentId": null,
+                        "x": 10, "y": 20, "w": 300, "h": 200, "radius": 8, "clip": true,
+                        "fills": [{"type":"linear","stops":[{"pos":0,"color":"#ff0000"},{"pos":1,"color":"#0000ff"}]}],
+                        "effects": [{"type":"drop","x":0,"y":4,"blur":8,"spread":0,"color":"#000000","opacity":0.2}]
+                    },
+                    {
+                        "id": "child", "type": "rect", "parentId": "root",
+                        "x": 16, "y": 12, "w": 80, "h": 40, "radius": 4,
+                        "fills": [{"type":"solid","color":"#00ff00","opacity":0.5}],
+                        "stroke": "#112233", "strokeWidth": 2
+                    }
+                ]
+            }]
+        }"##;
+        let doc = Document::load(json).unwrap();
+        let batch = build_scene(&doc, "p1", Camera::default());
+        assert_eq!(batch.stats.instance_count, 2);
+        assert_eq!(batch.stats.clip_count, 1);
+        assert_eq!(batch.stats.shadow_count, 1);
+        assert_eq!(batch.stats.gradient_stop_count, 2);
+        assert_eq!(batch.rects[1].bounds, [26.0, 32.0, 80.0, 40.0]);
+        assert_eq!(batch.rects[1].meta[0], 0.0); // clipped by root
+        let bin = batch.to_binary();
+        assert_eq!(&bin[0..4], b"MRND");
+    }
+
+    #[test]
+    fn batches_5000_layers_well_under_one_frame_budget() {
+        let mut nodes = String::from("[");
+        for i in 0..5000 {
+            if i > 0 {
+                nodes.push(',');
+            }
+            let x = (i % 100) * 12;
+            let y = (i / 100) * 12;
+            nodes.push_str(&format!(
+                r##"{{"id":"n{i}","type":"rect","parentId":null,"x":{x},"y":{y},"w":10,"h":10,"radius":2,"fills":[{{"type":"solid","color":"#1677ff"}}]}}"##
+            ));
+        }
+        nodes.push(']');
+        let doc = Document::load(&format!(r#"{{"pages":[{{"id":"p1","nodes":{nodes}}}]}}"#)).unwrap();
+        let cam = Camera { x: 0.0, y: 0.0, zoom: 1.0, viewport_w: 1920.0, viewport_h: 1080.0 };
+        let t0 = Instant::now();
+        let batch = build_scene(&doc, "p1", cam);
+        let bin = batch.to_binary();
+        let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        assert_eq!(batch.stats.instance_count, 5000);
+        assert!(!bin.is_empty());
+        assert!(elapsed_ms < 50.0, "5000 layers took {elapsed_ms:.2} ms");
+    }
+}

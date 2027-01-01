@@ -71,7 +71,7 @@ test('agent batch: applies live as one undo step, and a rejected batch leaves th
     // The document that a rejected batch must leave as it is: the layers of every page, and how many steps the undo history holds.
     const state = () => page.evaluate(() => ({
         pages: window.midas.doc.data.pages.map(p => ({ ...p, nodes: [...p.nodes].sort((x, y) => x.id.localeCompare(y.id)) })),
-        undo: window.midas.history.undoStack.length,
+        undo: window.midas.history.undoCount(),
     }));
     const operation = async opId => JSON.parse((await tool(token, 'get_operation', { operation_id: opId })).text).operation;
     const waitFor = async (opId, want) => {
@@ -264,7 +264,7 @@ test('agent edits: move, resize and delete a layer the agent made; undo brings i
     };
     const state = () => page.evaluate(() => ({
         pages: window.midas.doc.data.pages.map(p => ({ ...p, nodes: [...p.nodes].sort((x, y) => x.id.localeCompare(y.id)) })),
-        undo: window.midas.history.undoStack.length,
+        undo: window.midas.history.undoCount(),
     }));
     const rect = id => page.evaluate(id => { const n = window.midas.doc.get(id); return n ? { x: n.x, y: n.y, w: n.w, h: n.h } : null; }, id);
 
@@ -348,7 +348,7 @@ test('agent edits: a bound size and a box row are refused; a resized text keeps 
     };
     const state = () => page.evaluate(() => ({
         pages: window.midas.doc.data.pages.map(p => ({ ...p, nodes: [...p.nodes].sort((x, y) => x.id.localeCompare(y.id)) })),
-        undo: window.midas.history.undoStack.length,
+        undo: window.midas.history.undoCount(),
     }));
     const node = id => page.evaluate(id => { const n = window.midas.doc.get(id); return n ? { x: n.x, y: n.y, w: n.w, h: n.h, autoW: n.autoW ?? null, vars: n.vars ?? {} } : null; }, id);
 

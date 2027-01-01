@@ -37,8 +37,32 @@ impl History {
         &mut self.editor
     }
 
+    pub fn document(&self) -> &Document {
+        self.editor.document()
+    }
+
     pub fn save(&self) -> String {
         self.editor.document().save()
+    }
+
+    pub fn undo_count(&self) -> usize {
+        self.undo.len()
+    }
+
+    pub fn redo_count(&self) -> usize {
+        self.redo.len()
+    }
+
+    pub fn pending_label(&self) -> Option<&str> {
+        self.pending.as_ref().map(|p| p.entry.label.as_str())
+    }
+
+    pub fn undo_label(&self) -> Option<&str> {
+        self.undo.last().map(|e| e.label.as_str())
+    }
+
+    pub fn redo_label(&self) -> Option<&str> {
+        self.redo.last().map(|e| e.label.as_str())
     }
 
     /// Opens a transaction; inside one it does nothing.

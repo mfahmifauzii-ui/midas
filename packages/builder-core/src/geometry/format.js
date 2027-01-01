@@ -1,4 +1,5 @@
 // Output and numeric helpers (pure): one number format, one attribute escape and one clamp, shared by the SVG export, the DOM preview and the editor.
+import { coreShadowCss } from '../core/index.js';
 
 /** A number for SVG output, rounded to four decimals. */
 export const svgNumber = n => Math.round(n * 10000) / 10000;
@@ -19,11 +20,11 @@ export function colorWithAlpha(color, opacity) {
 }
 
 /**
- * The CSS shadow of one drop or inner effect: offset, blur, spread and colour (`inset` first for an inner one). The one text the DOM preview and the effect tokens write.
+ * The CSS shadow of one drop or inner effect: offset, blur, spread and colour (`inset` first for an inner one). Delegates to the Rust core.
  * @param {{ type?: string, x?: number, y?: number, blur?: number, spread?: number, color?: string, opacity?: number }} e
  */
 export function shadowCss(e) {
-    return `${e.type === 'inner' ? 'inset ' : ''}${e.x || 0}px ${e.y || 0}px ${e.blur || 0}px ${e.spread || 0}px ${colorWithAlpha(e.color ?? '#000000', e.opacity ?? 0.25)}`;
+    return coreShadowCss(e);
 }
 
 /** Clamps a number into [min, max]. */

@@ -2,10 +2,11 @@
 import { createSmoothPan } from './smoothPan.js';
 import { errorBoundaryHtml, guarded } from './errorBoundary.js';
 import { mountFloatingWindow } from './floatingWindow.js';
-import { editRules, moveStopKeys, gradientColorAt, BLEND_MODES, contrastRatio, wcagLevels, patternStepOf, patternCellOf, gradientStops, gradientReverse, gradientAddStop, gradientRemoveStop, gradientSetStop, colorFormats, colorFromFormat, documentColors, imageAdjustFilter, imageRotationOf, isGradientFill, patternTileOf, patternPhaseOf, patternSvgUrl, patternTileId, imageSvgUrl, gradientCss, remapFillKeys, moveFillKeys, shiftStopKeys, stopBindingKey, parseStopKey, fillParamType, parseCssColor, gradientHandlePoints, gradientHandleMove, cropZoomFor, cropRotateFor, patternLayout, videoPosterOf, PLACEHOLDER_IMAGE, PLACEHOLDER_IMAGE_ID, VIDEO_PENDING, IMAGE_PENDING, slotListOf, composedWrites, choicesOf, modeNamed, betweenPlan, countPlan, windowCountOf, pageWindowOf, clampPage, planInstanceEdit, inheritedDisabled, syncOpKindOf, selectedAtStart, holdsMany, chipEntries, variableKey, slotRefusal, slotRestricts, textWriteBacks, decorationLinesOf, pinnedFrame, joinedCorners, liftedPartFrame, popupOffsetOf, markManagedContainers, multilineLayerBounds, nodeFieldPatch, sidedPartOrder, variantStrokePatch, boxBorderStyleOf, activateDocumentTemplates, withDocumentTemplates, applyCustomSchema, remapCprops, templateIdsOf,layoutPads, layoutGap, layoutGapCross, sizingOf, fixBoundAxes, isContentSlot, diagnoseSlots, introducedSlotProblems, slotNotice, withoutFreshMinimums, slotVisible, slotFillPatch, releaseSlot, claimSlot, slotKeepsContent, slotOwnerOf, copyLink, slotDefsOf, selectableThroughSlot, emptySlotFloor, canBeSlot as isSlotCandidate, slotCounts, slotFullMessage, slotAccepts, slotPreferredWith, slotPreferredWithout, slotLimitFrom, slotOptionPatch, uniqueSlotName, newSlotProp, slotPropsWithout, slotBadgeCenter, slotBadgeAt as findSlotBadge, layoutOrder, strokeOutside, operandPolygons, combine, resultPathOf, assertBehaviorData, restoreStrokePaint, setStrokeSide, setStrokeSides, strokeSidesOf, setStrokeWeight, strokeWeightOf, swatchPaint, variableValue, typographyOf, WEIGHT_NUMBER, INTER_FONT_STACK, DEFAULT_TYPOGRAPHY, applyTemplateToFrame, childOrderAfterBind, slotShown, newlyShownIconDefaults, createdIconDefaults, DESIGN_SYSTEM_PAGE, ICONS_SECTION, defaultIconOf, roleIconsOf, iconRolesOf, iconNodes, planIcons, designSystemSummary, planDesignSystem, rootSpec, sectionSpecs, designSystemPageName, designSystemPageRank, iconBoundKeysOf, instanceOf, setMasterTemplate, fontFamilyCss, summaryOf, setMember, weightNamesOf, weightForFamily, unaliasMember, isAliasMember, attachedVars, detachedVars, nodeFieldsOf, withInstanceBehavior, masterPanel, instancePanel, themeRow, THEME_COLLECTION, setInstanceValue, clearsPreview, forgetCollection, planTemplateChange, planCollectionChange, applyPlan, pruneBehaviorData, resolveSelectTarget, planInstanceAnatomy, managedBehavior, managedSlotLayer, managedPartLayer, managedTextLayer, planManagedTextBindings, BEHAVIOR_DATA_VERSION, detachBehavior, managedRefusal, iconPickerEntries, iconEntryMatches, iconSlotBindings, iconColourTokenOf, iconFillSizing, partColourTargets, isIconSlotVarKey, iconSlotTargets, variableIdNamed, missingIconVariable, behaviorProblem, isManagedLayer, isSlotIconInstance, orderChildren, TEMPLATES as BEHAVIOR_TEMPLATES, previewOf, generateComponent, componentNameOf, diagnoseDocument, planAutoMatch, assertPagesBehavior, managedPasteRefusal, planStateBindings, resolveProps, resolveMode, activeStateOf, literalFields, partWrites, canvasPartsOf, planBindTokens, ownedVarKeys, literalFieldNames, withoutOwnedVars, mergeCopiedVars, sameVars, fieldsBoundBy, isCopiedField, isLayoutOwnedField, canvasColorsOf, previewStateOf, cssVarOf, labelLayerOf, masterLayersByKey, assertPrototypeData, saveBlockedBy, validatePrototype, introducedProblems, assertCanOwnInteractions, planNodeRemoval, planCopiedInteractions, withInteractions, withFlowStart, flowStartOf, destinationLabel, planDetach, removeInteraction, moveAction, addInteraction, editInteraction, setOverflow, overflowWarnings, playStartOf, interactionPatch, nestedPatch, navigateTo, conditionalOp, defaultVariableOf, CONDITION_OPERATORS, destinationOptions,nextInteractionId, defaultNavigate, transitionFieldsOf, flowFrames, varsWithOp, varModesWith, applyBindTokens, collectionOfProp, RECT_LIKE, hasRadii, cornerRadii, roundRectD, strokeIsOn, strokeClosed, pathSegments, strokeSideWidths, strokeSidesUniform, strokeDashArray, strokeMiterLimit, svgShapeEl, svgStrokeAttrs, svgStrokeExtra, strokeAreaOf, strokeWithPaintLayer, gradientRaster, pictureExtent, arcActive, arcParams, arcPoly, pathCommands, svgPathD, getFills, replayCommands, clamp, paintOf, topColorOf, topOpacityOf, topFillOf, withTopColor, cssBackgroundOf, displayFills, colorWithAlpha, svgNumber as f, escapeAttr as e, borderStyleOf, BASE_SNAPSHOT, planFromSnapshot, applyBasePlan, planAutoFix, applyAutoFix, pathCurveBounds, pathContours, normalizeVectorGeometry } from '@midas/builder-core';
+import { editRules, moveStopKeys, gradientColorAt, BLEND_MODES, contrastRatio, wcagLevels, patternStepOf, patternCellOf, gradientStops, gradientReverse, gradientAddStop, gradientRemoveStop, gradientSetStop, colorFormats, colorFromFormat, documentColors, imageAdjustFilter, imageRotationOf, isGradientFill, patternTileOf, patternPhaseOf, patternSvgUrl, patternTileId, imageSvgUrl, gradientCss, remapFillKeys, moveFillKeys, shiftStopKeys, stopBindingKey, parseStopKey, fillParamType, parseCssColor, gradientHandlePoints, gradientHandleMove, cropZoomFor, cropRotateFor, patternLayout, videoPosterOf, PLACEHOLDER_IMAGE, PLACEHOLDER_IMAGE_ID, VIDEO_PENDING, IMAGE_PENDING, slotListOf, composedWrites, choicesOf, modeNamed, betweenPlan, countPlan, windowCountOf, pageWindowOf, clampPage, planInstanceEdit, inheritedDisabled, syncOpKindOf, selectedAtStart, holdsMany, chipEntries, variableKey, slotRefusal, slotRestricts, textWriteBacks, decorationLinesOf, pinnedFrame, joinedCorners, liftedPartFrame, popupOffsetOf, markManagedContainers, multilineLayerBounds, nodeFieldPatch, sidedPartOrder, variantStrokePatch, boxBorderStyleOf, activateDocumentTemplates, withDocumentTemplates, applyCustomSchema, remapCprops, templateIdsOf,layoutPads, layoutGap, layoutGapCross, sizingOf, fixBoundAxes, isContentSlot, diagnoseSlots, introducedSlotProblems, slotNotice, withoutFreshMinimums, slotVisible, slotFillPatch, releaseSlot, claimSlot, slotKeepsContent, slotOwnerOf, copyLink, slotDefsOf, selectableThroughSlot, emptySlotFloor, canBeSlot as isSlotCandidate, slotCounts, slotFullMessage, slotAccepts, slotPreferredWith, slotPreferredWithout, slotLimitFrom, slotOptionPatch, uniqueSlotName, newSlotProp, slotPropsWithout, slotBadgeCenter, slotBadgeAt as findSlotBadge, layoutOrder, strokeOutside, operandPolygons, combine, resultPathOf, assertBehaviorData, restoreStrokePaint, setStrokeSide, setStrokeSides, strokeSidesOf, setStrokeWeight, strokeWeightOf, swatchPaint, variableValue, typographyOf, WEIGHT_NUMBER, INTER_FONT_STACK, DEFAULT_TYPOGRAPHY, applyTemplateToFrame, childOrderAfterBind, slotShown, newlyShownIconDefaults, createdIconDefaults, DESIGN_SYSTEM_PAGE, ICONS_SECTION, defaultIconOf, roleIconsOf, iconRolesOf, iconNodes, planIcons, designSystemSummary, rootSpec, sectionSpecs, designSystemPageName, designSystemPageRank, iconBoundKeysOf, instanceOf, setMasterTemplate, fontFamilyCss, summaryOf, setMember, weightNamesOf, weightForFamily, unaliasMember, isAliasMember, attachedVars, detachedVars, nodeFieldsOf, withInstanceBehavior, masterPanel, instancePanel, themeRow, THEME_COLLECTION, setInstanceValue, clearsPreview, forgetCollection, planTemplateChange, planCollectionChange, applyPlan, pruneBehaviorData, resolveSelectTarget, planInstanceAnatomy, managedBehavior, managedSlotLayer, managedPartLayer, managedTextLayer, planManagedTextBindings, BEHAVIOR_DATA_VERSION, detachBehavior, managedRefusal, iconPickerEntries, iconEntryMatches, iconSlotBindings, iconColourTokenOf, iconFillSizing, partColourTargets, isIconSlotVarKey, iconSlotTargets, variableIdNamed, missingIconVariable, behaviorProblem, isManagedLayer, isSlotIconInstance, orderChildren, TEMPLATES as BEHAVIOR_TEMPLATES, previewOf, generateComponent, componentNameOf, diagnoseDocument, planAutoMatch, assertPagesBehavior, managedPasteRefusal, planStateBindings, resolveProps, resolveMode, activeStateOf, literalFields, partWrites, canvasPartsOf, planBindTokens, ownedVarKeys, literalFieldNames, withoutOwnedVars, mergeCopiedVars, sameVars, fieldsBoundBy, isCopiedField, isLayoutOwnedField, canvasColorsOf, previewStateOf, cssVarOf, labelLayerOf, masterLayersByKey, assertPrototypeData, saveBlockedBy, validatePrototype, introducedProblems, assertCanOwnInteractions, planNodeRemoval, planCopiedInteractions, withInteractions, withFlowStart, flowStartOf, destinationLabel, planDetach, removeInteraction, moveAction, addInteraction, editInteraction, setOverflow, overflowWarnings, playStartOf, interactionPatch, nestedPatch, navigateTo, conditionalOp, defaultVariableOf, CONDITION_OPERATORS, destinationOptions,nextInteractionId, defaultNavigate, transitionFieldsOf, flowFrames, varsWithOp, varModesWith, applyBindTokens, collectionOfProp, RECT_LIKE, hasRadii, cornerRadii, roundRectD, strokeIsOn, strokeClosed, pathSegments, strokeSideWidths, strokeSidesUniform, strokeDashArray, strokeMiterLimit, svgShapeEl, svgStrokeAttrs, svgStrokeExtra, strokeAreaOf, strokeWithPaintLayer, gradientRaster, pictureExtent, arcActive, arcParams, arcPoly, pathCommands, svgPathD, getFills, replayCommands, clamp, paintOf, topColorOf, topOpacityOf, topFillOf, withTopColor, cssBackgroundOf, displayFills, colorWithAlpha, svgNumber as f, escapeAttr as e, borderStyleOf, BASE_SNAPSHOT, planFromSnapshot, applyBasePlan, planAutoFix, applyAutoFix, pathCurveBounds, pathContours, normalizeVectorGeometry } from '@midas/builder-core';
 import { behaviorPanelHtml, codeBundle, codeDownloads } from './behaviorPanel.js';
 import { zipOf } from './zip.js';
 import { icon } from './uiIcons.js';
+import { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
@@ -25,7 +26,7 @@ import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQu
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, groupedByHeading, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, yearChoices, monthChoices, CALENDAR_MODES, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, columnSpansOf, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
-import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem } from '@midas/builder-core';
+import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem, openDocument, documentMirror, setActiveTokenHandle } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
 import { subtreeFrom } from './nodeIndex.js';
@@ -105,11 +106,11 @@ function placePopupBoxes(d) {
             const at = popup.flowWhen !== undefined && values[popup.flowWhen] === true ? null : popupOffsetOf(placement, { w: root.w, h: root.h }, { w: layer.w, h: layer.h }, root.gap ?? 0, arrow ? 2 * Number(varValue(d, arrow, root)) : undefined);
             // Out of the flow a box keeps its own size: a fill would have no parent to fill, so it hugs its content, as the popup does in Play.
             if (at && (layer.layoutPositioning !== 'absolute' || layer.x !== at.x || layer.y !== at.y || layer.layoutSizingH !== 'hug' || layer.layoutSizingV !== 'hug')) {
-                Object.assign(layer, { layoutPositioning: 'absolute', x: at.x, y: at.y, layoutSizingH: 'hug', layoutSizingV: 'hug' });
+                d.assign(layer, { layoutPositioning: 'absolute', x: at.x, y: at.y, layoutSizingH: 'hug', layoutSizingV: 'hug' });
                 d.touch(layer);
             }
             else if (!at && layer.layoutPositioning === 'absolute') {
-                delete layer.layoutPositioning;
+                d.unset(layer, 'layoutPositioning');
                 d.touch(layer);
             }
         }
@@ -134,9 +135,9 @@ function placeCornerBoxes(d) {
                 // Moved by the template's offset props (antd's Badge offset: across, then down).
                 const off = axis => (template.cornerOffset ? Number(values[template.cornerOffset[axis]]) || 0 : 0);
                 const at = { x: Math.round((root.w - layer.w / 2 + off('x')) * 100) / 100, y: Math.round((-layer.h / 2 + off('y')) * 100) / 100 };
-                if (layer.layoutPositioning !== 'absolute' || layer.x !== at.x || layer.y !== at.y) { Object.assign(layer, { layoutPositioning: 'absolute', ...at }); d.touch(layer); }
+                if (layer.layoutPositioning !== 'absolute' || layer.x !== at.x || layer.y !== at.y) { d.assign(layer, { layoutPositioning: 'absolute', ...at }); d.touch(layer); }
             }
-            else if (layer.layoutPositioning === 'absolute') { delete layer.layoutPositioning; d.touch(layer); }
+            else if (layer.layoutPositioning === 'absolute') { d.unset(layer, 'layoutPositioning'); d.touch(layer); }
         }
     }
 }
@@ -162,12 +163,12 @@ function joinItems(d, kids) {
         const corners = squared.get(n);
         // Touched on a change: the drawing caches are keyed by the layer's version.
         if (String(corners ?? '') !== String(n.squareCorners ?? '')) {
-            if (corners?.length) n.squareCorners = corners;
-            else delete n.squareCorners;
+            if (corners?.length) d.set(n, 'squareCorners', corners);
+            else d.unset(n, 'squareCorners');
             d.touch(n, { structure: false, record: false });
         }
-        if (onTop.has(n)) n.stackTop = true;
-        else if (n.stackTop) delete n.stackTop;
+        if (onTop.has(n)) d.set(n, 'stackTop', true);
+        else if (n.stackTop) d.unset(n, 'stackTop');
     }
 }
 /**
@@ -187,11 +188,11 @@ function applyRowBreakpoints(d) {
             if (mode) patch[field] = variableValue(d.data.variables, item, c => (c.id === own.id ? mode.id : nodeMode(d, n, c)));
         }
         const before = Object.keys(patch).map(key => [key, key in n, n[key]]);
-        Object.assign(n, patch);
+        d.assign(n, patch);
         return [n, before];
     });
     return () => {
-        for (const [n, before] of saved) for (const [key, had, value] of before) { if (had) n[key] = value; else delete n[key]; }
+        for (const [n, before] of saved) for (const [key, had, value] of before) { if (had) d.set(n, key, value); else d.unset(n, key); }
     };
 }
 function runLayout(d) {
@@ -252,8 +253,8 @@ const columnsAt = (row, cols) => {
         const at = columnsAt(row, cols);
         for (const c of cols) {
             const hidden = at.get(c.id).colSpan === 0;
-            if (hidden && c.visible !== false) Object.assign(c, { visible: false, colHidden: true });
-            else if (!hidden && c.colHidden) { c.visible = true; delete c.colHidden; }
+            if (hidden && c.visible !== false) d.assign(c, { visible: false, colHidden: true });
+            else if (!hidden && c.colHidden) { d.set(c, 'visible', true); d.unset(c, 'colHidden'); }
             else continue;
             d.touch(c, { record: false });
         }
@@ -295,24 +296,24 @@ const columnsAt = (row, cols) => {
             if (axis === 'h') {
                 if (eff(n, 'h') === 'hug') {
                     const h0 = n.h;
-                    n.autoW = true;
-                    hugText(n);
-                    n.h = h0;
+                    d.set(n, 'autoW', true);
+                    d.mutate(n, hugText);
+                    d.set(n, 'h', h0);
                 }
                 else
-                    n.autoW = false;
+                    d.set(n, 'autoW', false);
             }
             else if (eff(n, 'v') === 'hug')
-                n.h = Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height));
+                d.set(n, 'h', Math.ceil(Math.max(n.fontSize * n.lineHeight, layoutText(n).height)));
             return;
         }
         if (n.type === 'frame' && !isAutoLayout(n)) {
             if (eff(n, axis) === 'hug') {
                 const extent = Math.max(1, ...ch.filter(inFlow).map(c => axis === 'h' ? c.x + c.w : c.y + c.h));
                 if (axis === 'h')
-                    n.w = extent;
+                    d.set(n, 'w', extent);
                 else
-                    n.h = extent;
+                    d.set(n, 'h', extent);
             }
             return;
         }
@@ -321,7 +322,7 @@ const columnsAt = (row, cols) => {
         if (n.layout === 'grid') {
             const P = lyPads(n), gap = lyGap(n), gapC = lyGapCross(n, gap), fl = ch.filter(inFlow), T = gridTracks(n, fl);
             if (axis === 'v')
-                n.h = Math.max(1, T.rowH.reduce((s, v) => s + v, 0) + gapC * Math.max(0, T.rowH.length - 1) + P.t + P.b);
+                d.set(n, 'h', Math.max(1, T.rowH.reduce((s, v) => s + v, 0) + gapC * Math.max(0, T.rowH.length - 1) + P.t + P.b));
             return;
         }
         const horiz = n.layout === 'horizontal', wrap = !!n.layoutWrap, P = lyPads(n), gap = lyGap(n), fl = ch.filter(inFlow);
@@ -344,36 +345,36 @@ const columnsAt = (row, cols) => {
         }
         total += pad;
         if (axis === 'h')
-            n.w = total;
+            d.set(n, 'w', total);
         else
-            n.h = total;
+            d.set(n, 'h', total);
     };
     const up = (n, axis) => {
         up0(n, axis);
-        const d = axis === 'h' ? 'w' : 'h', v = clampMM(n, d, n[d]);
-        if (v !== n[d])
-            n[d] = v;
+        const dim = axis === 'h' ? 'w' : 'h', v = clampMM(n, dim, n[dim]);
+        if (v !== n[dim])
+            d.set(n, dim, v);
     };
     // Phase "down": hand out Fill sizes top-down on one axis.
     const assign = (c, axis, v) => {
         v = clampMM(c, axis === 'h' ? 'w' : 'h', v);
         // Locked proportions: a Fill side hands the other (fixed) side its matching size straight away.
         if (c.lockRatio && !(c.aspect > 0) && c.w > 0 && c.h > 0)
-            c.aspect = c.w / c.h;
+            d.set(c, 'aspect', c.w / c.h);
         const ratio = c.lockRatio && c.aspect > 0 ? c.aspect : 0;
         if (axis === 'h') {
-            c.w = v;
+            d.set(c, 'w', v);
             c._fw = true;
             if (c.type === 'text')
-                c.autoW = false;
+                d.set(c, 'autoW', false);
             if (ratio && sizingOf(c, 'v') === 'fixed')
-                c.h = Math.max(.1, clampMM(c, 'h', +(v / ratio).toFixed(3)));
+                d.set(c, 'h', Math.max(.1, clampMM(c, 'h', +(v / ratio).toFixed(3))));
         }
         else {
-            c.h = v;
+            d.set(c, 'h', v);
             c._fh = true;
             if (ratio && sizingOf(c, 'h') === 'fixed')
-                c.w = Math.max(.1, clampMM(c, 'w', +(v * ratio).toFixed(3)));
+                d.set(c, 'w', Math.max(.1, clampMM(c, 'w', +(v * ratio).toFixed(3))));
         }
     };
     // The width a child takes from its content alone: a text its measured width, an auto layout frame its children's (a fill child's own content too).
@@ -381,10 +382,10 @@ const columnsAt = (row, cols) => {
         if (c.type === 'text') {
             if (axis !== 'h') return c.h;
             const h0 = c.h;
-            c.autoW = true;
-            hugText(c);
+            d.set(c, 'autoW', true);
+            d.mutate(c, hugText);
             const w = c.w;
-            c.h = h0;
+            d.set(c, 'h', h0);
             return w;
         }
         if (c.type !== 'frame' || !isAutoLayout(c)) return sizeOn(c, axis);
@@ -459,9 +460,9 @@ const columnsAt = (row, cols) => {
                 if (sizingOf(c, axis) === 'fill') {
                     assign(c, axis, axis === 'h' ? n.w : n.h);
                     if (axis === 'h')
-                        c.x = 0;
+                        d.set(c, 'x', 0);
                     else
-                        c.y = 0;
+                        d.set(c, 'y', 0);
                 }
         }
         for (const c of ch)
@@ -479,8 +480,8 @@ const columnsAt = (row, cols) => {
                 const ox = hA === 'center' ? (cell - c.w) / 2 : hA === 'end' ? cell - c.w : 0;
                 const oy = vA === 'center' ? (T.rowH[ri] - c.h) / 2 : vA === 'end' ? T.rowH[ri] - c.h : 0;
                 if (!c._drag) {
-                    c.x = P.l + col * (T.colW + gap) + ox;
-                    c.y = P.t + rowY[ri] + oy;
+                    d.set(c, 'x', P.l + col * (T.colW + gap) + ox);
+                    d.set(c, 'y', P.t + rowY[ri] + oy);
                 }
             });
             return;
@@ -520,8 +521,8 @@ const columnsAt = (row, cols) => {
                 const cs = crossOf(c), e = ext(c);
                 const co = baseline !== null ? baseline - baselineOf(c) - e : cAlign === 'center' ? (lineCross - cs) / 2 : cAlign === 'end' ? lineCross - cs : 0;
                 if (!c._drag) {
-                    if (horiz) { c.x = P.l + at + lead(c) + e + (n.columnRow ? colShift(colsAt.get(c.id), innerP, gap) : 0); c.y = P.t + crossAt + co + e; }
-                    else { c.x = P.l + crossAt + co + e; c.y = P.t + at + e; }
+                    if (horiz) { d.set(c, 'x', P.l + at + lead(c) + e + (n.columnRow ? colShift(colsAt.get(c.id), innerP, gap) : 0)); d.set(c, 'y', P.t + crossAt + co + e); }
+                    else { d.set(c, 'x', P.l + crossAt + co + e); d.set(c, 'y', P.t + at + e); }
                 }
                 at += prim(c) + g;
             }
@@ -530,8 +531,8 @@ const columnsAt = (row, cols) => {
         // Wrap reverse swaps the cross start and end, as CSS does: the layout mirrored across the content box.
         if (wrap && n.wrapReverse) {
             for (const c of fl.filter(c => !c._drag)) {
-                if (horiz) c.y = P.t + n.h - P.b - c.y - c.h;
-                else c.x = P.l + n.w - P.r - c.x - c.w;
+                if (horiz) d.set(c, 'y', P.t + n.h - P.b - c.y - c.h);
+                else d.set(c, 'x', P.l + n.w - P.r - c.x - c.w);
             }
         }
     };
@@ -947,7 +948,13 @@ function bindType(prop) {
     if (String(prop).startsWith('vprop:')) return vpropType(prop.slice(6));
     return VAR_BIND[prop] || (/^fills\.\d+$/.test(prop) || parseStopKey(prop) ? 'color' : null) || fillParamType(prop);
 }
-function varStore() { return doc.data.variables ||= { collections: [], items: [] }; }
+function varStore() {
+    if (!doc.data.variables) {
+        doc.setDoc('variables', { collections: [], items: [] });
+        if (doc._handle) setActiveTokenHandle(doc._handle, doc.data.variables);
+    }
+    return doc.data.variables;
+}
 function varItem(id) { return varStore().items.find(i => i.id === id); }
 function varColl(id) { return varStore().collections.find(c => c.id === id); }
 function nodeMode(d, n, coll) {
@@ -2263,8 +2270,10 @@ function vwSortAZ(coll) {
         mine.push(it);
     } });
     mine.sort((x, y) => vwPathCmp(x.name, y.name));
-    slots.forEach((idx, k) => { store.items[idx] = mine[k]; });
-    coll.groupOrder = [...vwGroupsOf(coll)].sort(vwPathCmp);
+    const next = [...store.items];
+    slots.forEach((idx, k) => { next[idx] = mine[k]; });
+    doc.arrangeVariables(next);
+    doc.set(coll, 'groupOrder', [...vwGroupsOf(coll)].sort(vwPathCmp));
 }
 const VW_TYPE_FILTERS = [['', 'All'], ['color', 'Colors'], ['number', 'Numbers'], ['string', 'Strings'], ['boolean', 'Booleans'], ['effect', 'Effects'], ['typography', 'Typography']];
 /** What the window shows while the file holds no collection: an empty one, so the title bar and Create variable still work. */
@@ -2398,12 +2407,12 @@ function renderVarsWindowBody(win) {
 function vwRenameGroup(coll, old, nn) {
     nn = nn.replace(/\s*\/\s*/g, '/');
     const move = g => g === old ? nn : g.startsWith(old + '/') ? nn + g.slice(old.length) : g;
-    coll.groups = (coll.groups || []).map(move);
+    doc.set(coll, 'groups', (coll.groups || []).map(move));
     if (coll.groupOrder)
-        coll.groupOrder = coll.groupOrder.map(move);
+        doc.set(coll, 'groupOrder', coll.groupOrder.map(move));
     for (const i of varStore().items)
         if (i.collectionId === coll.id && i.name.startsWith(old + '/'))
-            i.name = nn + i.name.slice(old.length);
+            doc.set(i, 'name', nn + i.name.slice(old.length));
     if (vw.group === old)
         vw.group = nn;
     else if (vw.group.startsWith(old + '/'))
@@ -2460,7 +2469,7 @@ function vwSetValue(key, val, live) {
         return;
     if (!history.pending)
         history.begin('Edit variable');
-    item.values[modeId] = val;
+    doc.set(item, ['values', modeId], val);
     doc.touch();
     invalidate();
     if (!live) {
@@ -2544,15 +2553,15 @@ function wireVarsWindow(win) {
         if (el.dataset.vwName) {
             const coll = varColl(vw.coll), item = varItem(el.dataset.vwName);
             const name = el.value.trim().replace(/\s*\/\s*/g, '/') || item.name;
-            vwTx('Rename variable', () => { item.name = uniqueVarName(coll, name, item.id); });
+            vwTx('Rename variable', () => { doc.set(item, 'name', uniqueVarName(coll, name, item.id)); });
         }
         else if (el.dataset.vwModeName) {
-            const m = varColl(vw.coll).modes.find(x => x.id === el.dataset.vwModeName);
-            vwTx('Rename mode', () => { m.name = el.value.trim() || m.name; });
+            const coll = varColl(vw.coll), mi = coll.modes.findIndex(x => x.id === el.dataset.vwModeName);
+            if (mi >= 0) vwTx('Rename mode', () => { doc.set(coll, ['modes', mi, 'name'], el.value.trim() || coll.modes[mi].name); });
         }
         else if (el.dataset.vwCollName) {
             const c = varColl(el.dataset.vwCollName);
-            vwTx('Rename collection', () => { c.name = el.value.trim() || c.name; });
+            vwTx('Rename collection', () => { doc.set(c, 'name', el.value.trim() || c.name); });
         }
     });
     win.addEventListener('keydown', e => {
@@ -2574,7 +2583,7 @@ function wireVarsWindow(win) {
         let row = e.target.closest('[data-vw-coll]');
         if (row) {
             const c = varColl(row.dataset.vwColl);
-            inlineRename(row.querySelector('.vw-coll-name'), c.name, name => vwTx('Rename collection', () => { c.name = name; }));
+            inlineRename(row.querySelector('.vw-coll-name'), c.name, name => vwTx('Rename collection', () => { doc.set(c, 'name', name); }));
             return;
         }
         row = e.target.closest('[data-vw-gsel]');
@@ -2608,10 +2617,10 @@ function wireVarsWindow(win) {
             e.stopPropagation();
             const old = el.dataset.vwDelGroup, coll = varColl(vw.coll);
             vwTx('Ungroup', () => {
-                coll.groups = (coll.groups || []).filter(g => g !== old && !g.startsWith(old + '/'));
+                doc.set(coll, 'groups', (coll.groups || []).filter(g => g !== old && !g.startsWith(old + '/')));
                 for (const i of varStore().items)
                     if (i.collectionId === coll.id && i.name.startsWith(old + '/'))
-                        i.name = uniqueVarName(coll, i.name.slice(old.length + 1), i.id);
+                        doc.set(i, 'name', uniqueVarName(coll, i.name.slice(old.length + 1), i.id));
                 vw.group = '';
             });
             return;
@@ -2627,7 +2636,7 @@ function wireVarsWindow(win) {
             while (names.has(`Group ${k}`))
                 k++;
             const name = `Group ${k}`;
-            vwTx('Create group', () => { (coll.groups ||= []).push(name); vw.group = name; });
+            vwTx('Create group', () => { doc.set(coll, 'groups', [...(coll.groups || []), name]); vw.group = name; });
             const span = [...win.querySelectorAll('[data-vw-gsel]')].find(r => r.dataset.vwGsel === name)?.querySelector('.vw-coll-name');
             inlineRename(span, name, nn => vwTx('Rename group', () => vwRenameGroup(coll, name, nn)));
             return;
@@ -2637,13 +2646,15 @@ function wireVarsWindow(win) {
             const id = el.dataset.vwDelColl, s = varStore();
             deleteWhenLoaded('Delete collection', () => {
                 forgetCollection(allNodes(), id, s.items);
-                s.collections = s.collections.filter(c => c.id !== id);
-                const gone = new Set(s.items.filter(i => i.collectionId === id).map(i => i.id));
-                s.items = s.items.filter(i => i.collectionId !== id);
+                const goneColl = s.collections.find(c => c.id === id);
+                if (goneColl) doc.removeCollection(goneColl);
+                const goneItems = s.items.filter(i => i.collectionId === id);
+                const gone = new Set(goneItems.map(i => i.id));
+                for (const gi of goneItems) doc.removeVariable(gi);
                 for (const i of s.items)
                     for (const [m, v] of Object.entries(i.values))
                         if (v && typeof v === 'object' && gone.has(v.alias))
-                            i.values[m] = varDefault(i.type);
+                            doc.set(i, ['values', m], varDefault(i.type));
                 for (const n of doc.nodes) {
                     if (n.varModes)
                         doc.unset(n, ['varModes', id]);
@@ -2662,7 +2673,7 @@ function wireVarsWindow(win) {
             let id = null;
             vwTx('Create collection', () => {
                 const c = { id: uid(), name: `Collection ${s.collections.length + 1}`, modes: [{ id: uid(), name: 'Mode 1' }] };
-                s.collections.push(c);
+                doc.addCollection(c);
                 vw.coll = id = c.id;
             });
             // Bring the new collection into view and open it for renaming, text selected.
@@ -2675,13 +2686,13 @@ function wireVarsWindow(win) {
             return;
         }
         if (t.closest('[data-vw-sort-colls]')) {
-            vwTx('Sort collections A-Z', () => varStore().collections.sort((a, b) => vwSegCmp(a.name, b.name)));
+            vwTx('Sort collections A-Z', () => doc.arrangeCollections([...varStore().collections].sort((a, b) => vwSegCmp(a.name, b.name))));
             return;
         }
         if (t.closest('[data-vw-sort-groups]')) {
             const coll = varColl(vw.coll);
             if (coll)
-                vwTx('Sort groups A-Z', () => { coll.groupOrder = [...vwGroupsOf(coll)].sort(vwPathCmp); });
+                vwTx('Sort groups A-Z', () => { doc.set(coll, 'groupOrder', [...vwGroupsOf(coll)].sort(vwPathCmp)); });
             return;
         }
         if (t.closest('[data-vw-sort]')) {
@@ -2704,13 +2715,13 @@ function wireVarsWindow(win) {
                 let coll = varColl(vw.coll);
                 if (!coll) {
                     coll = { id: uid(), name: 'Collection 1', modes: [{ id: uid(), name: 'Mode 1' }] };
-                    varStore().collections.push(coll);
+                    doc.addCollection(coll);
                     vw.coll = coll.id;
                 }
                 const item = { id: uid(), collectionId: coll.id, name: uniqueVarName(coll, (vw.group ? vw.group + '/' : '') + VAR_TYPES.find(x => x[0] === type)[1]), type, values: {} };
                 for (const m of coll.modes)
                     item.values[m.id] = varDefault(type);
-                varStore().items.push(item);
+                doc.addVariable(item);
                 newId = item.id;
             });
             const inp = win.querySelector(`[data-vw-name="${newId}"]`);
@@ -2722,26 +2733,27 @@ function wireVarsWindow(win) {
         if ((el = t.closest('[data-vw-del]'))) {
             const id = el.dataset.vwDel, s = varStore();
             vwTx('Delete variable', () => {
-                s.items = s.items.filter(i => i.id !== id);
+                const gone = s.items.find(i => i.id === id);
+                if (gone) doc.removeVariable(gone);
                 for (const i of s.items)
                     for (const [m, v] of Object.entries(i.values))
                         if (v && typeof v === 'object' && v.alias === id)
-                            i.values[m] = varDefault(i.type);
+                            doc.set(i, ['values', m], varDefault(i.type));
             });
             return;
         }
         if ((el = t.closest('[data-vw-dup]'))) {
             const src = varItem(el.dataset.vwDup), coll = varColl(src.collectionId);
-            vwTx('Duplicate variable', () => { varStore().items.push({ ...src, id: uid(), name: uniqueVarName(coll, src.name), values: structuredClone(src.values) }); });
+            vwTx('Duplicate variable', () => { doc.addVariable({ ...src, id: uid(), name: uniqueVarName(coll, src.name), values: structuredClone(src.values) }); });
             return;
         }
         if (t.closest('[data-vw-add-mode]')) {
             const coll = varColl(vw.coll);
             vwTx('Add mode', () => {
                 const m = { id: uid(), name: `Mode ${coll.modes.length + 1}` }, first = coll.modes[0].id;
-                coll.modes.push(m);
+                doc.set(coll, 'modes', [...coll.modes, m]);
                 for (const i of varStore().items.filter(x => x.collectionId === coll.id))
-                    i.values[m.id] = structuredClone(i.values[first] ?? varDefault(i.type));
+                    doc.set(i, ['values', m.id], structuredClone(i.values[first] ?? varDefault(i.type)));
             });
             return;
         }
@@ -2749,9 +2761,10 @@ function wireVarsWindow(win) {
             const coll = varColl(vw.coll), src = coll.modes.find(m => m.id === el.dataset.vwDupMode);
             vwTx('Duplicate mode', () => {
                 const m = { id: uid(), name: `${src.name} copy` };
-                coll.modes.splice(coll.modes.indexOf(src) + 1, 0, m);
+                const at = coll.modes.indexOf(src) + 1;
+                doc.set(coll, 'modes', [...coll.modes.slice(0, at), m, ...coll.modes.slice(at)]);
                 for (const i of varStore().items.filter(x => x.collectionId === coll.id))
-                    i.values[m.id] = structuredClone(i.values[src.id] ?? varDefault(i.type));
+                    doc.set(i, ['values', m.id], structuredClone(i.values[src.id] ?? varDefault(i.type)));
             });
             return;
         }
@@ -2760,9 +2773,9 @@ function wireVarsWindow(win) {
             if (coll.modes.length < 2)
                 return;
             deleteWhenLoaded('Delete mode', () => {
-                coll.modes = coll.modes.filter(m => m.id !== id);
+                doc.set(coll, 'modes', coll.modes.filter(m => m.id !== id));
                 for (const i of varStore().items.filter(x => x.collectionId === coll.id))
-                    delete i.values[id];
+                    doc.unset(i, ['values', id]);
                 for (const n of doc.nodes)
                     if (n.varModes?.[coll.id] === id)
                         doc.unset(n, ['varModes', coll.id]);
@@ -3085,17 +3098,17 @@ function openVarDetails(id, anchor) {
             return;
         if (t.matches('[data-vd-name]')) {
             const name = t.value.trim().replace(/\s*\/\s*/g, '/') || item.name;
-            vwTx('Rename variable', () => { item.name = uniqueVarName(varColl(item.collectionId), name, item.id); });
+            vwTx('Rename variable', () => { doc.set(item, 'name', uniqueVarName(varColl(item.collectionId), name, item.id)); });
         }
         else if (t.matches('[data-vd-desc]'))
-            vwTx('Variable description', () => { item.description = t.value; }, false);
+            vwTx('Variable description', () => { doc.set(item, 'description', t.value); }, false);
         else if (t.matches('[data-vd-options]'))
             vwTx('Variable options', () => {
                 const list = [...new Set(t.value.split(',').map(x => x.trim()).filter(Boolean))];
                 if (list.length)
-                    item.options = list;
+                    doc.set(item, 'options', list);
                 else
-                    delete item.options;
+                    doc.unset(item, 'options');
             }, false);
         else if (t.dataset.vdRange) {
             vwTx('Variable range', () => {
@@ -3411,12 +3424,17 @@ function addFill() {
  * itself, whichever path set the source (the picker, the Behavior tab, an upload, the placeholder a slot starts with). A picture not decoded yet is measured and the fill is
  * updated when it is; returns whether the size is on the fill now.
  */
-function noteNaturalSize(f, onSize) {
+function noteNaturalSize(n, f, onSize) {
     // A pattern names its tile by asset or by live-linked source layer (never a snapshot); anything else names its asset directly.
     const id = f.type === 'pattern' ? patternTileId(f, nid => doc.get(nid)) : f.image;
     if (!id) return false;
     const known = naturalSizeCache.get(id) ?? (() => { const image = activeImages?.get(id); return image ? { w: image.width, h: image.height } : null; })();
-    if (known) { f.iw = known.w; f.ih = known.h; return true; }
+    if (known) {
+        const at = paintPath(n, f);
+        doc.set(n, [...at, 'iw'], known.w);
+        doc.set(n, [...at, 'ih'], known.h);
+        return true;
+    }
     const src = doc.data.assets[id];
     if (!src || typeof Image === 'undefined') return false;
     const image = new Image();
@@ -3431,7 +3449,7 @@ function recordNaturalSizes(nodes) {
     for (const n of nodes)
         for (const f of [...(n.fills ?? []), ...(n.strokeFill ? [n.strokeFill] : [])])
             if ((f.type === 'image' || f.type === 'video' || f.type === 'pattern') && !(f.iw && f.ih))
-                noteNaturalSize(f, () => { if (noteNaturalSize(f)) { doc.touch(n); invalidate(); } });
+                noteNaturalSize(n, f, () => { if (noteNaturalSize(n, f)) { doc.touch(n); invalidate(); } });
 }
 /** Drop the whole-fill variable binding an explicit recolour replaces, and the stop binding it recolours: stop 0 for the
  * first colour, the last stop for the second. A whole-fill binding only drives the first stop, so recolouring the last
@@ -3492,11 +3510,11 @@ function editFill(i, key, v, live, target = FP.open ? FP.target : 'fill') {
                 break;
             case 'scale':
                 put('scale', clamp(v / 100, .05, 10));
-                noteNaturalSize(f);
+                noteNaturalSize(n, f);
                 break;
             case 'mode':
                 put('mode', v);
-                if (v === 'tile') noteNaturalSize(f);
+                if (v === 'tile') noteNaturalSize(n, f);
                 break;
             case 'rotation':
                 put('rotation', clamp(Math.round((+v || 0) / 90) * 90, -180, 180));
@@ -3552,11 +3570,11 @@ function editFill(i, key, v, live, target = FP.open ? FP.target : 'fill') {
                 put('source', v);
                 doc.unset(n, [...at, 'iw']);
                 doc.unset(n, [...at, 'ih']);
-                noteNaturalSize(f, () => { if (noteNaturalSize(f)) { doc.touch(n); invalidate(); } });
+                noteNaturalSize(n, f, () => { if (noteNaturalSize(n, f)) { doc.touch(n); invalidate(); } });
                 break;
             case 'videoSrc':
                 put('video', v);
-                noteNaturalSize(f);
+                noteNaturalSize(n, f);
                 break;
             case 'type': {
                 const next = { ...f };
@@ -3675,8 +3693,9 @@ async function applyFillVideo(file) {
         if (!read) return;
         transaction('Replace video', () => {
             const id = uid(), pid = read.poster ? uid() : null;
-            doc.data.assets[id] = read.url;
-            if (pid) doc.data.assets[pid] = read.poster;
+            if (!doc.data.assets) doc.setDoc('assets', {});
+            doc.setDoc(['assets', id], read.url);
+            if (pid) doc.setDoc(['assets', pid], read.poster);
             for (const n of selected()) {
                 if (n.type === 'group' || n.type === 'text') continue;
                 const fills = fillsOfPicker(n);
@@ -3701,7 +3720,8 @@ async function pickBehaviorImage(owner, prop, file) {
     const url = await readImageFile(file);
     if (!url) return;
     const id = uid();
-    doc.data.assets[id] = url;
+    if (!doc.data.assets) doc.setDoc('assets', {});
+    doc.setDoc(['assets', id], url);
     whenAllPagesLoaded(() => { if (!setInstanceValueTo(owner, prop, id)) renderInspector(); });
 }
 /**
@@ -3761,7 +3781,8 @@ async function applyFillImage(file) {
         const idx = state.fillPickIndex ?? 0;
         transaction('Replace image', () => {
             const id = uid();
-            doc.data.assets[id] = url;
+            if (!doc.data.assets) doc.setDoc('assets', {});
+            doc.setDoc(['assets', id], url);
             chooseFillImage(selected(), idx, id);
         });
         invalidate();
@@ -3829,7 +3850,7 @@ document.addEventListener('change', e => {
 });
 
 // ===== constraints + float =====
-const constraintSizes = new WeakMap();
+let constraintSizes = new WeakMap();
 function applyConstraints(d) {
     // Outer frames first: a parent that grows resizes its Scale / Left & Right children before those children resize their own.
     const depth = n => { let k = 0; for (let c = d.get(n.parentId); c && k < 100; c = d.get(c.parentId))
@@ -3860,7 +3881,7 @@ document.addEventListener('click', e => {
         const abs = el.dataset.lyPos === 'absolute';
         transaction(abs ? 'Float layer' : 'Return to auto layout', () => { for (const n of selected()) {
             if (isAutoLayout(doc.get(n.parentId))) {
-                n.layoutPositioning = abs ? 'absolute' : 'auto';
+                doc.set(n, 'layoutPositioning', abs ? 'absolute' : 'auto');
                 if (abs) moveToLastChild(n);
                 doc.touch(n);
             }
@@ -4189,10 +4210,7 @@ async function loadIntoEditor(data, id, pending = []) {
     pageFills.clear();
     claimLazyPages(pending);
     data.variables = cleanVariables(data.variables);
-    history.pending = null;
-    history.undoStack = [];
-    history.redoStack = [];
-    doc.data = data;
+    doc.loadData(data);
     // The document is adopted: its Custom templates are the registry from here on (before syncComponents reads them).
     activateDocumentTemplates(data.behavior);
     doc.refresh();
@@ -4391,7 +4409,7 @@ async function libRename(id, name) {
         return renderHome();
     meta.name = name;
     if (id === lib.fileId) {
-        doc.data.name = name;
+        doc.setDoc('name', name);
         $('#file-name').textContent = name;
         syncTitle();
         await save();
@@ -6456,7 +6474,7 @@ function pkCreateColorVariable() {
         const item = { id: uid(), collectionId: coll.id, name: uniqueVarName(coll, 'Color'), type: 'color', values: {} };
         for (const m of coll.modes)
             item.values[m.id] = color;
-        store.items.push(item);
+        doc.addVariable(item);
         id = item.id;
     });
     if (f.type === 'solid' && id) {
@@ -7383,7 +7401,7 @@ document.addEventListener('click', e => {
     if (t.closest('[data-lgs-delete]')) {
         const id = lgPanels.edit?.id;
         transaction('Delete layout guide style', () => {
-            doc.data.guideStyles = lgStyles().filter(x => x.id !== id);
+            doc.setDoc('guideStyles', lgStyles().filter(x => x.id !== id));
             for (const n of allNodes())
                 if (n.guideStyleId === id) {
                     delete n.guideStyleId;
@@ -7534,7 +7552,21 @@ function emptyChanges() {
 }
 class DocumentModel {
     // `lazy`: some pages are still stubs, so cross-page clean-ups (they would see the missing layers as dangling) wait for streamPages.
-    constructor(data, { lazy = false } = {}) { this.data = data || makeStarter(); activateDocumentTemplates(this.data.behavior); this.data.variables = cleanVariables(this.data.variables); this.revision = 0; this.structure = 0; this._sceneRevision = -1; this._scene = []; this._map = new Map(); this._byParent = new Map(); this._pageSnapshots = new Map(); this._layerJson = new WeakMap(); this.changes = emptyChanges(); this.knownProto = null; this.knownSlots = null; this._world = new Map(); this.refresh(); }
+    constructor(data, { lazy = false } = {}) { this.data = data || makeStarter(); activateDocumentTemplates(this.data.behavior); this.data.variables = cleanVariables(this.data.variables); this.revision = 0; this.structure = 0; this._sceneRevision = -1; this._scene = []; this._map = new Map(); this._byParent = new Map(); this.changes = emptyChanges(); this.knownProto = null; this.knownSlots = null; this._world = new Map(); this._unrecorded = false; this.initCore(); this.refresh(); }
+    initCore() {
+        this._handle?.free?.();
+        const persisted = { ...persistedDocumentOf(this.data), format: 'midas', version: 1 };
+        this._handle = openDocument(JSON.stringify(persisted));
+        this._mirror = documentMirror(this.data);
+        setActiveTokenHandle(this._handle, this.data.variables);
+    }
+    loadData(data) {
+        this.data = data;
+        this.knownProto = null;
+        this.knownSlots = null;
+        this.changes.full = true;
+        this.initCore();
+    }
     get page() { return this.data.pages.find(p => p.id === this.data.pageId) || this.data.pages[0]; }
     get nodes() { return this.page.nodes; }
     get(id) { return this._map.get(id); }
@@ -7560,9 +7592,6 @@ class DocumentModel {
         if (structure)
             this.structure++;
         this._sceneRevision = -1;
-        if (this.page) {
-            this._pageSnapshots.delete(this.page.id);
-        }
     }
     // `structure` counts the changes that can move ids, parents, components or instance sources: the whole-file indexes
     // (nodeIndex, ensureGlobalIndexes, overlayIndex) are rebuilt only then. Every touch is one unless the caller knows better.
@@ -7596,12 +7625,15 @@ class DocumentModel {
         if (structure)
             this.structure++;
         this._sceneRevision = -1;
-        if (this.page) {
-            this._pageSnapshots.delete(this.page.id);
-        }
     }
     add(n) {
-        this.nodes.push(n);
+        if (this._handle && !this.page.library) {
+            const cmd = { op: 'insert', list: ['nodes', this.page.id], index: this.nodes.length, value: n };
+            const diff = (this._laying || this._unrecorded) ? this._handle.applyUnrecorded([cmd]) : this._handle.apply([cmd]);
+            this._mirror.apply(diff);
+            n = this.nodes[this.nodes.length - 1] ?? n;
+        }
+        else this.nodes.push(n);
         this._map.set(n.id, n);
         const pid = n.parentId || null;
         let list = this._byParent.get(pid);
@@ -7656,7 +7688,14 @@ class DocumentModel {
             const x = this.get(id);
             if (x) this.changes.removed.push(this.changeEntry(x));
         }
-        this.page.nodes = this.nodes.filter(n => !all.has(n.id));
+        if (this._handle && !this.page.library) {
+            const cmds = ids.filter(id => this.get(id)).map(id => ({ op: 'delete', list: ['nodes', this.page.id], id }));
+            if (cmds.length) {
+                const diff = (this._laying || this._unrecorded) ? this._handle.applyUnrecorded(cmds) : this._handle.apply(cmds);
+                this._mirror.apply(diff);
+            }
+        }
+        else this.page.nodes = this.nodes.filter(n => !all.has(n.id));
         // Guides bound to a removed frame are its children: they go with it.
         if (this.page.guides)
             this.set(this.page, 'guides', pruneGuides(this.page.guides, all));
@@ -7753,60 +7792,7 @@ class DocumentModel {
         };
     }
     bounds(ids) { return union((ids ? ids.map(id => this.world(id)) : this.scene().filter(s => !s.node.parentId && !s.node.isOverlay)).filter(Boolean).map(s => s.box)); }
-    /**
-     * A page as JSON, assembled from its layers: a layer is stringified again only when its version changed. The active page is
-     * stringified again after every edit, and on a large page that was most of an undo step.
-     */
-    pageJson(p) {
-        const { nodes = [], ...rest } = p;
-        const layers = nodes.map(n => {
-            const cached = this._layerJson.get(n);
-            if (cached && cached.version === n.version)
-                return cached.json;
-            const json = JSON.stringify(n);
-            this._layerJson.set(n, { version: n.version, json });
-            return json;
-        });
-        const head = JSON.stringify(rest);
-        return `${head.slice(0, -1)}${Object.keys(rest).length ? ',' : ''}"nodes":[${layers.join(',')}]}`;
-    }
-    snapshot() {
-        const pageChunks = this.data.pages.map(p => {
-            let s = this._pageSnapshots.get(p.id);
-            if (!s) {
-                s = this.pageJson(p);
-                this._pageSnapshots.set(p.id, s);
-            }
-            return s;
-        });
-        const meta = {
-            name: this.data.name,
-            pageId: this.data.pageId,
-            tokens: this.data.tokens,
-            variables: this.data.variables,
-            thumbnailId: this.data.thumbnailId ?? null,
-            guideStyles: this.data.guideStyles ?? [],
-            // Undo carries the Custom templates with the pages; absent while the document has none.
-            ...(this.data.behavior !== undefined ? { behavior: this.data.behavior } : {})
-        };
-        // Kept as separate chunks: an undo entry shares the strings of every page that did not change, instead of
-        // holding a full copy of the document (that copy x 40 entries ran big files out of memory).
-        return { meta: JSON.stringify(meta), pages: pageChunks };
-    }
-    static sameSnapshot(a, b) {
-        return a.meta === b.meta && a.pages.length === b.pages.length && a.pages.every((x, i) => x === b.pages[i]);
-    }
-    restore(s) {
-        this._pageSnapshots.clear();
-        this.changes.full = true;
-        this.knownProto = null;
-        this.knownSlots = null;
-        delete this.data.behavior;
-        Object.assign(this.data, { ...JSON.parse(s.meta), pages: s.pages.map(p => JSON.parse(p)) });
-        activateDocumentTemplates(this.data.behavior);
-        this.refresh();
-    }
-    serialize() { return JSON.stringify({ ...persistedDocumentOf(this.data), format: 'midas', version: 1 }); }
+    serialize() { return this._handle ? this._handle.save() : JSON.stringify({ ...persistedDocumentOf(this.data), format: 'midas', version: 1 }); }
     // `partial`: some pages are still to come (a lazy open); phase 2 then runs per page (see assertPagesBehavior).
     static parse(text, { partial = false } = {}) {
         const g = DocumentModel.parseGen(text, partial);
@@ -7912,53 +7898,47 @@ class DocumentModel {
 // `set`, `unset` and `assign`: the writes of a layer (documentWrites.js).
 Object.assign(DocumentModel.prototype, documentWrites);
 class History {
-    constructor(doc) { this.doc = doc; this.undoStack = []; this.redoStack = []; this.pending = null; }
-    // Strings are immutable: shallow copies retain image/font data without serializing binary
-    // payloads into every geometry snapshot. Replacing a document is therefore reversible.
-    capture(label) {
-        return { label, snapshot: this.doc.snapshot(), assets: { ...this.doc.data.assets }, fonts: { ...this.doc.data.fonts } };
+    constructor(doc) { this.doc = doc; }
+    get pending() {
+        const label = this.doc._handle.pendingLabel();
+        return label === null ? null : { label };
     }
-    apply(entry) {
-        this.doc.data.assets = { ...entry.assets };
-        this.doc.data.fonts = { ...entry.fonts };
-        this.doc.restore(entry.snapshot);
+    undoCount() { return this.doc._handle.undoCount(); }
+    redoCount() { return this.doc._handle.redoCount(); }
+    begin(label = 'Edit') { this.doc._handle.begin(label); }
+    commit() { return this.doc._handle.commit(); }
+    cancel() {
+        const diff = this.doc._handle.cancel();
+        if (diff.length) {
+            this.doc._mirror.apply(diff);
+            this._afterRestore();
+        }
     }
-    begin(label = 'Edit') { if (!this.pending)
-        this.pending = this.capture(label); }
-    commit() {
-        if (!this.pending)
-            return false;
-        const entry = this.pending;
-        this.pending = null;
-        const sameMap = (a, b = {}) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(key => a[key] === b[key]);
-        if (DocumentModel.sameSnapshot(entry.snapshot, this.doc.snapshot()) && sameMap(entry.assets, this.doc.data.assets) && sameMap(entry.fonts, this.doc.data.fonts))
-            return false;
-        this.undoStack.push(entry);
-        if (this.undoStack.length > 40)
-            this.undoStack.shift();
-        this.redoStack = [];
-        return true;
-    }
-    cancel() { if (this.pending) {
-        this.apply(this.pending);
-        this.pending = null;
-    } }
     undo() {
         this.commit();
-        const entry = this.undoStack.pop();
-        if (!entry)
-            return null;
-        this.redoStack.push(this.capture(entry.label));
-        this.apply(entry);
-        return entry.label;
+        const label = this.doc._handle.undoLabel();
+        const diff = this.doc._handle.undo();
+        if (!diff) return null;
+        this.doc._mirror.apply(diff);
+        this._afterRestore();
+        return label ?? 'Edit';
     }
     redo() {
-        const entry = this.redoStack.pop();
-        if (!entry)
-            return null;
-        this.undoStack.push(this.capture(entry.label));
-        this.apply(entry);
-        return entry.label;
+        const label = this.doc._handle.redoLabel();
+        const diff = this.doc._handle.redo();
+        if (!diff) return null;
+        this.doc._mirror.apply(diff);
+        this._afterRestore();
+        return label ?? 'Edit';
+    }
+    _afterRestore() {
+        this.doc.changes.full = true;
+        this.doc.knownProto = null;
+        this.doc.knownSlots = null;
+        constraintSizes = new WeakMap();
+        _syncedPages.clear();
+        activateDocumentTemplates(this.doc.data.behavior);
+        this.doc.refresh();
     }
 }
 function defaultTokens() { return { colors: [], typography: [] }; }
@@ -8609,8 +8589,26 @@ class Renderer {
         return this.backend;
     }
     fallback() {
-        if (this.backend === 'Canvas 2D')
+        if (this.backend === 'WebGL2' || this.backend === 'Canvas 2D')
             return; // A canvas cannot switch context modes once initialized.
+        const forceCanvas = new URLSearchParams(location.search).has('canvas');
+        if (!forceCanvas) {
+            try {
+                const old = this.canvas, next = old.cloneNode();
+                old.replaceWith(next);
+                this.canvas = next;
+                this.webgl2 = new WebGl2SceneRenderer(this.canvas);
+                this.canvas.style.visibility = 'visible';
+                this.canvas.style.display = 'block';
+                this.backend = 'WebGL2';
+                this.onStatus(this.backend);
+                this.resize(this.width, this.height, this.dpr);
+                return;
+            }
+            catch (e) {
+                this.gpuError = e.message;
+            }
+        }
         if (this.context || this.canvas.getContext('2d') === null) {
             const old = this.canvas, next = old.cloneNode();
             old.replaceWith(next);
@@ -8622,6 +8620,53 @@ class Renderer {
         this.backend = 'Canvas 2D';
         this.onStatus(this.backend);
         this.resize(this.width, this.height, this.dpr);
+    }
+    renderWebGL2(camera, visibleScene = []) {
+        if (!this.webgl2 || !this.doc._handle || !this.doc.page?.id) return;
+        this.webgl2.frame++;
+        const cam = {
+            x: -camera.x / camera.zoom,
+            y: -camera.y / camera.zoom,
+            zoom: camera.zoom,
+            viewport_w: this.width,
+            viewport_h: this.height,
+        };
+        const mrnd = decodeMrnd(this.doc._handle.buildSceneBin(this.doc.page.id, cam));
+        this.webgl2.draw(mrnd, cam);
+        // Pass 3: composite rich layers (text, images, vectors, masks, blurs) as PER-NODE cached WebGL2 textures.
+        // Panning never re-rasterizes any layer; editing one layer re-uploads only that single texture.
+        const qScale = Math.max(0.5, Math.min(4, Math.round(camera.zoom * this.dpr * 2) / 2));
+        for (const s of visibleScene) {
+            const n = s.node;
+            if (!n || n.visible === false) continue;
+            const isRich = n.type === 'text' || n.type === 'path' || n.type === 'vector' || n.type === 'ellipse' || n.type === 'line'
+                || n.type === 'polygon' || n.type === 'star' || n.isMask || s.clips?.length
+                || (Array.isArray(n.fills) && n.fills.some(f => f?.visible !== false && (f?.type === 'image' || f?.type === 'pattern' || f?.type === 'video')))
+                || (Array.isArray(n.effects) && n.effects.some(e => e?.visible !== false && (e?.type === 'layerBlur' || e?.type === 'backdropBlur')));
+            if (!isRich || !s.box || s.box.w <= 0 || s.box.h <= 0) continue;
+            const pad = 4;
+            const bx = s.box.x - pad, by = s.box.y - pad, bw = s.box.w + pad * 2, bh = s.box.h + pad * 2;
+            const key = `${n.id}|${n.version || 0}|${qScale}|${Math.round(bw)}x${Math.round(bh)}`;
+            const existing = this.webgl2.texCache.get(n.id);
+            let tex;
+            if (existing && existing.key === key) {
+                existing.lastFrame = this.webgl2.frame;
+                tex = existing.tex;
+            } else {
+                const off = document.createElement('canvas');
+                off.width = Math.max(1, Math.min(4096, Math.ceil(bw * qScale)));
+                off.height = Math.max(1, Math.min(4096, Math.ceil(bh * qScale)));
+                const oc = off.getContext('2d');
+                oc.setTransform(qScale, 0, 0, qScale, -bx * qScale, -by * qScale);
+                this.paintScene(oc, [s]);
+                tex = this.webgl2.uploadCanvas(n.id, key, off);
+            }
+            this.webgl2.drawTextureQuad(tex, [bx, by, bw, bh], cam, 1.0);
+        }
+        this.webgl2.pruneTextures(60);
+        this.instanceCount = mrnd.rectCount;
+        this.visibleCount = visibleScene.length || mrnd.rectCount;
+        this.drawCalls = this.webgl2.lastDrawCalls;
     }
     ensureBuffers(count, clips) {
         let dirty = false;
@@ -8702,6 +8747,8 @@ class Renderer {
                 }
             }
         }
+        else if (this.backend === 'WebGL2')
+            this.renderWebGL2(camera, scene);
         else
             this.renderCanvas(scene, camera);
         if (this.atlas?.deferred)
@@ -9174,6 +9221,14 @@ class Renderer {
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.ceil(box.w * scale));
         canvas.height = Math.max(1, Math.ceil(box.h * scale));
+        if (this.backend === 'WebGL2' && this.doc._handle && this.doc.page?.id && included.size === this.doc.nodes.length) {
+            const gl2 = new WebGl2SceneRenderer(canvas, { preserveDrawingBuffer: true });
+            const cam = { x: box.x, y: box.y, zoom: scale, viewport_w: canvas.width, viewport_h: canvas.height };
+            const mrnd = decodeMrnd(this.doc._handle.buildSceneBin(this.doc.page.id, cam));
+            gl2.draw(mrnd, cam);
+            gl2.dispose();
+            return canvas;
+        }
         const ctx = canvas.getContext('2d');
         ctx.scale(scale, scale);
         ctx.translate(-box.x, -box.y);
@@ -9405,7 +9460,7 @@ document.body.classList.toggle('view-only', getSignedInUser()?.role === 'viewer'
 const state = { selection: new Set(), expanded: new Set(), expandedPages: new Set(), tool: 'select', camera: { x: 60, y: 70, zoom: .6 }, pageViews: new Map(), hover: null, gesture: null, space: false, pen: [], penHover: null, pathEdit: null, guides: [], marquee: null, inspectorTab: 'design', leftTab: 'layers', editing: null, clipboard: null, pointers: new Map(), pinch: null, selectionVersion: 0, dirty: false, lastLayerClick: null, pageDrop: null };
 const area = $('#canvas-area'), overlay = $('#overlay'), octx = overlay.getContext('2d');
 let scheduled = false, lastInspector = 0, uiQueued = false;
-const renderer = new Renderer($('#scene'), doc, status => { $('#engine-label').textContent = status === 'WebGPU' ? 'WebGPU accelerated' : status === 'Canvas 2D' ? 'Canvas 2D fallback' : status; $('#engine-label').title = status === 'WebGPU' ? 'Shapes: instanced GPU quads. Text and paths: cached raster atlas.' : renderer?.gpuError || status; }, () => invalidate());
+const renderer = new Renderer($('#scene'), doc, status => { $('#engine-label').textContent = status === 'WebGPU' ? 'WebGPU accelerated' : status === 'WebGL2' ? 'WebGL2 fallback' : status === 'Canvas 2D' ? 'Canvas 2D fallback' : status; $('#engine-label').title = status === 'WebGPU' ? 'Shapes: instanced GPU quads. Text and paths: cached raster atlas.' : status === 'WebGL2' ? 'Instanced WebGL2 renderer driven by MRND binary scene batches.' : renderer?.gpuError || status; }, () => invalidate());
 renderer.canvasPreview = canvasPreviewOf;
 function saveOptions() {
     try {
@@ -9454,8 +9509,14 @@ function fillPage(fileId, id) {
             const withPage = { ...doc.data, pages: doc.data.pages.map(p => (p.id === id ? { ...p, ...parsed } : p)) };
             assertPagesBehavior(withPage, [id]);
             assertPrototypeData(withPage, { complete: false });
-            Object.assign(stub, parsed);
-            doc._pageSnapshots.delete(id);
+            doc._unrecorded = true;
+            try {
+                for (const key of Object.keys(parsed)) if (key !== 'nodes') doc.set(stub, key, parsed[key]);
+                for (const n of parsed.nodes ?? []) doc.append(n, stub);
+            }
+            finally {
+                doc._unrecorded = false;
+            }
             savedPageSigs.set(id, pageSig(stub));
             doc.revision++;
             doc.structure++;
@@ -9899,8 +9960,16 @@ function changed({ ui = true, commit = false } = {}) {
         refreshUI();
         return;
     }
-    // What this commit changed, as the commit scope classifies it. The bookkeeping below records its own changes; they are discarded.
-    const scope = commit ? commitAffectsComponents(doc.takeChanges()) : { affects: true, reason: null };
+    // What this commit changed, as the commit scope classifies it. The Rust core scope gates plain edits out before JS sync runs.
+    const changes = commit ? doc.takeChanges() : null;
+    const coreScope = commit && doc._handle ? doc._handle.commitScope() : null;
+    const scope = commit
+        ? (coreScope && !changes.full && !changes.added.length && !changes.removed.length && !coreScope.affectsComponents
+            ? { affects: false, reason: 'core-clean' }
+            : commitAffectsComponents(changes))
+        : { affects: true, reason: null };
+    if (commit && doc._handle) doc._handle.clearDirty();
+    if (commit && scope.affects) _pageSyncGen++;
     doc.lastAffects = scope.affects;
     refreshBooleans();
     if (commit && normalizeSetChildren() && !state.selection.size)
@@ -10423,13 +10492,18 @@ function switchPageWithLoading(id) {
     requestAnimationFrame(() => setTimeout(go, 0)); // after the overlay has been painted
     setTimeout(go, 80); // a throttled (background) tab never runs animation frames
 }
+let _pageSyncGen = 0;
+const _syncedPages = new Map();
 function switchPage(id) {
     hideReturnBar(); // the shortcut only lives on the page it was made for
     finishText();
     state.pageViews.set(doc.page.id, { camera: { ...state.camera }, selection: [...state.selection] });
     doc.set(doc.data, 'pageId', id);
     doc.refresh();
-    syncComponents(true); // instances that were imported or edited elsewhere get their layers when the page opens
+    if (_syncedPages.get(id) !== _pageSyncGen) {
+        syncComponents(true); // instances that were imported or edited elsewhere get their layers when the page opens
+        _syncedPages.set(id, _pageSyncGen);
+    }
     state.selection.clear();
     state.pathEdit = null;
     state.pen = [];
@@ -11059,7 +11133,39 @@ function applyAutoFixPlan(master, plan) {
     transaction('Auto Fix', () => {
         // Auto Fix writes the collections it made into the binding: a copy of it, written back through the document.
         const binding = { ...master.behavior, variables: { ...master.behavior.variables } };
-        result = applyAutoFix(varStore(), binding, plan, uid);
+        const cur = varStore();
+        const wantedNames = new Set(plan.plan.collections.map(c => c.name));
+        const touchedCollIds = new Set();
+        const c0 = cur.collections.length, i0 = cur.items.length;
+        const collections = cur.collections.map(c => {
+            if (!wantedNames.has(c.name)) return c;
+            touchedCollIds.add(c.id);
+            return { ...c, modes: c.modes.slice() };
+        });
+        const touchedItemPairs = [];
+        const items = cur.items.map(it => {
+            if (!touchedCollIds.has(it.collectionId)) return it;
+            const clone = { ...it, values: { ...it.values } };
+            touchedItemPairs.push([it, clone]);
+            return clone;
+        });
+        const copy = { collections, items };
+        result = applyAutoFix(copy, binding, plan, uid);
+        for (let i = 0; i < c0; i++) {
+            if (touchedCollIds.has(cur.collections[i].id) && cur.collections[i].modes.length !== collections[i].modes.length) {
+                doc.set(cur.collections[i], 'modes', collections[i].modes);
+            }
+        }
+        for (let i = c0; i < collections.length; i++) doc.addCollection(collections[i]);
+        for (const [orig, clone] of touchedItemPairs) {
+            const ov = orig.values, cv = clone.values;
+            const ok = Object.keys(ov), ck = Object.keys(cv);
+            if (ok.length !== ck.length || ck.some(k => ov[k] !== cv[k] && JSON.stringify(ov[k]) !== JSON.stringify(cv[k]))) {
+                doc.set(orig, 'values', cv);
+            }
+            if (clone.needsValue !== orig.needsValue) doc.set(orig, 'needsValue', clone.needsValue);
+        }
+        for (let i = i0; i < items.length; i++) doc.addVariable(items[i]);
         doc.set(master, 'behavior', binding);
         bindMasterTokens(master);
         for (const inst of instancesOf(master.id)) syncInstance(inst);
@@ -13999,11 +14105,12 @@ function instantiate(id, at = null, parent = null, opts = {}) {
                 withInstanceBehavior(n, { behavior: n.behavior }); // the binding stays on the master; an instance keeps only its own props
                 doc.add(n);
                 if (src === id)
-                    root = n;
+                    root = doc.get(n.id) ?? n;
             }
         }
         else
             root = cloneNodes([source], 0, true)[0];
+        if (root) { doc.refresh(); root = doc.get(root.id) ?? root; }
         const vset = parentSetOf(source);
         if (vset)
             root.name = vset.name;
@@ -14013,14 +14120,14 @@ function instantiate(id, at = null, parent = null, opts = {}) {
             for (const [prop, cid] of Object.entries(source.behavior.variables)) {
                 const wanted = tpl.props[prop]?.defaultMode;
                 const mode = (varColl(cid)?.modes ?? []).find(m => m.id === wanted || m.name === wanted);
-                if (mode && root.varModes?.[cid] === undefined) root.varModes = { ...(root.varModes ?? {}), [cid]: mode.id };
+                if (mode && root.varModes?.[cid] === undefined) doc.set(root, 'varModes', { ...(root.varModes ?? {}), [cid]: mode.id });
             }
         }
         // A slot that is on from the start (an always visible icon) holds the library's default icon from creation, as one switched on later does (setInstanceValueTo).
         // The master's managed containers (the stepper) are the clone's slot-marked frames, and a new instance starts with the template's sample props (a placeholder that reads), like the
         // demo instance Generate Design System places.
         if (tpl) doc.mutateAll(doc.descendants(root.id), drafts => markManagedContainers(tpl, drafts));
-        if (tpl && root.behavior && 'props' in root.behavior) root.behavior = { ...root.behavior, props: { ...tpl.sampleProps, ...root.behavior.props, ...createdIconDefaults(tpl, { ...tpl.sampleProps, ...root.behavior.props }, defaultIconId(), roleIconIds()) } };
+        if (tpl && root.behavior && 'props' in root.behavior) doc.set(root, 'behavior', { ...root.behavior, props: { ...tpl.sampleProps, ...root.behavior.props, ...createdIconDefaults(tpl, { ...tpl.sampleProps, ...root.behavior.props }, defaultIconId(), roleIconIds()) } });
         const c = at || screenToWorld(area.clientWidth / 2, area.clientHeight / 2);
         if (parent) {
             // Into a frame / slot: its auto layout places it; a plain frame puts it where it was dropped (or centred).
@@ -14206,7 +14313,7 @@ async function importImage(file, location = null) {
         const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('Could not decode this image.')); i.src = url; });
         if (img.naturalWidth * img.naturalHeight > 64e6)
             throw new Error('Image exceeds the 64 megapixel limit.');
-        transaction('Place image', () => { const asset = uid(); doc.data.assets[asset] = url; const scale = Math.min(1, 800 / img.naturalWidth, 800 / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale, c = location || screenToWorld(area.clientWidth / 2, area.clientHeight / 2); const n = doc.add(node('rect', { name: file.name, x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w: Math.round(w), h: Math.round(h), fills: [{ type: 'image', image: asset, mode: 'fill', opacity: 1, visible: true }], clip: false, radius: 0, lockRatio: true })); renderer.images.images.set(asset, img); select([n.id]); });
+        transaction('Place image', () => { const asset = uid(); if (!doc.data.assets) doc.setDoc('assets', {}); doc.setDoc(['assets', asset], url); const scale = Math.min(1, 800 / img.naturalWidth, 800 / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale, c = location || screenToWorld(area.clientWidth / 2, area.clientHeight / 2); const n = doc.add(node('rect', { name: file.name, x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w: Math.round(w), h: Math.round(h), fills: [{ type: 'image', image: asset, mode: 'fill', opacity: 1, visible: true }], clip: false, radius: 0, lockRatio: true })); renderer.images.images.set(asset, img); select([n.id]); });
         toast('Image placed. Original resolution preserved.');
     }
     catch (e) {
@@ -15522,12 +15629,15 @@ function pointerMove(e) {
         return;
     }
     if (g.kind === 'guide') {
-        const gd = pageGuides().find(x => x.id === g.id);
+        const gi = pageGuides().findIndex(x => x.id === g.id);
+        const gd = gi >= 0 ? pageGuides()[gi] : null;
         if (gd) {
             const raw = snapGuide(gd.axis, gd.axis === 'x' ? w.x : w.y);
             // Live rebind: inside a frame the guide becomes that frame's child
             // (drawn only in there, following it); outside it is page-level again.
-            doc.mutate(gd, draft => applyGuideHost(draft, frameHostAt(w), raw));
+            const next = { ...gd };
+            applyGuideHost(next, frameHostAt(w), raw);
+            doc.set(doc.page, ['guides', gi], next);
             g.p = p;
         }
         changed({ ui: false });
@@ -15862,12 +15972,16 @@ function pointerUp(e) {
         return;
     }
     if (g.kind === 'guide') {
-        const gd = pageGuides().find(x => x.id === g.id), q = eventPoint(e);
+        const gi = pageGuides().findIndex(x => x.id === g.id);
+        const gd = gi >= 0 ? pageGuides()[gi] : null, q = eventPoint(e);
         if (gd && (gd.axis === 'x' ? q.x < RULER : q.y < RULER))
             doc.set(doc.page, 'guides', pageGuides().filter(x => x.id !== g.id));
-        else if (gd)
+        else if (gd) {
             // Dropped inside a frame: the guide stays bound to it as its child.
-            doc.mutate(gd, draft => applyGuideHost(draft, frameHostAt(screenToWorld(q.x, q.y)), guideValue(gd)));
+            const next = { ...gd };
+            applyGuideHost(next, frameHostAt(screenToWorld(q.x, q.y)), guideValue(gd));
+            doc.set(doc.page, ['guides', gi], next);
+        }
         changed({ commit: true });
         overlay.style.cursor = toolCursor();
         return;
@@ -16336,12 +16450,12 @@ function useAsMask() {
     // Like Figma: the selection is wrapped in a "Mask group" and its bottom-most layer becomes the mask, so the
     // layers above it — and anything added to the group later, above it — only show inside the mask's shape.
     // One layer works too: it becomes the mask of an otherwise empty Mask group, ready for content.
-    const undoDepth = history.undoStack.length;
-    groupSelection();
-    const g = activeNode();
-    if (!g || !roots.every(r => r.parentId === g.id))
-        return;
+    let g = null;
     transaction('Use as mask', () => {
+        groupSelection();
+        g = activeNode();
+        if (!g || !roots.every(r => r.parentId === g.id))
+            return;
         doc.set(g, 'name', 'Mask group');
         doc.refresh(); // the parent index is stale right after grouping
         const inGroup = doc.nodes.filter(n => n.parentId === g.id), bottom = inGroup[0];
@@ -16351,10 +16465,7 @@ function useAsMask() {
         }
         doc.touch(g);
     });
-    // Group + mask is a single step for undo, as in Figma.
-    if (history.undoStack.length === undoDepth + 2)
-        history.undoStack.splice(undoDepth + 1, 1);
-    select([g.id]);
+    if (g) select([g.id]);
 }
 // Right-click menu on the canvas and layer list keeps the full command set.
 // Right-click on empty canvas.
@@ -16474,8 +16585,8 @@ function selectMatchingMenu() {
     const x = lastMenuAt.x, y = lastMenuAt.y, anchor = { getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y, width: 0, height: 0 }) };
     openPopMenu(anchor, rows.map(([k, label]) => ({ label, run: () => selectMatching(k) })), { alignLeft: true, width: 190 });
 }
-function renameFile() { inlineRename($('#file-name'), doc.data.name, name => transaction('Rename document', () => { doc.data.name = name; })); }
-function renameDocFrom(el) { inlineRename(el, doc.data.name, name => transaction('Rename document', () => { doc.data.name = name; })); }
+function renameFile() { inlineRename($('#file-name'), doc.data.name, name => transaction('Rename document', () => { doc.setDoc('name', name); })); }
+function renameDocFrom(el) { inlineRename(el, doc.data.name, name => transaction('Rename document', () => { doc.setDoc('name', name); })); }
 function addPage() {
     let created = null;
     transaction('Add page', () => {
@@ -17090,7 +17201,7 @@ function generateBaseVariables() {
     try {
         vwTx('Generate base variables', () => {
             const plan = planFromSnapshot(BASE_SNAPSHOT);
-            stats = { ...applyBasePlan(varStore(), plan, uid), report: plan.report };
+            stats = { ...applyBasePlanViaDoc(plan), report: plan.report };
             if (!varColl(vw.coll))
                 vw.coll = varStore().collections[0]?.id;
             vw.group = '';
@@ -18091,7 +18202,7 @@ async function libUse(id, on) {
             const at = doc.data.pages.findIndex(p => isLibraryPage(p) && p.library.id === id);
             if (at >= 0) {
                 for (const asset of doc.data.pages[at].library.assets)
-                    delete doc.data.assets[asset];
+                    doc.unsetDoc(['assets', asset]);
                 doc.data.pages.splice(at, 1);
             }
             const store = varStore();
@@ -18116,7 +18227,7 @@ function libMount(snap) {
     libSyncVariables(snap);
     for (const [id, url] of Object.entries(snap.assets || {}))
         if (!doc.data.assets[id])
-            doc.data.assets[id] = url;
+            doc.setDoc(['assets', id], url);
     const at = doc.data.pages.findIndex(p => isLibraryPage(p) && p.library.id === snap.id);
     if (at >= 0)
         doc.data.pages.splice(at, 1, page);
@@ -18248,7 +18359,7 @@ function renderLibThumb(snap, c) {
         const added = [];
         for (const [id, url] of Object.entries(snap.assets || {}))
             if (!doc.data.assets[id]) {
-                doc.data.assets[id] = url;
+                doc.setDoc(['assets', id], url);
                 added.push(id);
             }
         const page = { id: uid(), name: '__libthumb', nodes }, prev = doc.data.pageId;
@@ -18268,7 +18379,7 @@ function renderLibThumb(snap, c) {
             doc.set(doc.data, 'pageId', prev);
             doc.data.pages = doc.data.pages.filter(x => x !== page);
             for (const id of added)
-                delete doc.data.assets[id];
+                doc.unsetDoc(['assets', id]);
             doc.refresh();
         }
     }).then(url => { if (url) libThumbCache.set(key, url); return url; }).catch(() => null);
@@ -20481,9 +20592,9 @@ function setAsThumbnail() {
     }
     const remove = doc.data.thumbnailId === n.id;
     transaction(remove ? 'Remove thumbnail' : 'Set thumbnail', () => { if (remove)
-        delete doc.data.thumbnailId;
+        doc.unsetDoc('thumbnailId');
     else
-        doc.data.thumbnailId = n.id; });
+        doc.setDoc('thumbnailId', n.id); });
     toast(remove ? 'Thumbnail removed. Home shows the first frame again.' : `“${n.name}” is now this file's thumbnail on Home.`);
 }
 // Render a layer from any page (temporarily switches the page for the export).
@@ -22782,10 +22893,10 @@ function createEffectVariableFromNode() {
         name = item.name;
         for (const m of coll.modes)
             item.values[m.id] = structuredClone(list);
-        varStore().items.push(item);
+        doc.addVariable(item);
         for (const x of selected())
             if (x.type !== 'group') {
-                x.vars = { ...(x.vars || {}), effects: item.id };
+                doc.set(x, 'vars', { ...(x.vars || {}), effects: item.id });
                 doc.touch(x);
             }
     });
@@ -23197,7 +23308,7 @@ function applyCustomTemplate(n, text) {
     customAttempt = { nodeId: n.id, text, problems: out.problems ?? [] };
     if (out.problems) { renderInspector(); return; }
     transaction('Apply custom template', () => {
-        doc.data.behavior = out.behavior;
+        doc.setDoc('behavior', out.behavior);
         activateDocumentTemplates(out.behavior);
         applyTemplateNodes(n, BEHAVIOR_TEMPLATES.get(out.id));
         doc.touch(n);
@@ -23288,8 +23399,19 @@ function seedSlotPreferred(master, template) {
         doc.assign(prop, { onlyPreferred: true, preferred: masters });
     }
 }
+function planDesignSystemPage(templates) {
+    const corePlan = doc._handle.planDesignSystem(templates, doc.data.pageId);
+    const byId = new Map(templates.map(t => [t.id, t]));
+    return {
+        order: corePlan.order.map(id => byId.get(id)),
+        cycles: corePlan.cycles,
+        masters: new Map(Object.entries(corePlan.masters).map(([tid, nid]) => [tid, doc.get(nid)])),
+        create: corePlan.create.map(id => byId.get(id)),
+        present: corePlan.present.map(id => byId.get(id)),
+    };
+}
 function buildDesignSystemPage(counts) {
-    const plan = planDesignSystem({ templates: [...BEHAVIOR_TEMPLATES.values()], nodes: designSystemNodes() });
+    const plan = planDesignSystemPage([...BEHAVIOR_TEMPLATES.values()]);
     counts.problems += plan.cycles.length;
     if (plan.cycles.length) toast(`Templates that accept each other cannot be ordered: ${plan.cycles.map(c => c.join(', ')).join('; ')}.`);
     const root = designSystemRoot() ?? nodeFromSpec(rootSpec(), null);
@@ -23373,11 +23495,8 @@ async function generateDesignSystem() {
         // Text is measured while the pages are built, and only the open page is measured again when a face arrives: the faces the
         // templates set are loaded first. A face that cannot be fetched leaves the stand-in, as anywhere in the editor.
         await Promise.all([400, 500, 600, 700].map(w => gfLoadFace('Inter', w)));
-        // The run may touch layers without changing them (the version counters move): an undo step is kept only for a real change.
-        const before = designSystemContent();
+        // The Rust core drops any transaction that changed nothing, so no extra snapshot check is needed.
         runDesignSystem();
-        if (designSystemContent() === before && history.undoStack.at(-1)?.label === DESIGN_SYSTEM_LABEL)
-            history.undoStack.pop();
     }
     catch (err) {
         // A run that throws is undone whole (the edit it left open is cancelled, so nothing half built stays) and says why, naming the template: never an empty page in silence.
@@ -23396,12 +23515,6 @@ const DESIGN_SYSTEM_LABEL = 'Generate Design System';
 function bySiblings(nodes) {
     return [...nodes].sort((a, b) => String(a.parentId).localeCompare(String(b.parentId)));
 }
-/** What a Design System run can change: the variables, the Design System page and its pages, without the layer version counters. */
-function designSystemContent() {
-    const page = doc.data.pages.find(p => p.name === DESIGN_SYSTEM_PAGE);
-    const pages = page ? [page, ...doc.data.pages.filter(p => p.parentId === page.id)].map(p => [p.name, bySiblings(p.nodes)]) : null;
-    return JSON.stringify([doc.data.variables, pages], (key, value) => (key === 'version' ? undefined : value));
-}
 /** The layers of the Design System page (the current one) and of its pages: where its masters are looked for. */
 function designSystemNodes() {
     return doc.data.pages.filter(p => p.id === doc.data.pageId || p.parentId === doc.data.pageId).flatMap(p => p.nodes);
@@ -23415,7 +23528,9 @@ function moveSections(from, sectionIds, to, parentId) {
     if (!sectionIds.length) return;
     const moved = new Set(onPage(from.id, () => sectionIds.flatMap(id => [id, ...doc.descendants(id).map(n => n.id)])));
     const layers = from.nodes.filter(n => moved.has(n.id));
-    for (const n of layers) if (sectionIds.includes(n.id)) doc.set(n, 'parentId', parentId);
+    onPage(from.id, () => {
+        for (const n of layers) if (sectionIds.includes(n.id)) doc.set(n, 'parentId', parentId);
+    });
     doc.transfer(layers, from, to);
     // Each page's indexes and undo snapshot are renewed.
     for (const page of [from, to]) onPage(page.id, () => doc.refresh());
@@ -23445,7 +23560,8 @@ function spreadSections(work) {
         let page = doc.data.pages.find(p => p.parentId === work.id && p.name === name);
         if (!page) {
             page = { id: uid(), name, nodes: [], parentId: work.id };
-            doc.data.pages.push(page);
+            doc.addPage(page);
+            page = doc.data.pages.find(p => p.id === page.id);
         }
         const root = onPage(page.id, () => designSystemRoot() ?? nodeFromSpec(rootSpec(), null));
         moveSections(work, sections.filter(c => c.page === name).map(c => c.id), page, root.id);
@@ -23459,6 +23575,30 @@ function spreadSections(work) {
         }
     });
 }
+function syncVarStore(cur, copy) {
+    const curColls = new Map(cur.collections.map(c => [c.id, c]));
+    for (const c of copy.collections) {
+        const existing = curColls.get(c.id);
+        if (!existing) doc.addCollection(c);
+        else if (existing.modes.length !== c.modes.length) doc.set(existing, 'modes', c.modes);
+    }
+    const curItems = new Map(cur.items.map(i => [i.id, i]));
+    for (const it of copy.items) {
+        const existing = curItems.get(it.id);
+        if (!existing) doc.addVariable(it);
+        else {
+            if (JSON.stringify(existing.values) !== JSON.stringify(it.values)) doc.set(existing, 'values', it.values);
+            if (it.needsValue !== existing.needsValue) doc.set(existing, 'needsValue', it.needsValue);
+        }
+    }
+}
+function applyBasePlanViaDoc(plan) {
+    const cur = varStore();
+    const copy = structuredClone(cur);
+    const stats = applyBasePlan(copy, plan, uid);
+    syncVarStore(cur, copy);
+    return stats;
+}
 function runDesignSystem() {
     const counts = { variables: 0, icons: 0, iconsPresent: 0, created: 0, present: 0, problems: 0 };
     let page = null;
@@ -23466,9 +23606,10 @@ function runDesignSystem() {
         page = doc.data.pages.find(p => p.name === DESIGN_SYSTEM_PAGE) ?? null;
         if (!page) {
             page = { id: uid(), name: DESIGN_SYSTEM_PAGE, nodes: [], parentId: null };
-            doc.data.pages.push(page);
+            doc.addPage(page);
+            page = doc.data.pages.find(p => p.id === page.id);
         }
-        counts.variables += applyBasePlan(varStore(), planFromSnapshot(BASE_SNAPSHOT), uid).items;
+        counts.variables += applyBasePlanViaDoc(planFromSnapshot(BASE_SNAPSHOT)).items;
         gatherSections(page);
         // Laid out before the sections leave: only the page a commit is on is laid out by it.
         onPage(page.id, () => { buildDesignSystemPage(counts); applyAllLayouts(); });
@@ -24643,7 +24784,7 @@ $('#assets-panel').addEventListener('click', e => {
     if (c && !e.detail)
         instantiate(c.dataset.component);
 });
-$('#main-menu').onclick = (e) => (desktop ? openAppMenu(e.currentTarget, desktopMenuGroups({ actions: { newFile, openFile: openDocumentPicker, saveFile, startPlay, exportFile: openExport }, desktop })) : showMenu([{ header: 'Midas — make room for ideas' }, { label: 'Back to all files', action: 'goHome' }, { label: 'New document', action: 'newFile', key: '⌘N' }, { label: 'Open document…', action: 'openFile', key: '⌘O' }, { label: 'Save portable document', action: 'saveFile', key: '⌘S' }, '-', { label: 'Undo', action: 'undo', key: '⌘Z', disabled: !history.undoStack.length }, { label: 'Redo', action: 'redo', key: '⇧⌘Z', disabled: !history.redoStack.length }, '-', { label: 'Place image…', action: 'placeImage', key: '⇧⌘K' }, { label: 'Add page', action: 'addPage' }, '-', { label: 'Toggle light / dark', action: 'theme' }, { label: (options.grid ? 'Hide' : 'Show') + ' dot grid', action: 'grid' }, { label: (options.rulers ? 'Hide' : 'Show') + ' rulers', action: 'rulers' }, { label: 'Editor settings', action: 'settings' }, { label: 'Keyboard shortcuts', action: 'help', key: '?' }], 9, 46));
+$('#main-menu').onclick = (e) => (desktop ? openAppMenu(e.currentTarget, desktopMenuGroups({ actions: { newFile, openFile: openDocumentPicker, saveFile, startPlay, exportFile: openExport }, desktop })) : showMenu([{ header: 'Midas — make room for ideas' }, { label: 'Back to all files', action: 'goHome' }, { label: 'New document', action: 'newFile', key: '⌘N' }, { label: 'Open document…', action: 'openFile', key: '⌘O' }, { label: 'Save portable document', action: 'saveFile', key: '⌘S' }, '-', { label: 'Undo', action: 'undo', key: '⌘Z', disabled: !history.undoCount() }, { label: 'Redo', action: 'redo', key: '⇧⌘Z', disabled: !history.redoCount() }, '-', { label: 'Place image…', action: 'placeImage', key: '⇧⌘K' }, { label: 'Add page', action: 'addPage' }, '-', { label: 'Toggle light / dark', action: 'theme' }, { label: (options.grid ? 'Hide' : 'Show') + ' dot grid', action: 'grid' }, { label: (options.rulers ? 'Hide' : 'Show') + ' rulers', action: 'rulers' }, { label: 'Editor settings', action: 'settings' }, { label: 'Keyboard shortcuts', action: 'help', key: '?' }], 9, 46));
 $('#file-name').onclick = renameFile;
 $('#left-heading-menu').onclick = e => { e.stopPropagation(); openDocMenu(e.currentTarget); };
 $('#left-heading-title').addEventListener('dblclick', e => renameDocFrom(e.currentTarget));
@@ -25343,7 +25484,8 @@ async function fetchFigmaImages(fileKey, missing, token) {
                 const r = await fetch(url);
                 if (!r.ok)
                     throw new Error(String(r.status));
-                doc.data.assets[id] = await bytesToDataUrl(await r.arrayBuffer());
+                if (!doc.data.assets) doc.setDoc('assets', {});
+                doc.setDoc(['assets', id], await bytesToDataUrl(await r.arrayBuffer()));
                 loaded.add(id);
             }
             catch {
@@ -26020,8 +26162,8 @@ fontInput.onchange = async () => {
         const source = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }), family = file.name.replace(/\.(ttf|otf|woff2?)$/i, '').replace(/["\\]/g, '');
         const face = await new FontFace(family, await file.arrayBuffer()).load();
         document.fonts.add(face);
-        doc.data.fonts ||= {};
-        doc.data.fonts[family] = source;
+        if (!doc.data.fonts) doc.setDoc('fonts', {});
+        doc.setDoc(['fonts', family], source);
         if (selected().some(n => n.type === 'text'))
             setProperty('fontFamily', family);
         renderer.atlas?.reset();
@@ -26066,7 +26208,7 @@ invalidate();
 // Explicit, inspectable automation surface. This is the same model and command path used by the UI.
 // A file opened at start is mounted with its libraries too (the boot path builds the document without loadIntoEditor).
 libMountUsed(doc.data).catch(e => console.warn('Mounting the libraries failed', e));
-window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, ready: true, version: '0.1.0' };
+window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, gpuScene: { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl, build: (pageId = doc.page?.id, cam = { x: state.camera.x, y: state.camera.y, zoom: state.camera.z, viewport_w: area?.clientWidth || 1280, viewport_h: area?.clientHeight || 720 }) => decodeMrnd(doc._handle.buildSceneBin(pageId, cam)) }, ready: true, version: '0.1.0' };
 
 $('#open-variables')?.addEventListener('click', () => toggleVarsWindow());
 $('#go-home').addEventListener('click', () => showHome());

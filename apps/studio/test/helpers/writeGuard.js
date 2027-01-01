@@ -62,6 +62,14 @@ export const guardedWrites = {
     mutateAll(targets, change) {
         return documentWrites.mutateAll.call(this, targets.map(raw), change);
     },
+    setDoc(path, value) { documentWrites.set(raw(this.data), path, stored(value)); },
+    unsetDoc(path) { documentWrites.unset(raw(this.data), path); },
+    addCollection(coll, at) { documentWrites.addCollection.call({ data: raw(this.data), setDoc: (p, v) => documentWrites.set(raw(this.data), p, stored(v)) }, stored(coll), at); },
+    removeCollection(coll) { documentWrites.removeCollection.call({ data: raw(this.data) }, raw(coll)); },
+    arrangeCollections(colls) { documentWrites.arrangeCollections.call({ data: raw(this.data), setDoc: (p, v) => documentWrites.set(raw(this.data), p, stored(v)) }, colls.map(raw)); },
+    addVariable(item, at) { documentWrites.addVariable.call({ data: raw(this.data), setDoc: (p, v) => documentWrites.set(raw(this.data), p, stored(v)) }, stored(item), at); },
+    removeVariable(item) { documentWrites.removeVariable.call({ data: raw(this.data) }, raw(item)); },
+    arrangeVariables(items) { documentWrites.arrangeVariables.call({ data: raw(this.data), setDoc: (p, v) => documentWrites.set(raw(this.data), p, stored(v)) }, items.map(raw)); },
     addPage(page, at) { documentWrites.addPage.call({ data: raw(this.data) }, raw(page), at); },
     removePage(page) { documentWrites.removePage.call({ data: raw(this.data) }, raw(page)); },
     arrangePages(pages) { documentWrites.arrangePages.call({ data: raw(this.data) }, pages.map(raw)); },

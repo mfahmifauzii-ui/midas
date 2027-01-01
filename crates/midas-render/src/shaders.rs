@@ -1,0 +1,116 @@
+//! WGSL shaders for WebGPU (primary) and naga-transpiled WebGL2 (fallback) pipelines (Fase 3).
+
+/// Instanced SDF rounded/smoothed rectangle + gradient + stroke shader.
+pub const RECT_SHADER_WGSL: &str = r#"
+struct Camera {
+    viewport: vec2<f32>,
+    pan: vec2<f32>,
+    zoom: f32,
+    _pad: f32,
+};
+
+@group(0) @binding(0) var<uniform> cam: Camera;
+
+struct RectInstance {
+    @location(0) bounds: vec4<f32>,     // x, y, w, h in world space
+    @location(1) radii: vec4<f32>,      // tl, tr, br, bl
+    @location(2) fill: vec4<f32>,       // r, g, b, a (straight)
+    @location(3) stroke: vec4<f32>,     // r, g, b, a
+    @location(4) params: vec4<f32>,     // stroke_width, opacity, rotation_rad, paint_kind
+};
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) local: vec2<f32>,
+    @location(1) size: vec2<f32>,
+    @location(2) radii: vec4<f32>,
+    @location(3) fill: vec4<f32>,
+    @location(4) stroke: vec4<f32>,
+    @location(5) params: vec4<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInstance) -> VsOut {
+    let corners = array<vec2<f32>, 6>(
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0),
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
+    );
+    let pad = max(inst.params.x, 1.5);
+    let uv = corners[vid];
+    let size = inst.bounds.zw;
+    let local = uv * (size + vec2<f32>(pad * 2.0)) - vec2<f32>(pad);
+    let center = inst.bounds.xy + size * 0.5;
+    let rel = local - size * 0.5;
+    let c = cos(inst.params.z);
+    let s = sin(inst.params.z);
+    let world = center + vec2<f32>(rel.x * c - rel.y * s, rel.x * s + rel.y * c);
+    let screen = (world - cam.pan) * cam.zoom;
+    let ndc = vec2<f32>(
+        (screen.x / cam.viewport.x) * 2.0 - 1.0,
+        1.0 - (screen.y / cam.viewport.y) * 2.0,
+    );
+    var out: VsOut;
+    out.pos = vec4<f32>(ndc, 0.0, 1.0);
+    out.local = local;
+    out.size = size;
+    out.radii = inst.radii;
+    out.fill = inst.fill;
+    out.stroke = inst.stroke;
+    out.params = inst.params;
+    return out;
+}
+
+fn sdf_rounded_box(p: vec2<f32>, b: vec2<f32>, r: vec4<f32>) -> f32 {
+    let rx = select(r.xy, r.wz, p.y > 0.0);
+    let radius = select(rx.x, rx.y, p.x > 0.0);
+    let q = abs(p) - b + vec2<f32>(radius);
+    return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0))) - radius;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let half = in.size * 0.5;
+    let d = sdf_rounded_box(in.local - half, half, in.radii);
+    let aa = max(fwidth(d), 0.75);
+    let fill_a = clamp(0.5 - d / aa, 0.0, 1.0) * in.fill.a * in.params.y;
+    var col = vec4<f32>(in.fill.rgb * fill_a, fill_a);
+    let sw = in.params.x;
+    if (sw > 0.0 && in.stroke.a > 0.0) {
+        let sd = abs(d + sw * 0.5) - sw * 0.5;
+        let stroke_a = clamp(0.5 - sd / aa, 0.0, 1.0) * in.stroke.a * in.params.y;
+        let s_col = vec4<f32>(in.stroke.rgb * stroke_a, stroke_a);
+        col = s_col + col * (1.0 - s_col.a);
+    }
+    return col;
+}
+"#;
+
+/// Instanced SDF drop/inner shadow shader.
+pub const SHADOW_SHADER_WGSL: &str = r#"
+struct ShadowInstance {
+    @location(0) bounds: vec4<f32>,
+    @location(1) radii: vec4<f32>,
+    @location(2) color: vec4<f32>,
+    @location(3) params: vec4<f32>, // blur, spread, inset(0/1), opacity
+};
+
+@fragment
+fn fs_shadow_approx(@location(0) dist: f32, @location(1) color: vec4<f32>, @location(2) blur: f32) -> @location(0) vec4<f32> {
+    let sigma = max(blur * 0.5, 0.5);
+    let a = clamp(0.5 - dist / (sigma * 2.0), 0.0, 1.0) * color.a;
+    return vec4<f32>(color.rgb * a, a);
+}
+"#;
+
+/// Dynamic glyph atlas textured quad shader (premultiplied alpha).
+pub const GLYPH_SHADER_WGSL: &str = r#"
+@group(0) @binding(0) var glyph_tex: texture_2d<f32>;
+@group(0) @binding(1) var glyph_samp: sampler;
+
+@fragment
+fn fs_glyph(@location(0) uv: vec2<f32>, @location(1) color: vec4<f32>) -> @location(0) vec4<f32> {
+    let mask = textureSample(glyph_tex, glyph_samp, uv).r;
+    let a = mask * color.a;
+    return vec4<f32>(color.rgb * a, a);
+}
+"#;

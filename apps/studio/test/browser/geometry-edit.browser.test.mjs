@@ -117,7 +117,7 @@ test('pointer and keyboard edits of geometry, and undo back to the file', async 
 
     const steps = await page.evaluate(() => {
         let n = 0;
-        while (window.midas.history.undoStack.length && n < 60) { window.midas.actions.undo(); n++; }
+        while (window.midas.history.undoCount() && n < 60) { window.midas.actions.undo(); n++; }
         return n;
     });
     await settle(page, 3);

@@ -1,7 +1,12 @@
 // The bridge to the Rust core (crates/midas-core, built to ./pkg by scripts/build-core.mjs). The core is loaded once, when this module is first
 // imported, so every export below is synchronous: a top-level await, in Node (tests, the server) from the file next to this one, and in the
 // browser through the bundler's own URL for the .wasm. A failed load stops the import with the loader's error; there is no JS fallback.
-import init, { initSync, core_version, stroke_area, paint_layer, picture_extent, document_round_trip, DocumentHandle } from './pkg/midas_core.js';
+import init, {
+    initSync, core_version, stroke_area, paint_layer, picture_extent, document_round_trip,
+    shadow_css, effects_css, drop_shadows_css, variable_value_json, typography_of_json, resolve_tokens_json,
+    select_render_backend, render_shader_wgsl, shape_text_json,
+    DocumentHandle
+} from './pkg/midas_core.js';
 
 if (typeof window === 'undefined' && typeof process !== 'undefined' && process.versions?.node) {
     // Node has no fetch for file: URLs; the bytes are read here and handed over.
@@ -101,6 +106,69 @@ export function pictureExtent(paint, w, h, iw, ih) {
     return JSON.parse(picture_extent(JSON.stringify(paint), w, h, iw, ih));
 }
 
+/** Selects the active GPU backend (`'webgpu'` or `'webgl2'`), refusing CPU Canvas 2D fallback (Fase 3). */
+export function selectRenderBackend(hasWebGpu, hasWebGl2) {
+    return select_render_backend(!!hasWebGpu, !!hasWebGl2);
+}
+
+/** Returns the WGSL shader source for `'rect'`, `'shadow'`, or `'glyph'` (Fase 3). */
+export function renderShaderWgsl(name) {
+    return render_shader_wgsl(name);
+}
+
+/** Shapes text into wrapped lines and positioned `GlyphKey` runs via the Rust renderer (Fase 3). */
+export function shapeText(text, maxWidth, style) {
+    return JSON.parse(shape_text_json(text, maxWidth ?? undefined, JSON.stringify(style)));
+}
+
+/** The CSS shadow text of one drop or inner effect (from Rust core). */
+export function coreShadowCss(effect) {
+    return shadow_css(JSON.stringify(effect));
+}
+
+/** The CSS `box-shadow` text of an effect list, or `none` (from Rust core). */
+export function coreEffectsCss(effects) {
+    return effects_css(JSON.stringify(effects));
+}
+
+/** The CSS `filter` text of drop shadows in an effect list, or `none` (from Rust core). */
+export function coreDropShadowsCss(effects) {
+    return drop_shadows_css(JSON.stringify(effects));
+}
+
+let _activeTokenHandle = null;
+let _activeTokenVars = null;
+
+/** Registers the live DocumentHandle whose `tokens::Store` mirrors `variablesObj`, skipping `JSON.stringify(variables)` in hot lookups. */
+export function setActiveTokenHandle(handle, variablesObj) {
+    _activeTokenHandle = handle;
+    _activeTokenVars = variablesObj;
+}
+
+/** Resolves a variable's value in the given collection→mode map using the live Rust store (or cached standalone store). */
+export function coreVariableValue(variables, itemId, modesByCollection) {
+    if (_activeTokenHandle && variables === _activeTokenVars) {
+        return _activeTokenHandle.variableValue(itemId, modesByCollection);
+    }
+    return JSON.parse(variable_value_json(JSON.stringify(variables), itemId, JSON.stringify(modesByCollection)));
+}
+
+/** Resolves a typography variable into `{ style, problems }` using the live Rust store (or cached standalone store). */
+export function coreTypographyOf(variables, itemId, modesByCollection) {
+    if (_activeTokenHandle && variables === _activeTokenVars) {
+        return _activeTokenHandle.typographyOf(itemId, modesByCollection);
+    }
+    return JSON.parse(typography_of_json(JSON.stringify(variables), itemId, JSON.stringify(modesByCollection)));
+}
+
+/** Resolves all tokens of a template using the live Rust store (or cached standalone store). */
+export function coreResolveTokens(variables, template, binding, modes) {
+    if (_activeTokenHandle && variables === _activeTokenVars) {
+        return _activeTokenHandle.resolveTokens(template, binding, modes);
+    }
+    return JSON.parse(resolve_tokens_json(JSON.stringify(variables), JSON.stringify(template), JSON.stringify(binding), JSON.stringify(modes)));
+}
+
 /**
  * A file's text loaded into the core's document model and saved again. Throws with the load error's message: not a document, or `behavior`
  * data of another version (the words of `assertBehaviorData`).
@@ -111,27 +179,77 @@ export function roundTripDocument(text) {
     return document_round_trip(text);
 }
 
+import { encodeCommands, decodeDiff } from './wire.js';
+
 /**
- * A file's text opened in the Rust core for writing. `apply` takes commands and gives the diff a mirror applies (`documentMirror`);
- * `applyUnrecorded` writes what is no edit (layout's derived values, the layers of a page that arrives late): no step, nothing to undo.
- * `begin`, `commit`, `cancel`, `undo` and `redo` follow the editor's history rules; `save` is the file's text. Call `free` when done.
- * The studio does not use it yet (docs/rust-plan.md, 3b).
+ * A file's text opened in the Rust core for writing. Commands and diffs travel over a compact binary wire (`wire.js`, zero JSON
+ * in the hot path); `save` returns the file's text. Call `free` when done.
  * @param {string} text
  */
 export function openDocument(text) {
     const handle = DocumentHandle.open(text);
-    const diff = out => out === undefined ? null : JSON.parse(out);
+    const maybeDiff = out => out === undefined ? null : decodeDiff(out);
+    const varCache = new Map();
+    const typoCache = new Map();
+    const clearTokenCaches = () => { varCache.clear(); typoCache.clear(); };
+    const touchesVars = diff => {
+        if (!diff) return false;
+        for (const op of diff) {
+            const on = op.on?.[0];
+            if (on === 'variable' || on === 'collection' || (on === 'doc' && op.path?.[0] === 'variables')) return true;
+            const list = op.list?.[0];
+            if (list === 'variables' || list === 'collections') return true;
+        }
+        return false;
+    };
+    const track = diff => { if (touchesVars(diff)) clearTokenCaches(); return diff; };
+    const modesKey = modes => {
+        let s = '';
+        for (const k in modes) s += k + '=' + modes[k] + ';';
+        return s;
+    };
     return {
         /** @param {object[]} commands */
-        apply: commands => /** @type {import('./mirror.js').DiffOp[]} */ (JSON.parse(handle.apply(JSON.stringify(commands)))),
+        apply: commands => track(decodeDiff(handle.apply_bin(encodeCommands(commands)))),
         /** @param {object[]} commands */
-        applyUnrecorded: commands => /** @type {import('./mirror.js').DiffOp[]} */ (JSON.parse(handle.apply_unrecorded(JSON.stringify(commands)))),
+        applyUnrecorded: commands => track(decodeDiff(handle.apply_unrecorded_bin(encodeCommands(commands)))),
         /** @param {string} label */
         begin: label => handle.begin(label),
         commit: () => handle.commit(),
-        cancel: () => /** @type {any[]} */ (JSON.parse(handle.cancel())),
-        undo: () => diff(handle.undo()),
-        redo: () => diff(handle.redo()),
+        cancel: () => { clearTokenCaches(); return decodeDiff(handle.cancel_bin()); },
+        undo: () => { clearTokenCaches(); return maybeDiff(handle.undo_bin()); },
+        redo: () => { clearTokenCaches(); return maybeDiff(handle.redo_bin()); },
+        commitScope: () => JSON.parse(handle.commit_scope()),
+        syncDirty: () => decodeDiff(handle.sync_dirty_bin()),
+        layoutDirty: (textSizes = null) => decodeDiff(handle.layout_dirty_bin(textSizes ? JSON.stringify(textSizes) : '')),
+        clearDirty: () => handle.clear_dirty(),
+        variableValue: (itemId, modesByCollection) => {
+            const key = itemId + '|' + modesKey(modesByCollection);
+            if (varCache.has(key)) return varCache.get(key);
+            const val = JSON.parse(handle.variable_value(itemId, JSON.stringify(modesByCollection)));
+            if (varCache.size > 8192) varCache.clear();
+            varCache.set(key, val);
+            return val;
+        },
+        typographyOf: (itemId, modesByCollection) => {
+            const key = itemId + '|' + modesKey(modesByCollection);
+            if (typoCache.has(key)) return typoCache.get(key);
+            const val = JSON.parse(handle.typography_of(itemId, JSON.stringify(modesByCollection)));
+            if (typoCache.size > 2048) typoCache.clear();
+            typoCache.set(key, val);
+            return val;
+        },
+        resolveTokens: (template, binding, modes) => JSON.parse(handle.resolve_tokens(JSON.stringify(template), JSON.stringify(binding), JSON.stringify(modes))),
+        tokenValue: (template, binding, token) => handle.token_value(JSON.stringify(template), JSON.stringify(binding), token) ?? undefined,
+        planDesignSystem: (templates, pageId) => JSON.parse(handle.plan_design_system(JSON.stringify(templates), pageId)),
+        diagnoseDocument: templates => JSON.parse(handle.diagnose_document(JSON.stringify(templates))),
+        /** Builds a zero-JSON binary GPU scene batch (`MRND` header + `bytemuck::Pod` float32 instance buffers). */
+        buildSceneBin: (pageId, camera) => handle.build_scene_bin(pageId, JSON.stringify(camera)),
+        undoCount: () => handle.undo_count(),
+        redoCount: () => handle.redo_count(),
+        pendingLabel: () => handle.pending_label() ?? null,
+        undoLabel: () => handle.undo_label() ?? null,
+        redoLabel: () => handle.redo_label() ?? null,
         save: () => handle.save(),
         free: () => handle.free()
     };

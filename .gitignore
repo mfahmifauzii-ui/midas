@@ -8,3 +8,5 @@ data/
 .artifacts/
 target/
 src-tauri/gen/
+graphify-out/
+.docs-backup/

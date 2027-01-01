@@ -131,7 +131,7 @@ export class FakeDoc {
 
 /** The functions of midas.js the replay runs, in no particular order (function declarations hoist). */
 const FUNCTIONS = [
-    'runDesignSystem', 'designSystemRoot', 'moveSections', 'designSystemSections', 'gatherSections', 'spreadSections', 'designSystemNodes', 'designSystemContent', 'bySiblings', 'buildDesignSystemPage', 'sectionFor', 'nodeFromSpec', 'fixMaster', 'placeDemoInstance', 'placeExamples', 'applyTemplateNodes', 'bindTokens', 'writePlan', 'pageMasterLayers', 'bindMasterTokens', 'applyAutoFixPlan',
+    'runDesignSystem', 'designSystemRoot', 'moveSections', 'designSystemSections', 'gatherSections', 'spreadSections', 'designSystemNodes', 'bySiblings', 'buildDesignSystemPage', 'sectionFor', 'nodeFromSpec', 'fixMaster', 'placeDemoInstance', 'placeExamples', 'applyTemplateNodes', 'bindTokens', 'writePlan', 'pageMasterLayers', 'bindMasterTokens', 'applyAutoFixPlan',
     'syncInstance', 'syncParts', 'anatomyPlanOf', 'managedLayersOf', 'containerOf', 'managedTextLayersOf', 'managedTemplateOf', 'placeAmongChildren', 'depthFirstOf',
     'applyStateBindings', 'stateBindingsOf', 'applyVariantStroke', 'copyPairsOf', 'masterDescendantsOf', 'instanceLabelOf', 'applyManagedTextBindings', 'literalTargetsOf', 'applyLiteralFields', 'placePinned', 'instanceModesOf', 'partLayersOf', 'groupLayersOf',
     'textSlotLayersOf', 'applyIconSlotBindings', 'setIconVars', 'iconVariableId', 'iconOfSlot', 'setSlotIcon', 'placeIconInSlot', 'defaultIconId', 'roleIconIds', 'setInstanceValueTo', 'exclusiveScopeOf', 'ancestorInstancesOf', 'syncSelectedWithin', 'syncBoxItemSizing', 'syncShownBy', 'syncMaxBy', 'syncSliderMarks', 'syncSegments', 'instanceModeNamesOf', 'applyTypeGlyph', 'onPage', 'componentById',
@@ -139,7 +139,7 @@ const FUNCTIONS = [
     // What a commit runs after an edit: the component sync (changed({ commit: true }) -> syncComponents).
     'rolledBackForBehavior', 'syncComponents', 'detachOrphans', 'syncInstanceStructure', 'syncPropagated', 'propagateModes', 'syncComposed', 'syncSlotThemes', 'syncRowSpans', 'syncColumnSpans', 'cpropOf', 'seedSlotPreferred', 'labelIdsOfComponents', 'ownedVarsOf', 'ownedFieldsOf', 'ownedTemplateOf', 'propControlled', 'hiddenByState', 'iconLayerOf',
     'pageTree', 'instanceTree', 'constrainInstanceLayers', 'nodeMode', 'varValue', 'varItem', 'cpropById',
-    'seedSlot', 'seedBoxes', 'syncSeparators', 'syncStatuses', 'syncChoices', 'writeChoiceList', 'syncSorted', 'syncShare', 'syncCalendar', 'syncChart', 'applyRatioWidths', 'matchColumns', 'syncCount', 'syncBetween', 'syncSelected', 'inManyBox', 'syncMirror', 'syncChips', 'stateHiddenTextsOf', 'syncMirrorOwner', 'boxLayerKeyOf', 'makeSeparator', 'ellipsisLayer', 'applyManagedTextBindings', 'managedTextLayersOf', 'templateMasterOf', 'templateOfInstance', 'slotLayerOf', 'writeBound', 'pictureTarget', 'fillsOfPicker', 'chooseFillImage', 'noteNaturalSize', 'recordNaturalSizes',
+    'seedSlot', 'seedBoxes', 'syncSeparators', 'syncStatuses', 'syncChoices', 'writeChoiceList', 'syncSorted', 'syncShare', 'syncCalendar', 'syncChart', 'applyRatioWidths', 'matchColumns', 'syncCount', 'syncBetween', 'syncSelected', 'inManyBox', 'syncMirror', 'syncChips', 'stateHiddenTextsOf', 'syncMirrorOwner', 'boxLayerKeyOf', 'makeSeparator', 'ellipsisLayer', 'applyManagedTextBindings', 'managedTextLayersOf', 'templateMasterOf', 'templateOfInstance', 'slotLayerOf', 'writeBound', 'pictureTarget', 'fillsOfPicker', 'chooseFillImage', 'paintPath', 'noteNaturalSize', 'recordNaturalSizes',
     'bindType', 'exportSVG', 'needsRasterFill', 'isRichGradient', 'getEffects',
 ];
 
@@ -152,7 +152,8 @@ export function studioReplay(extra = {}, { guarded = false, place = false } = {}
     const toasts = [];
     const stubs = {
         chipSyncs: new Set(), ...core, e: core.escapeAttr, f: core.svgNumber, doc, uid: (() => { let n = 0; return () => `u${++n}`; })(), toast: message => toasts.push(String(message)),
-        BEHAVIOR_TEMPLATES: core.TEMPLATES, naturalSizeCache: new Map(), invalidate: () => {}, DESIGN_SYSTEM_PAGE: core.DESIGN_SYSTEM_PAGE, lazyPages: new Map(),
+        BEHAVIOR_TEMPLATES: core.TEMPLATES,
+        planDesignSystemPage: templates => core.planDesignSystem({ templates, nodes: doc.data.pages.filter(p => p.id === doc.data.pageId || p.parentId === doc.data.pageId).flatMap(p => p.nodes) }), naturalSizeCache: new Map(), invalidate: () => {}, DESIGN_SYSTEM_PAGE: core.DESIGN_SYSTEM_PAGE, lazyPages: new Map(),
         paintOf: color => [{ type: 'solid', color, opacity: 1, visible: true }],
         // A copy of a master placed in a box (syncSeparators' Divider). The replay keeps its place and its source, and is not marked an instance: the
         // backstop checks an instance's managed layers, which this copy does not make (the studio's instantiate does).

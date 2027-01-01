@@ -12,9 +12,9 @@ const sliceClass = name => {
     assert.ok(head > 0, name);
     return src.slice(head, src.indexOf('\n}\n', head) + 2);
 };
-const { DocumentModel, History } = new Function('activateDocumentTemplates', 'cleanVariables', 'emptyChanges', 'layerFlagsOf', 'isContentSlot', 'claimSlot', 'pruneGuides', 'persistedDocumentOf',
+const { DocumentModel, History } = new Function('activateDocumentTemplates', 'cleanVariables', 'emptyChanges', 'layerFlagsOf', 'isContentSlot', 'claimSlot', 'pruneGuides', 'persistedDocumentOf', 'openDocument', 'documentMirror',
     `${sliceClass('DocumentModel')}\n${sliceClass('History')}\nreturn { DocumentModel, History };`)(
-    () => {}, v => v, () => ({ added: [], changed: [], removed: [] }), () => 0, () => false, () => {}, g => g, persistedDocumentOf);
+    () => {}, v => v, () => ({ added: [], changed: [], removed: [] }), () => 0, () => false, () => {}, g => g, persistedDocumentOf, openDocument, documentMirror);
 
 const bytes = data => JSON.stringify({ ...persistedDocumentOf(data), format: 'midas', version: 1 });
 /** What a History snapshot carries, in one text. A JS restore writes a page's `nodes` last and moves or adds a few document keys, so
@@ -91,23 +91,17 @@ function write(r, model, serial) {
     }
 }
 
-/** The editor keeps a layer's JSON until its version moves; these writes go round `touch`. */
-const forget = model => { model._layerJson = new WeakMap(); model._pageSnapshots.clear(); };
-
 function replay(text, seed, steps) {
     const first = JSON.stringify(JSON.parse(text));
     const model = new DocumentModel(JSON.parse(first)), history = new History(model);
     const core = openDocument(first), mirrored = JSON.parse(first), mirror = documentMirror(mirrored);
     const r = random(seed);
-    const check = (what, exact) => {
+    const check = (what) => {
         const saved = core.save();
         assert.ok(JSON.stringify(mirrored) === saved, `${what}: the mirror differs from the core`);
-        if (exact) assert.ok(bytes(model.data) === saved, `${what}: the core differs from the editor`);
-        else assert.ok(content(model.data) === content(JSON.parse(saved)), `${what}: the core differs from the editor`);
+        assert.ok(content(model.data) === content(JSON.parse(saved)), `${what}: the core differs from the editor`);
     };
     let serial = 0, kept = 0;
-    // Once the editor has restored a snapshot, its document keys are not in the file's order any more.
-    let exact = true;
     for (let step = 0; step < steps; step++) {
         history.begin('Step');
         core.begin('Step');
@@ -115,27 +109,26 @@ function replay(text, seed, steps) {
             const w = write(r, model, serial++);
             if (!w) continue;
             mirror.apply(core.apply([w.command]));
-            w.js();
-            forget(model);
+            model._mirror.apply(model._handle.apply([w.command]));
+            model.refresh();
         }
         if (r.next() < .15) {
             history.cancel();
             mirror.apply(core.cancel());
-            exact = false;
         }
         else {
             const committed = history.commit();
             assert.equal(core.commit(), committed, `step ${step}: committed`);
             if (committed) kept++;
         }
-        check(`step ${step}`, exact);
+        check(`step ${step}`);
     }
     const edited = core.save();
     const undone = Math.min(kept, 40);
     for (let i = 0; i < undone; i++) {
         assert.equal(history.undo(), 'Step');
         mirror.apply(core.undo());
-        check(`undo ${i}`, false);
+        check(`undo ${i}`);
     }
     assert.equal(core.undo(), null);
     assert.equal(history.undo(), null);

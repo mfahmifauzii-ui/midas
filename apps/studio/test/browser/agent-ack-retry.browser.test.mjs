@@ -46,13 +46,13 @@ async function ackCase(t, how, name) {
     const fileId = new URL(page.url()).pathname.split('/').pop();
     const token = await page.evaluate(async () => (await (await fetch('/api/tokens', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Ack retry browser test', scope: 'write' }) })).json()).token);
     await failFirstAck(page, how);
-    const undoBefore = await page.evaluate(() => window.midas.history.undoStack.length);
+    const undoBefore = await page.evaluate(() => window.midas.history.undoCount());
     const queued = await tool(token, 'apply_changes', { file_id: fileId, label: 'Ack retry', ops: [{ op: 'addLayer', id: 'ack-retry-frame', kind: 'frame', name: 'Ack retry frame', x: 0, y: 0, w: 120, h: 80 }] });
     assert.equal(queued.isError, false, queued.text);
     const op = await settled(token, JSON.parse(queued.text).operation.id);
     assert.equal(op.status, 'applied', op.reason ?? 'the batch is acked despite the failed ack');
     assert.equal(await page.evaluate(() => window.midas.doc.data.pages.flatMap(p => p.nodes).filter(n => n.id === 'ack-retry-frame').length), 1, 'the layer is on the canvas once');
-    assert.equal(await page.evaluate(() => window.midas.history.undoStack.length) - undoBefore, 1, 'the batch is one undo step: it was applied once');
+    assert.equal(await page.evaluate(() => window.midas.history.undoCount()) - undoBefore, 1, 'the batch is one undo step: it was applied once');
 }
 
 test('ack retry: the first ack answers 500, and the batch still ends applied once', async t => {
