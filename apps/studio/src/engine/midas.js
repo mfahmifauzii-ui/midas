@@ -7,6 +7,7 @@ import { behaviorPanelHtml, codeBundle, codeDownloads } from './behaviorPanel.js
 import { zipOf } from './zip.js';
 import { icon } from './uiIcons.js';
 import { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
+import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab } from './photoShaderPanel.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
@@ -3389,7 +3390,7 @@ function fillsSection(n) {
     const fills = getFills(n), simple = n.type === 'text';
     const rows = fills.length ? fills.map((f, i) => fillRow(n, f, i, simple)).join('') : '<span class="small-label">No fills</span>';
     const varBtn = n.type === 'group' ? '' : `<button class="ui-icon-button small" data-var-bind="fill" title="Apply variable" aria-label="Apply variable to fill">${VAR_ICON}</button>`;
-    return section('Fill', rows, simple ? varBtn : `<div style="display:flex;align-items:center;gap:8px;">${varBtn}<button class="ui-icon-button small" data-action="addFill" title="Add fill" aria-label="Add fill">${icon('plus', 14)}</button></div>`);
+    return section('Fill', rows + fillShaderButtonsHtml(n), simple ? varBtn : `<div style="display:flex;align-items:center;gap:8px;">${varBtn}<button class="ui-icon-button small" data-action="addFill" title="Add fill" aria-label="Add fill">${icon('plus', 14)}</button></div>`);
 }
 // Text color that reads on whatever sits behind it: black on light backgrounds, white on dark ones.
 function backdropColor(parentId) {
@@ -10494,6 +10495,26 @@ function switchPageWithLoading(id) {
 }
 let _pageSyncGen = 0;
 const _syncedPages = new Map();
+function setStudioMode(mode) {
+    state.studioMode = mode;
+    $$('[data-studio-mode]').forEach(el => {
+        const on = el.dataset.studioMode === mode;
+        el.classList.toggle('active', on);
+        el.setAttribute('aria-checked', String(on));
+    });
+    const tabsBar = $('.inspector-tabs');
+    if (tabsBar) {
+        const showTabs = mode === 'design' || mode === 'vector';
+        tabsBar.querySelectorAll('[data-inspector-tab]').forEach(el => {
+            el.style.display = showTabs && (mode === 'design' || el.dataset.inspectorTab !== 'behavior') ? '' : 'none';
+        });
+    }
+    if (mode === 'design' || mode === 'vector') {
+        state.inspectorTab = 'design';
+        $$('[data-inspector-tab]').forEach(el => el.classList.toggle('active', el.dataset.inspectorTab === 'design'));
+    }
+    renderInspector();
+}
 function switchPage(id) {
     hideReturnBar(); // the shortcut only lives on the page it was made for
     finishText();
@@ -13198,6 +13219,20 @@ function renderInspector() {
         return;
     const ns = selected(), n = ns[0];
     // The Prototype tab reads interactions, not sizes: it does not lay the page out.
+    if (state.studioMode === 'photo') {
+        $('#inspector').innerHTML = photoTabHtml(n);
+        wirePhotoTab($('#inspector'), { getNode: () => selected()[0], doc, toast, refresh: () => { invalidate(); renderInspector(); }, switchToPhotoTab: () => {} });
+        return;
+    }
+    if (state.studioMode === 'code') {
+        $('#inspector').innerHTML = codeModeHtml(n);
+        return;
+    }
+    if (state.studioMode === 'develop') {
+        $('#inspector').innerHTML = developModeHtml(n);
+        wirePhotoTab($('#inspector'), { getNode: () => selected()[0], doc, toast, refresh: () => { invalidate(); renderInspector(); }, switchToPhotoTab: () => {} });
+        return;
+    }
     if (state.inspectorTab === 'prototype') {
         $('#inspector').innerHTML = prototypeTabHtml(n);
         return;
@@ -13246,6 +13281,11 @@ function renderInspector() {
         html += section('Developer', `<button class="wide-button" data-action="inspectCSS">${icon('code', 14)} Inspect CSS</button>`);
     }
     $('#inspector').innerHTML = html;
+    wirePhotoTab($('#inspector'), {
+        getNode: () => selected()[0], doc, toast,
+        refresh: () => { invalidate(); renderInspector(); },
+        switchToPhotoTab: () => setStudioMode('photo'),
+    });
     // In an auto layout the layout decides where a layer sits: X / Y can not be typed.
     if (ns.length >= 1 && ns.every(x => { const p = doc.get(x.parentId); return p?.type === 'frame' && isAutoLayout(p) && x.layoutPositioning !== 'absolute'; }))
         $('#inspector').querySelectorAll('input[data-prop="x"], input[data-prop="y"]').forEach(el => { el.disabled = true; el.closest('.field')?.classList.add('inst-locked'); });
@@ -24285,6 +24325,33 @@ document.addEventListener('click', e => {
     const tab = e.target.closest('[data-left-tab]');
     if (tab) {
         setLeftTab(tab.dataset.leftTab);
+        return;
+    }
+    const gToggle = e.target.closest('[data-group-toggle]');
+    if (gToggle) {
+        const gid = gToggle.dataset.groupToggle;
+        $$('[data-group-menu]').forEach(m => m.classList.toggle('hidden', m.dataset.groupMenu !== gid ? true : !m.classList.contains('hidden')));
+        return;
+    }
+    const gPick = e.target.closest('[data-group-pick]');
+    if (gPick) {
+        const gid = gPick.dataset.groupPick;
+        const main = $(`[data-group-main="${gid}"]`);
+        const icoEl = gPick.querySelector('[data-icon]');
+        if (main && icoEl) {
+            main.dataset.tool = gPick.dataset.tool;
+            main.title = gPick.title;
+            main.setAttribute('aria-label', gPick.getAttribute('aria-label') || '');
+            main.innerHTML = icoEl.innerHTML;
+        }
+        $$('[data-group-menu]').forEach(m => m.classList.add('hidden'));
+        setTool(gPick.dataset.tool);
+        return;
+    }
+    if (!e.target.closest('.tool-group')) $$('[data-group-menu]').forEach(m => m.classList.add('hidden'));
+    const modeBtn = e.target.closest('[data-studio-mode]');
+    if (modeBtn) {
+        setStudioMode(modeBtn.dataset.studioMode);
         return;
     }
     const itab = e.target.closest('[data-inspector-tab]');

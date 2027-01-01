@@ -2,12 +2,18 @@
 //! Pure Rust (`no web-sys` required) so it runs identically on native tests, desktop, and WASM (`midas-wasm`).
 pub mod atlas;
 pub mod backend;
+pub mod bg_remove;
+pub mod live_shaders;
+pub mod photo;
 pub mod scene;
 pub mod shaders;
 pub mod text;
 
 pub use atlas::{AtlasRegion, GlyphAtlas, GlyphKey};
 pub use backend::{BackendKind, select_backend};
+pub use bg_remove::remove_background_local;
+pub use live_shaders::{BUILTIN_SHADERS, BuiltinShader, ShaderValidation, UniformParam, validate_and_extract_uniforms};
+pub use photo::{AdjustmentDef, AdjustmentEntry, BUILTIN_LUTS, Histogram, Lut3D, LutPreset, PHOTO_ADJUSTMENTS, apply_adjustment_stack, compute_histogram, parse_cube_lut};
 pub use scene::{
     Camera, GpuClipRect, GpuGradientStop, GpuRectInstance, GpuShadowInstance, PaintKind,
     SceneBatch, SceneStats, build_scene,

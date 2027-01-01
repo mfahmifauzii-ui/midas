@@ -5,6 +5,8 @@ import init, {
     initSync, core_version, stroke_area, paint_layer, picture_extent, document_round_trip,
     shadow_css, effects_css, drop_shadows_css, variable_value_json, typography_of_json, resolve_tokens_json,
     select_render_backend, render_shader_wgsl, shape_text_json,
+    photo_adjustments_json, builtin_luts_json, parse_cube_lut_json, compute_histogram_json,
+    apply_photo_stack, remove_background_rgba, builtin_live_shaders_json, validate_custom_shader_json,
     DocumentHandle
 } from './pkg/midas_core.js';
 
@@ -120,6 +122,23 @@ export function renderShaderWgsl(name) {
 export function shapeText(text, maxWidth, style) {
     return JSON.parse(shape_text_json(text, maxWidth ?? undefined, JSON.stringify(style)));
 }
+
+/** Returns the 52 non-destructive photo adjustment definitions (Fase 4). */
+export function photoAdjustments() { return JSON.parse(photo_adjustments_json()); }
+/** Returns the 12 built-in 3D LUT presets (Fase 4). */
+export function builtinLuts() { return JSON.parse(builtin_luts_json()); }
+/** Parses a `.cube` 3D LUT file (Fase 4). */
+export function parseCubeLut(text) { return JSON.parse(parse_cube_lut_json(text)); }
+/** Computes a 256-bin RGB + Luma histogram from RGBA8 pixels (Fase 4). */
+export function computeHistogram(rgba) { return JSON.parse(compute_histogram_json(rgba)); }
+/** Applies a non-destructive adjustment stack to RGBA8 pixels (Fase 4). */
+export function applyPhotoStack(rgba, width, height, stack) { return apply_photo_stack(rgba, width, height, JSON.stringify(stack)); }
+/** Removes image background locally (zero server upload) from RGBA8 pixels (Fase 4). */
+export function removeBackgroundLocal(rgba, width, height, tolerance = 0.18, feather = 0.15) { return remove_background_rgba(rgba, width, height, tolerance, feather); }
+/** Returns the 14 built-in procedural GPU shader fills (Fase 4). */
+export function builtinLiveShaders() { return JSON.parse(builtin_live_shaders_json()); }
+/** Validates a custom WGSL shader and extracts `struct Params` UI slider descriptors (Fase 4). */
+export function validateCustomShader(wgsl) { return JSON.parse(validate_custom_shader_json(wgsl)); }
 
 /** The CSS shadow text of one drop or inner effect (from Rust core). */
 export function coreShadowCss(effect) {

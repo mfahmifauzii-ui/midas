@@ -88,20 +88,35 @@ export function LeftPanel() {
     );
 }
 
-const TOOLS = [
-    ['select', 'Move (V)', 'Move', 'cursor'],
-    ['frame', 'Frame (F)', 'Frame', 'frame'],
-    ['section', 'Section (⇧S)', 'Section', 'section'],
-    null,
-    ['rect', 'Rectangle (R)', 'Rectangle', 'rect'],
-    ['ellipse', 'Ellipse (O)', 'Ellipse', 'ellipse'],
-    ['line', 'Line (L)', 'Line', 'line'],
+const TOOL_GROUPS = [
+    {
+        id: 'select',
+        items: [
+            ['select', 'Move (V)', 'Move', 'cursor'],
+            ['hand', 'Hand (H)', 'Hand', 'hand'],
+            ['scale', 'Scale (K)', 'Scale', 'scale'],
+        ],
+    },
+    {
+        id: 'frame',
+        items: [
+            ['frame', 'Frame (F)', 'Frame', 'frame'],
+            ['section', 'Section (⇧S)', 'Section', 'section'],
+        ],
+    },
+    {
+        id: 'shape',
+        items: [
+            ['rect', 'Rectangle (R)', 'Rectangle', 'rect'],
+            ['ellipse', 'Ellipse (O)', 'Ellipse', 'ellipse'],
+            ['line', 'Line (L)', 'Line', 'line'],
+        ],
+    },
+];
+
+const SINGLE_TOOLS = [
     ['pen', 'Pen (P) · click points, Enter to finish', 'Pen', 'pen'],
     ['text', 'Text (T)', 'Text', 'text'],
-    null,
-    ['hand', 'Hand (H)', 'Hand', 'hand'],
-    null,
-    ['scale', 'Scale (K)', 'Scale', 'scale'],
 ];
 
 export function CanvasArea() {
@@ -110,23 +125,44 @@ export function CanvasArea() {
             <div className="canvas-world" id="canvas-world"></div>
             <canvas id="scene" aria-label="Editable design canvas"></canvas>
             <canvas id="overlay" tabIndex={0} aria-label="Canvas interaction area"></canvas>
-            <div className="canvas-topline">
+            <div className="canvas-topline hidden" aria-hidden="true">
                 <span className="canvas-crumb" id="canvas-page-name">Design exploration</span>
                 <button className="canvas-pill" id="canvas-status"><i></i><span>All changes saved to your workspace</span></button>
             </div>
             <div id="text-editor" contentEditable="plaintext-only" suppressContentEditableWarning className="text-editor hidden" role="textbox" aria-multiline="true" spellCheck="false"></div>
-            <div className="canvas-footer">
-                <span className="canvas-hint" id="canvas-hint">Space to pan <span>·</span> ⌘ scroll to zoom <span>·</span> ? for shortcuts</span>
+            <div className="canvas-footer hidden" aria-hidden="true">
+                <span className="canvas-hint" id="canvas-hint"></span>
                 <span className="performance" id="performance"></span>
             </div>
             <div className="floating-toolbar" id="toolbar" role="toolbar" aria-label="Design tools">
-                {TOOLS.map((t, i) => t
-                    ? <button key={t[0]} className={'tool' + (t[0] === 'select' ? ' active' : '')} data-tool={t[0]} title={t[1]} aria-label={t[2]} data-icon={t[3]}></button>
-                    : <div key={'d' + i} className="toolbar-divider"></div>)}
-                <button className="tool" id="asset-picker-button" title="Components (⇧I)" aria-label="Insert component" data-icon="component"></button>
+                {TOOL_GROUPS.map(g => (
+                    <div key={g.id} className="tool-group" data-tool-group={g.id}>
+                        <button className={'tool' + (g.items[0][0] === 'select' ? ' active' : '')} data-tool={g.items[0][0]} data-group-main={g.id} title={g.items[0][1]} aria-label={g.items[0][2]} data-icon={g.items[0][3]}></button>
+                        <button className="tool-caret" type="button" data-group-toggle={g.id} title={`More ${g.id} tools`} aria-label={`More ${g.id} tools`} data-icon="chevronDown"></button>
+                        <div className="tool-flyout hidden" data-group-menu={g.id} role="menu">
+                            {g.items.map(item => (
+                                <button key={item[0]} className="tool-flyout-item" type="button" role="menuitem" data-tool={item[0]} data-group-pick={g.id} title={item[1]} aria-label={item[2]}>
+                                    <span className="tool-flyout-ico" data-icon={item[3]}></span>
+                                    <span>{item[1]}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+                {SINGLE_TOOLS.map(t => (
+                    <button key={t[0]} className="tool" data-tool={t[0]} title={t[1]} aria-label={t[2]} data-icon={t[3]}></button>
+                ))}
                 <button className="tool" id="insert-image" title="Place image (⇧⌘K)" aria-label="Place image" data-icon="image"></button>
-                <div className="toolbar-divider"></div>
+                <button className="tool" id="asset-picker-button" title="Components (⇧I)" aria-label="Insert component" data-icon="component"></button>
                 <button className="tool accent-tool" id="command-button" title="Commands (⌘K)" aria-label="Command palette" data-icon="sparkles"></button>
+                <div className="toolbar-divider"></div>
+                <div className="mode-switcher" role="radiogroup" aria-label="Editor mode">
+                    <button className="mode-btn" data-studio-mode="vector" role="radio" aria-checked="false" title="Vector mode" aria-label="Vector mode" data-icon="spline"></button>
+                    <button className="mode-btn active" data-studio-mode="design" role="radio" aria-checked="true" title="Design mode" aria-label="Design mode" data-icon="viewGrid"></button>
+                    <button className="mode-btn" data-studio-mode="photo" role="radio" aria-checked="false" title="Photo mode" aria-label="Photo mode" data-icon="aperture"></button>
+                    <button className="mode-btn" data-studio-mode="code" role="radio" aria-checked="false" title="Code mode" aria-label="Code mode" data-icon="code"></button>
+                    <button className="mode-btn" data-studio-mode="develop" role="radio" aria-checked="false" title="Develop mode" aria-label="Develop mode" data-icon="sliders"></button>
+                </div>
             </div>
             <div className="zoom-controls">
                 <button id="zoom-out" className="ui-icon-button small" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button>

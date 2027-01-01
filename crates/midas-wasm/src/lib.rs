@@ -4,7 +4,12 @@
 //! commands. There is no logic here: the core is pure Rust, and the
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
 use midas_core::{design_system, document, edit, geom, history, layout, paint, stroke, sync, tokens, wire};
-use midas_render::{Camera, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, GLYPH_SHADER_WGSL, TextStyle, build_scene, select_backend, shape_text};
+use midas_render::{
+    AdjustmentEntry, BUILTIN_LUTS, BUILTIN_SHADERS, Camera, GLYPH_SHADER_WGSL, PHOTO_ADJUSTMENTS,
+    RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, TextStyle, apply_adjustment_stack, build_scene,
+    compute_histogram, parse_cube_lut, remove_background_local, select_backend, shape_text,
+    validate_and_extract_uniforms,
+};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
@@ -105,6 +110,56 @@ pub fn render_shader_wgsl(name: &str) -> Result<String, JsError> {
 pub fn shape_text_json(text: &str, max_width: Option<f32>, style_json: &str) -> Result<String, JsError> {
     let style: TextStyle = serde_json::from_str(style_json).map_err(|e| JsError::new(&format!("shape_text style: {e}")))?;
     serde_json::to_string(&shape_text(text, max_width, &style)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Returns the 52 non-destructive photo adjustment definitions (Fase 4).
+#[wasm_bindgen]
+pub fn photo_adjustments_json() -> String {
+    serde_json::to_string(&PHOTO_ADJUSTMENTS[..]).unwrap_or_else(|_| "[]".into())
+}
+
+/// Returns the 12 built-in 3D LUT presets (Fase 4).
+#[wasm_bindgen]
+pub fn builtin_luts_json() -> String {
+    serde_json::to_string(&BUILTIN_LUTS).unwrap_or_else(|_| "[]".into())
+}
+
+/// Parses a `.cube` 3D LUT file (Fase 4).
+#[wasm_bindgen]
+pub fn parse_cube_lut_json(text: &str) -> Result<String, JsError> {
+    let lut = parse_cube_lut(text).map_err(|e| JsError::new(&e))?;
+    serde_json::to_string(&lut).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Computes a 256-bin RGB + Luma histogram from RGBA8 bytes (Fase 4).
+#[wasm_bindgen]
+pub fn compute_histogram_json(rgba: &[u8]) -> String {
+    serde_json::to_string(&compute_histogram(rgba)).unwrap_or_else(|_| "{}".into())
+}
+
+/// Applies a non-destructive adjustment stack to RGBA8 bytes (Fase 4).
+#[wasm_bindgen]
+pub fn apply_photo_stack(rgba: &[u8], width: u32, height: u32, stack_json: &str) -> Result<Vec<u8>, JsError> {
+    let stack: Vec<AdjustmentEntry> = serde_json::from_str(stack_json).map_err(|e| JsError::new(&format!("stack: {e}")))?;
+    Ok(apply_adjustment_stack(rgba, width, height, &stack))
+}
+
+/// Removes background locally (zero upload) from RGBA8 bytes (Fase 4).
+#[wasm_bindgen]
+pub fn remove_background_rgba(rgba: &[u8], width: u32, height: u32, tolerance: f32, feather: f32) -> Vec<u8> {
+    remove_background_local(rgba, width, height, tolerance, feather)
+}
+
+/// Returns the 14 built-in procedural GPU shader fills (Fase 4).
+#[wasm_bindgen]
+pub fn builtin_live_shaders_json() -> String {
+    serde_json::to_string(&BUILTIN_SHADERS).unwrap_or_else(|_| "[]".into())
+}
+
+/// Validates a custom WGSL shader and extracts `struct Params` UI slider descriptors (Fase 4).
+#[wasm_bindgen]
+pub fn validate_custom_shader_json(wgsl: &str) -> String {
+    serde_json::to_string(&validate_and_extract_uniforms(wgsl)).unwrap_or_else(|_| "{}".into())
 }
 
 /// The version of the core the bridge loaded (the smoke test of the WASM bridge).
