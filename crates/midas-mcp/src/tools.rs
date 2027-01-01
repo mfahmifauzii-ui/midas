@@ -1,0 +1,257 @@
+//! Complete MCP tool registry covering design/layout, Variables, Behavior props/slots,
+//! photo adjustments & 3D LUTs, live WGSL shaders, comments, and numbered layer previews.
+
+use crate::permissions::AccessLevel;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpToolSpec {
+    pub name: &'static str,
+    pub category: &'static str,
+    pub access: AccessLevel,
+    pub description: &'static str,
+    pub input_schema: Value,
+}
+
+impl McpToolSpec {
+    pub fn as_protocol_json(&self) -> Value {
+        json!({
+            "name": self.name,
+            "description": self.description,
+            "inputSchema": self.input_schema,
+            "annotations": {
+                "readOnlyHint": self.access == AccessLevel::Read,
+                "destructiveHint": false,
+                "accessLevel": self.access.label(),
+                "category": self.category,
+            }
+        })
+    }
+}
+
+pub fn mcp_tool_registry() -> Vec<McpToolSpec> {
+    vec![
+        // --- Design & Layout (Read) ---
+        McpToolSpec {
+            name: "get_file",
+            category: "design",
+            access: AccessLevel::Read,
+            description: "Overview of the active .midas design file: pages, top-level frames, and variable summary.",
+            input_schema: json!({ "type": "object", "properties": {} }),
+        },
+        McpToolSpec {
+            name: "get_page",
+            category: "design",
+            access: AccessLevel::Read,
+            description: "Read the layer tree of a page (or subtree from layer_id).",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "layer_id": { "type": "string" },
+                    "depth": { "type": "number", "default": 4 }
+                },
+                "required": ["page_id"]
+            }),
+        },
+        McpToolSpec {
+            name: "get_numbered_preview",
+            category: "preview",
+            access: AccessLevel::Read,
+            description: "Generate a numbered layer preview (#1, #2, ...) mapping visual badges to layer IDs and an SVG overlay for unambiguous AI referencing.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "layer_id": { "type": "string" },
+                    "max_layers": { "type": "number", "default": 120 }
+                },
+                "required": ["page_id"]
+            }),
+        },
+        // --- Design & Layout (Edit, wrapped in agentTurn) ---
+        McpToolSpec {
+            name: "apply_changes",
+            category: "design",
+            access: AccessLevel::Edit,
+            description: "Apply design/layout mutations grouped into one undoable agentTurn transaction.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "frame_id": { "type": "string" },
+                    "layer_id": { "type": "string" },
+                    "summary": { "type": "string" },
+                    "commands": { "type": "array", "items": { "type": "object" } }
+                },
+                "required": ["commands"]
+            }),
+        },
+        McpToolSpec {
+            name: "set_layout",
+            category: "layout",
+            access: AccessLevel::Edit,
+            description: "Update auto-layout direction, gap, padding, and alignment on a frame within scope.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "frame_id": { "type": "string" },
+                    "layer_id": { "type": "string" },
+                    "layout": { "type": "string", "enum": ["horizontal", "vertical", "grid", "none"] },
+                    "gap": { "type": "number" },
+                    "padding": { "type": "array", "items": { "type": "number" } }
+                },
+                "required": ["page_id", "layer_id"]
+            }),
+        },
+        // --- Variables ---
+        McpToolSpec {
+            name: "list_variables",
+            category: "variables",
+            access: AccessLevel::Read,
+            description: "List variable collections, modes, and token items (no local styles; Variables are the single source of truth).",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "collection": { "type": "string" }
+                }
+            }),
+        },
+        McpToolSpec {
+            name: "set_variable_value",
+            category: "variables",
+            access: AccessLevel::Edit,
+            description: "Set a variable value for a specific collection mode inside the current agentTurn.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "variable_id": { "type": "string" },
+                    "mode_id": { "type": "string" },
+                    "value": {}
+                },
+                "required": ["variable_id", "mode_id", "value"]
+            }),
+        },
+        // --- Behavior props & slots ---
+        McpToolSpec {
+            name: "get_behavior",
+            category: "behavior",
+            access: AccessLevel::Read,
+            description: "Read a component or instance's behavior templateId, props, variants, and slot list.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "layer_id": { "type": "string" }
+                },
+                "required": ["page_id", "layer_id"]
+            }),
+        },
+        McpToolSpec {
+            name: "set_behavior_prop",
+            category: "behavior",
+            access: AccessLevel::Edit,
+            description: "Update a Behavior prop or slot item on an instance within scope.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "frame_id": { "type": "string" },
+                    "layer_id": { "type": "string" },
+                    "prop": { "type": "string" },
+                    "value": {}
+                },
+                "required": ["page_id", "layer_id", "prop", "value"]
+            }),
+        },
+        // --- Photo adjustments & 3D LUTs ---
+        McpToolSpec {
+            name: "list_photo_adjustments",
+            category: "photo",
+            access: AccessLevel::Read,
+            description: "List all 52 non-destructive photo adjustments and 12 built-in 3D LUT presets.",
+            input_schema: json!({ "type": "object", "properties": {} }),
+        },
+        McpToolSpec {
+            name: "apply_photo_adjustment",
+            category: "photo",
+            access: AccessLevel::Edit,
+            description: "Add or update a non-destructive photo adjustment or 3D LUT preset on a layer.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "frame_id": { "type": "string" },
+                    "layer_id": { "type": "string" },
+                    "adjustment_id": { "type": "string" },
+                    "value": { "type": "number" },
+                    "lut_id": { "type": "string" }
+                },
+                "required": ["page_id", "layer_id"]
+            }),
+        },
+        // --- Live shaders ---
+        McpToolSpec {
+            name: "list_live_shaders",
+            category: "shaders",
+            access: AccessLevel::Read,
+            description: "List the 14 built-in procedural GPU live shaders.",
+            input_schema: json!({ "type": "object", "properties": {} }),
+        },
+        McpToolSpec {
+            name: "apply_live_shader",
+            category: "shaders",
+            access: AccessLevel::Edit,
+            description: "Attach or validate a custom WGSL live shader fill with auto-extracted Params uniforms.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "frame_id": { "type": "string" },
+                    "layer_id": { "type": "string" },
+                    "shader_id": { "type": "string" },
+                    "wgsl": { "type": "string" },
+                    "uniforms": { "type": "object" }
+                },
+                "required": ["page_id", "layer_id"]
+            }),
+        },
+        // --- Comments ---
+        McpToolSpec {
+            name: "list_comments",
+            category: "comments",
+            access: AccessLevel::Read,
+            description: "List comments on the document or filtered by page/layer.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "layer_id": { "type": "string" }
+                }
+            }),
+        },
+        McpToolSpec {
+            name: "add_comment",
+            category: "comments",
+            access: AccessLevel::Comment,
+            description: "Attach a review comment to a page, frame, or layer within the session scope.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "page_id": { "type": "string" },
+                    "frame_id": { "type": "string" },
+                    "layer_id": { "type": "string" },
+                    "text": { "type": "string" }
+                },
+                "required": ["page_id", "text"]
+            }),
+        },
+    ]
+}
+
+pub fn find_tool(name: &str) -> Option<McpToolSpec> {
+    mcp_tool_registry().into_iter().find(|t| t.name == name)
+}

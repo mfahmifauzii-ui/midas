@@ -1,0 +1,13 @@
+[package]
+name = "midas-mcp"
+description = "Midas Bleed-style MCP server core (Fase 6): timed session permissions, granular Read/Comment/Edit + page/frame/layer scopes, numbered layer previews, one-click agentTurn undo grouping, and JSON-RPC 2.0 protocol dispatcher."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+midas-core = { path = "../midas-core" }
+midas-render = { path = "../midas-render" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

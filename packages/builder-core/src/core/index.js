@@ -10,6 +10,7 @@ import init, {
     all_tools_json, compute_smart_snap_json, simplify_pencil_json, feather_selection_mask, gradient_handles_json,
     interpolate_brush_json, apply_liquify_json,
     ToolMachineHandle,
+    mcp_tools_json, McpSessionHandle,
     DocumentHandle
 } from './pkg/midas_core.js';
 
@@ -173,6 +174,22 @@ export function createToolMachine() {
     };
 }
 
+/** Returns the full MCP tool registry (design, layout, Variables, Behavior, photo/LUT, shaders, comments, preview) (Fase 6). */
+export function mcpTools() { return JSON.parse(mcp_tools_json()); }
+/** Creates a timed, scoped MCP session with numbered layer previews and `agentTurn` grouping (Fase 6). */
+export function createMcpSession({ id = 'studio-mcp', agentName = 'AI Agent', access = 'edit', duration = '4h', scope = {}, nowMs = Date.now() } = {}) {
+    const h = new McpSessionHandle(id, agentName, access, duration, JSON.stringify(scope), nowMs);
+    return {
+        status: (ts = Date.now()) => JSON.parse(h.status_json(ts)),
+        revoke: (ts = Date.now()) => h.revoke(ts),
+        authorize: (required, { pageId, frameId, layerId, nowMs: ts = Date.now() } = {}) => h.authorize(required, pageId ?? undefined, frameId ?? undefined, layerId ?? undefined, ts),
+        beginTurn: (summary = '', ts = Date.now()) => JSON.parse(h.begin_turn(summary, ts)),
+        commitTurn: (ts = Date.now()) => { const s = h.commit_turn(ts); return s ? JSON.parse(s) : null; },
+        handleRpc: (rpc, ts = Date.now()) => JSON.parse(h.handle_rpc(typeof rpc === 'string' ? rpc : JSON.stringify(rpc), ts)),
+        free: () => h.free(),
+    };
+}
+
 /** The CSS shadow text of one drop or inner effect (from Rust core). */
 export function coreShadowCss(effect) {
     return shadow_css(JSON.stringify(effect));
@@ -297,6 +314,8 @@ export function openDocument(text) {
         diagnoseDocument: templates => JSON.parse(handle.diagnose_document(JSON.stringify(templates))),
         /** Builds a zero-JSON binary GPU scene batch (`MRND` header + `bytemuck::Pod` float32 instance buffers). */
         buildSceneBin: (pageId, camera) => handle.build_scene_bin(pageId, JSON.stringify(camera)),
+        /** Builds a numbered layer preview (`#1`, `#2`, ...) and SVG overlay for AI referencing (Fase 6). */
+        numberedPreview: (pageId, rootId = null, maxLayers = 120) => JSON.parse(handle.numbered_preview_json(pageId, rootId ?? undefined, maxLayers)),
         undoCount: () => handle.undo_count(),
         redoCount: () => handle.redo_count(),
         pendingLabel: () => handle.pending_label() ?? null,

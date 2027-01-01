@@ -1,0 +1,188 @@
+//! `midas` CLI (Fase 6):
+//!   midas mcp [--file design.midas] [--duration 4h] [--access edit]
+//!   midas --file design.midas render -o out.png [--page <id>] [--scale <n>]
+
+mod png;
+mod render_headless;
+
+use midas_core::document::Document;
+use midas_mcp::{make_session_token, AccessLevel, DurationPreset, McpServer, McpSession, ResourceScope};
+use render_headless::{render_page_png, RenderOptions};
+use std::io::{self, BufRead, Write};
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn load_doc(path: &PathBuf) -> Result<Document, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("failed to read '{}': {e}", path.display()))?;
+    Document::load(&text).map_err(|e| e.to_string())
+}
+
+fn run_mcp(file: Option<PathBuf>, duration_str: &str, access_str: &str) -> Result<(), String> {
+    let duration = DurationPreset::parse(duration_str)?;
+    let access = AccessLevel::parse(access_str)?;
+    let ts = now_ms();
+    let session = McpSession::new(
+        "cli-session",
+        make_session_token(42, ts),
+        "midas-cli",
+        access,
+        duration,
+        ResourceScope::unrestricted(),
+        ts,
+    );
+    let mut doc = match &file {
+        Some(p) => Some(load_doc(p)?),
+        None => None,
+    };
+    let mut srv = McpServer::new(session);
+
+    let stdin = io::stdin();
+    let stdout = io::stdout();
+    let mut out = stdout.lock();
+    for line in stdin.lock().lines() {
+        let line = line.map_err(|e| format!("stdin read error: {e}"))?;
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let resp = srv.handle_rpc(doc.as_mut(), trimmed, now_ms());
+        writeln!(out, "{resp}").map_err(|e| format!("stdout write error: {e}"))?;
+        out.flush().map_err(|e| format!("stdout flush error: {e}"))?;
+    }
+    if let (Some(p), Some(d)) = (file, doc) {
+        let saved = d.save();
+        let _ = std::fs::write(&p, saved);
+    }
+    Ok(())
+}
+
+fn run_render(file: PathBuf, out_path: PathBuf, page_id: Option<String>, scale: f32) -> Result<(), String> {
+    let doc = load_doc(&file)?;
+    let (w, h, png) = render_page_png(
+        &doc,
+        &RenderOptions {
+            page_id,
+            scale,
+            max_dim: 2048,
+        },
+    )?;
+    std::fs::write(&out_path, &png)
+        .map_err(|e| format!("failed to write '{}': {e}", out_path.display()))?;
+    println!("rendered {} ({w}x{h}, {} bytes)", out_path.display(), png.len());
+    Ok(())
+}
+
+fn usage() -> &'static str {
+    "Usage:\n  midas mcp [--file design.midas] [--duration 15m|1h|4h|24h] [--access read|comment|edit]\n  midas --file design.midas render -o out.png [--page <id>] [--scale <n>]"
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.is_empty() {
+        eprintln!("{}", usage());
+        std::process::exit(1);
+    }
+
+    let mut file: Option<PathBuf> = None;
+    let mut out: Option<PathBuf> = None;
+    let mut page: Option<String> = None;
+    let mut scale: f32 = 1.0;
+    let mut duration = "4h".to_string();
+    let mut access = "edit".to_string();
+    let mut subcmd: Option<String> = None;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--file" | "-f" => {
+                i += 1;
+                file = args.get(i).map(PathBuf::from);
+            }
+            "-o" | "--out" => {
+                i += 1;
+                out = args.get(i).map(PathBuf::from);
+            }
+            "--page" => {
+                i += 1;
+                page = args.get(i).cloned();
+            }
+            "--scale" => {
+                i += 1;
+                if let Some(s) = args.get(i) {
+                    scale = s.parse::<f32>().unwrap_or(1.0);
+                }
+            }
+            "--duration" => {
+                i += 1;
+                if let Some(s) = args.get(i) {
+                    duration = s.clone();
+                }
+            }
+            "--access" => {
+                i += 1;
+                if let Some(s) = args.get(i) {
+                    access = s.clone();
+                }
+            }
+            "-h" | "--help" => {
+                println!("{}", usage());
+                return;
+            }
+            other if subcmd.is_none() => subcmd = Some(other.to_string()),
+            other => {
+                eprintln!("unknown argument: {other}\n{}", usage());
+                std::process::exit(2);
+            }
+        }
+        i += 1;
+    }
+
+    let res = match subcmd.as_deref() {
+        Some("mcp") => run_mcp(file, &duration, &access),
+        Some("render") => match (file, out) {
+            (Some(f), Some(o)) => run_render(f, o, page, scale),
+            _ => Err(format!("render requires --file and -o\n{}", usage())),
+        },
+        _ => Err(usage().to_string()),
+    };
+
+    if let Err(err) = res {
+        eprintln!("error: {err}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn headless_render_emits_valid_png() {
+        let raw = json!({
+            "version": 2,
+            "pages": [{
+                "id": "p1",
+                "name": "Demo",
+                "nodes": [
+                    { "id": "f1", "type": "frame", "name": "Card", "x": 0, "y": 0, "w": 160, "h": 90, "fill": "#1677ff", "radius": 12 }
+                ]
+            }]
+        });
+        let doc = Document::load(&raw.to_string()).expect("load doc");
+        let (w, h, bytes) = render_page_png(&doc, &RenderOptions::default()).expect("render png");
+        assert!(w >= 160 && h >= 90);
+        assert_eq!(&bytes[..8], &[137, 80, 78, 71, 13, 10, 26, 10]);
+        assert!(bytes.windows(4).any(|w| w == b"IHDR"));
+        assert!(bytes.windows(4).any(|w| w == b"IDAT"));
+        assert!(bytes.windows(4).any(|w| w == b"IEND"));
+    }
+}

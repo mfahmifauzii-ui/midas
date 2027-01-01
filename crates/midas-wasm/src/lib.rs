@@ -5,6 +5,10 @@
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
 use midas_core::{design_system, document, edit, geom, history, layout, paint, stroke, sync, tokens, wire};
 use midas_tools::{ALL_TOOLS, EditorMode, ToolEvent, ToolKind, ToolMachine, brush, snapping, vector, selection, handles};
+use midas_mcp::{
+    build_numbered_preview, make_session_token, mcp_tool_registry, AccessLevel, DurationPreset,
+    McpServer, McpSession, ResourceScope,
+};
 use midas_render::{
     AdjustmentEntry, BUILTIN_LUTS, BUILTIN_SHADERS, Camera, GLYPH_SHADER_WGSL, PHOTO_ADJUSTMENTS,
     RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, TextStyle, apply_adjustment_stack, build_scene,
@@ -524,9 +528,112 @@ impl DocumentHandle {
         Ok(build_scene(self.history.document(), page_id, camera).to_binary())
     }
 
+    /// Generates a numbered layer preview (`#1`, `#2`, ...) and SVG overlay for unambiguous AI referencing (Fase 6).
+    pub fn numbered_preview_json(&self, page_id: &str, root_id: Option<String>, max_layers: Option<usize>) -> Result<String, JsError> {
+        let prev = build_numbered_preview(self.history.document(), page_id, root_id.as_deref(), max_layers.unwrap_or(120))
+            .map_err(|err| JsError::new(&err))?;
+        serde_json::to_string(&prev).map_err(|err| JsError::new(&err.to_string()))
+    }
+
     /// The file's text.
     pub fn save(&self) -> String {
         self.history.save()
+    }
+}
+
+/// Returns the full MCP tool registry JSON (Fase 6).
+#[wasm_bindgen]
+pub fn mcp_tools_json() -> String {
+    let tools: Vec<serde_json::Value> = mcp_tool_registry().into_iter().map(|t| t.as_protocol_json()).collect();
+    serde_json::to_string(&tools).unwrap_or_else(|_| "[]".into())
+}
+
+/// Stateful timed, scoped MCP session wrapper exported to Studio/Node (Fase 6).
+#[wasm_bindgen]
+pub struct McpSessionHandle {
+    server: McpServer,
+}
+
+#[wasm_bindgen]
+impl McpSessionHandle {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        id: &str,
+        agent_name: &str,
+        access: &str,
+        duration: &str,
+        scope_json: &str,
+        now_ms: f64,
+    ) -> Result<McpSessionHandle, JsError> {
+        let level = AccessLevel::parse(access).map_err(|e| JsError::new(&e))?;
+        let preset = DurationPreset::parse(duration).map_err(|e| JsError::new(&e))?;
+        let scope: ResourceScope = if scope_json.trim().is_empty() {
+            ResourceScope::unrestricted()
+        } else {
+            serde_json::from_str(scope_json).map_err(|e| JsError::new(&format!("scope_json: {e}")))?
+        };
+        let ts = now_ms.max(0.0) as u64;
+        let session = McpSession::new(
+            id,
+            make_session_token(ts ^ 0x51A7, ts),
+            agent_name,
+            level,
+            preset,
+            scope,
+            ts,
+        );
+        Ok(Self { server: McpServer::new(session) })
+    }
+
+    pub fn status_json(&self, now_ms: f64) -> String {
+        let ts = now_ms.max(0.0) as u64;
+        serde_json::json!({
+            "id": self.server.session.id,
+            "token": self.server.session.token,
+            "agentName": self.server.session.agent_name,
+            "access": self.server.session.access.label(),
+            "duration": self.server.session.duration.label(),
+            "scope": self.server.session.scope,
+            "active": self.server.session.is_active(ts),
+            "remainingMs": self.server.session.remaining_ms(ts),
+            "revoked": self.server.session.revoked,
+            "activeTurn": self.server.turns.active,
+            "lastTurn": self.server.turns.last_committed(),
+        })
+        .to_string()
+    }
+
+    pub fn revoke(&mut self, now_ms: f64) {
+        self.server.session.revoke(now_ms.max(0.0) as u64);
+    }
+
+    pub fn authorize(&self, required_access: &str, page_id: Option<String>, frame_id: Option<String>, layer_id: Option<String>, now_ms: f64) -> Result<bool, JsError> {
+        let level = AccessLevel::parse(required_access).map_err(|e| JsError::new(&e))?;
+        self.server
+            .session
+            .authorize(level, page_id.as_deref(), frame_id.as_deref(), layer_id.as_deref(), now_ms.max(0.0) as u64)
+            .map(|()| true)
+            .map_err(|e| JsError::new(&e))
+    }
+
+    pub fn begin_turn(&mut self, summary: &str, now_ms: f64) -> String {
+        let rec = self.server.turns.begin(&self.server.session.agent_name, summary, now_ms.max(0.0) as u64);
+        serde_json::to_string(&rec).unwrap_or_else(|_| "{}".into())
+    }
+
+    pub fn commit_turn(&mut self, now_ms: f64) -> Option<String> {
+        self.server.turns.commit(now_ms.max(0.0) as u64).and_then(|r| serde_json::to_string(&r).ok())
+    }
+
+    pub fn handle_rpc(&mut self, raw_json: &str, now_ms: f64) -> String {
+        self.server.handle_rpc(None, raw_json, now_ms.max(0.0) as u64)
+    }
+
+    pub fn handle_rpc_on_doc(&mut self, doc_handle: &mut DocumentHandle, raw_json: &str, now_ms: f64) -> String {
+        let mut doc = doc_handle.history.document().clone();
+        let resp = self.server.handle_rpc(Some(&mut doc), raw_json, now_ms.max(0.0) as u64);
+        let _ = doc;
+        resp
     }
 }
 

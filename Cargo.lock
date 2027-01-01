@@ -1968,6 +1968,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "midas-cli"
+version = "0.1.0"
+dependencies = [
+ "midas-core",
+ "midas-mcp",
+ "midas-render",
+ "serde_json",
+]
+
+[[package]]
 name = "midas-core"
 version = "0.1.0"
 dependencies = [
@@ -1995,6 +2005,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "midas-mcp"
+version = "0.1.0"
+dependencies = [
+ "midas-core",
+ "midas-render",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "midas-render"
 version = "0.1.0"
 dependencies = [
@@ -2016,6 +2036,7 @@ name = "midas-wasm"
 version = "0.1.0"
 dependencies = [
  "midas-core",
+ "midas-mcp",
  "midas-render",
  "midas-tools",
  "serde_json",

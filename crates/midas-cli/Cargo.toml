@@ -1,0 +1,17 @@
+[package]
+name = "midas-cli"
+description = "Midas local CLI (Fase 6): `midas mcp` stdio MCP server and `midas --file design.midas render -o out.png` headless renderer."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "midas"
+path = "src/main.rs"
+
+[dependencies]
+midas-core = { path = "../midas-core" }
+midas-mcp = { path = "../midas-mcp" }
+midas-render = { path = "../midas-render" }
+serde_json = "1"
