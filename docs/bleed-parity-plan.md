@@ -154,7 +154,7 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 - [ ] OpenType/Glyphs panel, Variable Fonts, Text on Path, Area Type, Threading, Vertical Writing, Hyphenation, 2D Vibe Map & Match Image.
 
 ### Fase 3 — Vector & Illustration Suite
-- [x] Core models & parametric generators (`CombineOp` 10 ops, `LiveVecFxKind` 17 FX, `WarpPreset` 17, `TracePreset` 10, `Fx3D`, `gen_spiral`/`gen_arc`/`gen_squircle` di `crates/midas-tools/src/vector_suite.rs`).
+- [x] Core models & parametric generators (`CombineOp` 10 ops, `LiveVecFxKind` 17 FX, `WarpPreset` 17, `TracePreset` 10, `Fx3D`, `gen_spiral`/`gen_arc`/`gen_squircle` di `crates/midas-tools/src/vector_suite.rs`) + `simplify_rdp`/`offset_polygon` (`crates/midas-tools/src/vector_ops.rs`).
 - [ ] Curve-preserving DCEL solver penuh, tool UI (Curvature, Bend, Knife, Scissors, DirectSelect, ShapeBrush, ShapeBuilder, RegionFill), Image Trace worker.
 
 ### Fase 4 — Photo Mode Pro, RAW/Develop & Color Management
@@ -166,13 +166,13 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 - [ ] Full `.pdf`/`.ai`/`.eps`/`.dxf`/EXR/RAW importers, PDF/X-1a/3/4/4p writer, 32-plate Separations, git-diffable `.midas` folder unpack/pack.
 
 ### Fase 6 — Real-Time Collaboration, Local-First Storage & Offline
-- [x] Non-linear `HistoryDag` dengan branch, `undoAgentTurn()`, & named snapshots (`apps/studio/src/engine/historyDag.js`) + Limits/Guards evaluator (`SafetyLine` > `LimitBanner` > `MemoryPill`, `crates/midas-core/src/limits.rs`).
+- [x] Non-linear `HistoryDag` dengan branch, `undoAgentTurn()`, & named snapshots (`apps/studio/src/engine/historyDag.js`), Limits/Guards evaluator (`SafetyLine` > `LimitBanner` > `MemoryPill`, `crates/midas-core/src/limits.rs`), dan offline Service Worker (`apps/studio/public/sw.js`).
 - [ ] Live Room WebSocket/WebRTC E2EE, cursors/presence/Follow, Snapshot `#s=` & Drop `#drop=`, OPFS scratch pager, Service Worker offline, Limits & Guards UI.
 
 ### Fase 7 — Agents/MCP Expansion, 160-Rule Lint Engine & CLI
-- [x] Core Agent-Only Lint engine (`RuleGroup` 9 grup, `RuleTier`, WCAG contrast ratio, `R153-unreviewed-turn`/`R012`/`R001` di `crates/midas-mcp/src/lint.rs`) + CLI `midas unpack` / `midas pack` (`.midas` folder) di `crates/midas-cli/src/main.rs`.
+- [x] Core Agent-Only Lint engine (`RuleGroup` 9 grup, `RuleTier`, WCAG contrast, `R153`/`R012`/`R001` + `R048`/`R100`/`R079`/`R111`/`R154` di `crates/midas-mcp/src/lint.rs`) + CLI `midas unpack` / `midas pack` (`.midas` folder) di `crates/midas-cli/src/main.rs`.
 - [ ] Ekspansi dari 15 ke 100+ MCP tools & `agent_parity`, seluruh 160 aturan `R001`–`R160` + APCA/CVD, CLI penuh (`unpack`/`pack`/`share`/`lint`/`serve`).
 
 ### Fase 8 — Full Toolkit UI, Desktop Unification & UI Audit
-- [x] Deterministic DOM/a11y audit helper (`apps/studio/src/engine/uiAudit.js`).
+- [x] Deterministic DOM/a11y audit helper (`apps/studio/src/engine/uiAudit.js`) + `Essentials` vs `Full Toolkit (⌥⇧T)` / `Minimize Chrome (⌘\)` / `Customize Toolbar` state (`apps/studio/src/engine/workspaceLayout.js`).
 - [ ] Full Toolkit (`⌥⇧T`), Customize Toolbar (`⌥⇧C`), Mobile responsive drawer, Desktop shell revive + auto-update + `.midas` file associations.
