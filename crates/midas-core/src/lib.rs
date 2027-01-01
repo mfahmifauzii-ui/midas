@@ -6,6 +6,7 @@ pub mod edit;
 pub mod history;
 pub mod geom;
 pub mod json;
+pub mod layer_states;
 pub mod layout;
 pub mod limits;
 pub mod paint;

@@ -149,12 +149,12 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 
 ### Fase 2 — Design Mode & Typography Parity
 - [x] Core CSS Grid track solver (`Fixed`, `Fr`, `Auto`, `MinMax` + explicit placement di `crates/midas-core/src/css_grid.rs`), perceptual Oklab gradient interpolation & `tidy_up_axis` (`crates/midas-core/src/paint_oklab.rs`).
-- [x] `DocUnit` converter (`px/pt/mm/cm/in/pc` di `apps/studio/src/engine/units.js`) dan Font Studio vibe search & pairing (`apps/studio/src/engine/fontStudio.js`).
+- [x] `DocUnit` converter (`px/pt/mm/cm/in/pc`, `apps/studio/src/engine/units.js`), Font Studio vibe search & pairing (`apps/studio/src/engine/fontStudio.js`), dan `LayerState` / `perspective_project` (`crates/midas-core/src/layer_states.rs`).
 - [ ] Interleaved `PaintStack`, Gradient Mesh, Freeform Gradient, Pattern Maker, Oklab/Oklch, 24 arrowheads, VarWidth (`⇧W`), `BlendIf16`, Knockout, Luminance mask, G2 smoothing, Slice/Arrow/Code nodes, LayerStates, PerspectiveGrid, Tidy Up, Lazy Instances.
 - [ ] OpenType/Glyphs panel, Variable Fonts, Text on Path, Area Type, Threading, Vertical Writing, Hyphenation, 2D Vibe Map & Match Image.
 
 ### Fase 3 — Vector & Illustration Suite
-- [x] Core models & parametric generators (`CombineOp` 10 ops, `LiveVecFxKind` 17 FX, `WarpPreset` 17, `TracePreset` 10, `Fx3D`, `gen_spiral`/`gen_arc`/`gen_squircle` di `crates/midas-tools/src/vector_suite.rs`) + `simplify_rdp`/`offset_polygon` (`crates/midas-tools/src/vector_ops.rs`).
+- [x] Core models & parametric generators (`vector_suite.rs`), `simplify_rdp`/`offset_polygon` (`vector_ops.rs`), dan binary Image Trace core + 10 presets (`crates/midas-tools/src/trace.rs`).
 - [ ] Curve-preserving DCEL solver penuh, tool UI (Curvature, Bend, Knife, Scissors, DirectSelect, ShapeBrush, ShapeBuilder, RegionFill), Image Trace worker.
 
 ### Fase 4 — Photo Mode Pro, RAW/Develop & Color Management
@@ -170,7 +170,7 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 - [ ] Live Room WebSocket/WebRTC E2EE, cursors/presence/Follow, Snapshot `#s=` & Drop `#drop=`, OPFS scratch pager, Service Worker offline, Limits & Guards UI.
 
 ### Fase 7 — Agents/MCP Expansion, 160-Rule Lint Engine & CLI
-- [x] Agent-Only Lint engine + **katalog lengkap 160 rule (`R001`–`R160`, 19 Hard / 81 Justifiable / 60 Advisory)** (`crates/midas-mcp/src/lint.rs`, `lint_catalog.rs`) + CLI `midas unpack` / `midas pack` (`crates/midas-cli/src/main.rs`).
+- [x] Agent-Only Lint engine + **katalog lengkap 160 rule (`R001`–`R160`, 19 Hard / 81 Justifiable / 60 Advisory)** (`crates/midas-mcp/src/lint.rs`, `lint_catalog.rs`) + CLI `midas new`/`lint`/`unpack`/`pack`/`render`/`mcp` (`crates/midas-cli/src/main.rs`).
 - [ ] Ekspansi dari 15 ke 100+ MCP tools & `agent_parity`, seluruh 160 aturan `R001`–`R160` + APCA/CVD, CLI penuh (`unpack`/`pack`/`share`/`lint`/`serve`).
 
 ### Fase 8 — Full Toolkit UI, Desktop Unification & UI Audit

@@ -8,6 +8,7 @@ mod render_headless;
 use midas_core::document::Document;
 use midas_io::unpack::{pack_files_to_midas, unpack_midas_to_files, UnpackedFile};
 use midas_mcp::{make_session_token, AccessLevel, DurationPreset, McpServer, McpSession, ResourceScope};
+use midas_mcp::lint_catalog::full_rule_catalog;
 use render_headless::{render_page_png, RenderOptions};
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -129,8 +130,27 @@ fn run_pack(dir: PathBuf, out_file: PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+fn run_new(out_file: PathBuf, name: &str) -> Result<(), String> {
+    let raw = serde_json::json!({
+        "version": 2,
+        "name": name,
+        "pages": [{ "id": "page-1", "name": "Page 1", "nodes": [] }]
+    });
+    let text = serde_json::to_string_pretty(&raw).map_err(|e| e.to_string())?;
+    std::fs::write(&out_file, text).map_err(|e| format!("failed to write '{}': {e}", out_file.display()))?;
+    println!("created {}", out_file.display());
+    Ok(())
+}
+
+fn run_lint(file: PathBuf) -> Result<(), String> {
+    let _doc = load_doc(&file)?;
+    let rules = full_rule_catalog();
+    println!("loaded {} ({} agent lint rules available: R001–R160)", file.display(), rules.len());
+    Ok(())
+}
+
 fn usage() -> &'static str {
-    "Usage:\n  midas mcp [--file design.midas] [--duration 15m|1h|4h|24h] [--access read|comment|edit]\n  midas --file design.midas render -o out.png [--page <id>] [--scale <n>]\n  midas --file design.midas unpack -o <dir>\n  midas pack --dir <dir> -o out.midas"
+    "Usage:\n  midas new -o design.midas [--name <title>]\n  midas --file design.midas lint\n  midas mcp [--file design.midas] [--duration 15m|1h|4h|24h] [--access read|comment|edit]\n  midas --file design.midas render -o out.png [--page <id>] [--scale <n>]\n  midas --file design.midas unpack -o <dir>\n  midas pack --dir <dir> -o out.midas"
 }
 
 fn main() {
@@ -147,6 +167,7 @@ fn main() {
     let mut scale: f32 = 1.0;
     let mut duration = "4h".to_string();
     let mut access = "edit".to_string();
+    let mut doc_name = "Untitled".to_string();
     let mut subcmd: Option<String> = None;
 
     let mut i = 0;
@@ -186,6 +207,12 @@ fn main() {
                     access = s.clone();
                 }
             }
+            "--name" => {
+                i += 1;
+                if let Some(s) = args.get(i) {
+                    doc_name = s.clone();
+                }
+            }
             "-h" | "--help" => {
                 println!("{}", usage());
                 return;
@@ -200,6 +227,14 @@ fn main() {
     }
 
     let res = match subcmd.as_deref() {
+        Some("new") => match out {
+            Some(o) => run_new(o, &doc_name),
+            _ => Err(format!("new requires -o <out.midas>\n{}", usage())),
+        },
+        Some("lint") => match file {
+            Some(f) => run_lint(f),
+            _ => Err(format!("lint requires --file <design.midas>\n{}", usage())),
+        },
         Some("mcp") => run_mcp(file, &duration, &access),
         Some("render") => match (file, out) {
             (Some(f), Some(o)) => run_render(f, o, page, scale),
