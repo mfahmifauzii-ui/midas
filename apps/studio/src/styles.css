@@ -4505,3 +4505,47 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
 .comment-pin.is-resolved {
     opacity: 0.45;
 }
+
+/* ===== Full Toolkit mode (Alt+Shift+T) ===== */
+html[data-workspace-toolkit="full"] .left-rail {
+    width: 68px;
+    border-right: 1px solid var(--border);
+}
+html[data-workspace-toolkit="full"] .topbar {
+    border-bottom: 1px solid var(--accent, #1677ff);
+}
+
+/* ===== Memory Pill & Limits ===== */
+.memory-pill {
+    font-variant-numeric: tabular-nums;
+}
+.memory-pill.warn {
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.45);
+}
+.memory-pill.danger {
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.55);
+}
+
+/* ===== Mobile responsive drawers (<=900px) ===== */
+@media (max-width: 900px) {
+    .left-panel,
+    .right-panel {
+        position: fixed !important;
+        top: 44px;
+        bottom: 0;
+        z-index: 380;
+        width: min(86vw, 300px) !important;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+    .left-panel {
+        left: 0;
+    }
+    .right-panel {
+        right: 0;
+    }
+    .topbar {
+        height: 44px;
+    }
+}

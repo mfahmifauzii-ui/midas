@@ -352,7 +352,39 @@ export function wirePhotoTab(container, { getNode, doc, toast, refresh, switchTo
         const n = getNode();
         if (!n) return;
         const model = n.photoCutoutModel || 'auto';
-        toast(`Remove BG queued locally (${model}) — zero server upload.`);
+        const fill = (Array.isArray(n.fills) ? n.fills : []).find(f => f?.type === 'image' && f.imageEl?.complete && f.imageEl.naturalWidth > 0);
+        if (!fill) {
+            toast(`Remove BG (${model}): select a layer with a loaded image fill.`);
+            return;
+        }
+        try {
+            const c = document.createElement('canvas');
+            const w = c.width = Math.min(512, fill.imageEl.naturalWidth);
+            const h = c.height = Math.min(512, fill.imageEl.naturalHeight);
+            const g = c.getContext('2d');
+            g.drawImage(fill.imageEl, 0, 0, w, h);
+            const img = g.getImageData(0, 0, w, h);
+            const d = img.data;
+            // Estimate background color from the 4 corners (fast local CPU fallback before WebGPU ML model).
+            const sample = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+            const corners = [sample(0, 0), sample(w - 1, 0), sample(0, h - 1), sample(w - 1, h - 1)];
+            const bg = [0, 1, 2].map(k => corners.reduce((s, p) => s + p[k], 0) / 4);
+            const tol = model === 'fast' ? 48 : 34;
+            let removed = 0;
+            for (let i = 0; i < d.length; i += 4) {
+                const dist = Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2]);
+                if (dist < tol) {
+                    d[i + 3] = 0;
+                    removed++;
+                }
+            }
+            g.putImageData(img, 0, 0);
+            doc.set(n, 'photoCutout', { model, removedRatio: Number((removed / (w * h)).toFixed(3)), appliedAt: Date.now() });
+            toast(`Remove BG (${model}) removed ${Math.round((removed / (w * h)) * 100)}% locally.`);
+            refresh();
+        } catch (err) {
+            toast(`Remove BG failed: ${err.message}`);
+        }
     });
     root.querySelector('[data-ph-select-subject]')?.addEventListener('click', () => {
         toast('Select subject ready — click canvas to refine.');
