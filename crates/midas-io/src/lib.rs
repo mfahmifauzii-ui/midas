@@ -2,10 +2,12 @@
 
 pub mod codegen;
 pub mod collab;
+pub mod dtcg_import;
 pub mod exporters;
 pub mod formats;
 pub mod importers;
 pub mod local_first;
+pub mod pdfx;
 pub mod prepress;
 pub mod raster;
 pub mod sniffer;
