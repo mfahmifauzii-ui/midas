@@ -29,9 +29,9 @@ Sumber lama: `audit-tahap7.md`, [prioritas-p0-p3.md](prioritas-p0-p3.md).
 
 - **Sisa penilaian review Audit Tahap 7:** Celah minor prop/export per komponen yang tidak memblokir parity.
 - **P2 / P3 tersisa:** Status rinci per komponen ada di [prioritas-p0-p3.md](prioritas-p0-p3.md) bagian 4.1a dan 6.1.
-- **Command Palette:** Ditunda (di luar Tahap 1–9).
+- **Command Palette:** Versi dasar (`⌘K`, 34 command) sudah ada di Studio; ekspansi ke 200+ command (Recent, synonyms, `KeyScope`) ada di Fase 1 [bleed-parity-plan.md](bleed-parity-plan.md).
 - **Komponen Modula khusus tanpa padanan antd:** Filter Bar, Profile, Section Header, Page Header, Goal Card, Leaderboard, Cell Value, Chart tetap dipertahankan dan disusun dari komponen antd.
-- **Di luar scope:** QRCode, Watermark, dan **Local Styles** (secara eksplisit tidak dimasukkan ke Midas; gunakan Variables & Behavior Engine).
+- **Di luar scope:** QRCode, Watermark, **Local Styles** (gunakan Variables & Behavior Engine), dan **format `.bleed`** (Midas tetap menggunakan `.midas`).
 
 ## 4. Kolaborasi Realtime (Tahap 1 Gerbang)
 

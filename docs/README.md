@@ -8,7 +8,8 @@ Dokumen dikelompokkan menurut status. Kalau ada yang bertentangan dengan kode, k
 
 | Dokumen | Isi |
 |---|---|
-| [midas-v2-plan.md](midas-v2-plan.md) | **Master Plan aktif (2027-01-01):** migrasi Full Rust + WebGPU (fallback WebGL2), fitur desain/photo/shader/tools ala Bleed (**tanpa Local Styles**), MCP ala Bleed, interoperabilitas, dan panel `egui`. |
+| [bleed-parity-plan.md](bleed-parity-plan.md) | **Plan paritas aktif (2027-01-02):** breakdown lengkap fitur & UI `anomalyco/bleed` vs Midas, area keunggulan Midas yang dipertahankan, dan roadmap 8 fase (tetap `.midas`, tanpa Local Styles). |
+| [midas-v2-plan.md](midas-v2-plan.md) | **Master Plan V2 (2027-01-01):** migrasi Full Rust + WebGPU (fallback WebGL2), fitur desain/photo/shader/tools ala Bleed (**tanpa Local Styles**, tetap `.midas`), MCP ala Bleed, interoperabilitas, dan panel `egui`. |
 | [midas-history.md](midas-history.md) | Arsip terkompilasi seluruh milestone, tahap komponen antd, optimasi performa, spike kolaborasi, dan fase awal Rust yang sudah selesai. |
 | [midas-backlog.md](midas-backlog.md) | Sisa item belum selesai / ditunda di luar atau melengkapi V2 Plan (Prototype/Appearance, Slots/List pattern, P2/P3 minor, Kolaborasi Tahap 1). |
 

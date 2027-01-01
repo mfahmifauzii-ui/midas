@@ -1,7 +1,10 @@
 # Midas V2 Master Plan — Full Rust, Fitur Desain Bleed, MCP & Tools
 
-Tanggal: **2027-01-01**. Dokumen ini adalah rencana induk tunggal untuk membawa Midas dari arsitektur JS+WASM sebagian menjadi **engine kreatif dan design-system full Rust** dengan kecepatan kelas **Bleed**, fitur desain/photo/shader/tools setara **Bleed** (**tanpa Local Styles**), dan sistem **MCP ala Bleed**.
+Tanggal: **2027-01-01** (status diperbarui **2027-01-02**). Dokumen ini adalah rencana induk untuk membawa Midas menjadi **engine kreatif dan design-system full Rust** dengan kecepatan kelas **Bleed**, fitur desain/photo/shader/tools setara **Bleed** (**tanpa Local Styles** dan **tetap memakai format `.midas`, bukan `.bleed`**), dan sistem **MCP ala Bleed**.
 
+> **Status per 2027-01-02:** Kerangka awal seluruh crate Rust (`midas-core`, `midas-render`, `midas-tools`, `midas-io`, `midas-mcp`, `midas-app`, `midas-cli`) dan penyatuan shell UI Studio ala Bleed (`7532153f`) sudah selesai dibangun. Untuk breakdown audit penuh `anomalyco/bleed` vs Midas saat ini dan roadmap penutupan gap per fase, lihat **[bleed-parity-plan.md](bleed-parity-plan.md)**.
+
+- Rencana paritas penuh Bleed vs Midas (aktif): [bleed-parity-plan.md](bleed-parity-plan.md)
 - Riwayat milestone yang sudah selesai: [midas-history.md](midas-history.md)
 - Backlog komponen/prototype di luar rencana arsitektur ini: [midas-backlog.md](midas-backlog.md)
 - Sumber kebenaran perilaku Behavior Engine: [behavior-spec.md](behavior-spec.md)
