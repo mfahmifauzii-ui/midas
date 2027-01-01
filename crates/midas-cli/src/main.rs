@@ -81,6 +81,37 @@ fn base64url_encode(data: &[u8]) -> String {
     out
 }
 
+fn run_stats(file: PathBuf) -> Result<(), String> {
+    let doc = load_doc(&file)?;
+    let pages_slice = doc.pages.as_deref().unwrap_or(&[]);
+    let pages = pages_slice.len();
+    let nodes: usize = pages_slice.iter().map(|p| p.nodes.as_deref().unwrap_or(&[]).len()).sum();
+    let size = std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0);
+    let report = serde_json::json!({
+        "file": file.display().to_string(),
+        "bytes": size,
+        "pages": pages,
+        "nodes": nodes,
+        "lintRules": full_rule_catalog().len(),
+    });
+    println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+    Ok(())
+}
+
+fn run_healthcheck() -> Result<(), String> {
+    let report = serde_json::json!({
+        "status": "ok",
+        "format": ".midas",
+        "mcpProtocol": midas_mcp::MCP_PROTOCOL_VERSION,
+        "mcpTools": midas_mcp::mcp_tool_registry().len(),
+        "lintRules": full_rule_catalog().len(),
+        "layerStyles": midas_render::layer_styles::ALL_LAYER_STYLES.len(),
+        "shaders": midas_render::BUILTIN_SHADERS.len(),
+    });
+    println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+    Ok(())
+}
+
 fn run_share(file: PathBuf) -> Result<(), String> {
     let raw = std::fs::read(&file).map_err(|e| format!("failed to read '{}': {e}", file.display()))?;
     if raw.len() > 128 * 1024 {
@@ -280,6 +311,11 @@ fn main() {
         Some("lint") => match file {
             Some(f) => run_lint(f),
             _ => Err(format!("lint requires --file <design.midas>\n{}", usage())),
+        },
+        Some("healthcheck") => run_healthcheck(),
+        Some("stats") => match file {
+            Some(f) => run_stats(f),
+            _ => Err(format!("stats requires --file <design.midas>\n{}", usage())),
         },
         Some("share") => match file {
             Some(f) => run_share(f),

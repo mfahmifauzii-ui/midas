@@ -249,9 +249,108 @@ pub fn mcp_tool_registry() -> Vec<McpToolSpec> {
                 "required": ["page_id", "text"]
             }),
         },
+        // --- Parity tools (Lint, A11y, Prepress, Tokens, Vector FX, Photo Color, Typography) ---
+        McpToolSpec {
+            name: "list_lint_rules",
+            category: "lint",
+            access: AccessLevel::Read,
+            description: "Return the full 160-rule deterministic agent lint catalog (R001-R160).",
+            input_schema: json!({ "type": "object", "properties": {} }),
+        },
+        McpToolSpec {
+            name: "check_apca_contrast",
+            category: "a11y",
+            access: AccessLevel::Read,
+            description: "Compute signed APCA Lc perceptual contrast between foreground and background RGB.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "text_rgb": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+                    "bg_rgb": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+                },
+                "required": ["text_rgb", "bg_rgb"]
+            }),
+        },
+        McpToolSpec {
+            name: "simulate_cvd",
+            category: "a11y",
+            access: AccessLevel::Read,
+            description: "Simulate protanopia, deuteranopia, or tritanopia color vision deficiency.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "rgb": { "type": "array", "items": { "type": "number" } },
+                    "kind": { "type": "string", "enum": ["protanopia", "deuteranopia", "tritanopia"] }
+                },
+                "required": ["rgb", "kind"]
+            }),
+        },
+        McpToolSpec {
+            name: "compute_css_grid",
+            category: "layout",
+            access: AccessLevel::Read,
+            description: "Resolve CSS Grid Fixed/Fr/Auto/MinMax track sizes for a frame.",
+            input_schema: json!({ "type": "object", "properties": { "tracks": { "type": "array" }, "container_px": { "type": "number" } } }),
+        },
+        McpToolSpec {
+            name: "evaluate_prepress",
+            category: "prepress",
+            access: AccessLevel::Read,
+            description: "Validate MediaBox >= BleedBox >= TrimBox and Total Area Coverage (TAC <= 300%).",
+            input_schema: json!({ "type": "object", "properties": { "width_pt": { "type": "number" }, "height_pt": { "type": "number" }, "bleed_pt": { "type": "number" } } }),
+        },
+        McpToolSpec {
+            name: "export_pdfx4",
+            category: "prepress",
+            access: AccessLevel::Read,
+            description: "Emit a PDF/X-4 document with Trim/Bleed/Media boxes and CMYK OutputIntent.",
+            input_schema: json!({ "type": "object", "properties": { "title": { "type": "string" } } }),
+        },
+        McpToolSpec {
+            name: "import_dtcg_tokens",
+            category: "variables",
+            access: AccessLevel::Edit,
+            description: "Import W3C DTCG JSON design tokens into Midas variables (color/number/string/duration).",
+            input_schema: json!({ "type": "object", "properties": { "json": { "type": "string" } }, "required": ["json"] }),
+        },
+        McpToolSpec {
+            name: "list_layer_styles",
+            category: "photo",
+            access: AccessLevel::Read,
+            description: "List the 10 supported non-destructive photo layer styles.",
+            input_schema: json!({ "type": "object", "properties": {} }),
+        },
+        McpToolSpec {
+            name: "convert_color_mode",
+            category: "photo",
+            access: AccessLevel::Read,
+            description: "Convert normalized RGB to CMYK, HSB, or Rec.709 Grayscale.",
+            input_schema: json!({ "type": "object", "properties": { "rgb": { "type": "array" }, "target": { "type": "string" } } }),
+        },
+        McpToolSpec {
+            name: "hyphenate_word",
+            category: "typography",
+            access: AccessLevel::Read,
+            description: "Compute syllable-safe soft hyphen break offsets for a word.",
+            input_schema: json!({ "type": "object", "properties": { "word": { "type": "string" } }, "required": ["word"] }),
+        },
     ]
 }
 
 pub fn find_tool(name: &str) -> Option<McpToolSpec> {
     mcp_tool_registry().into_iter().find(|t| t.name == name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn registry_has_unique_tool_names_and_at_least_25_tools() {
+        let reg = mcp_tool_registry();
+        assert!(reg.len() >= 25, "expected >=25 tools, got {}", reg.len());
+        let unique: BTreeSet<&str> = reg.iter().map(|t| t.name).collect();
+        assert_eq!(unique.len(), reg.len(), "duplicate MCP tool name found");
+    }
 }
