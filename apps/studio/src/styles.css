@@ -3965,21 +3965,7 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
     align-items: center;
 }
 .topbar .file-breadcrumb {
-    margin-right: auto;
-    padding: 0 10px;
-    border-radius: 8px;
-    background: var(--surface-glass);
-    border: 1px solid var(--surface-glass-border);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    gap: 6px;
-    max-width: min(36vw, 320px);
-    overflow: hidden;
-    white-space: nowrap;
-}
-.topbar .file-breadcrumb #file-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none;
 }
 
 /* Main workspace grid (no !important so left-hidden / panels-hidden / full-toolkit work) */
@@ -3992,6 +3978,15 @@ body.left-hidden .workspace {
 }
 body.panels-hidden .workspace {
     grid-template-columns: 0 0 minmax(0, 1fr) 0;
+}
+body.left-hidden .topbar .brand-section,
+body.panels-hidden .topbar .brand-section,
+body.panels-hidden .topbar .top-actions {
+    background: var(--surface-glass);
+    border: 1px solid var(--surface-glass-border);
+    border-radius: 9px;
+    padding: 0 8px;
+    box-shadow: var(--shadow);
 }
 
 .left-rail {
@@ -4126,7 +4121,7 @@ body.panels-hidden .workspace {
     padding: 8px 10px;
 }
 
-/* Floating bottom toolbar + mode switcher + zoom pill (zero overlap at 1280px) */
+/* Floating bottom toolbar + mode switcher + zoom pill (overflow visible so flyouts never clip) */
 .floating-toolbar {
     position: absolute;
     bottom: 14px;
@@ -4137,18 +4132,13 @@ body.panels-hidden .workspace {
     align-items: center;
     gap: 2px;
     padding: 5px 6px;
-    max-width: calc(100% - 126px);
-    overflow-x: auto;
-    scrollbar-width: none;
+    overflow: visible;
     border-radius: 12px;
     border: 1px solid var(--surface-glass-border);
     background: var(--surface-glass);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     box-shadow: var(--shadow);
-}
-.floating-toolbar::-webkit-scrollbar {
-    display: none;
 }
 .floating-toolbar .tool {
     width: 30px;
@@ -4163,10 +4153,32 @@ body.panels-hidden .workspace {
 }
 .floating-toolbar[data-mode="photo"] {
     gap: 1px;
+    padding: 4px 5px;
+    height: 42px;
 }
-.floating-toolbar[data-mode="photo"] .tool[data-photo-tool] {
-    width: 28px;
-    height: 28px;
+.floating-toolbar[data-mode="photo"] .tool {
+    width: 25px;
+    height: 25px;
+    border-radius: 6px;
+}
+.floating-toolbar[data-mode="photo"] .tool svg {
+    width: 15px;
+    height: 15px;
+}
+.floating-toolbar[data-mode="photo"] .tool-caret {
+    width: 11px;
+    height: 25px;
+}
+.floating-toolbar[data-mode="photo"] .toolbar-divider {
+    margin: 0 3px;
+}
+.floating-toolbar[data-mode="photo"] .mode-btn {
+    width: 24px;
+    height: 24px;
+}
+.floating-toolbar[data-mode="photo"] .mode-btn svg {
+    width: 14px;
+    height: 14px;
 }
 
 .tool-group {
@@ -4606,6 +4618,14 @@ html[data-workspace-toolkit="full"] .topbar {
     .right-panel.is-open,
     html[data-drawer="right"] .right-panel {
         transform: translateX(0);
+    }
+    .topbar .brand-section,
+    .topbar .top-actions {
+        background: var(--surface-glass);
+        border: 1px solid var(--surface-glass-border);
+        border-radius: 9px;
+        padding: 0 8px;
+        box-shadow: var(--shadow);
     }
     .topbar .file-breadcrumb {
         display: none;
