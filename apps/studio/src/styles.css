@@ -4110,3 +4110,376 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
     width: 28px;
     height: 28px;
 }
+
+/* =========================================================================
+   Bleed UI Unification (keeps bottom-right zoom pill & Midas blue #1677ff)
+   ========================================================================= */
+
+/* Full-height canvas: topbar floats transparently over left & right sidebars only */
+.topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 48px;
+    background: transparent !important;
+    border-bottom: none !important;
+    pointer-events: none;
+    z-index: 40;
+    padding: 0 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.topbar .brand-section,
+.topbar .top-actions {
+    pointer-events: auto;
+    height: 48px;
+    display: flex;
+    align-items: center;
+}
+.topbar .file-breadcrumb {
+    display: none !important;
+}
+.workspace {
+    height: 100dvh !important;
+    grid-template-columns: 56px var(--left) minmax(0, 1fr) var(--right) !important;
+}
+.left-rail {
+    width: 56px !important;
+    padding-top: 56px !important;
+    background: #141416 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    gap: 4px !important;
+}
+.left-rail .rail-btn {
+    width: 46px !important;
+    height: 46px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    border-radius: 8px !important;
+    color: rgba(255, 255, 255, 0.58) !important;
+    padding: 4px 0 !important;
+}
+.left-rail .rail-btn .rail-ico svg {
+    width: 17px;
+    height: 17px;
+}
+.left-rail .rail-btn .rail-lbl {
+    font-size: 9.5px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.01em;
+}
+.left-rail .rail-btn:hover {
+    color: rgba(255, 255, 255, 0.9) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+}
+.left-rail .rail-btn.active {
+    color: #4096ff !important;
+    background: rgba(22, 119, 255, 0.14) !important;
+}
+
+.left-panel {
+    background: #141416 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding-top: 48px !important;
+}
+.right-panel {
+    background: #141416 !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding-top: 48px !important;
+}
+
+/* Unified Bleed surfaces across Design, Behavior, and Prototype tabs */
+.inspector-tabs {
+    height: 36px !important;
+    padding: 0 12px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    gap: 4px !important;
+}
+.inspector-tabs button[data-inspector-tab] {
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    padding: 4px 9px !important;
+    border-radius: 6px !important;
+    color: rgba(255, 255, 255, 0.56) !important;
+}
+.inspector-tabs button[data-inspector-tab].active {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+.inspector-tabs button[data-inspector-tab].active::after {
+    display: none !important;
+}
+.inspector-section {
+    padding: 12px 14px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+.section-heading {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: rgba(255, 255, 255, 0.88) !important;
+    letter-spacing: 0.01em !important;
+    margin-bottom: 8px !important;
+}
+.cmp-input,
+.prop-input,
+.field-input,
+.inspector-section input[type="text"],
+.inspector-section input[type="number"],
+.inspector-section select {
+    background: #1e1e22 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 6px !important;
+    font-size: 11.5px !important;
+}
+.cmp-btn {
+    background: #1e1e22 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 6px !important;
+    font-size: 11.5px !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+.cmp-btn:hover {
+    background: #28282d !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Behavior & Prototype panels — Bleed card rhythm */
+.bh-card,
+.proto-card,
+.interaction-row {
+    background: #1b1b1f !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 8px !important;
+    padding: 8px 10px !important;
+}
+
+/* Floating Photo Contextual Top Bar */
+.photo-top-bar {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 10px;
+    background: rgba(20, 20, 22, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+    z-index: 25;
+}
+.photo-top-bar.hidden {
+    display: none !important;
+}
+.ptb-btn {
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+.ptb-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+}
+.ptb-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 0 4px;
+}
+
+/* Photo Inspector upgrades */
+.ph-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.55);
+    margin: 4px 0 6px;
+}
+.ph-stats b {
+    color: rgba(255, 255, 255, 0.9);
+    font-weight: 600;
+}
+.ph-seg {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    padding: 2px;
+    border-radius: 7px;
+    background: #1b1b1f;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ph-seg-btn {
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 4px 0;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.ph-seg-btn.active {
+    background: rgba(22, 119, 255, 0.18);
+    color: #4096ff;
+}
+.ph-grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+.ph-auto-label {
+    margin-top: 6px;
+    margin-bottom: 4px;
+}
+.ph-auto-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+.ph-auto-row .cmp-btn {
+    padding: 4px 2px;
+    font-size: 10.5px !important;
+}
+
+/* Code / Inspect mode tabs + box model */
+.code-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-bottom: 8px;
+}
+.code-tab-btn {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #1b1b1f;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 4px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.code-tab-btn.active {
+    border-color: rgba(22, 119, 255, 0.6);
+    background: rgba(22, 119, 255, 0.16);
+    color: #4096ff;
+}
+.code-block {
+    margin: 0;
+    padding: 10px;
+    max-height: 280px;
+    overflow: auto;
+    border-radius: 8px;
+    background: #0f0f12;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #d4e4ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.box-model {
+    margin-top: 4px;
+}
+.bm-border {
+    display: grid;
+    grid-template-columns: 18px 1fr 18px;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 6px;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px dashed rgba(251, 191, 36, 0.35);
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.72);
+}
+.bm-pad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 5px;
+    background: rgba(22, 119, 255, 0.09);
+    border: 1px dashed rgba(22, 119, 255, 0.4);
+}
+.bm-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 18px 1fr 18px;
+    align-items: center;
+    gap: 4px;
+}
+.bm-core {
+    padding: 10px 6px;
+    border-radius: 4px;
+    background: #1a1a1f;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #ffffff;
+}
+.bm-val {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.88);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Agents (MCP) panel */
+.agents-panel {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.agents-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+}
+.agents-actions {
+    display: flex;
+    gap: 6px;
+}
+.agents-actions .wide-button {
+    flex: 1;
+}
+.agents-sep {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 4px 0;
+}
+.mcp-token-box {
+    background: #0f0f12;
+    border: 1px solid rgba(22, 119, 255, 0.35);
+    border-radius: 7px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.mcp-token-box code {
+    font-size: 10.5px;
+    color: #69b1ff;
+    word-break: break-all;
+}
+.agents-meta code {
+    color: #69b1ff;
+}

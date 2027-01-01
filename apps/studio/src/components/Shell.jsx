@@ -36,10 +36,26 @@ export function Topbar({ user }) {
 export function LeftRail() {
     return (
         <nav className="left-rail" aria-label="Sidebar">
-            <button className="rail-btn active" data-rail="design" title="Design" aria-label="Design" data-icon="layers"></button>
-            <button className="rail-btn" data-rail="assets" title="Components" aria-label="Components" data-icon="component"></button>
-            <button className="rail-btn" data-rail="variables" title="Variables" aria-label="Variables" data-icon="variable"></button>
-            <button className="rail-btn" data-rail="plugins" title="Plugins" aria-label="Plugins" data-icon="puzzle"></button>
+            <button className="rail-btn active" data-rail="design" title="File & Layers" aria-label="File">
+                <span className="rail-ico" data-icon="layers"></span>
+                <span className="rail-lbl">File</span>
+            </button>
+            <button className="rail-btn" data-rail="agents" title="AI Agents (MCP)" aria-label="Agents">
+                <span className="rail-ico" data-icon="sparkles"></span>
+                <span className="rail-lbl">Agents</span>
+            </button>
+            <button className="rail-btn" data-rail="assets" title="Assets & Components" aria-label="Assets">
+                <span className="rail-ico" data-icon="component"></span>
+                <span className="rail-lbl">Assets</span>
+            </button>
+            <button className="rail-btn" data-rail="variables" title="Variables" aria-label="Variables">
+                <span className="rail-ico" data-icon="variable"></span>
+                <span className="rail-lbl">Vars</span>
+            </button>
+            <button className="rail-btn" data-rail="plugins" title="Plugins" aria-label="Plugins">
+                <span className="rail-ico" data-icon="puzzle"></span>
+                <span className="rail-lbl">Tools</span>
+            </button>
         </nav>
     );
 }
@@ -78,6 +94,7 @@ export function LeftPanel() {
             <div className="layers-heading" id="layers-heading"><span id="tree-heading">Layers</span><span className="muted" id="layer-count"></span></div>
             <div id="layer-tree" className="layer-tree" role="tree" aria-label="Layers"></div>
             <div id="assets-panel" className="assets-panel hidden"></div>
+            <div id="agents-panel" className="assets-panel agents-panel hidden"></div>
             <div id="plugins-panel" className="assets-panel plugins-panel hidden"></div>
             <div className="left-footer">
                 <div className="engine-dot"></div>
@@ -146,6 +163,14 @@ export function CanvasArea() {
             <div className="canvas-topline hidden" aria-hidden="true">
                 <span className="canvas-crumb" id="canvas-page-name">Design exploration</span>
                 <button className="canvas-pill" id="canvas-status"><i></i><span>All changes saved to your workspace</span></button>
+            </div>
+            <div className="photo-top-bar hidden" id="photo-top-bar" role="toolbar" aria-label="Photo quick actions">
+                <button type="button" className="ptb-btn" data-ptb-action="remove-bg">Remove BG</button>
+                <button type="button" className="ptb-btn" data-ptb-action="select-subject">Select subject</button>
+                <span className="ptb-sep"></span>
+                <button type="button" className="ptb-btn" data-ptb-action="looks">Looks</button>
+                <button type="button" className="ptb-btn" data-ptb-action="crop">Crop</button>
+                <button type="button" className="ptb-btn" data-ptb-action="transform">Transform</button>
             </div>
             <div id="text-editor" contentEditable="plaintext-only" suppressContentEditableWarning className="text-editor hidden" role="textbox" aria-multiline="true" spellCheck="false"></div>
             <div className="canvas-footer hidden" aria-hidden="true">

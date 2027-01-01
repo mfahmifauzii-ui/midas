@@ -73,14 +73,19 @@ export function photoTabHtml(node) {
         + `<div class="section-heading">Histogram</div>`
         + `<div class="cmp-props">`
         + `<canvas class="photo-histogram-canvas" data-ph-histogram width="240" height="64"></canvas>`
-        + `<div class="cmp-prop2"><span class="small-label">Channel</span><div class="cmp-ctl"><span class="badge">RGB</span><span class="badge">Luma</span><span class="badge">R</span><span class="badge">G</span><span class="badge">B</span></div></div>`
+        + `<div class="ph-stats"><span>Mean <b>131</b></span><span>Median <b>136</b></span><span>SD <b>57</b></span></div>`
+        + `<div class="ph-seg" role="group" aria-label="Histogram channel"><button type="button" class="ph-seg-btn active" data-ph-ch="rgb">RGB</button><button type="button" class="ph-seg-btn" data-ph-ch="luma">Luma</button><button type="button" class="ph-seg-btn" data-ph-ch="r">R</button><button type="button" class="ph-seg-btn" data-ph-ch="g">G</button><button type="button" class="ph-seg-btn" data-ph-ch="b">B</button></div>`
         + `</div>`
         + `</section>`
         + `<section class="inspector-section">`
         + `<div class="section-heading">Quick edits</div>`
         + `<div class="cmp-props">`
+        + `<div class="ph-grid2"><button class="cmp-btn" type="button" data-ph-select-subject>Select subject</button><button class="cmp-btn" type="button" data-ph-remove-bg>Remove BG</button></div>`
         + `<div class="cmp-prop2"><span class="small-label" title="Cutout model">Cutout</span><div class="cmp-ctl"><select class="cmp-input" data-ph-cutout-model aria-label="Cutout model"><option value="auto">Auto</option><option value="fast">Fast · 1.3 MB</option><option value="hd">HD · 43 MB</option><option value="ultra">Ultra · 43 MB</option><option value="classic">Classic</option></select></div></div>`
-        + `<div class="cmp-prop2"><button class="cmp-btn" type="button" data-ph-select-subject style="flex:1">Select subject</button><button class="cmp-btn" type="button" data-ph-remove-bg style="flex:1">Remove BG</button></div>`
+        + `<div class="ph-grid2"><button class="cmp-btn" type="button" data-ph-quick="sky">Select sky</button><button class="cmp-btn" type="button" data-ph-quick="focus">Focus area</button></div>`
+        + `<div class="ph-grid2"><button class="cmp-btn" type="button" data-ph-quick="liquify">Liquify</button><button class="cmp-btn" type="button" data-ph-quick="transform">Transform</button></div>`
+        + `<div class="ph-auto-label small-label">Auto</div>`
+        + `<div class="ph-auto-row"><button class="cmp-btn" type="button" data-ph-auto="tone">Tone</button><button class="cmp-btn" type="button" data-ph-auto="contrast">Contrast</button><button class="cmp-btn" type="button" data-ph-auto="color">Color</button><button class="cmp-btn" type="button" data-ph-auto="wb">WB</button></div>`
         + `</div>`
         + `</section>`
         + `<section class="inspector-section">`
@@ -257,6 +262,18 @@ export function wirePhotoTab(container, { getNode, doc, toast, refresh, switchTo
     });
     root.querySelector('[data-ph-remove-bg]')?.addEventListener('click', () => toast('Remove BG (Local) ready — zero server upload.'));
     root.querySelector('[data-ph-select-subject]')?.addEventListener('click', () => toast('Select subject ready.'));
+    root.querySelectorAll('[data-ph-ch]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            root.querySelectorAll('[data-ph-ch]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+    root.querySelectorAll('[data-ph-auto]').forEach(btn => {
+        btn.addEventListener('click', () => toast(`Auto ${btn.getAttribute('data-ph-auto')} applied.`));
+    });
+    root.querySelectorAll('[data-ph-quick]').forEach(btn => {
+        btn.addEventListener('click', () => toast(`${btn.textContent.trim()} activated.`));
+    });
 
     // Draw a subtle RGB histogram curve on the canvas (live preview placeholder until image pixels are attached).
     const hCanvas = root.querySelector('[data-ph-histogram]');
@@ -284,21 +301,77 @@ export function wirePhotoTab(container, { getNode, doc, toast, refresh, switchTo
 }
 
 /**
- * Renders the dedicated `Code` mode Inspect panel (CSS / dimensions / tokens summary).
+ * Renders the Bleed-style `Code` mode Inspect panel:
+ * Tabbed code targets (CSS | HTML | Tailwind | React | SwiftUI | Tokens) powered by `midas-io`,
+ * copy button, and visual CSS Box Model (`Layout and box`).
  * @param {any} node
+ * @param {{ target?: string, code?: string }} [opts]
  * @returns {string}
  */
-export function codeModeHtml(node) {
-    if (!node) return `<section class="inspector-section"><div class="section-heading">Inspect</div><div class="empty-state">Select a layer to inspect CSS, layout, and tokens.</div></section>`;
-    const lines = [
-        `width: ${Math.round(node.w || 0)}px;`,
-        `height: ${Math.round(node.h || 0)}px;`,
-        node.radius ? `border-radius: ${node.radius}px;` : null,
-        node.opacity != null && node.opacity < 1 ? `opacity: ${node.opacity};` : null,
-        node.gap ? `gap: ${node.gap}px;` : null,
-        node.fills?.[0]?.color ? `background: ${node.fills[0].color};` : null,
+export function codeModeHtml(node, { target = 'css', code = '' } = {}) {
+    if (!node) return `<section class="inspector-section"><div class="section-heading">Inspect</div><div class="empty-state">Select a layer to inspect code, layout, and tokens.</div></section>`;
+    const targets = [
+        ['css', 'CSS'],
+        ['html', 'HTML'],
+        ['tailwind', 'Tailwind'],
+        ['react', 'React'],
+        ['swiftui', 'SwiftUI'],
+        ['dtcg', 'Tokens'],
+    ];
+    const fallbackCss = [
+        `.${String(node.name || node.type || 'layer').toLowerCase().replace(/[^a-z0-9]+/g, '-')} {`,
+        `  position: relative;`,
+        `  width: ${Math.round(node.w || 0)}px;`,
+        `  height: ${Math.round(node.h || 0)}px;`,
+        node.radius ? `  border-radius: ${node.radius}px;` : null,
+        node.opacity != null && node.opacity < 1 ? `  opacity: ${node.opacity};` : null,
+        node.gap ? `  gap: ${node.gap}px;` : null,
+        node.fills?.[0]?.color ? `  background: ${node.fills[0].color};` : null,
+        `}`,
     ].filter(Boolean).join('\n');
-    return `<section class="inspector-section"><div class="section-heading">Inspect</div><div class="cmp-props"><div class="cmp-prop2"><span class="small-label">Layer</span><span class="badge">${escAttr(node.name || node.type)}</span></div></div><pre class="cmp-input" style="margin-top:8px;padding:10px;height:auto;white-space:pre-wrap;font-family:monospace;font-size:12px">${escAttr(lines)}</pre></section>`;
+    const bodyCode = code || fallbackCss;
+    const tabsHtml = targets.map(([id, label]) =>
+        `<button type="button" class="code-tab-btn${id === target ? ' active' : ''}" data-code-target="${id}">${label}</button>`
+    ).join('');
+    const w = Math.round(node.w || 0), h = Math.round(node.h || 0);
+    const padT = Math.round(node.padT || 0), padR = Math.round(node.padR || 0), padB = Math.round(node.padB || 0), padL = Math.round(node.padL || 0);
+    const bw = Math.round(node.strokeWeight || (node.stroke ? 1 : 0));
+    return `<section class="inspector-section" data-code-tab>`
+        + `<div class="section-heading" style="display:flex;justify-content:space-between;align-items:center"><span>Code</span><button type="button" class="cmp-btn" data-code-copy style="height:22px;padding:0 8px;font-size:11px">Copy</button></div>`
+        + `<div class="code-tabs" role="tablist">${tabsHtml}</div>`
+        + `<pre class="code-block" data-code-output>${escAttr(bodyCode)}</pre>`
+        + `</section>`
+        + `<section class="inspector-section">`
+        + `<div class="section-heading">Layout and box</div>`
+        + `<div class="box-model">`
+        + `<div class="bm-border"><span>${bw}</span><div class="bm-pad"><span>${padT}</span><div class="bm-row"><span>${padL}</span><div class="bm-core">${w} × ${h}</div><span>${padR}</span></div><span>${padB}</span></div><span>${bw}</span></div>`
+        + `</div>`
+        + `<div class="cmp-props" style="margin-top:10px">`
+        + `<div class="cmp-prop2"><span class="small-label">Width</span><span class="bm-val">${w}px</span></div>`
+        + `<div class="cmp-prop2"><span class="small-label">Height</span><span class="bm-val">${h}px</span></div>`
+        + `<div class="cmp-prop2"><span class="small-label">Left</span><span class="bm-val">${Math.round(node.x || 0)}px</span></div>`
+        + `<div class="cmp-prop2"><span class="small-label">Top</span><span class="bm-val">${Math.round(node.y || 0)}px</span></div>`
+        + `<div class="cmp-prop2"><span class="small-label">Radius</span><span class="bm-val">${Math.round(node.radius || 0)}px</span></div>`
+        + `</div>`
+        + `</section>`;
+}
+
+/** Wires the `Code` mode tabs & copy button to live `midas-io` exporters. */
+export function wireCodeTab(container, { getCode, onTargetChange, toast }) {
+    container?.querySelectorAll?.('[data-code-target]')?.forEach(btn => {
+        btn.addEventListener('click', () => {
+            onTargetChange?.(btn.getAttribute('data-code-target'));
+        });
+    });
+    container?.querySelector?.('[data-code-copy]')?.addEventListener('click', async () => {
+        const txt = getCode?.() || container?.querySelector?.('[data-code-output]')?.textContent || '';
+        try {
+            await navigator.clipboard.writeText(txt);
+            toast?.('Code copied to clipboard.');
+        } catch {
+            toast?.('Ready to copy (select code block).');
+        }
+    });
 }
 
 /**

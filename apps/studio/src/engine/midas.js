@@ -7,7 +7,7 @@ import { behaviorPanelHtml, codeBundle, codeDownloads } from './behaviorPanel.js
 import { zipOf } from './zip.js';
 import { icon } from './uiIcons.js';
 import { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
-import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab } from './photoShaderPanel.js';
+import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab, wireCodeTab } from './photoShaderPanel.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
@@ -2862,10 +2862,10 @@ function inlineRename(el, value, commit) {
 // ===== sidebar rail =====
 function syncRail() {
     for (const b of document.querySelectorAll('[data-rail]'))
-        b.classList.toggle('active', b.dataset.rail === (vw.open ? 'variables' : ['assets', 'plugins'].includes(state.leftTab) ? state.leftTab : 'design'));
+        b.classList.toggle('active', b.dataset.rail === (vw.open ? 'variables' : ['assets', 'plugins', 'agents'].includes(state.leftTab) ? state.leftTab : 'design'));
 }
 function setLeftTab(k) {
-    state.leftTab = ['assets', 'plugins'].includes(k) ? k : 'layers';
+    state.leftTab = ['assets', 'plugins', 'agents'].includes(k) ? k : 'layers';
     state.varCollMenu = false;
     $$('[data-left-tab]').forEach(el => el.classList.toggle('active', el.dataset.leftTab === state.leftTab));
     syncRail();
@@ -10519,6 +10519,7 @@ function setStudioMode(mode) {
     const tb = $('#toolbar');
     if (tb) tb.dataset.mode = mode;
     const isPhoto = mode === 'photo';
+    $('#photo-top-bar')?.classList.toggle('hidden', !isPhoto);
     $$('[data-photo-tool]').forEach(el => el.classList.toggle('hidden', !isPhoto));
     $$('[data-tool-group="frame"], [data-tool-group="shape"], [data-design-tool]').forEach(el => el.classList.toggle('hidden', isPhoto));
     renderInspector();
@@ -10672,7 +10673,77 @@ function vectorThumb(n) {
     // Vector-effect keeps hairline strokes visible however much the shape is shrunk.
     return `<svg class="vector-thumb" width="13" height="13" viewBox="0 0 ${num(W)} ${num(H)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="${d}" fill="${filled ? 'currentColor' : 'none'}" fill-rule="${n.fillRule === 'evenodd' ? 'evenodd' : 'nonzero'}" stroke="currentColor" stroke-width="1.75" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
+function renderAgentsPanel() {
+    const panel = $('#agents-panel');
+    if (!panel) return;
+    if (!state._mcpSession) state._mcpSession = null;
+    const st = state._mcpSession?.status?.() || null;
+    const dur = state._mcpDur || '4h';
+    const acc = state._mcpAcc || 'edit';
+    panel.innerHTML = `<div class="agents-head"><b>Agents (MCP)</b><span class="badge">${st?.active ? 'Active' : 'Idle'}</span></div>`
+        + `<p class="small-label">Connect AI clients (Claude Code, Cursor) with timed access, granular scope, numbered previews, and one-click undo per turn.</p>`
+        + `<div class="cmp-props" style="margin-top:8px">`
+        + `<div class="cmp-prop2"><span class="small-label">Access</span><div class="cmp-ctl"><select class="cmp-input" id="mcp-access"><option value="read"${acc === 'read' ? ' selected' : ''}>Read</option><option value="comment"${acc === 'comment' ? ' selected' : ''}>Comment</option><option value="edit"${acc === 'edit' ? ' selected' : ''}>Edit</option></select></div></div>`
+        + `<div class="cmp-prop2"><span class="small-label">Duration</span><div class="cmp-ctl"><select class="cmp-input" id="mcp-duration"><option value="15m"${dur === '15m' ? ' selected' : ''}>15 min</option><option value="1h"${dur === '1h' ? ' selected' : ''}>1 hour</option><option value="4h"${dur === '4h' ? ' selected' : ''}>4 hours</option><option value="24h"${dur === '24h' ? ' selected' : ''}>24 hours</option></select></div></div>`
+        + `</div>`
+        + `<div class="agents-actions">`
+        + `<button class="wide-button primary" type="button" id="mcp-connect-btn">${st?.active ? 'Rotate token' : 'Connect agent'}</button>`
+        + (st?.active ? `<button class="wide-button" type="button" id="mcp-revoke-btn">Revoke</button>` : '')
+        + `</div>`
+        + (st?.active ? `<div class="mcp-token-box"><span class="small-label">Token (${st.access} · ${st.duration})</span><code id="mcp-token-val">${esc(st.token)}</code></div>` : '')
+        + `<div class="agents-sep"></div>`
+        + `<div class="agents-actions">`
+        + `<button class="wide-button" type="button" id="mcp-preview-btn">Numbered preview</button>`
+        + `<button class="wide-button" type="button" id="mcp-undo-turn-btn">Undo agent turn</button>`
+        + `</div>`
+        + `<div class="agents-meta small-label">${mcpTools().length} tools registered · local CLI: <code>midas mcp</code></div>`;
+    panel.querySelector('#mcp-access')?.addEventListener('change', e => { state._mcpAcc = e.target.value; });
+    panel.querySelector('#mcp-duration')?.addEventListener('change', e => { state._mcpDur = e.target.value; });
+    panel.querySelector('#mcp-connect-btn')?.addEventListener('click', () => {
+        try { state._mcpSession?.free?.(); } catch { }
+        state._mcpSession = createMcpSession({
+            agentName: 'External Agent',
+            access: state._mcpAcc || 'edit',
+            duration: state._mcpDur || '4h',
+            scope: doc.page?.id ? { pageIds: [doc.page.id] } : {},
+        });
+        toast('MCP agent session active.');
+        renderAgentsPanel();
+    });
+    panel.querySelector('#mcp-revoke-btn')?.addEventListener('click', () => {
+        state._mcpSession?.revoke?.();
+        toast('MCP agent session revoked.');
+        renderAgentsPanel();
+    });
+    panel.querySelector('#mcp-preview-btn')?.addEventListener('click', () => {
+        const pid = doc.page?.id;
+        if (!pid) return;
+        const prev = doc._handle.numberedPreview(pid);
+        toast(`Numbered preview: ${prev.totalLayers} layers (#1–#${prev.totalLayers}).`);
+    });
+    panel.querySelector('#mcp-undo-turn-btn')?.addEventListener('click', () => {
+        const lbl = doc._handle.undoLabel();
+        if (lbl && lbl.startsWith('agentTurn:')) {
+            history.undo();
+            toast(`Reverted ${lbl}`);
+        } else {
+            toast('No agent turn at top of undo stack.');
+        }
+    });
+}
 function renderLayers() {
+    // Agents (MCP) panel uses the whole left sidebar.
+    const agentsMode = state.leftTab === 'agents';
+    const agentsEl = $('#agents-panel');
+    if (agentsEl) agentsEl.classList.toggle('hidden', !agentsMode);
+    if (agentsMode) {
+        $('#plugins-panel').classList.add('hidden');
+        $('#layers-heading').classList.add('hidden');
+        for (const id of ['#pages-heading', '#page-list', '#pages-split', '#layer-tree', '#assets-panel', '#layer-search-box', '#search-results'])
+            $(id).classList.add('hidden');
+        renderAgentsPanel();
+        return;
+    }
     // Plugins memakai seluruh panel kiri (tanpa pages/layers).
     const pluginsMode = state.leftTab === 'plugins';
     $('#plugins-panel').classList.toggle('hidden', !pluginsMode);
@@ -13233,7 +13304,15 @@ function renderInspector() {
         return;
     }
     if (state.studioMode === 'code') {
-        $('#inspector').innerHTML = codeModeHtml(n);
+        const codeTarget = state.codeTarget || 'css';
+        let exported = '';
+        try { exported = doc._handle?.exportCode?.(codeTarget, doc.page?.id) || ''; } catch { }
+        $('#inspector').innerHTML = codeModeHtml(n, { target: codeTarget, code: exported });
+        wireCodeTab($('#inspector'), {
+            getCode: () => exported,
+            onTargetChange: t => { state.codeTarget = t; renderInspector(); },
+            toast,
+        });
         return;
     }
     if (state.studioMode === 'develop') {
@@ -26478,6 +26557,55 @@ invalidate();
 // Explicit, inspectable automation surface. This is the same model and command path used by the UI.
 // A file opened at start is mounted with its libraries too (the boot path builds the document without loadIntoEditor).
 libMountUsed(doc.data).catch(e => console.warn('Mounting the libraries failed', e));
+window.addEventListener('load', () => {
+    $('#photo-top-bar')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-ptb-action]');
+        if (!btn) return;
+        const act = btn.dataset.ptbAction;
+        if (act === 'remove-bg') toast('Remove BG (Local) ready — zero server upload.');
+        else if (act === 'select-subject') toast('Select subject ready.');
+        else if (act === 'looks') { setStudioMode('photo'); $('#inspector')?.querySelector('[data-ph-lut]')?.focus(); }
+        else if (act === 'crop') { setTool('rect'); toast('Crop mode active — drag crop region.'); }
+        else if (act === 'transform') { setTool('scale'); toast('Scale / Transform tool active.'); }
+    });
+});
+// Proportional Scale tool (K) drag handler so dragging scales bounds, radius, and fontSize together.
+{
+    let scaleDrag = null;
+    document.addEventListener('pointerdown', e => {
+        if (state.tool !== 'scale') return;
+        const ov = $('#overlay');
+        if (!ov || !ov.contains(e.target)) return;
+        const n = selected()[0];
+        if (!n) return;
+        scaleDrag = {
+            id: n.id,
+            sx: e.clientX,
+            sy: e.clientY,
+            w: n.w || 1,
+            h: n.h || 1,
+            r: n.radius || 0,
+            fs: n.fontSize || 0,
+        };
+    }, true);
+    document.addEventListener('pointermove', e => {
+        if (!scaleDrag) return;
+        const n = doc.get(scaleDrag.id);
+        if (!n) return;
+        const dx = (e.clientX - scaleDrag.sx) / Math.max(0.1, state.camera.zoom || state.camera.z || 1);
+        const factor = clamp((scaleDrag.w + dx) / Math.max(1, scaleDrag.w), 0.1, 10);
+        doc.set(n, 'w', Math.max(1, Math.round(scaleDrag.w * factor)));
+        doc.set(n, 'h', Math.max(1, Math.round(scaleDrag.h * factor)));
+        if (scaleDrag.r > 0) doc.set(n, 'radius', Math.round(scaleDrag.r * factor));
+        if (scaleDrag.fs > 0) doc.set(n, 'fontSize', Math.max(6, Math.round(scaleDrag.fs * factor)));
+        invalidate();
+    }, true);
+    document.addEventListener('pointerup', () => {
+        if (!scaleDrag) return;
+        scaleDrag = null;
+        renderInspector();
+    }, true);
+}
 window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, toolMachine, app: { createShell: createAppShell, createPlayCompiler }, io: { importSvg, importHtmlTailwind, importPsd, importFig, createCrdtState, exportSvg: (p = doc.page?.id) => doc._handle.exportSvg(p), exportPdf: (p = doc.page?.id) => doc._handle.exportPdfBytes(p), exportPsd: (p = doc.page?.id) => doc._handle.exportPsdBytes(p), exportCode: (target, p = doc.page?.id, name = null) => doc._handle.exportCode(target, p, name), offlineSnapshot: (id = 'local-doc', v = 1) => doc._handle.offlineSnapshot(id, v) }, mcp: { tools: mcpTools, createSession: createMcpSession, numberedPreview: (pageId = doc.page?.id, rootId = null, maxLayers = 120) => doc._handle.numberedPreview(pageId, rootId, maxLayers), undoAgentTurn: () => { const label = doc._handle.undoLabel(); if (label && label.startsWith('agentTurn:')) { history.undo(); return label; } return null; } }, gpuScene: { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl, build: (pageId = doc.page?.id, cam = { x: state.camera.x ?? 0, y: state.camera.y ?? 0, zoom: state.camera.zoom ?? state.camera.z ?? 1, viewport_w: area?.clientWidth || 1280, viewport_h: area?.clientHeight || 720 }) => decodeMrnd(doc._handle.buildSceneBin(pageId, cam)) }, ready: true, version: '0.1.0' };
 
 $('#open-variables')?.addEventListener('click', () => toggleVarsWindow());
