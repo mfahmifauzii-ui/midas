@@ -12,6 +12,7 @@ import init, {
     ToolMachineHandle,
     mcp_tools_json, McpSessionHandle,
     import_svg_json, import_html_tailwind_json, import_psd_json, import_fig_json, CrdtStateHandle,
+    AppShellHandle, PlayCompilerHandle,
     DocumentHandle
 } from './pkg/midas_core.js';
 
@@ -212,6 +213,26 @@ export function createCrdtState(replicaId = 'local') {
     };
 }
 
+/** Creates a Rust `AppShellState` controller (`egui`-ready panels, modes, floating windows) (Fase 8). */
+export function createAppShell() {
+    const h = new AppShellHandle();
+    return {
+        dispatch: action => JSON.parse(h.dispatch(JSON.stringify(action))),
+        state: () => JSON.parse(h.state_json()),
+        free: () => h.free(),
+    };
+}
+/** Creates an incremental Play compiler emitting minimal `PlayPatch` diffs (Fase 8). */
+export function createPlayCompiler() {
+    const h = new PlayCompilerHandle();
+    return {
+        compileDelta: (docHandle, pageId) => JSON.parse(h.compile_delta(docHandle._raw ?? docHandle, pageId)),
+        cachedCount: pageId => h.cached_count(pageId),
+        clear: () => h.clear(),
+        free: () => h.free(),
+    };
+}
+
 /** The CSS shadow text of one drop or inner effect (from Rust core). */
 export function coreShadowCss(effect) {
     return shadow_css(JSON.stringify(effect));
@@ -338,6 +359,8 @@ export function openDocument(text) {
         buildSceneBin: (pageId, camera) => handle.build_scene_bin(pageId, JSON.stringify(camera)),
         /** Builds a numbered layer preview (`#1`, `#2`, ...) and SVG overlay for AI referencing (Fase 6). */
         numberedPreview: (pageId, rootId = null, maxLayers = 120) => JSON.parse(handle.numbered_preview_json(pageId, rootId ?? undefined, maxLayers)),
+        /** Underlying WASM `DocumentHandle` reference for Rust incremental compilers. */
+        _raw: handle,
         /** Exports one page to SVG (Fase 7). */
         exportSvg: (pageId = null) => handle.export_svg(pageId ?? undefined),
         /** Exports one page to PDF 1.4 bytes (Fase 7). */

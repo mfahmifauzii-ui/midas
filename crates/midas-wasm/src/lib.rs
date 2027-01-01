@@ -5,6 +5,7 @@
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
 use midas_core::{design_system, document, edit, geom, history, layout, paint, stroke, sync, tokens, wire};
 use midas_tools::{ALL_TOOLS, EditorMode, ToolEvent, ToolKind, ToolMachine, brush, snapping, vector, selection, handles};
+use midas_app::{AppAction, AppShellState, IncrementalPlayCompiler};
 use midas_io::{
     export_css, export_dtcg_tokens, export_html, export_pdf, export_psd_bytes, export_react_tsx,
     export_svg, export_swiftui, export_tailwind, import_fig_bytes, import_html_tailwind,
@@ -579,6 +580,57 @@ impl DocumentHandle {
     /// The file's text.
     pub fn save(&self) -> String {
         self.history.save()
+    }
+}
+
+/// Rust UI shell state handle (`egui`-ready panel/mode/floating-window controller) (Fase 8).
+#[wasm_bindgen]
+pub struct AppShellHandle {
+    state: AppShellState,
+}
+
+#[wasm_bindgen]
+impl AppShellHandle {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> AppShellHandle {
+        Self { state: AppShellState::default() }
+    }
+
+    pub fn dispatch(&mut self, action_json: &str) -> Result<String, JsError> {
+        let action: AppAction = serde_json::from_str(action_json).map_err(|e| JsError::new(&e.to_string()))?;
+        self.state.dispatch(action);
+        serde_json::to_string(&self.state).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    pub fn state_json(&self) -> String {
+        serde_json::to_string(&self.state).unwrap_or_else(|_| "{}".into())
+    }
+}
+
+/// Incremental Play Compiler handle returning minimal DOM/CSS `PlayPatch` diffs (Fase 8).
+#[wasm_bindgen]
+pub struct PlayCompilerHandle {
+    compiler: IncrementalPlayCompiler,
+}
+
+#[wasm_bindgen]
+impl PlayCompilerHandle {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> PlayCompilerHandle {
+        Self { compiler: IncrementalPlayCompiler::new() }
+    }
+
+    pub fn compile_delta(&mut self, doc_handle: &DocumentHandle, page_id: &str) -> Result<String, JsError> {
+        let patches = self.compiler.compile_delta(doc_handle.history.document(), page_id).map_err(|e| JsError::new(&e))?;
+        serde_json::to_string(&patches).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    pub fn cached_count(&self, page_id: &str) -> u32 {
+        self.compiler.cached_count(page_id) as u32
+    }
+
+    pub fn clear(&mut self) {
+        self.compiler.clear();
     }
 }
 
