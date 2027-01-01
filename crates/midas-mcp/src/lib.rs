@@ -2,6 +2,7 @@
 //! numbered layer previews, and one-click `agentTurn` undo grouping.
 
 pub mod lint;
+pub mod lint_catalog;
 pub mod permissions;
 pub mod preview;
 pub mod server;

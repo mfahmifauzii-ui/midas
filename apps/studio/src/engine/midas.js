@@ -13365,6 +13365,8 @@ function renderInspector() {
         if (!multi && n.type === 'frame' && !n.isSection && !insideInstance(n))
             html += layoutGuideSectionHtml(n);
         html += section('Export', `<div class="property-grid" style="margin-bottom:8px"><select id="export-scale" aria-label="Export scale"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select><select id="export-format" aria-label="Export format"><option>PNG</option><option>SVG</option></select></div><button class="export-button" data-action="exportSelection">${icon('download', 13)} Export ${multi ? 'selection' : esc(n.name.length > 21 ? n.name.slice(0, 20) + '…' : n.name)}</button>`);
+        if (!multi)
+            html += section('Accessibility', `<label class="field" title="Alternative text for screen readers and HTML export"><span>Alt</span><input type="text" data-prop="altText" value="${esc(n.altText || '')}" placeholder="Describe this layer…" aria-label="Alt text"></label>`);
         html += section('Developer', `<button class="wide-button" data-action="inspectCSS">${icon('code', 14)} Inspect CSS</button>`);
     }
     $('#inspector').innerHTML = html;

@@ -5,6 +5,7 @@ pub mod backend;
 pub mod bg_remove;
 pub mod brush_v2;
 pub mod cms;
+pub mod develop;
 pub mod live_shaders;
 pub mod photo;
 pub mod scene;

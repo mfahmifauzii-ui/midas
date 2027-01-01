@@ -145,7 +145,7 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 - [x] **Live Photo & Shader Pipeline**: Ganti placeholder/toast pada Histogram & Quick Edits Auto (`photoShaderPanel.js`); tambah `CUSTOM_SHADER_LOOP_BUDGET = 4096` + `instrument_loop_budget` + validator (`live_shaders.rs`).
 - [x] **Canvas Comments API & Helpers**: Skema `file_comments` (`0012_file_comments.sql`), routes `/api/files/:id/comments` (`routes/comments.ts`), helper thread/pin/region (`comments.js`), dan overlay pin/region-box renderer & hit-test (`commentsOverlay.js`).
 - [x] **Prototyping Parity (Morph & Springs)**: Vocab `smart-animate`/`spring-*`/`on-drag`/`on-key`/`scroll-to` (`data.js`), `evalEasing`/`matchMorphLayers`/`interpolateMorphFrame` (`morph.js`), `checkFlows` (`check-flows.js`).
-- [x] **UI Shell Core**: Command Palette Recent + synonyms (`midas.js`), `KeyScope` isolation (`keyScope.js`), math expression parser (`expr.js`).
+- [x] **UI Shell Core & A11y**: Command Palette Recent + synonyms (`midas.js`), `KeyScope` isolation (`keyScope.js`), math expression parser (`expr.js` + existing `evalMathExpr` di `midas.js`), dan field `Alt text` di Design inspector (`midas.js`).
 
 ### Fase 2 — Design Mode & Typography Parity
 - [x] Core CSS Grid track solver (`Fixed`, `Fr`, `Auto`, `MinMax` + explicit placement di `crates/midas-core/src/css_grid.rs`), perceptual Oklab gradient interpolation & `tidy_up_axis` (`crates/midas-core/src/paint_oklab.rs`).
@@ -158,19 +158,19 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 - [ ] Curve-preserving DCEL solver penuh, tool UI (Curvature, Bend, Knife, Scissors, DirectSelect, ShapeBrush, ShapeBuilder, RegionFill), Image Trace worker.
 
 ### Fase 4 — Photo Mode Pro, RAW/Develop & Color Management
-- [x] Sparse `256×256` `TileSurface` dengan dirty tracking (`crates/midas-render/src/tiles.rs`), Brush Engine v2 11 symmetry modes (`crates/midas-render/src/brush_v2.rs`), dan CMS core (6 tone mappers AgX/ACES/PBR/Filmic/Parametric/Clip, 8 `ColorMode`, sRGB gamut check di `crates/midas-render/src/cms.rs`).
+- [x] Sparse `256×256` `TileSurface` (`crates/midas-render/src/tiles.rs`), Brush Engine v2 11 symmetry modes (`crates/midas-render/src/brush_v2.rs`), CMS core (`crates/midas-render/src/cms.rs`), dan 17-stage Develop pipeline + sRGB→ROMM matrix (`crates/midas-render/src/develop.rs`).
 - [ ] 6 lazy WASM workers, Brush Engine v2, Object/Quick Select, Poisson Heal, Frequency Separation, DNG + 17-stage Develop compute graph, ICC v2/v4 + UltraHDR.
 
 ### Fase 5 — File Formats, Code Handoff & Prepress (`.midas`)
-- [x] Magic-byte sniffer & Drop Router (`crates/midas-io/src/sniffer.rs`, **eksklusif `.midas`, menolak `.bleed`**), Prepress nested boxes (`MediaBox >= BleedBox >= TrimBox`), TAC 300%, & Preflight (`crates/midas-io/src/prepress.rs`), serta **git-diffable `.midas` folder unpack/pack** (`crates/midas-io/src/unpack.rs`).
+- [x] Magic-byte sniffer & Drop Router (`crates/midas-io/src/sniffer.rs`, **eksklusif `.midas`, menolak `.bleed`**), Prepress nested boxes (`crates/midas-io/src/prepress.rs`), lossless **`.midas` folder unpack/pack** (`crates/midas-io/src/unpack.rs`), dan DXF ASCII / EPSF-3.0 Level 3 (`crates/midas-io/src/formats.rs`).
 - [ ] Full `.pdf`/`.ai`/`.eps`/`.dxf`/EXR/RAW importers, PDF/X-1a/3/4/4p writer, 32-plate Separations, git-diffable `.midas` folder unpack/pack.
 
 ### Fase 6 — Real-Time Collaboration, Local-First Storage & Offline
-- [x] Non-linear `HistoryDag` dengan branch, `undoAgentTurn()`, & named snapshots (`apps/studio/src/engine/historyDag.js`), Limits/Guards evaluator (`SafetyLine` > `LimitBanner` > `MemoryPill`, `crates/midas-core/src/limits.rs`), dan offline Service Worker (`apps/studio/public/sw.js`).
+- [x] Non-linear `HistoryDag` (`apps/studio/src/engine/historyDag.js`), Limits/Guards evaluator (`crates/midas-core/src/limits.rs`), offline Service Worker + registrasi di `main.jsx` (`apps/studio/public/sw.js`), dan 8-color WCAG-AA peer presence/eviction (`crates/midas-io/src/collab.rs`).
 - [ ] Live Room WebSocket/WebRTC E2EE, cursors/presence/Follow, Snapshot `#s=` & Drop `#drop=`, OPFS scratch pager, Service Worker offline, Limits & Guards UI.
 
 ### Fase 7 — Agents/MCP Expansion, 160-Rule Lint Engine & CLI
-- [x] Core Agent-Only Lint engine (`RuleGroup` 9 grup, `RuleTier`, WCAG contrast, `R153`/`R012`/`R001` + `R048`/`R100`/`R079`/`R111`/`R154` di `crates/midas-mcp/src/lint.rs`) + CLI `midas unpack` / `midas pack` (`.midas` folder) di `crates/midas-cli/src/main.rs`.
+- [x] Agent-Only Lint engine + **katalog lengkap 160 rule (`R001`–`R160`, 19 Hard / 81 Justifiable / 60 Advisory)** (`crates/midas-mcp/src/lint.rs`, `lint_catalog.rs`) + CLI `midas unpack` / `midas pack` (`crates/midas-cli/src/main.rs`).
 - [ ] Ekspansi dari 15 ke 100+ MCP tools & `agent_parity`, seluruh 160 aturan `R001`–`R160` + APCA/CVD, CLI penuh (`unpack`/`pack`/`share`/`lint`/`serve`).
 
 ### Fase 8 — Full Toolkit UI, Desktop Unification & UI Audit
