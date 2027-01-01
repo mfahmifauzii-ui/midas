@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 midas-core = { path = "../midas-core" }
+midas-io = { path = "../midas-io" }
 midas-mcp = { path = "../midas-mcp" }
 midas-render = { path = "../midas-render" }
 serde_json = "1"

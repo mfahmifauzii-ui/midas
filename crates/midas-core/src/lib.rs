@@ -7,6 +7,7 @@ pub mod history;
 pub mod geom;
 pub mod json;
 pub mod layout;
+pub mod limits;
 pub mod paint;
 pub mod paint_oklab;
 pub mod stroke;

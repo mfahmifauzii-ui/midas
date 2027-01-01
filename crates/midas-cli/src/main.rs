@@ -6,6 +6,7 @@ mod png;
 mod render_headless;
 
 use midas_core::document::Document;
+use midas_io::unpack::{pack_files_to_midas, unpack_midas_to_files, UnpackedFile};
 use midas_mcp::{make_session_token, AccessLevel, DurationPreset, McpServer, McpSession, ResourceScope};
 use render_headless::{render_page_png, RenderOptions};
 use std::io::{self, BufRead, Write};
@@ -80,8 +81,56 @@ fn run_render(file: PathBuf, out_path: PathBuf, page_id: Option<String>, scale: 
     Ok(())
 }
 
+fn run_unpack(file: PathBuf, out_dir: PathBuf) -> Result<(), String> {
+    let raw = std::fs::read_to_string(&file).map_err(|e| format!("failed to read '{}': {e}", file.display()))?;
+    let files = unpack_midas_to_files(&raw)?;
+    for f in &files {
+        let dest = out_dir.join(&f.path);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(&dest, &f.content).map_err(|e| e.to_string())?;
+    }
+    println!("unpacked {} files to {}", files.len(), out_dir.display());
+    Ok(())
+}
+
+fn run_pack(dir: PathBuf, out_file: PathBuf) -> Result<(), String> {
+    let mut files = Vec::new();
+    let proj_path = dir.join("project.midas.json");
+    files.push(UnpackedFile {
+        path: "project.midas.json".into(),
+        content: std::fs::read_to_string(&proj_path).map_err(|e| format!("missing project.midas.json: {e}"))?,
+    });
+    let tok_path = dir.join("tokens.json");
+    if tok_path.exists() {
+        files.push(UnpackedFile {
+            path: "tokens.json".into(),
+            content: std::fs::read_to_string(&tok_path).map_err(|e| e.to_string())?,
+        });
+    }
+    let pages_dir = dir.join("pages");
+    if pages_dir.exists() {
+        for entry in std::fs::read_dir(&pages_dir).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            if path.is_file() {
+                let rel = format!("pages/{}", entry.file_name().to_string_lossy());
+                files.push(UnpackedFile {
+                    path: rel,
+                    content: std::fs::read_to_string(&path).map_err(|e| e.to_string())?,
+                });
+            }
+        }
+    }
+    let packed = pack_files_to_midas(&files)?;
+    std::fs::write(&out_file, packed).map_err(|e| e.to_string())?;
+    println!("packed {} files into {}", files.len(), out_file.display());
+    Ok(())
+}
+
 fn usage() -> &'static str {
-    "Usage:\n  midas mcp [--file design.midas] [--duration 15m|1h|4h|24h] [--access read|comment|edit]\n  midas --file design.midas render -o out.png [--page <id>] [--scale <n>]"
+    "Usage:\n  midas mcp [--file design.midas] [--duration 15m|1h|4h|24h] [--access read|comment|edit]\n  midas --file design.midas render -o out.png [--page <id>] [--scale <n>]\n  midas --file design.midas unpack -o <dir>\n  midas pack --dir <dir> -o out.midas"
 }
 
 fn main() {
@@ -92,6 +141,7 @@ fn main() {
     }
 
     let mut file: Option<PathBuf> = None;
+    let mut dir: Option<PathBuf> = None;
     let mut out: Option<PathBuf> = None;
     let mut page: Option<String> = None;
     let mut scale: f32 = 1.0;
@@ -105,6 +155,10 @@ fn main() {
             "--file" | "-f" => {
                 i += 1;
                 file = args.get(i).map(PathBuf::from);
+            }
+            "--dir" | "-d" => {
+                i += 1;
+                dir = args.get(i).map(PathBuf::from);
             }
             "-o" | "--out" => {
                 i += 1;
@@ -150,6 +204,14 @@ fn main() {
         Some("render") => match (file, out) {
             (Some(f), Some(o)) => run_render(f, o, page, scale),
             _ => Err(format!("render requires --file and -o\n{}", usage())),
+        },
+        Some("unpack") => match (file, out) {
+            (Some(f), Some(o)) => run_unpack(f, o),
+            _ => Err(format!("unpack requires --file and -o\n{}", usage())),
+        },
+        Some("pack") => match (dir, out) {
+            (Some(d), Some(o)) => run_pack(d, o),
+            _ => Err(format!("pack requires --dir and -o\n{}", usage())),
         },
         _ => Err(usage().to_string()),
     };

@@ -1981,6 +1981,7 @@ name = "midas-cli"
 version = "0.1.0"
 dependencies = [
  "midas-core",
+ "midas-io",
  "midas-mcp",
  "midas-render",
  "serde_json",
