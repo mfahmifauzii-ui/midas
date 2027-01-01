@@ -4483,3 +4483,25 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
 .agents-meta code {
     color: #69b1ff;
 }
+
+/* ===== canvas comment pins ===== */
+.comment-pin {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    border: 1.5px solid #fff;
+    background: var(--accent, #1677ff);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    line-height: 1;
+}
+.comment-pin.is-agent {
+    background: #6d28d9;
+}
+.comment-pin.is-resolved {
+    opacity: 0.45;
+}

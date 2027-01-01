@@ -8,6 +8,9 @@ import { zipOf } from './zip.js';
 import { icon } from './uiIcons.js';
 import { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
 import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab, wireCodeTab } from './photoShaderPanel.js';
+import { createComment, filterComments, addReply, renderCommentsListHtml } from './comments.js';
+import { renderCommentPinsHtml, hitTestCommentPin } from './commentsOverlay.js';
+import { KeyScope, resolveKeyScope, canRunShortcut } from './keyScope.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
@@ -10926,12 +10929,12 @@ function prototypeTabHtml(n) {
     const number = (key, label, id, value, where) => `<input class="pt-input" type="number" min="0" aria-label="${esc(label)}" title="${esc(label)}" data-pt="${key}" data-pt-id="${esc(id)}"${at(where)} value="${value}">`;
     const iconButton = (name, label, id, where, attrs = '') => `<button class="pt-icon" aria-label="${esc(label)}" title="${esc(label)}" data-pt-op="${name}" data-pt-id="${esc(id)}"${at(where)}${attrs}>${/-up$/.test(name) ? '↑' : /-down$/.test(name) ? '↓' : icon(/remove/.test(name) ? 'trash' : 'plus', 14)}</button>`;
     const textButton = (name, label, id, where) => `<button class="pt-text" data-pt-op="${name}" data-pt-id="${esc(id)}"${at(where)}>${icon('plus', 12)}<span>${esc(label)}</span></button>`;
-    const triggers = [['on-click', 'On click'], ['mouse-enter', 'Mouse enter'], ['mouse-leave', 'Mouse leave'], ['mouse-down', 'Mouse down'], ['mouse-up', 'Mouse up'], ['while-hovering', 'While hovering'], ['while-pressing', 'While pressing'], ['after-delay', 'After delay']];
-    const actionTypes = [['navigate-to', 'Navigate to'], ['back', 'Back'], ['open-link', 'Open link'], ['conditional', 'Conditional'], ['open-overlay', 'Open overlay'], ['close-overlay', 'Close overlay'], ['set-variable', 'Set variable'], ['show-notification', 'Show notification'], ['swap', 'Swap overlay (not yet)', true], ['scroll', 'Scroll to (not yet)', true]];
+    const triggers = [['on-click', 'On click'], ['mouse-enter', 'Mouse enter'], ['mouse-leave', 'Mouse leave'], ['mouse-down', 'Mouse down'], ['mouse-up', 'Mouse up'], ['while-hovering', 'While hovering'], ['while-pressing', 'While pressing'], ['after-delay', 'After delay'], ['on-drag', 'On drag'], ['on-key', 'On key']];
+    const actionTypes = [['navigate-to', 'Navigate to'], ['back', 'Back'], ['open-link', 'Open link'], ['conditional', 'Conditional'], ['open-overlay', 'Open overlay'], ['close-overlay', 'Close overlay'], ['set-variable', 'Set variable'], ['show-notification', 'Show notification'], ['scroll-to', 'Scroll to'], ['swap', 'Swap overlay (not yet)', true]];
     const nestedActionTypes = actionTypes.filter(([value]) => value !== 'conditional');
-    const transitions = [['instant', 'Instant'], ['dissolve', 'Dissolve'], ['slide-in', 'Slide in'], ['push', 'Push']];
+    const transitions = [['instant', 'Instant'], ['dissolve', 'Dissolve'], ['slide-in', 'Slide in'], ['push', 'Push'], ['smart-animate', 'Smart animate (Morph)']];
     const directions = [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']];
-    const easings = [['linear', 'Linear'], ['ease-in', 'Ease in'], ['ease-out', 'Ease out'], ['ease-in-out', 'Ease in out']];
+    const easings = [['linear', 'Linear'], ['ease-in', 'Ease in'], ['ease-out', 'Ease out'], ['ease-in-out', 'Ease in out'], ['spring-gentle', 'Spring gentle'], ['spring-quick', 'Spring quick'], ['spring-bouncy', 'Spring bouncy']];
     const destinationChoices = () => destinations.map(d => [d.id, destinationLabel(d, doc.page?.name)]);
     /** The fields of one action: its type, and what its type needs. Used for an interaction's action and for the actions of a branch. */
     const actionFields = (id, a, where, types) => {
@@ -14902,6 +14905,7 @@ function drawOverlay() {
     }
     c.font = '10px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
     const flowStarts = new Set((doc.page?.prototype?.flows ?? []).map(f => f.startFrameId));
+    syncCommentPinsOverlay();
     for (const s of doc.scene()) {
         if (s.node.type !== 'frame' || s.node.parentId && !doc.get(s.node.parentId)?.isSection)
             continue;
@@ -15403,6 +15407,17 @@ function pointerDown(e) {
         keepTextId = keepTextId && doc.get(keepTextId) ? keepTextId : null;
         if (keepTextId && state.tool === 'select' && !e.shiftKey)
             select([keepTextId]);
+    }
+    if (state.tool === 'comment' && e.button === 0) {
+        const pageId = doc.page?.id || '';
+        const list = filterComments(doc.data.comments || [], { pageId, showResolved: false });
+        const hitPin = hitTestCommentPin(list, w.x, w.y, 16 / Math.max(0.25, state.camera.zoom));
+        if (hitPin) {
+            openCommentThreadModal(hitPin);
+        } else {
+            openNewCommentModal(w.x, w.y, pageId);
+        }
+        return;
     }
     if (e.button === 1 || state.space || state.tool === 'hand') {
         state.gesture = { kind: 'pan', start: p, camera: { ...state.camera } };
@@ -24438,6 +24453,67 @@ function commandPalette() {
         }
     };
     render();
+}
+function syncCommentPinsOverlay() {
+    if (!area || !doc.page) return;
+    let layer = area.querySelector('#comment-pins');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'comment-pins';
+        layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:12;';
+        layer.addEventListener('click', ev => {
+            const btn = ev.target.closest?.('[data-comment-pin]');
+            if (!btn) return;
+            const c = (doc.data.comments || []).find(x => x.id === btn.dataset.commentPin);
+            if (c) openCommentThreadModal(c);
+        });
+        area.appendChild(layer);
+    }
+    const pageComments = filterComments(doc.data.comments || [], { pageId: doc.page.id, showResolved: false });
+    layer.innerHTML = pageComments.length
+        ? renderCommentPinsHtml(pageComments, { zoom: state.camera.zoom, panX: state.camera.x, panY: state.camera.y })
+        : '';
+}
+function openNewCommentModal(wx, wy, pageId) {
+    modal(`<h3 style="margin:0 0 8px">New comment</h3><textarea id="cmt-body" class="cmp-input" rows="3" style="width:100%;height:72px;padding:8px" placeholder="Leave a comment…"></textarea><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="cmp-btn" data-close-modal>Cancel</button><button class="cmp-btn primary" id="cmt-submit">Post</button></div>`);
+    const inp = $('#cmt-body');
+    inp?.focus();
+    $('#cmt-submit')?.addEventListener('click', () => {
+        const body = inp?.value?.trim();
+        if (!body) return;
+        const list = Array.isArray(doc.data.comments) ? doc.data.comments : (doc.data.comments = []);
+        const c = createComment(list, { pageId, x: wx, y: wy, authorName: (typeof getSignedInUser === 'function' ? getSignedInUser()?.name : null) || 'You', body });
+        list.push(c);
+        if (doc.data.id && typeof fetch === 'function') {
+            fetch(`/api/files/${encodeURIComponent(doc.data.id)}/comments`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pageId, x: c.x, y: c.y, body }) }).catch(() => {});
+        }
+        closeModal();
+        syncCommentPinsOverlay();
+        toast(`Comment #${c.num} added.`);
+    });
+}
+function openCommentThreadModal(comment) {
+    modal(`<h3 style="margin:0 0 8px">Comment #${comment.num}${comment.isAgent ? ' · Agent' : ''}</h3>`
+        + `<div style="margin-bottom:8px;font-size:12px"><b>${esc(comment.authorName)}:</b> ${esc(comment.body)}</div>`
+        + (comment.replies?.length ? `<div style="margin-bottom:8px;display:grid;gap:4px">${comment.replies.map(r => `<div style="font-size:12px;opacity:.9"><b>${esc(r.authorName)}:</b> ${esc(r.body)}</div>`).join('')}</div>` : '')
+        + `<input id="cmt-reply" class="cmp-input" style="width:100%;margin-bottom:10px" placeholder="Reply…">`
+        + `<div style="display:flex;justify-content:space-between;gap:8px">`
+        + `<button class="cmp-btn" id="cmt-resolve">${comment.resolved ? 'Reopen' : 'Resolve'}</button>`
+        + `<div style="display:flex;gap:8px"><button class="cmp-btn" data-close-modal>Close</button><button class="cmp-btn primary" id="cmt-reply-send">Reply</button></div>`
+        + `</div>`);
+    $('#cmt-resolve')?.addEventListener('click', () => {
+        comment.resolved = !comment.resolved;
+        closeModal();
+        syncCommentPinsOverlay();
+    });
+    $('#cmt-reply-send')?.addEventListener('click', () => {
+        const text = $('#cmt-reply')?.value?.trim();
+        if (!text) return;
+        const updated = addReply(comment, { authorName: (typeof getSignedInUser === 'function' ? getSignedInUser()?.name : null) || 'You', body: text });
+        comment.replies = updated.replies;
+        closeModal();
+        openCommentThreadModal(comment);
+    });
 }
 // Event delegation keeps the chrome inexpensive even with a large scene tree.
 document.addEventListener('click', e => {
