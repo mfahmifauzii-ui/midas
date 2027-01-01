@@ -93,6 +93,10 @@ impl McpServer {
                     .collect();
                 Ok(json!({ "tools": tools }))
             }
+            "lint/rules" => {
+                let rules = crate::lint_catalog::full_rule_catalog();
+                Ok(json!({ "count": rules.len(), "rules": rules }))
+            }
             "tools/call" => self.call_tool(doc, &params, now_ms),
             other => Err((-32601, format!("method not found: {other}"))),
         };

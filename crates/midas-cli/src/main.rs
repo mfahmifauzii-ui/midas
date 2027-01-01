@@ -7,7 +7,7 @@ mod render_headless;
 
 use midas_core::document::Document;
 use midas_io::unpack::{pack_files_to_midas, unpack_midas_to_files, UnpackedFile};
-use midas_mcp::{make_session_token, AccessLevel, DurationPreset, McpServer, McpSession, ResourceScope};
+use midas_mcp::{build_numbered_preview, make_session_token, AccessLevel, DurationPreset, McpServer, McpSession, ResourceScope};
 use midas_mcp::lint_catalog::full_rule_catalog;
 use render_headless::{render_page_png, RenderOptions};
 use std::io::{self, BufRead, Write};
@@ -66,18 +66,62 @@ fn run_mcp(file: Option<PathBuf>, duration_str: &str, access_str: &str) -> Resul
     Ok(())
 }
 
-fn run_render(file: PathBuf, out_path: PathBuf, page_id: Option<String>, scale: f32) -> Result<(), String> {
+fn base64url_encode(data: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    for chunk in data.chunks(3) {
+        let b0 = chunk[0] as usize;
+        let b1 = *chunk.get(1).unwrap_or(&0) as usize;
+        let b2 = *chunk.get(2).unwrap_or(&0) as usize;
+        out.push(TABLE[b0 >> 2] as char);
+        out.push(TABLE[((b0 & 0x03) << 4) | (b1 >> 4)] as char);
+        if chunk.len() > 1 { out.push(TABLE[((b1 & 0x0f) << 2) | (b2 >> 6)] as char); }
+        if chunk.len() > 2 { out.push(TABLE[b2 & 0x3f] as char); }
+    }
+    out
+}
+
+fn run_share(file: PathBuf) -> Result<(), String> {
+    let raw = std::fs::read(&file).map_err(|e| format!("failed to read '{}': {e}", file.display()))?;
+    if raw.len() > 128 * 1024 {
+        return Err(format!("file exceeds 128 KiB snapshot URL limit ({} bytes)", raw.len()));
+    }
+    println!("#s=mds1_{}", base64url_encode(&raw));
+    Ok(())
+}
+
+fn run_exec(file: PathBuf, method: &str, params_json: &str) -> Result<(), String> {
+    let mut doc = load_doc(&file)?;
+    let ts = now_ms();
+    let session = McpSession::new("cli-exec", make_session_token(9, ts), "midas-cli", AccessLevel::Edit, DurationPreset::H4, ResourceScope::unrestricted(), ts);
+    let mut srv = McpServer::new(session);
+    let params: serde_json::Value = serde_json::from_str(params_json).map_err(|e| format!("invalid params JSON: {e}"))?;
+    let req = serde_json::json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
+    let resp = srv.handle_rpc(Some(&mut doc), &req.to_string(), now_ms());
+    println!("{resp}");
+    Ok(())
+}
+
+fn run_render(file: PathBuf, out_path: PathBuf, page_id: Option<String>, scale: f32, som: bool) -> Result<(), String> {
     let doc = load_doc(&file)?;
     let (w, h, png) = render_page_png(
         &doc,
         &RenderOptions {
-            page_id,
+            page_id: page_id.clone(),
             scale,
             max_dim: 2048,
         },
     )?;
     std::fs::write(&out_path, &png)
         .map_err(|e| format!("failed to write '{}': {e}", out_path.display()))?;
+    if som {
+        let pid = page_id.as_deref().unwrap_or("page-1");
+        if let Ok(preview) = build_numbered_preview(&doc, pid, None, 99) {
+            let som_path = out_path.with_extension("som.svg");
+            let _ = std::fs::write(&som_path, &preview.svg_overlay);
+            println!("wrote SoM overlay {} ({} marks)", som_path.display(), preview.items.len());
+        }
+    }
     println!("rendered {} ({w}x{h}, {} bytes)", out_path.display(), png.len());
     Ok(())
 }
@@ -150,7 +194,7 @@ fn run_lint(file: PathBuf) -> Result<(), String> {
 }
 
 fn usage() -> &'static str {
-    "Usage:\n  midas new -o design.midas [--name <title>]\n  midas --file design.midas lint\n  midas mcp [--file design.midas] [--duration 15m|1h|4h|24h] [--access read|comment|edit]\n  midas --file design.midas render -o out.png [--page <id>] [--scale <n>]\n  midas --file design.midas unpack -o <dir>\n  midas pack --dir <dir> -o out.midas"
+    "Usage:\n  midas new -o design.midas [--name <title>]\n  midas --file design.midas lint\n  midas --file design.midas share\n  midas --file design.midas exec <rpc_method> [params_json]\n  midas mcp [--file design.midas] [--duration 15m|1h|4h|24h] [--access read|comment|edit]\n  midas --file design.midas render -o out.png [--page <id>] [--scale <n>] [--som]\n  midas --file design.midas unpack -o <dir>\n  midas pack --dir <dir> -o out.midas"
 }
 
 fn main() {
@@ -165,10 +209,12 @@ fn main() {
     let mut out: Option<PathBuf> = None;
     let mut page: Option<String> = None;
     let mut scale: f32 = 1.0;
+    let mut som = false;
     let mut duration = "4h".to_string();
     let mut access = "edit".to_string();
     let mut doc_name = "Untitled".to_string();
     let mut subcmd: Option<String> = None;
+    let mut extras: Vec<String> = Vec::new();
 
     let mut i = 0;
     while i < args.len() {
@@ -195,6 +241,9 @@ fn main() {
                     scale = s.parse::<f32>().unwrap_or(1.0);
                 }
             }
+            "--som" => {
+                som = true;
+            }
             "--duration" => {
                 i += 1;
                 if let Some(s) = args.get(i) {
@@ -218,10 +267,7 @@ fn main() {
                 return;
             }
             other if subcmd.is_none() => subcmd = Some(other.to_string()),
-            other => {
-                eprintln!("unknown argument: {other}\n{}", usage());
-                std::process::exit(2);
-            }
+            other => extras.push(other.to_string()),
         }
         i += 1;
     }
@@ -235,9 +281,17 @@ fn main() {
             Some(f) => run_lint(f),
             _ => Err(format!("lint requires --file <design.midas>\n{}", usage())),
         },
+        Some("share") => match file {
+            Some(f) => run_share(f),
+            _ => Err(format!("share requires --file <design.midas>\n{}", usage())),
+        },
+        Some("exec") => match (file, extras.first()) {
+            (Some(f), Some(m)) => run_exec(f, m, extras.get(1).map(|s| s.as_str()).unwrap_or("{}")),
+            _ => Err(format!("exec requires --file and <rpc_method>\n{}", usage())),
+        },
         Some("mcp") => run_mcp(file, &duration, &access),
         Some("render") => match (file, out) {
-            (Some(f), Some(o)) => run_render(f, o, page, scale),
+            (Some(f), Some(o)) => run_render(f, o, page, scale, som),
             _ => Err(format!("render requires --file and -o\n{}", usage())),
         },
         Some("unpack") => match (file, out) {
