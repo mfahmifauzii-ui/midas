@@ -11,9 +11,11 @@ pub mod layout;
 pub mod limits;
 pub mod paint;
 pub mod paint_oklab;
+pub mod paint_stack;
 pub mod stroke;
 pub mod sync;
 pub mod tokens;
+pub mod typography;
 pub mod wire;
 
 /// The version of the core.
