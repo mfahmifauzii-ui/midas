@@ -2005,6 +2005,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "midas-io"
+version = "0.1.0"
+dependencies = [
+ "midas-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "midas-mcp"
 version = "0.1.0"
 dependencies = [
@@ -2036,6 +2045,7 @@ name = "midas-wasm"
 version = "0.1.0"
 dependencies = [
  "midas-core",
+ "midas-io",
  "midas-mcp",
  "midas-render",
  "midas-tools",

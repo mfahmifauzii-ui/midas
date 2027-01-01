@@ -5,6 +5,11 @@
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
 use midas_core::{design_system, document, edit, geom, history, layout, paint, stroke, sync, tokens, wire};
 use midas_tools::{ALL_TOOLS, EditorMode, ToolEvent, ToolKind, ToolMachine, brush, snapping, vector, selection, handles};
+use midas_io::{
+    export_css, export_dtcg_tokens, export_html, export_pdf, export_psd_bytes, export_react_tsx,
+    export_svg, export_swiftui, export_tailwind, import_fig_bytes, import_html_tailwind,
+    import_psd_bytes, import_svg, CrdtOp, CrdtState, OfflineSnapshot,
+};
 use midas_mcp::{
     build_numbered_preview, make_session_token, mcp_tool_registry, AccessLevel, DurationPreset,
     McpServer, McpSession, ResourceScope,
@@ -535,9 +540,107 @@ impl DocumentHandle {
         serde_json::to_string(&prev).map_err(|err| JsError::new(&err.to_string()))
     }
 
+    /// Exports one page to SVG (Fase 7).
+    pub fn export_svg(&self, page_id: Option<String>) -> Result<String, JsError> {
+        export_svg(self.history.document(), page_id.as_deref()).map_err(|e| JsError::new(&e))
+    }
+
+    /// Exports one page to PDF 1.4 bytes (Fase 7).
+    pub fn export_pdf_bytes(&self, page_id: Option<String>) -> Result<Vec<u8>, JsError> {
+        export_pdf(self.history.document(), page_id.as_deref()).map_err(|e| JsError::new(&e))
+    }
+
+    /// Exports one page to layered PSD `8BPS` v1 bytes (Fase 7).
+    pub fn export_psd_bytes(&self, page_id: Option<String>) -> Result<Vec<u8>, JsError> {
+        export_psd_bytes(self.history.document(), page_id.as_deref()).map_err(|e| JsError::new(&e))
+    }
+
+    /// Multi-target code export: `html`, `css`, `tailwind`, `react`, `swiftui`, or `dtcg` (Fase 7).
+    pub fn export_code(&self, target: &str, page_id: Option<String>, name: Option<String>) -> Result<String, JsError> {
+        let doc = self.history.document();
+        match target {
+            "html" => export_html(doc, page_id.as_deref()),
+            "css" => export_css(doc, page_id.as_deref()),
+            "tailwind" => export_tailwind(doc, page_id.as_deref()),
+            "react" | "tsx" => export_react_tsx(doc, page_id.as_deref(), name.as_deref()),
+            "swiftui" => export_swiftui(doc, page_id.as_deref(), name.as_deref()),
+            "dtcg" | "tokens" => Ok(export_dtcg_tokens(doc)),
+            other => Err(format!("unknown export target '{other}'")),
+        }
+        .map_err(|e| JsError::new(&e))
+    }
+
+    /// Wraps the current document in a checksummed offline local-first snapshot (Fase 7).
+    pub fn offline_snapshot_json(&self, doc_id: &str, version: u32, replica_id: &str, now_ms: f64) -> String {
+        let snap = OfflineSnapshot::create(doc_id, version as u64, self.history.save(), replica_id, now_ms.max(0.0) as u64);
+        serde_json::to_string(&snap).unwrap_or_else(|_| "{}".into())
+    }
+
     /// The file's text.
     pub fn save(&self) -> String {
         self.history.save()
+    }
+}
+
+/// Imports an SVG string into a Midas document JSON string (Fase 7).
+#[wasm_bindgen]
+pub fn import_svg_json(svg: &str, page_name: &str) -> Result<String, JsError> {
+    import_svg(svg, page_name).map(|d| d.save()).map_err(|e| JsError::new(&e))
+}
+
+/// Reverse-parses HTML/CSS/Tailwind into a Midas document JSON string (Fase 7).
+#[wasm_bindgen]
+pub fn import_html_tailwind_json(markup: &str, page_name: &str) -> Result<String, JsError> {
+    import_html_tailwind(markup, page_name).map(|d| d.save()).map_err(|e| JsError::new(&e))
+}
+
+/// Imports layered PSD bytes into a Midas document JSON string (Fase 7).
+#[wasm_bindgen]
+pub fn import_psd_json(bytes: &[u8], page_name: &str) -> Result<String, JsError> {
+    import_psd_bytes(bytes, page_name).map(|d| d.save()).map_err(|e| JsError::new(&e))
+}
+
+/// Imports Figma `.fig` bytes (JSON or `fig-kiwi`) into a Midas document JSON string (Fase 7).
+#[wasm_bindgen]
+pub fn import_fig_json(bytes: &[u8]) -> Result<String, JsError> {
+    import_fig_bytes(bytes).map(|d| d.save()).map_err(|e| JsError::new(&e))
+}
+
+/// Deterministic LWW-Map CRDT handle for offline-first & realtime collaboration (Fase 7).
+#[wasm_bindgen]
+pub struct CrdtStateHandle {
+    state: CrdtState,
+}
+
+#[wasm_bindgen]
+impl CrdtStateHandle {
+    #[wasm_bindgen(constructor)]
+    pub fn new(replica_id: &str) -> CrdtStateHandle {
+        Self { state: CrdtState::new(replica_id) }
+    }
+
+    pub fn set_op(&mut self, node_id: &str, field: &str, value_json: &str) -> Result<String, JsError> {
+        let val: serde_json::Value = serde_json::from_str(value_json).map_err(|e| JsError::new(&e.to_string()))?;
+        let op = self.state.set(node_id, field, val);
+        serde_json::to_string(&op).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    pub fn apply_op(&mut self, op_json: &str) -> Result<bool, JsError> {
+        let op: CrdtOp = serde_json::from_str(op_json).map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(self.state.apply(op))
+    }
+
+    pub fn merge_state(&mut self, other_json: &str) -> Result<u32, JsError> {
+        let other: CrdtState = serde_json::from_str(other_json).map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(self.state.merge(&other) as u32)
+    }
+
+    pub fn state_json(&self) -> String {
+        serde_json::to_string(&self.state).unwrap_or_else(|_| "{}".into())
+    }
+
+    pub fn materialize_json(&self) -> String {
+        serde_json::to_string(&self.state.materialize()).unwrap_or_else(|_| "{}".into())
     }
 }
 

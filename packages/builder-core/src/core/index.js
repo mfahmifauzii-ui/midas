@@ -11,6 +11,7 @@ import init, {
     interpolate_brush_json, apply_liquify_json,
     ToolMachineHandle,
     mcp_tools_json, McpSessionHandle,
+    import_svg_json, import_html_tailwind_json, import_psd_json, import_fig_json, CrdtStateHandle,
     DocumentHandle
 } from './pkg/midas_core.js';
 
@@ -190,6 +191,27 @@ export function createMcpSession({ id = 'studio-mcp', agentName = 'AI Agent', ac
     };
 }
 
+/** Imports an SVG string into editable Midas document JSON (Fase 7). */
+export function importSvg(svg, pageName = 'SVG Import') { return JSON.parse(import_svg_json(svg, pageName)); }
+/** Reverse-parses HTML/CSS/Tailwind markup into editable Midas document JSON (Fase 7). */
+export function importHtmlTailwind(markup, pageName = 'HTML Import') { return JSON.parse(import_html_tailwind_json(markup, pageName)); }
+/** Imports layered PSD binary bytes into editable Midas document JSON (Fase 7). */
+export function importPsd(bytes, pageName = 'PSD Import') { return JSON.parse(import_psd_json(bytes, pageName)); }
+/** Imports Figma `.fig` bytes (JSON or `fig-kiwi`) into editable Midas document JSON (Fase 7). */
+export function importFig(bytes) { return JSON.parse(import_fig_json(bytes)); }
+/** Creates a deterministic LWW-Map CRDT state for offline-first & realtime sync (Fase 7). */
+export function createCrdtState(replicaId = 'local') {
+    const h = new CrdtStateHandle(replicaId);
+    return {
+        set: (nodeId, field, value) => JSON.parse(h.set_op(nodeId, field, JSON.stringify(value))),
+        apply: op => h.apply_op(JSON.stringify(op)),
+        merge: other => h.merge_state(typeof other === 'string' ? other : JSON.stringify(other)),
+        state: () => JSON.parse(h.state_json()),
+        materialize: () => JSON.parse(h.materialize_json()),
+        free: () => h.free(),
+    };
+}
+
 /** The CSS shadow text of one drop or inner effect (from Rust core). */
 export function coreShadowCss(effect) {
     return shadow_css(JSON.stringify(effect));
@@ -316,6 +338,16 @@ export function openDocument(text) {
         buildSceneBin: (pageId, camera) => handle.build_scene_bin(pageId, JSON.stringify(camera)),
         /** Builds a numbered layer preview (`#1`, `#2`, ...) and SVG overlay for AI referencing (Fase 6). */
         numberedPreview: (pageId, rootId = null, maxLayers = 120) => JSON.parse(handle.numbered_preview_json(pageId, rootId ?? undefined, maxLayers)),
+        /** Exports one page to SVG (Fase 7). */
+        exportSvg: (pageId = null) => handle.export_svg(pageId ?? undefined),
+        /** Exports one page to PDF 1.4 bytes (Fase 7). */
+        exportPdfBytes: (pageId = null) => handle.export_pdf_bytes(pageId ?? undefined),
+        /** Exports one page to layered PSD bytes (Fase 7). */
+        exportPsdBytes: (pageId = null) => handle.export_psd_bytes(pageId ?? undefined),
+        /** Exports code (`html`, `css`, `tailwind`, `react`, `swiftui`, `dtcg`) (Fase 7). */
+        exportCode: (target, pageId = null, name = null) => handle.export_code(target, pageId ?? undefined, name ?? undefined),
+        /** Creates a checksummed offline local-first snapshot (Fase 7). */
+        offlineSnapshot: (docId, version = 1, replicaId = 'local', nowMs = Date.now()) => JSON.parse(handle.offline_snapshot_json(docId, version, replicaId, nowMs)),
         undoCount: () => handle.undo_count(),
         redoCount: () => handle.redo_count(),
         pendingLabel: () => handle.pending_label() ?? null,
