@@ -14,6 +14,8 @@ import { KeyScope, resolveKeyScope, canRunShortcut } from './keyScope.js';
 import { DEFAULT_WORKSPACE, toggleToolkit } from './workspaceLayout.js';
 import { evaluateBrowserLimits, renderMemoryPillHtml } from './limitsPill.js';
 import { openFontStudioModal, openLayerStatesModal, openDocUnitsModal, openImageTraceModal } from './tahapBModals.js';
+import { HistoryDag } from './historyDag.js';
+import { openShareSnapshotModal, openHistoryDagModal, openLintAuditModal } from './tahapCModals.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
@@ -24406,6 +24408,13 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
         });
     }, imageTrace: () => {
         openImageTraceModal({ modal, node: activeNode(), toast });
+    }, shareSnapshot: () => {
+        openShareSnapshotModal({ modal, docData: doc.data, toast });
+    }, historyDag: () => {
+        state.historyDag ||= new HistoryDag();
+        openHistoryDagModal({ modal, dag: state.historyDag, toast });
+    }, lintAudit: () => {
+        openLintAuditModal({ modal, page: doc.page, root: document });
     }, resetStarter: () => { transaction('Restore example file', () => { Object.assign(doc.data, makeStarter()); doc.refresh(); state.selection.clear(); renderer.atlas?.reset(); fit(); }); } };
 const commands = [
     ['Open variables', 'variables', 'tokens theme modes'],
@@ -24449,6 +24458,9 @@ const commands = [
     ['Layer States / Comps', 'layerStates', 'snapshot visibility pose'],
     ['Document units (px/pt/mm/cm/in/pc)', 'docUnits', 'ruler unit print'],
     ['Image Trace (Vectorize)', 'imageTrace', 'bitmap contour svg'],
+    ['Share snapshot link (#s=mds1_)', 'shareSnapshot', 'url link offline'],
+    ['History & Snapshots (DAG)', 'historyDag', 'versions branch undo turn'],
+    ['Lint & A11y Audit', 'lintAudit', 'accessibility rules contrast'],
 ];
 const _recentCommands = [];
 function commandPalette() {
