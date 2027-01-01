@@ -79,6 +79,8 @@ export * from './prototype/otp.js';
 export * from './prototype/upload.js';
 export * from './prototype/suggest.js';
 export * from './prototype/fold.js';
+export * from './prototype/morph.js';
+export * from './prototype/check-flows.js';
 export * from './prototype/link.js';
 export * from './prototype/conduct.js';
 export * from './prototype/tree-drag.js';

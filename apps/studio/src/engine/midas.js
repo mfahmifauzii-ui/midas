@@ -11,6 +11,7 @@ import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wir
 import { createComment, filterComments, addReply, renderCommentsListHtml } from './comments.js';
 import { renderCommentPinsHtml, hitTestCommentPin } from './commentsOverlay.js';
 import { KeyScope, resolveKeyScope, canRunShortcut } from './keyScope.js';
+import { DEFAULT_WORKSPACE, toggleToolkit } from './workspaceLayout.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
@@ -35,6 +36,7 @@ import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterR
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
 import { subtreeFrom } from './nodeIndex.js';
 import { buildIconPage, assetIdsOf, looksLikeIcon } from '../iconSet.js';
+import { checkFlows } from '@midas/builder-core';
 
 
 // ===== document.js =====
@@ -10997,7 +10999,7 @@ function prototypeTabHtml(n) {
         ? '<button class="pt-icon pt-add" aria-label="Add interaction" title="Add interaction" data-pt-add>' + icon('plus', 14) + '</button>'
         : '<span class="small-label">Add a top-level frame to link to.</span>';
     const flow = isTopLevelFrame(n) ? flowStartHtml(n) : '';
-    return `${flow}<div class="inspector-section"><div class="section-heading">Interactions ${add}</div>${rows || '<div class="empty-state">No interactions yet.</div>'}</div>${n.type === 'frame' && !n.isInstance ? scrollBehaviorHtml(n) : ''}`;
+    return `${flow}<div class="inspector-section"><div class="section-heading">Interactions ${add}</div>${rows || '<div class="empty-state">No interactions yet.</div>'}</div>${n.type === 'frame' && !n.isInstance ? scrollBehaviorHtml(n) : ''}<div class="inspector-section"><button class="wide-button" type="button" data-action="checkFlows">Check flows</button></div>`;
 }
 /** A top-level frame of the document (on any page): a frame with no parent, or inside a section. */
 function isTopLevelFrame(n) {
@@ -24375,7 +24377,15 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
             removeAutoLayout();
         else
             addAutoLayout();
-    }, stressTest, grid: () => { options.grid = !options.grid; saveOptions(); invalidate(); }, rulers: () => { options.rulers = !options.rulers; saveOptions(); invalidate(); }, snap: () => { options.snap = !options.snap; saveOptions(); toast('Smart snapping ' + (options.snap ? 'on' : 'off')); }, placeImage: () => $('#image-input').click(), resetStarter: () => { transaction('Restore example file', () => { Object.assign(doc.data, makeStarter()); doc.refresh(); state.selection.clear(); renderer.atlas?.reset(); fit(); }); } };
+    }, stressTest, grid: () => { options.grid = !options.grid; saveOptions(); invalidate(); }, rulers: () => { options.rulers = !options.rulers; saveOptions(); invalidate(); }, snap: () => { options.snap = !options.snap; saveOptions(); toast('Smart snapping ' + (options.snap ? 'on' : 'off')); }, placeImage: () => $('#image-input').click(), checkFlows: () => {
+        const issues = checkFlows(doc.data);
+        if (!issues.length) { toast('All prototype flows look healthy.'); return; }
+        modal(`<h3 style="margin:0 0 8px">Flow check (${issues.length})</h3><div style="display:grid;gap:6px;max-height:300px;overflow:auto">${issues.map(i => `<div class="inspector-section" style="padding:8px"><b>${esc(i.code)}</b> · ${esc(i.page)}${i.node ? ` / ${esc(i.node)}` : ''}<div class="small-label">${esc(i.message)}</div></div>`).join('')}</div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="cmp-btn primary" data-close-modal>Close</button></div>`);
+    }, toggleFullToolkit: () => {
+        state.workspace = toggleToolkit(state.workspace || DEFAULT_WORKSPACE);
+        document.documentElement.dataset.workspaceToolkit = state.workspace.toolkit;
+        toast(`Toolkit: ${state.workspace.toolkit === 'full' ? 'Full' : 'Essentials'}`);
+    }, resetStarter: () => { transaction('Restore example file', () => { Object.assign(doc.data, makeStarter()); doc.refresh(); state.selection.clear(); renderer.atlas?.reset(); fit(); }); } };
 const commands = [
     ['Open variables', 'variables', 'tokens theme modes'],
     ['Add auto layout (Shift+A)', 'addAutoLayout', 'flex stack'],
@@ -24411,6 +24421,8 @@ const commands = [
     ['Keyboard shortcuts', 'help', 'hotkeys keys'],
     ['Create 5,000-shape stress test', 'stressTest', 'benchmark perf'],
     ['Restore Forma starter document', 'resetStarter', 'example reset'],
+    ['Check prototype flows', 'checkFlows', 'diagnostics broken link morph'],
+    ['Toggle Full Toolkit (Alt+Shift+T)', 'toggleFullToolkit', 'workspace strip options bar'],
 ];
 const _recentCommands = [];
 function commandPalette() {
