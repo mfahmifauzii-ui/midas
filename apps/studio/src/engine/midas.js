@@ -13,6 +13,7 @@ import { renderCommentPinsHtml, hitTestCommentPin } from './commentsOverlay.js';
 import { KeyScope, resolveKeyScope, canRunShortcut } from './keyScope.js';
 import { DEFAULT_WORKSPACE, toggleToolkit } from './workspaceLayout.js';
 import { evaluateBrowserLimits, renderMemoryPillHtml } from './limitsPill.js';
+import { openFontStudioModal, openLayerStatesModal, openDocUnitsModal, openImageTraceModal } from './tahapBModals.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
@@ -24390,6 +24391,21 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
         const count = (doc.data.pages || []).reduce((s, p) => s + (p.nodes?.length || 0), 0);
         const rep = evaluateBrowserLimits(count);
         modal(`<h3 style="margin:0 0 8px">Memory & limits ${renderMemoryPillHtml(rep)}</h3><div class="small-label" style="margin-bottom:8px">Layers: <b>${count}</b> · Estimated: <b>${Math.round(rep.estimatedBytes / (1024 * 1024) * 10) / 10} MB</b> / ${Math.round(rep.budgetBytes / (1024 * 1024))} MB</div><div class="small-label">${esc(rep.message || 'Memory usage healthy.')}</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="cmp-btn primary" data-close-modal>Close</button></div>`);
+    }, fontStudio: () => {
+        const n = activeNode();
+        openFontStudioModal({
+            modal, closeModal, currentFamily: n?.fontFamily || 'Inter',
+            onApplyFont: fam => { if (n?.type === 'text') { setProperty('fontFamily', fam); toast(`Font set to ${fam}`); } else { toast(`Picked ${fam} (select a text layer to apply).`); } },
+        });
+    }, layerStates: () => {
+        openLayerStatesModal({ modal, doc, transaction, refresh: () => { invalidate(); renderInspector(); }, toast });
+    }, docUnits: () => {
+        openDocUnitsModal({
+            modal, closeModal, currentUnit: options.unit || 'px', samplePx: activeNode()?.w || 100,
+            onSelectUnit: u => { options.unit = u; saveOptions(); toast(`Document units: ${u}`); },
+        });
+    }, imageTrace: () => {
+        openImageTraceModal({ modal, node: activeNode(), toast });
     }, resetStarter: () => { transaction('Restore example file', () => { Object.assign(doc.data, makeStarter()); doc.refresh(); state.selection.clear(); renderer.atlas?.reset(); fit(); }); } };
 const commands = [
     ['Open variables', 'variables', 'tokens theme modes'],
@@ -24429,6 +24445,10 @@ const commands = [
     ['Check prototype flows', 'checkFlows', 'diagnostics broken link morph'],
     ['Toggle Full Toolkit (Alt+Shift+T)', 'toggleFullToolkit', 'workspace strip options bar'],
     ['Memory & limits', 'memoryLimits', 'ram quota budget performance'],
+    ['Font Studio (Search by vibe)', 'fontStudio', 'typography pairing feeling font'],
+    ['Layer States / Comps', 'layerStates', 'snapshot visibility pose'],
+    ['Document units (px/pt/mm/cm/in/pc)', 'docUnits', 'ruler unit print'],
+    ['Image Trace (Vectorize)', 'imageTrace', 'bitmap contour svg'],
 ];
 const _recentCommands = [];
 function commandPalette() {
