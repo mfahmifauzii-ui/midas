@@ -4086,9 +4086,9 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
 }
 
 .mode-btn.active {
-    background: #1677ff;
-    color: #ffffff;
-    box-shadow: 0 2px 8px rgba(22, 119, 255, 0.35);
+    background: rgba(22, 119, 255, 0.14);
+    color: #4096ff;
+    box-shadow: inset 0 0 0 1px rgba(22, 119, 255, 0.55);
 }
 
 .zoom-controls {

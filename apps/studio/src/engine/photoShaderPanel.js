@@ -87,16 +87,16 @@ export function photoTabHtml(node) {
         + `<div class="section-heading">Adjustments</div>`
         + `<div class="cmp-props">`
         + `<div class="cmp-prop2"><span class="small-label" title="Looks / 3D LUT">Looks</span><div class="cmp-ctl"><select class="cmp-input" data-ph-lut aria-label="3D LUT preset">${lutOptions}</select></div></div>`
-        + `<div class="cmp-prop2"><span class="small-label" title="Import .cube LUT">Import .cube</span><div class="cmp-ctl"><input class="cmp-input" type="file" accept=".cube" data-ph-cube aria-label="Import .cube LUT" /></div></div>`
+        + `<div class="cmp-prop2"><span class="small-label" title="Import .cube LUT">Import .cube</span><div class="cmp-ctl"><label class="cmp-btn" style="flex:1;justify-content:center;cursor:pointer">Choose .cube<input type="file" accept=".cube" data-ph-cube aria-label="Import .cube LUT" hidden /></label></div></div>`
         + activeAdjustments.map(e => renderStackRow(e, lightAndColor)).join('')
-        + `<div class="cmp-prop2"><div class="cmp-ctl" style="width:100%"><select class="cmp-input" data-ph-add-adj aria-label="Add adjustment">${addAdjOpts}</select></div></div>`
+        + `<div style="margin-top:6px"><select class="cmp-input" style="width:100%" data-ph-add-adj aria-label="Add adjustment">${addAdjOpts}</select></div>`
         + `</div>`
         + `</section>`
         + `<section class="inspector-section">`
         + `<div class="section-heading">Filters</div>`
         + `<div class="cmp-props">`
         + activeFilters.map(e => renderStackRow(e, filterDefs)).join('')
-        + `<div class="cmp-prop2"><div class="cmp-ctl" style="width:100%"><select class="cmp-input" data-ph-add-filter aria-label="Add filter">${addFilterOpts}</select></div></div>`
+        + `<div style="margin-top:6px"><select class="cmp-input" style="width:100%" data-ph-add-filter aria-label="Add filter">${addFilterOpts}</select></div>`
         + `</div>`
         + `</section>`;
 }

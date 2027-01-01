@@ -112,10 +112,16 @@ const TOOL_GROUPS = [
             ['line', 'Line (L)', 'Line', 'line'],
         ],
     },
+    {
+        id: 'pen',
+        items: [
+            ['pen', 'Pen (P) · click points, Enter to finish', 'Pen', 'pen'],
+            ['pencil', 'Pencil (⇧P)', 'Pencil', 'pencil'],
+        ],
+    },
 ];
 
 const SINGLE_TOOLS = [
-    ['pen', 'Pen (P) · click points, Enter to finish', 'Pen', 'pen'],
     ['text', 'Text (T)', 'Text', 'text'],
 ];
 
@@ -168,8 +174,9 @@ export function CanvasArea() {
                     <button key={t[0]} className="tool hidden" data-tool={t[0]} data-photo-tool="" title={t[1]} aria-label={t[2]} data-icon={t[3]}></button>
                 ))}
                 <button className="tool" id="insert-image" title="Place image (⇧⌘K)" aria-label="Place image" data-icon="image"></button>
-                <button className="tool" id="asset-picker-button" title="Components (⇧I)" aria-label="Insert component" data-icon="component"></button>
-                <button className="tool accent-tool" id="command-button" title="Commands (⌘K)" aria-label="Command palette" data-icon="sparkles"></button>
+                <button className="tool" id="asset-picker-button" title="Code / Components (⇧I)" aria-label="Code / Embed" data-icon="code"></button>
+                <button className="tool" data-tool="comment" title="Comment (C)" aria-label="Comment" data-icon="comment"></button>
+                <button className="tool" id="command-button" title="Commands (⌘K)" aria-label="Command palette" data-icon="command"></button>
                 <div className="toolbar-divider"></div>
                 <div className="mode-switcher" role="radiogroup" aria-label="Editor mode">
                     <button className="mode-btn" data-studio-mode="vector" role="radio" aria-checked="false" title="Vector mode" aria-label="Vector mode" data-icon="spline"></button>
