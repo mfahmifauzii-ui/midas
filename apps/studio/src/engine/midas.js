@@ -24359,11 +24359,69 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
         else
             addAutoLayout();
     }, stressTest, grid: () => { options.grid = !options.grid; saveOptions(); invalidate(); }, rulers: () => { options.rulers = !options.rulers; saveOptions(); invalidate(); }, snap: () => { options.snap = !options.snap; saveOptions(); toast('Smart snapping ' + (options.snap ? 'on' : 'off')); }, placeImage: () => $('#image-input').click(), resetStarter: () => { transaction('Restore example file', () => { Object.assign(doc.data, makeStarter()); doc.refresh(); state.selection.clear(); renderer.atlas?.reset(); fit(); }); } };
-const commands = [['Open variables', 'variables'], ['Add auto layout (Shift+A)', 'addAutoLayout'], ['Remove auto layout (Alt+Shift+A)', 'removeAutoLayout'], ['New document', 'newFile'], ['Open .midas document', 'openFile'], ['Save portable document', 'saveFile'], ['Undo', 'undo'], ['Redo', 'redo'], ['Fit all to view', 'fit'], ['Fit selection', 'fitSelection'], ['Zoom to 100%', 'actualSize'], ['Duplicate selection', 'duplicate'], ['Group selection', 'group'], ['Ungroup selection', 'ungroup'], ['Unframe selection', 'unframe'], ['Frame selection', 'frameSelection'], ['Create component', 'component'], ['Bring to front', 'front'], ['Send to back', 'back'], ['Distribute horizontally', 'distributeH'], ['Distribute vertically', 'distributeV'], ['Place an image', 'placeImage'], ['Export PNG', 'exportPNG'], ['Export SVG', 'exportSVG'], ['Toggle light / dark theme', 'theme'], ['Toggle canvas grid', 'grid'], ['Toggle rulers', 'rulers'], ['Toggle smart snapping', 'snap'], ['Inspect CSS', 'inspectCSS'], ['Add a page', 'addPage'], ['Rendering settings', 'settings'], ['Keyboard shortcuts', 'help'], ['Create 5,000-shape stress test', 'stressTest'], ['Restore Forma starter document', 'resetStarter']];
+const commands = [
+    ['Open variables', 'variables', 'tokens theme modes'],
+    ['Add auto layout (Shift+A)', 'addAutoLayout', 'flex stack'],
+    ['Remove auto layout (Alt+Shift+A)', 'removeAutoLayout', 'freeform'],
+    ['New document', 'newFile', 'create blank'],
+    ['Open .midas document', 'openFile', 'load import'],
+    ['Save portable document', 'saveFile', 'download backup midas'],
+    ['Undo', 'undo', 'revert back'],
+    ['Redo', 'redo', 'forward'],
+    ['Fit all to view', 'fit', 'zoom canvas'],
+    ['Fit selection', 'fitSelection', 'zoom focus'],
+    ['Zoom to 100%', 'actualSize', 'reset zoom'],
+    ['Duplicate selection', 'duplicate', 'clone copy'],
+    ['Group selection', 'group', 'wrap'],
+    ['Ungroup selection', 'ungroup', 'unwrap'],
+    ['Unframe selection', 'unframe', 'remove frame'],
+    ['Frame selection', 'frameSelection', 'wrap frame'],
+    ['Create component', 'component', 'symbol main'],
+    ['Bring to front', 'front', 'z-index top'],
+    ['Send to back', 'back', 'z-index bottom'],
+    ['Distribute horizontally', 'distributeH', 'space even'],
+    ['Distribute vertically', 'distributeV', 'space even'],
+    ['Place an image', 'placeImage', 'upload photo'],
+    ['Export PNG', 'exportPNG', 'image raster'],
+    ['Export SVG', 'exportSVG', 'vector'],
+    ['Toggle light / dark theme', 'theme', 'appearance mode'],
+    ['Toggle canvas grid', 'grid', 'pixel'],
+    ['Toggle rulers', 'rulers', 'guides'],
+    ['Toggle smart snapping', 'snap', 'align magnet'],
+    ['Inspect CSS', 'inspectCSS', 'code dev handoff'],
+    ['Add a page', 'addPage', 'new page'],
+    ['Rendering settings', 'settings', 'gpu webgpu'],
+    ['Keyboard shortcuts', 'help', 'hotkeys keys'],
+    ['Create 5,000-shape stress test', 'stressTest', 'benchmark perf'],
+    ['Restore Forma starter document', 'resetStarter', 'example reset'],
+];
+const _recentCommands = [];
 function commandPalette() {
     modal(`<input class="command-search" id="command-search" placeholder="What would you like to do?" aria-label="Search commands" autocomplete="off"><div class="command-results" id="command-results"></div><p style="font-size:10px;margin-bottom:0">↑ ↓ to navigate &nbsp; · &nbsp; Enter to run &nbsp; · &nbsp; Esc to close</p>`);
     let selectedIndex = 0, filtered = [];
-    const render = () => { filtered = commands.filter(([label]) => label.toLowerCase().includes($('#command-search').value.toLowerCase())); selectedIndex = Math.min(selectedIndex, Math.max(0, filtered.length - 1)); $('#command-results').innerHTML = filtered.map(([label, action], i) => `<button class="menu-item ${i === selectedIndex ? 'focused' : ''}" data-command="${action}"><span>${esc(label)}</span><span class="shortcut">↵</span></button>`).join('') || '<div class="empty-state">No matching commands.</div>'; };
+    const render = () => {
+        const q = $('#command-search').value.trim().toLowerCase();
+        if (!q) {
+            const recent = _recentCommands.map(id => commands.find(c => c[1] === id)).filter(Boolean);
+            const rest = commands.filter(c => !_recentCommands.includes(c[1]));
+            filtered = [...recent, ...rest];
+        } else {
+            filtered = commands.filter(([label, action, kw = '']) => `${label} ${action} ${kw}`.toLowerCase().includes(q));
+        }
+        selectedIndex = Math.min(selectedIndex, Math.max(0, filtered.length - 1));
+        $('#command-results').innerHTML = filtered.map(([label, action], i) => {
+            const isRecent = !q && _recentCommands.includes(action);
+            return `<button class="menu-item ${i === selectedIndex ? 'focused' : ''}" data-command="${action}"><span>${esc(label)}${isRecent ? ' <small style="opacity:.55">· Recent</small>' : ''}</span><span class="shortcut">↵</span></button>`;
+        }).join('') || '<div class="empty-state">No matching commands.</div>';
+    };
+    const run = action => {
+        const idx = _recentCommands.indexOf(action);
+        if (idx >= 0) _recentCommands.splice(idx, 1);
+        _recentCommands.unshift(action);
+        if (_recentCommands.length > 6) _recentCommands.length = 6;
+        closeModal();
+        actions[action]?.();
+    };
     $('#command-search').oninput = () => { selectedIndex = 0; render(); };
     $('#command-search').onkeydown = e => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -24374,9 +24432,7 @@ function commandPalette() {
         }
         else if (e.key === 'Enter' && filtered[selectedIndex]) {
             e.preventDefault();
-            const action = filtered[selectedIndex][1];
-            closeModal();
-            actions[action]?.();
+            run(filtered[selectedIndex][1]);
         }
     };
     render();

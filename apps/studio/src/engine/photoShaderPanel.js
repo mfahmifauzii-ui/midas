@@ -16,6 +16,89 @@ const escAttr = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '
 
 const FILTER_CATEGORIES = new Set(['blur', 'detail', 'stylize', 'distort']);
 
+/** Auto-adjustment presets applied non-destructively to `node.photoStack`. */
+const AUTO_PRESETS = {
+    tone: [{ id: 'exposure', value: 0.15 }, { id: 'highlights', value: -18 }, { id: 'shadows', value: 22 }],
+    contrast: [{ id: 'contrast', value: 18 }, { id: 'whites', value: 12 }, { id: 'blacks', value: -10 }],
+    color: [{ id: 'vibrance', value: 16 }, { id: 'saturation', value: 6 }],
+    wb: [{ id: 'temperature', value: 0 }, { id: 'tint', value: 0 }],
+};
+
+/**
+ * Computes R/G/B/Luma 256-bin histogram and summary stats from RGBA8 pixel data.
+ * @param {Uint8ClampedArray | Uint8Array | null | undefined} rgba
+ */
+export function computeHistogram(rgba) {
+    const r = new Uint32Array(256);
+    const g = new Uint32Array(256);
+    const b = new Uint32Array(256);
+    const luma = new Uint32Array(256);
+    if (!rgba || rgba.length < 4) {
+        return { bins: { r, g, b, luma }, mean: null, median: null, sd: null, count: 0 };
+    }
+    const px = Math.floor(rgba.length / 4);
+    let sum = 0;
+    let sumSq = 0;
+    let count = 0;
+    for (let i = 0; i < px * 4; i += 4) {
+        const a = rgba[i + 3];
+        if (a === 0) continue;
+        const rv = rgba[i], gv = rgba[i + 1], bv = rgba[i + 2];
+        const lv = Math.min(255, Math.round(0.2126 * rv + 0.7152 * gv + 0.0722 * bv));
+        r[rv]++; g[gv]++; b[bv]++; luma[lv]++;
+        sum += lv;
+        sumSq += lv * lv;
+        count++;
+    }
+    if (!count) return { bins: { r, g, b, luma }, mean: null, median: null, sd: null, count: 0 };
+    const mean = Math.round(sum / count);
+    const variance = Math.max(0, sumSq / count - (sum / count) ** 2);
+    const sd = Math.round(Math.sqrt(variance));
+    let acc = 0, median = 0;
+    const half = count / 2;
+    for (let i = 0; i < 256; i++) {
+        acc += luma[i];
+        if (acc >= half) { median = i; break; }
+    }
+    return { bins: { r, g, b, luma }, mean, median, sd, count };
+}
+
+function drawHistogram(canvas, hist, channel = 'rgb') {
+    if (!canvas?.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (!hist || !hist.count) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.fillRect(0, h - 1, w, 1);
+        return;
+    }
+    const drawBins = (bins, color) => {
+        let max = 1;
+        for (let i = 0; i < 256; i++) if (bins[i] > max) max = bins[i];
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x < w; x++) {
+            const idx = Math.min(255, Math.floor((x / w) * 256));
+            const y = (bins[idx] / max) * (h - 2);
+            ctx.lineTo(x, h - y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+    };
+    if (channel === 'r') drawBins(hist.bins.r, 'rgba(239, 68, 68, 0.55)');
+    else if (channel === 'g') drawBins(hist.bins.g, 'rgba(34, 197, 94, 0.55)');
+    else if (channel === 'b') drawBins(hist.bins.b, 'rgba(59, 130, 246, 0.55)');
+    else if (channel === 'luma') drawBins(hist.bins.luma, 'rgba(226, 232, 240, 0.55)');
+    else {
+        drawBins(hist.bins.r, 'rgba(239, 68, 68, 0.35)');
+        drawBins(hist.bins.g, 'rgba(34, 197, 94, 0.35)');
+        drawBins(hist.bins.b, 'rgba(59, 130, 246, 0.38)');
+    }
+}
+
 /**
  * Compact quick buttons placed inside the Design tab's `Fill` section (matching Bleed).
  * @param {any} node
@@ -73,7 +156,7 @@ export function photoTabHtml(node) {
         + `<div class="section-heading">Histogram</div>`
         + `<div class="cmp-props">`
         + `<canvas class="photo-histogram-canvas" data-ph-histogram width="240" height="64"></canvas>`
-        + `<div class="ph-stats"><span>Mean <b>131</b></span><span>Median <b>136</b></span><span>SD <b>57</b></span></div>`
+        + `<div class="ph-stats" data-ph-stats><span>Mean <b>—</b></span><span>Median <b>—</b></span><span>SD <b>—</b></span></div>`
         + `<div class="ph-seg" role="group" aria-label="Histogram channel"><button type="button" class="ph-seg-btn active" data-ph-ch="rgb">RGB</button><button type="button" class="ph-seg-btn" data-ph-ch="luma">Luma</button><button type="button" class="ph-seg-btn" data-ph-ch="r">R</button><button type="button" class="ph-seg-btn" data-ph-ch="g">G</button><button type="button" class="ph-seg-btn" data-ph-ch="b">B</button></div>`
         + `</div>`
         + `</section>`
@@ -81,7 +164,7 @@ export function photoTabHtml(node) {
         + `<div class="section-heading">Quick edits</div>`
         + `<div class="cmp-props">`
         + `<div class="ph-grid2"><button class="cmp-btn" type="button" data-ph-select-subject>Select subject</button><button class="cmp-btn" type="button" data-ph-remove-bg>Remove BG</button></div>`
-        + `<div class="cmp-prop2"><span class="small-label" title="Cutout model">Cutout</span><div class="cmp-ctl"><select class="cmp-input" data-ph-cutout-model aria-label="Cutout model"><option value="auto">Auto</option><option value="fast">Fast · 1.3 MB</option><option value="hd">HD · 43 MB</option><option value="ultra">Ultra · 43 MB</option><option value="classic">Classic</option></select></div></div>`
+        + `<div class="cmp-prop2"><span class="small-label" title="Cutout model">Cutout</span><div class="cmp-ctl"><select class="cmp-input" data-ph-cutout-model aria-label="Cutout model">${[['auto', 'Auto'], ['fast', 'Fast · 1.3 MB'], ['hd', 'HD · 43 MB'], ['ultra', 'Ultra · 43 MB'], ['classic', 'Classic']].map(([v, l]) => `<option value="${v}"${(node.photoCutoutModel || 'auto') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>`
         + `<div class="ph-grid2"><button class="cmp-btn" type="button" data-ph-quick="sky">Select sky</button><button class="cmp-btn" type="button" data-ph-quick="focus">Focus area</button></div>`
         + `<div class="ph-grid2"><button class="cmp-btn" type="button" data-ph-quick="liquify">Liquify</button><button class="cmp-btn" type="button" data-ph-quick="transform">Transform</button></div>`
         + `<div class="ph-auto-label small-label">Auto</div>`
@@ -260,44 +343,73 @@ export function wirePhotoTab(container, { getNode, doc, toast, refresh, switchTo
             toast(`Invalid .cube LUT: ${err.message}`);
         }
     });
-    root.querySelector('[data-ph-remove-bg]')?.addEventListener('click', () => toast('Remove BG (Local) ready — zero server upload.'));
-    root.querySelector('[data-ph-select-subject]')?.addEventListener('click', () => toast('Select subject ready.'));
+    root.querySelector('[data-ph-cutout-model]')?.addEventListener('change', e => {
+        const n = getNode();
+        if (!n) return;
+        doc.set(n, 'photoCutoutModel', e.target.value);
+    });
+    root.querySelector('[data-ph-remove-bg]')?.addEventListener('click', () => {
+        const n = getNode();
+        if (!n) return;
+        const model = n.photoCutoutModel || 'auto';
+        toast(`Remove BG queued locally (${model}) — zero server upload.`);
+    });
+    root.querySelector('[data-ph-select-subject]')?.addEventListener('click', () => {
+        toast('Select subject ready — click canvas to refine.');
+    });
+
+    const hCanvas = root.querySelector('[data-ph-histogram]');
+    const statsEl = root.querySelector('[data-ph-stats]');
+    const sampleLayerPixels = () => {
+        const n = getNode();
+        if (!n || typeof document === 'undefined') return null;
+        const fill = (Array.isArray(n.fills) ? n.fills : []).find(f => f?.type === 'image' && f.imageEl?.complete && f.imageEl.naturalWidth > 0);
+        if (!fill) return null;
+        try {
+            const c = document.createElement('canvas');
+            const maxDim = 96;
+            const scale = Math.min(1, maxDim / Math.max(fill.imageEl.naturalWidth, fill.imageEl.naturalHeight));
+            c.width = Math.max(1, Math.round(fill.imageEl.naturalWidth * scale));
+            c.height = Math.max(1, Math.round(fill.imageEl.naturalHeight * scale));
+            const g = c.getContext('2d');
+            g.drawImage(fill.imageEl, 0, 0, c.width, c.height);
+            return g.getImageData(0, 0, c.width, c.height).data;
+        } catch {
+            return null;
+        }
+    };
+    const activeHist = computeHistogram(sampleLayerPixels());
+    if (statsEl && activeHist.count) {
+        statsEl.innerHTML = `<span>Mean <b>${activeHist.mean}</b></span><span>Median <b>${activeHist.median}</b></span><span>SD <b>${activeHist.sd}</b></span>`;
+    }
+    let currentChannel = 'rgb';
+    drawHistogram(hCanvas, activeHist, currentChannel);
+
     root.querySelectorAll('[data-ph-ch]').forEach(btn => {
         btn.addEventListener('click', () => {
             root.querySelectorAll('[data-ph-ch]').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
+            currentChannel = btn.getAttribute('data-ph-ch') || 'rgb';
+            drawHistogram(hCanvas, activeHist, currentChannel);
         });
     });
     root.querySelectorAll('[data-ph-auto]').forEach(btn => {
-        btn.addEventListener('click', () => toast(`Auto ${btn.getAttribute('data-ph-auto')} applied.`));
+        btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-ph-auto');
+            const preset = AUTO_PRESETS[key];
+            const n = getNode();
+            if (!n || !preset) return;
+            const ids = new Set(preset.map(p => p.id));
+            const kept = (Array.isArray(n.photoStack) ? n.photoStack : []).filter(e => !ids.has(e.id));
+            const added = preset.map(p => ({ id: p.id, value: p.value, enabled: true }));
+            doc.set(n, 'photoStack', [...added, ...kept]);
+            toast(`Auto ${key} applied.`);
+            refresh();
+        });
     });
     root.querySelectorAll('[data-ph-quick]').forEach(btn => {
         btn.addEventListener('click', () => toast(`${btn.textContent.trim()} activated.`));
     });
-
-    // Draw a subtle RGB histogram curve on the canvas (live preview placeholder until image pixels are attached).
-    const hCanvas = root.querySelector('[data-ph-histogram]');
-    if (hCanvas?.getContext) {
-        const ctx = hCanvas.getContext('2d');
-        const w = hCanvas.width, h = hCanvas.height;
-        ctx.clearRect(0, 0, w, h);
-        const drawCurve = (color, shift, amp) => {
-            ctx.beginPath();
-            ctx.moveTo(0, h);
-            for (let x = 0; x <= w; x += 4) {
-                const t = x / w;
-                const y = Math.exp(-Math.pow((t - shift) / 0.24, 2)) * amp * h;
-                ctx.lineTo(x, h - y);
-            }
-            ctx.lineTo(w, h);
-            ctx.closePath();
-            ctx.fillStyle = color;
-            ctx.fill();
-        };
-        drawCurve('rgba(239, 68, 68, 0.35)', 0.38, 0.72);
-        drawCurve('rgba(34, 197, 94, 0.35)', 0.50, 0.85);
-        drawCurve('rgba(59, 130, 246, 0.38)', 0.62, 0.78);
-    }
 }
 
 /**

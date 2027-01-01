@@ -6,10 +6,10 @@
 export const PROTOTYPE_VERSION = 2;
 
 /** The events an interaction starts on. `after-delay` also needs a delay (`trigger.delayMs`, above zero). */
-export const TRIGGERS = ['on-click', 'mouse-enter', 'mouse-leave', 'mouse-down', 'mouse-up', 'while-hovering', 'while-pressing', 'after-delay'];
+export const TRIGGERS = ['on-click', 'mouse-enter', 'mouse-leave', 'mouse-down', 'mouse-up', 'while-hovering', 'while-pressing', 'after-delay', 'on-drag', 'on-key'];
 
 /** The actions a conditional's branches can hold. A conditional cannot hold another conditional. */
-export const PLAIN_ACTION_TYPES = ['navigate-to', 'back', 'open-link', 'open-overlay', 'close-overlay', 'set-variable', 'show-notification'];
+export const PLAIN_ACTION_TYPES = ['navigate-to', 'back', 'open-link', 'open-overlay', 'close-overlay', 'set-variable', 'show-notification', 'scroll-to'];
 export const ACTION_TYPES = [...PLAIN_ACTION_TYPES, 'conditional'];
 
 /** The variable types a condition can compare, and the operators each allows. Booleans have no order. */
@@ -19,10 +19,10 @@ export const CONDITION_OPERATORS = {
     string: ['==', '!=', '>', '<', '>=', '<='],
 };
 
-/** Figma's transitions. `slide-in` and `push` move in a direction; `instant` and `dissolve` do not. */
-export const TRANSITIONS = ['instant', 'dissolve', 'slide-in', 'push'];
+/** Figma/Bleed transitions. `slide-in` and `push` move in a direction; `instant`, `dissolve` and `smart-animate` (Morph) do not. */
+export const TRANSITIONS = ['instant', 'dissolve', 'slide-in', 'push', 'smart-animate'];
 export const DIRECTIONS = ['left', 'right', 'top', 'bottom'];
-export const EASINGS = ['linear', 'ease-in', 'ease-out', 'ease-in-out'];
+export const EASINGS = ['linear', 'ease-in', 'ease-out', 'ease-in-out', 'spring-gentle', 'spring-quick', 'spring-bouncy'];
 
 /** The transitions that need a direction. */
 export const MOVING_TRANSITIONS = ['slide-in', 'push'];

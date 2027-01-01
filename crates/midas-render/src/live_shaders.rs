@@ -72,6 +72,46 @@ pub struct ShaderValidation {
     pub uniforms: Vec<UniformParam>,
 }
 
+/// Maximum loop iterations allowed inside a user-authored custom WGSL shader (mirrors Bleed safety guard).
+pub const CUSTOM_SHADER_LOOP_BUDGET: u32 = 4096;
+
+/// Instruments `for`/`while`/`loop` blocks in custom WGSL with a monotonic guard counter so a GPU hang cannot occur.
+pub fn instrument_loop_budget(wgsl: &str) -> String {
+    let mut has_loop = false;
+    for kw in ["loop {", "loop{", "while ", "while(", "for ", "for("] {
+        if wgsl.contains(kw) {
+            has_loop = true;
+            break;
+        }
+    }
+    if !has_loop {
+        return wgsl.to_string();
+    }
+    let mut out = String::with_capacity(wgsl.len() + 128);
+    out.push_str(&format!("const MIDAS_LOOP_BUDGET: u32 = {CUSTOM_SHADER_LOOP_BUDGET}u;\n"));
+    let mut guard_idx: u32 = 0;
+    for line in wgsl.lines() {
+        let trimmed = line.trim_start();
+        let is_loop_head = (trimmed.starts_with("for ") || trimmed.starts_with("for(") || trimmed.starts_with("while ") || trimmed.starts_with("while(") || trimmed.starts_with("loop ") || trimmed.starts_with("loop{"))
+            && trimmed.contains('{');
+        if is_loop_head {
+            let var = format!("_mlg_{guard_idx}");
+            guard_idx += 1;
+            out.push_str(&format!("var {var}: u32 = 0u;\n"));
+            if let Some(pos) = line.find('{') {
+                out.push_str(&line[..=pos]);
+                out.push_str(&format!(" {var} += 1u; if ({var} > MIDAS_LOOP_BUDGET) {{ break; }} "));
+                out.push_str(&line[pos + 1..]);
+                out.push('\n');
+                continue;
+            }
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
 /// Validates a custom WGSL shader source and extracts `struct Params { ... }` fields as UI slider descriptors.
 pub fn validate_and_extract_uniforms(wgsl: &str) -> ShaderValidation {
     let mut errors = Vec::new();
@@ -84,6 +124,9 @@ pub fn validate_and_extract_uniforms(wgsl: &str) -> ShaderValidation {
     let close_b = wgsl.chars().filter(|&c| c == '}').count();
     if open_b != close_b {
         errors.push(format!("Unbalanced braces: {open_b} '{{' vs {close_b} '}}'."));
+    }
+    if (wgsl.contains("loop {") || wgsl.contains("loop{")) && !wgsl.contains("break") {
+        errors.push("Unbounded `loop { ... }` must include a `break` statement.".into());
     }
 
     if let Some(start) = wgsl.find("struct Params") {
@@ -162,5 +205,18 @@ mod tests {
         assert_eq!(good.uniforms[0].max, 5.0);
         assert_eq!(good.uniforms[0].default, 2.5);
         assert_eq!(good.uniforms[1].variable_type, "color");
+    }
+
+    #[test]
+    fn rejects_unbounded_loop_and_instruments_budget() {
+        let infinite = "@fragment fn fs_main() -> @location(0) vec4<f32> { loop { } return vec4<f32>(1.0); }";
+        let v = validate_and_extract_uniforms(infinite);
+        assert!(!v.valid);
+        assert!(v.errors.iter().any(|e| e.contains("break")));
+
+        let src = "@fragment fn fs_main() -> @location(0) vec4<f32> {\nfor (var i = 0; i < 10; i++) {\n}\nreturn vec4<f32>(1.0);\n}";
+        let inst = instrument_loop_budget(src);
+        assert!(inst.contains("MIDAS_LOOP_BUDGET: u32 = 4096u;"));
+        assert!(inst.contains("if (_mlg_0 > MIDAS_LOOP_BUDGET) { break; }"));
     }
 }
