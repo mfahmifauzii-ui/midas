@@ -8,6 +8,7 @@ import init, {
     photo_adjustments_json, builtin_luts_json, parse_cube_lut_json, compute_histogram_json,
     apply_photo_stack, remove_background_rgba, builtin_live_shaders_json, validate_custom_shader_json,
     all_tools_json, compute_smart_snap_json, simplify_pencil_json, feather_selection_mask, gradient_handles_json,
+    interpolate_brush_json, apply_liquify_json,
     ToolMachineHandle,
     DocumentHandle
 } from './pkg/midas_core.js';
@@ -150,6 +151,14 @@ export function computeSmartSnap(target, siblings, threshold = 4) { return JSON.
 export function simplifyPencil(points, epsilon = 1.5) { return JSON.parse(simplify_pencil_json(JSON.stringify(points), epsilon)); }
 /** Feathers an 8-bit selection or layer mask (Fase 5). */
 export function featherMask(mask, width, height, radius = 2) { return feather_selection_mask(mask, width, height, radius); }
+/** Interpolates evenly spaced brush dabs between two points (Fase 5). */
+export function interpolateBrush(from, to, spacingPx = 4, pressure = 1) {
+    return JSON.parse(interpolate_brush_json(JSON.stringify(from), JSON.stringify(to), spacingPx, pressure));
+}
+/** Applies a Liquify warp brush dab to a displacement mesh (Fase 5). */
+export function applyLiquifyBrush(mesh, cx, cy, dx, dy, radius = 0.25, strength = 0.6, mode = 'push') {
+    return JSON.parse(apply_liquify_json(mesh ? JSON.stringify(mesh) : '', cx, cy, dx, dy, radius, strength, mode));
+}
 /** Computes on-canvas gradient handles for linear/radial/angular/diamond paints (Fase 5). */
 export function gradientHandles(kind, x, y, w, h, angleDeg = 0) { return JSON.parse(gradient_handles_json(kind, x, y, w, h, angleDeg)); }
 /** Creates a stateful Rust `ToolMachine` instance (Fase 5). */

@@ -4100,3 +4100,13 @@ body.view-only #file-name::after { content: " · View only"; color: var(--muted)
     backdrop-filter: blur(14px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
 }
+
+/* Photo mode toolbar stays clear of zoom controls at 1280px */
+.floating-toolbar[data-mode="photo"] {
+    left: calc(50% - 42px);
+    gap: 1px;
+}
+.floating-toolbar[data-mode="photo"] .tool[data-photo-tool] {
+    width: 28px;
+    height: 28px;
+}

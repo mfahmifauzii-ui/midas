@@ -27,7 +27,7 @@ import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQu
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, groupedByHeading, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, yearChoices, monthChoices, CALENDAR_MODES, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, columnSpansOf, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
-import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem, openDocument, documentMirror, setActiveTokenHandle, createToolMachine, gradientHandles } from '@midas/builder-core';
+import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem, openDocument, documentMirror, setActiveTokenHandle, createToolMachine, gradientHandles, interpolateBrush, applyLiquifyBrush, computeSmartSnap } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
 import { subtreeFrom } from './nodeIndex.js';
@@ -10516,6 +10516,8 @@ function setStudioMode(mode) {
         state.inspectorTab = 'design';
         $$('[data-inspector-tab]').forEach(el => el.classList.toggle('active', el.dataset.inspectorTab === 'design'));
     }
+    const tb = $('#toolbar');
+    if (tb) tb.dataset.mode = mode;
     const isPhoto = mode === 'photo';
     $$('[data-photo-tool]').forEach(el => el.classList.toggle('hidden', !isPhoto));
     $$('[data-tool-group="frame"], [data-tool-group="shape"], [data-design-tool]').forEach(el => el.classList.toggle('hidden', isPhoto));
@@ -15009,23 +15011,70 @@ function drawOverlay() {
     }
     if (selNodes.length === 1) {
         const sn = selNodes[0];
-        const gf = Array.isArray(sn.fills) && [...sn.fills].reverse().find(f => f?.visible !== false && /^(linear|radial|angular|diamond)$/.test(f?.type || ''));
-        if (gf) {
-            const box = doc.bounds([sn.id]);
-            if (box) {
-                const hs = gradientHandles(gf.type, box.x, box.y, box.w, box.h, gf.angle || 0);
-                c.save();
-                c.strokeStyle = '#1677ff';
-                c.fillStyle = '#ffffff';
-                c.lineWidth = 1.5;
-                if (hs.length === 2) {
-                    const p0 = worldToScreen(hs[0].pos.x, hs[0].pos.y), p1 = worldToScreen(hs[1].pos.x, hs[1].pos.y);
-                    c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.stroke();
-                    for (const p of [p0, p1]) { c.beginPath(); c.arc(p.x, p.y, 5, 0, Math.PI * 2); c.fill(); c.stroke(); }
+        const box = doc.bounds([sn.id]);
+        if (box && Array.isArray(sn.brushStrokes) && sn.brushStrokes.length) {
+            c.save();
+            for (const st of sn.brushStrokes) {
+                c.fillStyle = st.mode === 'eraser' ? 'rgba(255,80,80,0.45)' : st.mode === 'dodge' ? 'rgba(255,255,255,0.4)' : (st.color || 'rgba(22,119,255,0.55)');
+                const r = (st.radius || 8) * z;
+                for (const d of st.dabs || []) {
+                    const p = worldToScreen(d.x, d.y);
+                    c.beginPath(); c.arc(p.x, p.y, Math.max(2, r * (d.pressure || 1)), 0, Math.PI * 2); c.fill();
                 }
-                c.restore();
+            }
+            c.restore();
+        }
+        if (box && sn.liquifyMesh?.offsets?.length) {
+            const { cols, rows, offsets } = sn.liquifyMesh;
+            c.save();
+            c.strokeStyle = 'rgba(22,119,255,0.55)';
+            c.lineWidth = 1;
+            const pt = (gx, gy) => {
+                const off = offsets[gy * cols + gx] || [0, 0];
+                return worldToScreen(box.x + ((gx / (cols - 1)) + off[0]) * box.w, box.y + ((gy / (rows - 1)) + off[1]) * box.h);
+            };
+            for (let gy = 0; gy < rows; gy++) {
+                c.beginPath();
+                for (let gx = 0; gx < cols; gx++) { const p = pt(gx, gy); if (gx === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y); }
+                c.stroke();
+            }
+            for (let gx = 0; gx < cols; gx++) {
+                c.beginPath();
+                for (let gy = 0; gy < rows; gy++) { const p = pt(gx, gy); if (gy === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y); }
+                c.stroke();
+            }
+            c.restore();
+        }
+        const gf = Array.isArray(sn.fills) && [...sn.fills].reverse().find(f => f?.visible !== false && /^(linear|radial|angular|diamond)$/.test(f?.type || ''));
+        if (gf && box) {
+            const hs = gradientHandles(gf.type, box.x, box.y, box.w, box.h, gf.angle || 0);
+            c.save();
+            c.strokeStyle = '#1677ff';
+            c.fillStyle = '#ffffff';
+            c.lineWidth = 1.5;
+            if (hs.length === 2) {
+                const p0 = worldToScreen(hs[0].pos.x, hs[0].pos.y), p1 = worldToScreen(hs[1].pos.x, hs[1].pos.y);
+                c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.stroke();
+                for (const p of [p0, p1]) { c.beginPath(); c.arc(p.x, p.y, 5, 0, Math.PI * 2); c.fill(); c.stroke(); }
+            }
+            c.restore();
+        }
+    }
+    if (state._smartGuides?.length) {
+        c.save();
+        c.strokeStyle = '#ff3b6b';
+        c.lineWidth = 1;
+        c.setLineDash([4, 3]);
+        for (const g of state._smartGuides) {
+            if (g.axis === 'x') {
+                const a = worldToScreen(g.pos, g.start), b = worldToScreen(g.pos, g.end);
+                c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+            } else {
+                const a = worldToScreen(g.start, g.pos), b = worldToScreen(g.end, g.pos);
+                c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
             }
         }
+        c.restore();
     }
     if (options.rulers)
         drawRulers(c);
@@ -25274,6 +25323,134 @@ document.addEventListener('pointerdown', e => {
 overlay.addEventListener('pointerdown', pointerDown);
 overlay.addEventListener('pointermove', pointerMove);
 overlay.addEventListener('pointerup', pointerUp);
+// Fase 5: live toolMachine dispatch for Photo/Brush/Liquify strokes, Rust Smart Guides, and atomic gradient-handle dragging.
+{
+    let gDrag = null;
+    let pDrag = null;
+    const PHOTO_TOOL_SET = new Set(['marqueeRect', 'lasso', 'subjectSelect', 'brush', 'eraser', 'dodge', 'cloneStamp', 'healing', 'liquify']);
+    const BRUSH_TOOL_SET = new Set(['brush', 'eraser', 'dodge', 'cloneStamp', 'healing']);
+    overlay.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || viewOnly()) return;
+        const rect = overlay.getBoundingClientRect();
+        const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        const w = screenToWorld(sx, sy);
+        if (PHOTO_TOOL_SET.has(state.tool)) {
+            toolMachine.handle({ type: 'pointerDown', x: w.x, y: w.y, shift: e.shiftKey, alt: e.altKey });
+            const target = state.selection.size === 1 ? doc.get([...state.selection][0]) : null;
+            if (target && (BRUSH_TOOL_SET.has(state.tool) || state.tool === 'liquify')) {
+                const box = doc.bounds([target.id]);
+                pDrag = { tool: state.tool, node: target, box, last: w, dabs: [{ x: w.x, y: w.y, pressure: e.pressure || 1 }], mesh: target.liquifyMesh || null };
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                overlay.setPointerCapture?.(e.pointerId);
+            }
+            return;
+        }
+        if (state.selection.size === 1) {
+            const sn = doc.get([...state.selection][0]);
+            const fills = Array.isArray(sn?.fills) ? sn.fills : [];
+            const fi = fills.findLastIndex(f => f?.visible !== false && /^(linear|radial|angular|diamond)$/.test(f?.type || ''));
+            const box = fi >= 0 ? doc.bounds([sn.id]) : null;
+            if (box) {
+                const hs = gradientHandles(fills[fi].type, box.x, box.y, box.w, box.h, fills[fi].angle || 0);
+                for (let hi = 0; hi < hs.length; hi++) {
+                    const p = worldToScreen(hs[hi].pos.x, hs[hi].pos.y);
+                    if (Math.hypot(p.x - sx, p.y - sy) <= 9) {
+                        gDrag = { node: sn, fi, hi, box, type: fills[fi].type };
+                        e.stopImmediatePropagation();
+                        e.preventDefault();
+                        overlay.setPointerCapture?.(e.pointerId);
+                        return;
+                    }
+                }
+            }
+        }
+    }, true);
+    overlay.addEventListener('pointermove', e => {
+        const rect = overlay.getBoundingClientRect();
+        const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        if (gDrag) {
+            const cx = gDrag.box.x + gDrag.box.w * 0.5, cy = gDrag.box.y + gDrag.box.h * 0.5;
+            const rawAngle = Math.atan2(w.y - cy, w.x - cx) * 180 / Math.PI;
+            const angle = Math.round(gDrag.hi === 0 && gDrag.type === 'linear' ? rawAngle + 180 : rawAngle);
+            const dist = Math.hypot(w.x - cx, w.y - cy);
+            const maxR = Math.max(1, Math.hypot(gDrag.box.w, gDrag.box.h) * 0.5);
+            const scale = Math.round((dist / maxR) * 100) / 100;
+            const nextFills = gDrag.node.fills.map((f, i) => i === gDrag.fi ? { ...f, angle, scale: Math.max(0.1, Math.min(2, scale)) } : f);
+            doc.set(gDrag.node, 'fills', nextFills);
+            doc.touch(gDrag.node);
+            invalidate();
+            e.stopImmediatePropagation();
+            return;
+        }
+        if (pDrag && e.buttons === 1) {
+            toolMachine.handle({ type: 'pointerMove', x: w.x, y: w.y, shift: e.shiftKey, alt: e.altKey });
+            if (pDrag.tool === 'liquify' && pDrag.box) {
+                const bw = Math.max(1, pDrag.box.w), bh = Math.max(1, pDrag.box.h);
+                const cx = (w.x - pDrag.box.x) / bw, cy = (w.y - pDrag.box.y) / bh;
+                const dx = (w.x - pDrag.last.x) / bw, dy = (w.y - pDrag.last.y) / bh;
+                pDrag.mesh = applyLiquifyBrush(pDrag.mesh, cx, cy, dx, dy, 0.25, 0.85, 'push');
+                doc.set(pDrag.node, 'liquifyMesh', pDrag.mesh);
+                pDrag.last = w;
+                invalidate();
+            } else if (BRUSH_TOOL_SET.has(pDrag.tool)) {
+                const seg = interpolateBrush(pDrag.last, w, 4, e.pressure || 1);
+                pDrag.dabs.push(...seg);
+                pDrag.last = w;
+                const prev = Array.isArray(pDrag.node.brushStrokes) ? pDrag.node.brushStrokes.filter(s => !s._active) : [];
+                doc.set(pDrag.node, 'brushStrokes', [...prev, { mode: pDrag.tool, radius: 8, dabs: pDrag.dabs, _active: true }]);
+                invalidate();
+            }
+            e.stopImmediatePropagation();
+            return;
+        }
+        if (state.gesture?.kind === 'move' && state.gesture.moved && state.selection.size === 1) {
+            const sn = doc.get([...state.selection][0]);
+            const siblings = doc.nodes.filter(n => n.id !== sn?.id && n.parentId === sn?.parentId && n.visible !== false).map(n => ({ x: n.x || 0, y: n.y || 0, w: n.w || 0, h: n.h || 0 }));
+            if (sn && siblings.length) {
+                state._smartGuides = computeSmartSnap({ x: sn.x || 0, y: sn.y || 0, w: sn.w || 0, h: sn.h || 0 }, siblings, 5).guides;
+            }
+        } else if (state._smartGuides) {
+            state._smartGuides = null;
+        }
+        if (PHOTO_TOOL_SET.has(state.tool) && e.buttons === 1) {
+            toolMachine.handle({ type: 'pointerMove', x: w.x, y: w.y, shift: e.shiftKey, alt: e.altKey });
+        }
+    }, true);
+    overlay.addEventListener('pointerup', e => {
+        if (state._smartGuides) state._smartGuides = null;
+        if (gDrag) {
+            gDrag = null;
+            overlay.releasePointerCapture?.(e.pointerId);
+            e.stopImmediatePropagation();
+            return;
+        }
+        if (pDrag) {
+            const d = pDrag;
+            pDrag = null;
+            overlay.releasePointerCapture?.(e.pointerId);
+            const rect = overlay.getBoundingClientRect();
+            const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            const act = toolMachine.handle({ type: 'pointerUp', x: w.x, y: w.y });
+            transaction(act?.label || 'Photo stroke', () => {
+                if (d.tool === 'liquify' && d.mesh) doc.set(d.node, 'liquifyMesh', d.mesh);
+                else if (BRUSH_TOOL_SET.has(d.tool)) {
+                    const prev = Array.isArray(d.node.brushStrokes) ? d.node.brushStrokes.filter(s => !s._active) : [];
+                    doc.set(d.node, 'brushStrokes', [...prev, { mode: d.tool, radius: 8, dabs: d.dabs }]);
+                }
+                doc.touch(d.node);
+            });
+            invalidate();
+            e.stopImmediatePropagation();
+            return;
+        }
+        if (PHOTO_TOOL_SET.has(state.tool)) {
+            const rect = overlay.getBoundingClientRect();
+            const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            toolMachine.handle({ type: 'pointerUp', x: w.x, y: w.y });
+        }
+    }, true);
+}
 overlay.addEventListener('pointercancel', e => {
     state.pointers.delete(e.pointerId);
     state.pinch = null;

@@ -6,6 +6,8 @@ import {
     simplifyPencil,
     featherMask,
     gradientHandles,
+    interpolateBrush,
+    applyLiquifyBrush,
     createToolMachine,
 } from '@midas/builder-core';
 
@@ -43,4 +45,11 @@ test('computes smart guides, simplifies pencil strokes, feathers masks, and emit
 
     const gh = gradientHandles('radial', 0, 0, 100, 100, 0);
     assert.equal(gh.length, 2);
+
+    const dabs = interpolateBrush({ x: 0, y: 0 }, { x: 20, y: 0 }, 5, 0.8);
+    assert.equal(dabs.length, 4);
+
+    const warped = applyLiquifyBrush(null, 0.5, 0.5, 0.1, 0.0, 0.4, 1.0, 'push');
+    assert.equal(warped.cols, 8);
+    assert.ok(warped.offsets.some(o => o[0] > 0));
 });

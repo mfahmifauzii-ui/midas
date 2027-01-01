@@ -4,7 +4,7 @@
 //! commands. There is no logic here: the core is pure Rust, and the
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
 use midas_core::{design_system, document, edit, geom, history, layout, paint, stroke, sync, tokens, wire};
-use midas_tools::{ALL_TOOLS, EditorMode, ToolEvent, ToolKind, ToolMachine, snapping, vector, selection, handles};
+use midas_tools::{ALL_TOOLS, EditorMode, ToolEvent, ToolKind, ToolMachine, brush, snapping, vector, selection, handles};
 use midas_render::{
     AdjustmentEntry, BUILTIN_LUTS, BUILTIN_SHADERS, Camera, GLYPH_SHADER_WGSL, PHOTO_ADJUSTMENTS,
     RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, TextStyle, apply_adjustment_stack, build_scene,
@@ -188,6 +188,27 @@ pub fn simplify_pencil_json(points_json: &str, epsilon: f64) -> Result<String, J
 #[wasm_bindgen]
 pub fn feather_selection_mask(mask: &[u8], width: usize, height: usize, radius: usize) -> Vec<u8> {
     selection::feather_mask(mask, width, height, radius)
+}
+
+/// Interpolates evenly spaced brush stroke dabs between two points (Fase 5).
+#[wasm_bindgen]
+pub fn interpolate_brush_json(from_json: &str, to_json: &str, spacing_px: f64, pressure: f32) -> Result<String, JsError> {
+    let from: vector::Point = serde_json::from_str(from_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let to: vector::Point = serde_json::from_str(to_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&brush::interpolate_stroke(from, to, spacing_px, pressure)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Applies one Liquify warp brush dab to a displacement mesh JSON (Fase 5).
+#[wasm_bindgen]
+pub fn apply_liquify_json(mesh_json: &str, cx: f32, cy: f32, dx: f32, dy: f32, radius: f32, strength: f32, mode: &str) -> Result<String, JsError> {
+    let mut mesh: brush::LiquifyMesh = if mesh_json.is_empty() {
+        brush::LiquifyMesh::new(8, 8)
+    } else {
+        serde_json::from_str(mesh_json).map_err(|e| JsError::new(&e.to_string()))?
+    };
+    let parsed_mode: brush::LiquifyMode = serde_json::from_str(&format!("\"{mode}\"")).map_err(|e| JsError::new(&e.to_string()))?;
+    mesh.apply_brush(cx, cy, dx, dy, radius, strength, parsed_mode);
+    serde_json::to_string(&mesh).map_err(|e| JsError::new(&e.to_string()))
 }
 
 /// Computes on-canvas gradient handles for a paint kind (Fase 5).
