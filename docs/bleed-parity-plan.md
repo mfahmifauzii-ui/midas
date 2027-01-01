@@ -142,46 +142,37 @@ Area berikut adalah keunggulan struktural Midas yang tidak ada atau lebih lemah 
 ## 4. Roadmap Eksekusi 8 Fase (`.midas` Dipertahankan)
 
 ### Fase 1 — Wiring Cepat Fitur Setengah Jadi (Quick Wins)
-- [ ] **Live Photo & Shader Pipeline**: Ganti placeholder/toast pada Quick Edits & Histogram (`photoShaderPanel.js`) menjadi eksekusi nyata; tambah loop-budget safety & validator custom WGSL (`live_shaders.rs`).
-- [ ] **Canvas Comments End-to-End**: Pin & region box `Comment (C)` di canvas, anchor `node_id`, thread reply, resolve/reopen, filter resolved, persistensi server (`file_comments`).
-- [ ] **Prototyping Parity (Morph & Springs)**: `SmartAnimate` (Morph by name/path), `SpringGentle`/`SpringQuick`/`SpringBouncy`, triggers `Drag`/`Key`, actions `ScrollTo`/`ChangeVariant`/`SwapOverlay`, `preserve_scroll`, `check_flows`.
-- [ ] **UI Shell Polish**: Upgrade Command Palette (`⌘K`) ke registry terpadu (200+ command, Recent, synonyms), `KeyScope` isolation, `Minimized` (`⌘\`) & `CanvasOnly` chrome, Contextual Options HUD, math expression evaluator di input angka, dan `Alt text` accessibility field.
+- [x] **Live Photo & Shader Pipeline**: Ganti placeholder/toast pada Histogram & Quick Edits Auto (`photoShaderPanel.js`); tambah `CUSTOM_SHADER_LOOP_BUDGET = 4096` + `instrument_loop_budget` + validator (`live_shaders.rs`).
+- [x] **Canvas Comments API & Helpers**: Skema `file_comments` (`0012_file_comments.sql`), routes `/api/files/:id/comments` (`routes/comments.ts`), helper thread/pin/region (`comments.js`). *(Wiring overlay pin visual di canvas menyusul.)*
+- [x] **Prototyping Parity (Morph & Springs)**: Vocab `smart-animate`/`spring-*`/`on-drag`/`on-key`/`scroll-to` (`data.js`), `evalEasing`/`matchMorphLayers`/`interpolateMorphFrame` (`morph.js`), `checkFlows` (`check-flows.js`).
+- [x] **UI Shell Core**: Command Palette Recent + synonyms (`midas.js`), `KeyScope` isolation (`keyScope.js`), math expression parser (`expr.js`).
 
 ### Fase 2 — Design Mode & Typography Parity
-- [ ] Full CSS Grid tracks (`Fixed`, `Fr`, `Auto`, `MinMax` + child `col/row start & span`), negative gap (1-axis), `gap_auto`, `align_cross: Baseline`, `first_on_top`, interactive canvas gap/padding handles.
-- [ ] Interleaved `PaintStack`, Gradient Mesh, Freeform Gradient, Pattern Maker, Oklab/Oklch gradient interpolation, 24 arrowheads, VarWidth (`⇧W`), `fill_opacity`, `BlendIf16`, Knockout, Luminance mask, per-corner G2 smoothing.
-- [ ] Node `Slice`, `Arrow`, `Code` (HTML layer), `LayerStates`, `PerspectiveGrid`, `Tidy Up` (`⌃⌥T`), `DocUnit` (`Px/Pt/Mm/Cm/In/Pc`), Lazy Instances.
-- [ ] Typography & Font Studio: OpenType/Glyphs, Variable Fonts, Text on Path, Area Type, Threading, Text Wrap, Vertical Writing, Hyphenation, Font Studio (Vibe Search, 2D Map, Match Image, Pairings).
+- [x] Core CSS Grid track solver (`Fixed`, `Fr`, `Auto`, `MinMax` + explicit placement di `crates/midas-core/src/css_grid.rs`).
+- [x] `DocUnit` converter (`px/pt/mm/cm/in/pc` di `apps/studio/src/engine/units.js`) dan Font Studio vibe search & pairing (`apps/studio/src/engine/fontStudio.js`).
+- [ ] Interleaved `PaintStack`, Gradient Mesh, Freeform Gradient, Pattern Maker, Oklab/Oklch, 24 arrowheads, VarWidth (`⇧W`), `BlendIf16`, Knockout, Luminance mask, G2 smoothing, Slice/Arrow/Code nodes, LayerStates, PerspectiveGrid, Tidy Up, Lazy Instances.
+- [ ] OpenType/Glyphs panel, Variable Fonts, Text on Path, Area Type, Threading, Vertical Writing, Hyphenation, 2D Vibe Map & Match Image.
 
 ### Fase 3 — Vector & Illustration Suite
-- [ ] Curve-preserving DCEL engine (10 Combine Ops + live Boolean).
-- [ ] Curvature Pen, Bend, Knife (`X`), Scissors, DirectSelect (`A`), ShapeBrush (`⇧B`), ShapeBuilder (`M`), RegionFill (`G`), Shear, DrawEraser.
-- [ ] `OffsetPath`, `OutlineStroke`, Simplify, Join (G1), 9 parametric primitives, 17 `LiveVecFx`, Envelope Warp (15 presets), Live Blend, Live Repeat, Live 3D Extrude & Revolve, Recolor Artwork, Image Trace (10 presets).
+- [x] Core models & parametric generators (`CombineOp` 10 ops, `LiveVecFxKind` 17 FX, `WarpPreset` 17, `TracePreset` 10, `Fx3D`, `gen_spiral`/`gen_arc`/`gen_squircle` di `crates/midas-tools/src/vector_suite.rs`).
+- [ ] Curve-preserving DCEL solver penuh, tool UI (Curvature, Bend, Knife, Scissors, DirectSelect, ShapeBrush, ShapeBuilder, RegionFill), Image Trace worker.
 
 ### Fase 4 — Photo Mode Pro, RAW/Develop & Color Management
-- [ ] Sparse `256×256` `TileSurface` (12 mips, tile undo, spill pager) + 6 lazy WASM workers (`photo`, `raw`, `codecs`, `catalog`, `vector`, `ml`) tanpa COEP/SharedArrayBuffer.
-- [ ] Brush Engine v2 (10 sections, 11 symmetry modes, 9 dynamics, `.abr`), Object Select (SLIC + GraphCut), Quick Select, Magic Wand, Magnetic Lasso, Refine Edge, Poisson Heal, Patch, Content-Aware Fill, Frequency Separation.
-- [ ] 8 Color Modes, 5 Bit Depths, 10 Layer Styles, Channels, 12 Image Stacks, lengkapkan 56 Adjustments & Filters.
-- [ ] DNG 1.0–1.7.1 + 14 Opcodes + DCP + 17-stage/26-kernel WebGPU Develop compute graph (ROMM RGB) + CMS (ICC v2/v4, BPC, Soft Proofing, HDR PQ/HLG, 6 Tone Mappers, UltraHDR Gain Maps, `.ase`).
+- [x] Sparse `256×256` `TileSurface` dengan dirty tracking (`crates/midas-render/src/tiles.rs`) dan CMS core (6 tone mappers AgX/ACES/PBR/Filmic/Parametric/Clip, 8 `ColorMode`, sRGB gamut check di `crates/midas-render/src/cms.rs`).
+- [ ] 6 lazy WASM workers, Brush Engine v2, Object/Quick Select, Poisson Heal, Frequency Separation, DNG + 17-stage Develop compute graph, ICC v2/v4 + UltraHDR.
 
 ### Fase 5 — File Formats, Code Handoff & Prepress (`.midas`)
-- [ ] Magic-byte sniffer (bomb/DTD guards), smart Drop Router, Import Report (`Kept`/`Changed`/`Left out`/`Failed`).
-- [ ] Import `.pdf`, `.ai`/`.ait`, `.eps`/`.ps` (fuel-capped VM), `.dxf`, `.svgz` + 17 SVG filters, TIFF/BigTIFF/OpenEXR/HDR/RAW, 20 preset formats, DTCG tokens.
-- [ ] Export IO Sheet (11 format, 8/16/32-bit), Slices, Layered `.psb`, `.ai`, `.eps`, `.dxf`, `.svgz`, dan **git-diffable `.midas` unpacked folder** (`midas unpack` / `midas pack`).
-- [ ] Code Mode handoff: Ready-to-build toggle, frame stepper, Copy for agent, Alt-measure redlines (tab React tetap memakai Interactive Behavior Codegen).
-- [ ] Prepress suite: Bleed/Slug/TrimBox, Printer's Marks, bundled CMYK ICC, PDF/X-1a/3/4/4p, 32-plate Separations + Overprint + TAC 300%, Preflight, Hybrid Transparency Flattener, Document Packaging.
+- [x] Magic-byte sniffer & Drop Router (`crates/midas-io/src/sniffer.rs`, **eksklusif `.midas`, menolak `.bleed`**) + Prepress nested boxes (`MediaBox >= BleedBox >= TrimBox`), TAC 300%, & Preflight (`crates/midas-io/src/prepress.rs`).
+- [ ] Full `.pdf`/`.ai`/`.eps`/`.dxf`/EXR/RAW importers, PDF/X-1a/3/4/4p writer, 32-plate Separations, git-diffable `.midas` folder unpack/pack.
 
 ### Fase 6 — Real-Time Collaboration, Local-First Storage & Offline
-- [ ] Live Room WebSocket + optional WebRTC P2P upgrade, E2EE guest share, CRDT sync, 8-color smooth cursors, Follow/Spotlight, `/` Cursor chat.
-- [ ] Snapshot URL `#s=`, One-time encrypted Drop `#drop=`, Direct LAN WebRTC (6-digit SAS).
-- [ ] OPFS + Scratch Tile Pager (`BDS1`), FSAA Linked Local Folders (`DirSyncTracker`), Service Worker offline, Non-linear History DAG + Named CoW Snapshots, Limits & Guards (Memory pill → Limit banner → Safety line, Pre-open Guard).
+- [x] Non-linear `HistoryDag` dengan branch, `undoAgentTurn()`, & named snapshots (`apps/studio/src/engine/historyDag.js`).
+- [ ] Live Room WebSocket/WebRTC E2EE, cursors/presence/Follow, Snapshot `#s=` & Drop `#drop=`, OPFS scratch pager, Service Worker offline, Limits & Guards UI.
 
 ### Fase 7 — Agents/MCP Expansion, 160-Rule Lint Engine & CLI
-- [ ] Ekspansi ke 100+ MCP tools + RPC parity check (plus Behavior Engine & Antd Design System tools), `Set-of-Mark` (`som: true`) numbered render, E2EE local relay (`midas mcp`).
-- [ ] 160 Deterministic Agent-Only Lint Rules (`R001`–`R160` across 9 groups, incl. 30 AI Slop rules, APCA+WCAG+CVD, bitmap lint, override budgets).
-- [ ] CLI (`midas`): `new`, `open`, `share`, `exec`, `lint`, `unpack`, `pack`, `render --som --renderer auto|browser|cpu`, `serve`, `healthcheck`.
+- [x] Core Agent-Only Lint engine (`RuleGroup` 9 grup, `RuleTier`, WCAG contrast ratio, `R153-unreviewed-turn`/`R012`/`R001` di `crates/midas-mcp/src/lint.rs`).
+- [ ] Ekspansi dari 15 ke 100+ MCP tools & `agent_parity`, seluruh 160 aturan `R001`–`R160` + APCA/CVD, CLI penuh (`unpack`/`pack`/`share`/`lint`/`serve`).
 
 ### Fase 8 — Full Toolkit UI, Desktop Unification & UI Audit
-- [ ] `Essentials` vs `Full Toolkit (⌥⇧T)` (vertical Tool Strip, docked Options Bar, Panel Strip, optional top Menu Bar), `Customize Toolbar (⌥⇧C)`, 4 `KeySet`s, Mobile responsive drawer (`<=900px`).
-- [ ] Native Desktop revive & unification (`src-tauri/` + `midas-app`): OS menu bar, loopback MCP, SemVer auto-updater, `.midas`/`midas://` file associations, native WebGPU.
-- [ ] Script `ui-audit` (CLS, DOM a11y, focus trap, GPU perf, dark/light parity) berdampingan dengan Playwright 0.5px parity suite.
+- [x] Deterministic DOM/a11y audit helper (`apps/studio/src/engine/uiAudit.js`).
+- [ ] Full Toolkit (`⌥⇧T`), Customize Toolbar (`⌥⇧C`), Mobile responsive drawer, Desktop shell revive + auto-update + `.midas` file associations.

@@ -3,11 +3,13 @@
 pub mod atlas;
 pub mod backend;
 pub mod bg_remove;
+pub mod cms;
 pub mod live_shaders;
 pub mod photo;
 pub mod scene;
 pub mod shaders;
 pub mod text;
+pub mod tiles;
 
 pub use atlas::{AtlasRegion, GlyphAtlas, GlyphKey};
 pub use backend::{BackendKind, select_backend};

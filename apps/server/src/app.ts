@@ -14,6 +14,7 @@ import { kvRoutes } from './routes/kv.js';
 import { libraryRoutes } from './routes/libraries.js';
 import { mcpRoutes } from './routes/mcp.js';
 import { opsRoutes } from './routes/ops.js';
+import { commentRoutes } from './routes/comments.js';
 import { designSystemRoutes } from './routes/design-system.js';
 import { registryRoutes } from './routes/registry.js';
 import { tokenRoutes } from './routes/tokens.js';
@@ -49,6 +50,7 @@ export async function buildApp() {
     await app.register(authRoutes);
     await app.register(fileRoutes);
     await app.register(opsRoutes);
+    await app.register(commentRoutes);
     await app.register(kvRoutes);
     await app.register(libraryRoutes);
     await app.register(userRoutes);

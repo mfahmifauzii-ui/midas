@@ -1,6 +1,7 @@
 //! Midas MCP Server Core (Fase 6) — Bleed-style timed permissions, granular scopes,
 //! numbered layer previews, and one-click `agentTurn` undo grouping.
 
+pub mod lint;
 pub mod permissions;
 pub mod preview;
 pub mod server;

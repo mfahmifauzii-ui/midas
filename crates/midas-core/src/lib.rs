@@ -1,4 +1,5 @@
 //! Midas core: the document model and its commands, the token resolver, the paint model and the stroke geometry. Pure Rust, no bindings (see `midas-wasm` for the WASM ones).
+pub mod css_grid;
 pub mod design_system;
 pub mod document;
 pub mod edit;

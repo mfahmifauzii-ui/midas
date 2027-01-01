@@ -55,6 +55,26 @@ export const fileOps = pgTable('file_ops', {
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [index('file_ops_file_idx').on(t.fileId, t.createdAt)]);
 
+/** Threaded canvas comments (point pin or region box, optionally anchored to a node). */
+export const fileComments = pgTable('file_comments', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    fileId: text('file_id').notNull().references(() => designFiles.id, { onDelete: 'cascade' }),
+    pageId: text('page_id').notNull(),
+    nodeId: text('node_id'),
+    x: integer('x').notNull().default(0),
+    y: integer('y').notNull().default(0),
+    w: integer('w').notNull().default(0),
+    h: integer('h').notNull().default(0),
+    num: integer('num').notNull().default(1),
+    authorName: text('author_name').notNull(),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    isAgent: boolean('is_agent').notNull().default(false),
+    body: text('body').notNull(),
+    replies: jsonb('replies').$type<{ id: string, authorName: string, isAgent: boolean, body: string, createdAt: string }[]>().notNull().default([]),
+    resolved: boolean('resolved').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('file_comments_file_idx').on(t.fileId, t.pageId)]);
+
 export const sessions = pgTable('sessions', {
     id: text('id').primaryKey(),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
