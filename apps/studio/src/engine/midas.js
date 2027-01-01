@@ -15,7 +15,7 @@ import { DEFAULT_WORKSPACE, toggleToolkit } from './workspaceLayout.js';
 import { evaluateBrowserLimits, renderMemoryPillHtml } from './limitsPill.js';
 import { openFontStudioModal, openLayerStatesModal, openDocUnitsModal, openImageTraceModal } from './tahapBModals.js';
 import { HistoryDag } from './historyDag.js';
-import { openShareSnapshotModal, openHistoryDagModal, openLintAuditModal } from './tahapCModals.js';
+import { openShareSnapshotModal, openHistoryDagModal, openLintAuditModal, decodeSnapshotHash } from './tahapCModals.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
 import { imageSlotRowHtml, slotRowHtml } from './slotRow.js';
 import { openPlay } from './play.js';
@@ -9444,7 +9444,11 @@ async function openDB() { return null; }
 // Toast singkat: 2,5 dtk, ditambah ±40 ms per huruf di atas 40 karakter (maks. 6 dtk) supaya pesan panjang tetap terbaca.
 function toast(message) { $('#toast').textContent = message; $('#toast').classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.add('hidden'), Math.min(6000, 2500 + Math.max(0, String(message).length - 40) * 40)); }
 await boot.step(30, 'Loading editor');
-const saved = await libBoot();
+let snapshotFromHash = null;
+if (typeof location !== 'undefined' && location.hash?.startsWith('#s=mds1_')) {
+    try { snapshotFromHash = decodeSnapshotHash(location.hash); } catch { toast('Invalid snapshot link.'); }
+}
+const saved = snapshotFromHash || await libBoot();
 await boot.step(74, 'Preparing document');
 let initial;
 const bootPending = saved ? projectStorage.takePendingPages(saved) : [];
