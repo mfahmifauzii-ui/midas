@@ -119,6 +119,18 @@ const SINGLE_TOOLS = [
     ['text', 'Text (T)', 'Text', 'text'],
 ];
 
+const PHOTO_TOOLS = [
+    ['marqueeRect', 'Marquee select', 'Marquee', 'rect'],
+    ['lasso', 'Lasso select', 'Lasso', 'pen'],
+    ['subjectSelect', 'Select subject', 'Select subject', 'sparkles'],
+    ['brush', 'Brush', 'Brush', 'brush'],
+    ['eraser', 'Eraser', 'Eraser', 'trash'],
+    ['dodge', 'Dodge / Burn', 'Dodge', 'sun'],
+    ['cloneStamp', 'Clone stamp', 'Clone stamp', 'copy'],
+    ['healing', 'Spot healing', 'Healing', 'wand'],
+    ['liquify', 'Liquify warp', 'Liquify', 'spline'],
+];
+
 export function CanvasArea() {
     return (
         <section className="canvas-area" id="canvas-area" aria-label="Design canvas">
@@ -150,7 +162,10 @@ export function CanvasArea() {
                     </div>
                 ))}
                 {SINGLE_TOOLS.map(t => (
-                    <button key={t[0]} className="tool" data-tool={t[0]} title={t[1]} aria-label={t[2]} data-icon={t[3]}></button>
+                    <button key={t[0]} className="tool" data-tool={t[0]} data-design-tool="" title={t[1]} aria-label={t[2]} data-icon={t[3]}></button>
+                ))}
+                {PHOTO_TOOLS.map(t => (
+                    <button key={t[0]} className="tool hidden" data-tool={t[0]} data-photo-tool="" title={t[1]} aria-label={t[2]} data-icon={t[3]}></button>
                 ))}
                 <button className="tool" id="insert-image" title="Place image (⇧⌘K)" aria-label="Place image" data-icon="image"></button>
                 <button className="tool" id="asset-picker-button" title="Components (⇧I)" aria-label="Insert component" data-icon="component"></button>

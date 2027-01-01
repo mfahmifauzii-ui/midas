@@ -27,7 +27,7 @@ import { AtlasPacker, marginFor, planLayer, resolveTileSet, placeInAtlas, tileQu
 import { planChart, tokenItemOf, descriptionColSpans } from '@midas/builder-core';
 import { orderByScore, shareOfText, statusesByIndex, stripedByIndex, lastByIndex, firstByIndex, parentsByLevel, groupedByHeading, highlightedByIndex, rowNumbersByIndex, charsByIndex, filledByValue, halvesByValue, isPropVisible, listByIndex, ratioPx, ratioBound, activeRatioSpec, ratioSpecsOf, parseMarks, markCentre, segmentsOn, calendarCells, calendarTitle, yearChoices, monthChoices, CALENDAR_MODES, numberedLabel } from '@midas/builder-core';
 import { keepsGridWidth, colLead, colShift, orderedCols, colAt, rowAt, rowPatch, ROW_BREAKPOINT_FIELDS, colWidths, colSpanOf, colSpanPatch, columnSpansOf, gridPlacement, gridColumnWidth, gridSpanWidth, GRID_COLUMNS } from '@midas/builder-core';
-import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem, openDocument, documentMirror, setActiveTokenHandle } from '@midas/builder-core';
+import { commitAffectsComponents, layerFlagsOf, snapshotPageOf, isLibraryPage, persistedPages, persistedDocumentOf, libraryVariablesOf, legacyLibraryProblem, openDocument, documentMirror, setActiveTokenHandle, createToolMachine, gradientHandles } from '@midas/builder-core';
 import { boundsIn, descendantsOf, effectBleed, planRasterRoots } from './rasterRoutes.js';
 import { applyGuideHost, clonedGuides, hostFrameAt, pointInBox, pruneGuides } from './guides.js';
 import { subtreeFrom } from './nodeIndex.js';
@@ -10445,6 +10445,7 @@ function setTool(tool) {
     if (state.pen.length)
         finishPen();
     state.tool = tool;
+    try { toolMachine.setTool(tool); } catch { }
     state.pathEdit = null;
     renderInspector();
     $$('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
@@ -10495,8 +10496,10 @@ function switchPageWithLoading(id) {
 }
 let _pageSyncGen = 0;
 const _syncedPages = new Map();
+const toolMachine = createToolMachine();
 function setStudioMode(mode) {
     state.studioMode = mode;
+    try { toolMachine.setMode(mode); } catch { }
     $$('[data-studio-mode]').forEach(el => {
         const on = el.dataset.studioMode === mode;
         el.classList.toggle('active', on);
@@ -10513,6 +10516,9 @@ function setStudioMode(mode) {
         state.inspectorTab = 'design';
         $$('[data-inspector-tab]').forEach(el => el.classList.toggle('active', el.dataset.inspectorTab === 'design'));
     }
+    const isPhoto = mode === 'photo';
+    $$('[data-photo-tool]').forEach(el => el.classList.toggle('hidden', !isPhoto));
+    $$('[data-tool-group="frame"], [data-tool-group="shape"], [data-design-tool]').forEach(el => el.classList.toggle('hidden', isPhoto));
     renderInspector();
 }
 function switchPage(id) {
@@ -15000,6 +15006,26 @@ function drawOverlay() {
         const target = dropHighlight(dg), ts = target && doc.world(target.id);
         if (ts)
             outline(c, { matrix: ts.matrix, w: target.w, h: target.h }, '#5b9cf0', 2);
+    }
+    if (selNodes.length === 1) {
+        const sn = selNodes[0];
+        const gf = Array.isArray(sn.fills) && [...sn.fills].reverse().find(f => f?.visible !== false && /^(linear|radial|angular|diamond)$/.test(f?.type || ''));
+        if (gf) {
+            const box = doc.bounds([sn.id]);
+            if (box) {
+                const hs = gradientHandles(gf.type, box.x, box.y, box.w, box.h, gf.angle || 0);
+                c.save();
+                c.strokeStyle = '#1677ff';
+                c.fillStyle = '#ffffff';
+                c.lineWidth = 1.5;
+                if (hs.length === 2) {
+                    const p0 = worldToScreen(hs[0].pos.x, hs[0].pos.y), p1 = worldToScreen(hs[1].pos.x, hs[1].pos.y);
+                    c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.stroke();
+                    for (const p of [p0, p1]) { c.beginPath(); c.arc(p.x, p.y, 5, 0, Math.PI * 2); c.fill(); c.stroke(); }
+                }
+                c.restore();
+            }
+        }
     }
     if (options.rulers)
         drawRulers(c);
@@ -26275,7 +26301,7 @@ invalidate();
 // Explicit, inspectable automation surface. This is the same model and command path used by the UI.
 // A file opened at start is mounted with its libraries too (the boot path builds the document without loadIntoEditor).
 libMountUsed(doc.data).catch(e => console.warn('Mounting the libraries failed', e));
-window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, gpuScene: { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl, build: (pageId = doc.page?.id, cam = { x: state.camera.x, y: state.camera.y, zoom: state.camera.z, viewport_w: area?.clientWidth || 1280, viewport_h: area?.clientHeight || 720 }) => decodeMrnd(doc._handle.buildSceneBin(pageId, cam)) }, ready: true, version: '0.1.0' };
+window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, toolMachine, gpuScene: { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl, build: (pageId = doc.page?.id, cam = { x: state.camera.x, y: state.camera.y, zoom: state.camera.z, viewport_w: area?.clientWidth || 1280, viewport_h: area?.clientHeight || 720 }) => decodeMrnd(doc._handle.buildSceneBin(pageId, cam)) }, ready: true, version: '0.1.0' };
 
 $('#open-variables')?.addEventListener('click', () => toggleVarsWindow());
 $('#go-home').addEventListener('click', () => showHome());

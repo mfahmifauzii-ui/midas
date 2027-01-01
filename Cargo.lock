@@ -2005,11 +2005,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "midas-tools"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "midas-wasm"
 version = "0.1.0"
 dependencies = [
  "midas-core",
  "midas-render",
+ "midas-tools",
  "serde_json",
  "wasm-bindgen",
 ]

@@ -7,6 +7,8 @@ import init, {
     select_render_backend, render_shader_wgsl, shape_text_json,
     photo_adjustments_json, builtin_luts_json, parse_cube_lut_json, compute_histogram_json,
     apply_photo_stack, remove_background_rgba, builtin_live_shaders_json, validate_custom_shader_json,
+    all_tools_json, compute_smart_snap_json, simplify_pencil_json, feather_selection_mask, gradient_handles_json,
+    ToolMachineHandle,
     DocumentHandle
 } from './pkg/midas_core.js';
 
@@ -139,6 +141,28 @@ export function removeBackgroundLocal(rgba, width, height, tolerance = 0.18, fea
 export function builtinLiveShaders() { return JSON.parse(builtin_live_shaders_json()); }
 /** Validates a custom WGSL shader and extracts `struct Params` UI slider descriptors (Fase 4). */
 export function validateCustomShader(wgsl) { return JSON.parse(validate_custom_shader_json(wgsl)); }
+
+/** Returns all 30 Bleed-style tool ids supported by `crates/midas-tools` (Fase 5). */
+export function allTools() { return JSON.parse(all_tools_json()); }
+/** Computes sub-pixel smart guides and snap deltas (Fase 5). */
+export function computeSmartSnap(target, siblings, threshold = 4) { return JSON.parse(compute_smart_snap_json(JSON.stringify(target), JSON.stringify(siblings), threshold)); }
+/** Simplifies a Pencil freehand stroke with Ramer-Douglas-Peucker (Fase 5). */
+export function simplifyPencil(points, epsilon = 1.5) { return JSON.parse(simplify_pencil_json(JSON.stringify(points), epsilon)); }
+/** Feathers an 8-bit selection or layer mask (Fase 5). */
+export function featherMask(mask, width, height, radius = 2) { return feather_selection_mask(mask, width, height, radius); }
+/** Computes on-canvas gradient handles for linear/radial/angular/diamond paints (Fase 5). */
+export function gradientHandles(kind, x, y, w, h, angleDeg = 0) { return JSON.parse(gradient_handles_json(kind, x, y, w, h, angleDeg)); }
+/** Creates a stateful Rust `ToolMachine` instance (Fase 5). */
+export function createToolMachine() {
+    const h = new ToolMachineHandle();
+    return {
+        setMode: mode => h.set_mode(mode),
+        setTool: tool => h.set_tool(tool),
+        handle: event => JSON.parse(h.handle_event(JSON.stringify(event))),
+        state: () => JSON.parse(h.state_json()),
+        free: () => h.free(),
+    };
+}
 
 /** The CSS shadow text of one drop or inner effect (from Rust core). */
 export function coreShadowCss(effect) {

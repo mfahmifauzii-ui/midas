@@ -4,6 +4,7 @@
 //! commands. There is no logic here: the core is pure Rust, and the
 //! same core links natively. Built by `scripts/build-core.mjs` with wasm-pack.
 use midas_core::{design_system, document, edit, geom, history, layout, paint, stroke, sync, tokens, wire};
+use midas_tools::{ALL_TOOLS, EditorMode, ToolEvent, ToolKind, ToolMachine, snapping, vector, selection, handles};
 use midas_render::{
     AdjustmentEntry, BUILTIN_LUTS, BUILTIN_SHADERS, Camera, GLYPH_SHADER_WGSL, PHOTO_ADJUSTMENTS,
     RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, TextStyle, apply_adjustment_stack, build_scene,
@@ -160,6 +161,79 @@ pub fn builtin_live_shaders_json() -> String {
 #[wasm_bindgen]
 pub fn validate_custom_shader_json(wgsl: &str) -> String {
     serde_json::to_string(&validate_and_extract_uniforms(wgsl)).unwrap_or_else(|_| "{}".into())
+}
+
+/// Returns all 30 Bleed-style tool ids supported by the Rust state machine (Fase 5).
+#[wasm_bindgen]
+pub fn all_tools_json() -> String {
+    serde_json::to_string(&ALL_TOOLS[..]).unwrap_or_else(|_| "[]".into())
+}
+
+/// Computes sub-pixel smart guides and snap deltas (Fase 5).
+#[wasm_bindgen]
+pub fn compute_smart_snap_json(target_json: &str, siblings_json: &str, threshold: f64) -> Result<String, JsError> {
+    let target: snapping::Rect = serde_json::from_str(target_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let siblings: Vec<snapping::Rect> = serde_json::from_str(siblings_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&snapping::compute_snap(target, &siblings, threshold)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Simplifies a Pencil freehand stroke with Ramer-Douglas-Peucker (Fase 5).
+#[wasm_bindgen]
+pub fn simplify_pencil_json(points_json: &str, epsilon: f64) -> Result<String, JsError> {
+    let pts: Vec<vector::Point> = serde_json::from_str(points_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&vector::simplify_polyline(&pts, epsilon)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Feathers an 8-bit selection or layer mask (Fase 5).
+#[wasm_bindgen]
+pub fn feather_selection_mask(mask: &[u8], width: usize, height: usize, radius: usize) -> Vec<u8> {
+    selection::feather_mask(mask, width, height, radius)
+}
+
+/// Computes on-canvas gradient handles for a paint kind (Fase 5).
+#[wasm_bindgen]
+pub fn gradient_handles_json(kind: &str, x: f64, y: f64, w: f64, h: f64, angle_deg: f64) -> String {
+    serde_json::to_string(&handles::gradient_handles(kind, x, y, w, h, angle_deg)).unwrap_or_else(|_| "[]".into())
+}
+
+/// Stateful Rust tool state machine handle (Fase 5).
+#[wasm_bindgen]
+pub struct ToolMachineHandle {
+    inner: ToolMachine,
+}
+
+#[wasm_bindgen]
+impl ToolMachineHandle {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> ToolMachineHandle {
+        ToolMachineHandle { inner: ToolMachine::new() }
+    }
+
+    pub fn set_mode(&mut self, mode: &str) -> Result<(), JsError> {
+        let parsed: EditorMode = serde_json::from_str(&format!("\"{mode}\"")).map_err(|e| JsError::new(&e.to_string()))?;
+        self.inner.set_mode(parsed);
+        Ok(())
+    }
+
+    pub fn set_tool(&mut self, tool: &str) -> Result<(), JsError> {
+        let parsed: ToolKind = serde_json::from_str(&format!("\"{tool}\"")).map_err(|e| JsError::new(&e.to_string()))?;
+        self.inner.set_tool(parsed);
+        Ok(())
+    }
+
+    pub fn handle_event(&mut self, event_json: &str) -> Result<String, JsError> {
+        let ev: ToolEvent = serde_json::from_str(event_json).map_err(|e| JsError::new(&e.to_string()))?;
+        serde_json::to_string(&self.inner.handle(ev)).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    pub fn state_json(&self) -> String {
+        serde_json::json!({
+            "mode": self.inner.mode,
+            "tool": self.inner.tool,
+            "phase": self.inner.phase,
+            "quickMask": self.inner.quick_mask,
+        }).to_string()
+    }
 }
 
 /// The version of the core the bridge loaded (the smoke test of the WASM bridge).
