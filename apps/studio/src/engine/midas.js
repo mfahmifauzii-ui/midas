@@ -3417,7 +3417,7 @@ function backdropColor(parentId) {
         if (f)
             return hex6(f.color);
     }
-    return options.canvasColor || (options.theme === 'dark' ? '#1e1e1e' : '#e3e3e3');
+    return options.canvasColor || (options.theme === 'dark' ? '#111112' : '#e8e7ec');
 }
 function contrastTextColor(parentId) {
     const c = hex6(backdropColor(parentId)), r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16);
@@ -13388,7 +13388,8 @@ function renderInspector() {
         html += framePresetPanel();
     }
     else if (!n) {
-        html += section('Page', `<div class="fill-row"><div class="hex-field"><input type="color" id="canvas-color" value="${options.canvasColor || '#e3e3e3'}" aria-label="Canvas color"><input type="text" id="canvas-hex" value="${(options.canvasColor || '#e3e3e3').replace('#', '').toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Canvas color hex"></div><span class="small-label">100%</span></div><label class="checkbox-row"><input type="checkbox" data-option="grid" ${options.grid ? 'checked' : ''}>Pixel grid</label>${varCollectionsHtml(doc.page)}`, varCollectionsButton(null));
+        const defCanvas = options.theme === 'dark' ? '#111112' : '#e8e7ec';
+        html += section('Page', `<div class="fill-row"><div class="hex-field"><input type="color" id="canvas-color" value="${options.canvasColor || defCanvas}" aria-label="Canvas color"><input type="text" id="canvas-hex" value="${(options.canvasColor || defCanvas).replace('#', '').toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Canvas color hex"></div><span class="small-label">100%</span></div><label class="checkbox-row"><input type="checkbox" data-option="grid" ${options.grid ? 'checked' : ''}>Pixel grid</label>${varCollectionsHtml(doc.page)}`, varCollectionsButton(null));
         html += section('Start with a frame', `<div class="property-grid"><button class="wide-button" data-preset="desktop">Desktop</button><button class="wide-button" data-preset="phone">Phone</button><button class="wide-button" data-preset="tablet">Tablet</button><button class="wide-button" data-preset="square">Social</button></div>`);
         html += section('Saved to your workspace', `<p>This document is saved automatically to your workspace on the Midas server. Export a .midas copy for an offline backup.</p><button class="wide-button" data-action="saveFile" style="margin-top:13px">${icon('download', 13)} Save a portable copy</button>`);
     }

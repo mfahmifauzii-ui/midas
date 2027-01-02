@@ -10,14 +10,12 @@ export function Topbar({ user }) {
         <header className="topbar">
             <div className="brand-section">
                 <button className="brand" id="main-menu" aria-label="Midas menu" title="Midas menu">
-                    <svg width="23" height="23" viewBox="0 0 32 32"><path d="M4 28V6h6.5L16 17.5 21.5 6H28v22h-5.5V15.5L18 26h-4l-4.5-10.5V28Z" fill="currentColor" /></svg>
-                    <span>midas</span><span className="brand-chevron" data-icon="chevronDown"></span>
+                    <svg width="20" height="20" viewBox="0 0 32 32"><path d="M4 28V6h6.5L16 17.5 21.5 6H28v22h-5.5V15.5L18 26h-4l-4.5-10.5V28Z" fill="currentColor" /></svg>
                 </button>
-                <div className="top-divider"></div>
-                <button className="ui-icon-button" id="go-home" title="All files" aria-label="All files" data-icon="house"></button>
+                <button className="ui-icon-button hidden" id="go-home" title="All files" aria-label="All files" data-icon="house"></button>
                 <button className="ui-icon-button" id="toggle-left" title="Toggle layers panel" aria-label="Toggle layers panel" data-icon="panel"></button>
             </div>
-            <div className="file-breadcrumb">
+            <div className="file-breadcrumb hidden" aria-hidden="true">
                 <button className="crumb-link" id="crumb-home" title="Back to all files">Workspace</button>
                 <span className="crumb-slash">/</span>
                 <button id="file-name" title="Rename document">Untitled</button>
@@ -28,7 +26,7 @@ export function Topbar({ user }) {
                 <div className="peer-stack" id="peer-stack" aria-label="Active collaborators"></div>
                 <button className="avatar" id="profile" title={user?.name || 'Account'}>{(user?.name || user?.email || 'M').trim().charAt(0).toUpperCase()}</button>
                 <button className="share-button play-button" id="play" aria-label="Play" title="Play (Alt+Enter)" data-icon="play"></button>
-                <button className="share-button" id="share" title="Save a portable Midas file">Export <span data-icon="arrowUpRight"></span></button>
+                <button className="share-button primary-share" id="share" title="Save a portable Midas file">Share</button>
             </div>
             <nav className="toolkit-menubar" id="toolkit-menubar" aria-label="Menu bar">
                 {['File', 'Edit', 'View', 'Object', 'Vector', 'Photo', 'Type', 'Select', 'Filter', 'Window', 'Help'].map(m => (
@@ -69,13 +67,13 @@ export function LeftRail() {
                 <span className="rail-ico" data-icon="component"></span>
                 <span className="rail-lbl">Assets</span>
             </button>
-            <button className="rail-btn" data-rail="variables" title="Variables" aria-label="Variables">
-                <span className="rail-ico" data-icon="variable"></span>
-                <span className="rail-lbl">Vars</span>
-            </button>
-            <button className="rail-btn" data-rail="plugins" title="Plugins" aria-label="Plugins">
+            <button className="rail-btn" data-rail="plugins" title="Tools & Plugins" aria-label="Tools">
                 <span className="rail-ico" data-icon="puzzle"></span>
                 <span className="rail-lbl">Tools</span>
+            </button>
+            <button className="rail-btn" data-rail="variables" title="Variables" aria-label="Variables">
+                <span className="rail-ico" data-icon="variable"></span>
+                <span className="rail-lbl">Variables</span>
             </button>
         </nav>
     );
@@ -254,18 +252,14 @@ export function CanvasArea() {
                 <button className="tool" id="command-button" title="Commands (⌘K)" aria-label="Command palette" data-icon="command"></button>
                 <div className="toolbar-divider"></div>
                 <div className="mode-switcher" role="radiogroup" aria-label="Editor mode">
-                    <button className="mode-btn" data-studio-mode="vector" role="radio" aria-checked="false" title="Vector mode" aria-label="Vector mode" data-icon="spline"></button>
-                    <button className="mode-btn active" data-studio-mode="design" role="radio" aria-checked="true" title="Design mode" aria-label="Design mode" data-icon="viewGrid"></button>
-                    <button className="mode-btn" data-studio-mode="photo" role="radio" aria-checked="false" title="Photo mode" aria-label="Photo mode" data-icon="aperture"></button>
-                    <button className="mode-btn" data-studio-mode="code" role="radio" aria-checked="false" title="Code mode" aria-label="Code mode" data-icon="code"></button>
-                    <button className="mode-btn" data-studio-mode="develop" role="radio" aria-checked="false" title="Develop mode" aria-label="Develop mode" data-icon="sliders"></button>
+                    <button className="mode-btn" data-studio-mode="vector" role="radio" aria-checked="false" title="Vector mode (Alt+Shift+1)" aria-label="Vector mode" data-icon="spline"></button>
+                    <button className="mode-btn active" data-studio-mode="design" role="radio" aria-checked="true" title="Design mode (Alt+Shift+2)" aria-label="Design mode" data-icon="viewGrid"></button>
+                    <button className="mode-btn" data-studio-mode="photo" role="radio" aria-checked="false" title="Photo mode (Alt+Shift+3)" aria-label="Photo mode" data-icon="aperture"></button>
+                    <button className="mode-btn" data-studio-mode="code" role="radio" aria-checked="false" title="Code mode (Alt+Shift+4)" aria-label="Code mode" data-icon="code"></button>
+                    <button className="mode-btn hidden" data-studio-mode="develop" role="radio" aria-checked="false" title="Develop mode (Alt+Shift+5)" aria-label="Develop mode" data-icon="sliders"></button>
                 </div>
             </div>
-            <div className="zoom-controls">
-                <button id="zoom-out" className="ui-icon-button small" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button>
-                <button id="zoom-value" title="Zoom options">100%</button>
-                <button id="zoom-in" className="ui-icon-button small" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button>
-            </div>
+            <button className="canvas-help-btn" id="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
         </section>
     );
 }
@@ -277,13 +271,12 @@ export function RightPanel() {
                 <button className="active" data-inspector-tab="design">Design</button>
                 <button data-inspector-tab="behavior" id="inspector-tab-behavior">Behavior</button>
                 <button data-inspector-tab="prototype" id="inspector-tab-prototype">Prototype</button>
+                <button className="zoom-tab-btn" id="zoom-value" title="Zoom options">100%</button>
+                <button id="zoom-out" className="hidden" aria-hidden="true" tabIndex={-1}></button>
+                <button id="zoom-in" className="hidden" aria-hidden="true" tabIndex={-1}></button>
                 <button className="ui-icon-button small" id="theme-toggle" title="Toggle light / dark theme" aria-label="Toggle theme" data-icon="sun"></button>
             </div>
             <div className="inspector-scroll" id="inspector"></div>
-            <div className="inspector-footer">
-                <span>Midas by Akar Inti Teknologi</span>
-                <button className="ui-icon-button small" id="help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" data-icon="help"></button>
-            </div>
         </aside>
     );
 }
