@@ -104,6 +104,14 @@ pub struct GpuTextRun {
     pub text: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DrawCmd {
+    SetScissor { clip_idx: Option<usize> },
+    Rect { start: usize, count: usize },
+    Path { index: usize },
+    Text { index: usize },
+}
+
 #[derive(Debug, Default)]
 pub struct SceneBatch {
     pub rects: Vec<GpuRectInstance>,
@@ -112,6 +120,7 @@ pub struct SceneBatch {
     pub gradient_stops: Vec<GpuGradientStop>,
     pub paths: Vec<crate::path_tess::PathMesh>,
     pub text_runs: Vec<GpuTextRun>,
+    pub commands: Vec<DrawCmd>,
     pub stats: SceneStats,
 }
 
@@ -311,6 +320,13 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
     }
 
     let mut z_order = 0.0f32;
+    let mut active_clip: Option<usize> = None;
+    let sync_clip = |next: Option<usize>, active: &mut Option<usize>, cmds: &mut Vec<DrawCmd>| {
+        if *active != next {
+            cmds.push(DrawCmd::SetScissor { clip_idx: next });
+            *active = next;
+        }
+    };
     while let Some(frame) = stack.pop() {
         let n = frame.node;
         if n.visible == Some(false) {
@@ -341,9 +357,11 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                     && raw_get(t3, "visible").and_then(raw_bool) != Some(false)
             });
 
+        let node_clip = if frame.clip_idx >= 0 { Some(frame.clip_idx as usize) } else { None };
         if in_view && !has_active_3d && n.kind.as_deref() == Some("text") {
             let text_str = n.text.as_deref().unwrap_or("").to_string();
             if !text_str.is_empty() {
+                sync_clip(node_clip, &mut active_clip, &mut batch.commands);
                 let (_, mut fill) = top_fill_of(n, &mut batch.gradient_stops);
                 if fill[3] <= 0.0 {
                     fill = [0.95, 0.95, 0.97, 1.0];
@@ -355,6 +373,7 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                     Some("right") => 2,
                     _ => 0,
                 };
+                let idx = batch.text_runs.len();
                 batch.text_runs.push(GpuTextRun {
                     x: wx,
                     y: wy,
@@ -365,6 +384,7 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                     color: fill,
                     text: text_str,
                 });
+                batch.commands.push(DrawCmd::Text { index: idx });
             }
         } else if in_view && !has_active_3d && n.kind.as_deref() == Some("path") {
             let pts: Vec<[f32; 2]> = n
@@ -384,7 +404,10 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 if fill[3] > 0.0 {
                     let mesh = crate::path_tess::tessellate_polygon_fill(&pts, fill);
                     if !mesh.is_empty() {
+                        sync_clip(node_clip, &mut active_clip, &mut batch.commands);
+                        let idx = batch.paths.len();
                         batch.paths.push(mesh);
+                        batch.commands.push(DrawCmd::Path { index: idx });
                     }
                 }
             }
@@ -392,7 +415,6 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 RawValue::Arr(a) => Some(a.as_slice()),
                 _ => None,
             }) {
-                // Draw even-odd cutout holes cleanly if present (matches parent card dark bg).
                 for c in contours {
                     let hpts: Vec<[f32; 2]> = raw_get(c, "points")
                         .and_then(|v| match v {
@@ -410,17 +432,22 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                     if hpts.len() >= 3 {
                         let mesh = crate::path_tess::tessellate_polygon_fill(&hpts, [0.094, 0.094, 0.106, 1.0]);
                         if !mesh.is_empty() {
+                            sync_clip(node_clip, &mut active_clip, &mut batch.commands);
+                            let idx = batch.paths.len();
                             batch.paths.push(mesh);
+                            batch.commands.push(DrawCmd::Path { index: idx });
                         }
                     }
                 }
             }
         } else if in_view && !has_active_3d && n.kind.as_deref() != Some("text") {
+            sync_clip(node_clip, &mut active_clip, &mut batch.commands);
             push_shadows(n, bounds, radii, op, &mut batch.shadows);
             let (paint_kind, fill) = top_fill_of(n, &mut batch.gradient_stops);
             let stroke_w = n.stroke_width.unwrap_or(0.0) as f32;
             let stroke = n.stroke.as_deref().map(parse_hex_color).unwrap_or([0.0; 4]);
             let rot = (n.rotation.unwrap_or(0.0) as f32).to_radians();
+            let rect_idx = batch.rects.len();
             batch.rects.push(GpuRectInstance {
                 bounds,
                 radii,
@@ -429,6 +456,15 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 params: [stroke_w, op, rot, paint_kind as u32 as f32],
                 meta: [frame.clip_idx as f32, z_order, 0.0, 0.0],
             });
+            if let Some(DrawCmd::Rect { start, count }) = batch.commands.last_mut() {
+                if *start + *count == rect_idx {
+                    *count += 1;
+                } else {
+                    batch.commands.push(DrawCmd::Rect { start: rect_idx, count: 1 });
+                }
+            } else {
+                batch.commands.push(DrawCmd::Rect { start: rect_idx, count: 1 });
+            }
             z_order += 1.0;
         } else {
             batch.stats.culled_count += 1;

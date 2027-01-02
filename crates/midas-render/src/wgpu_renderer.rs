@@ -538,8 +538,11 @@ impl WgpuRenderer {
         };
 
         let mut merged_path = PathMesh::default();
+        let mut path_ranges: Vec<(u32, u32)> = Vec::with_capacity(batch.paths.len());
         for p in &batch.paths {
+            let start = merged_path.indices.len() as u32;
             merged_path.append(p);
+            path_ranges.push((start, p.indices.len() as u32));
         }
         let path_vbuf = if !merged_path.is_empty() {
             Some(self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -561,12 +564,14 @@ impl WgpuRenderer {
         };
 
         let mut glyph_instances: Vec<GpuGlyphInstance> = Vec::new();
+        let mut text_ranges: Vec<(u32, u32)> = Vec::with_capacity(batch.text_runs.len());
         if !batch.text_runs.is_empty() {
             let font_ref = self.font.borrow();
             if let Some(rast) = font_ref.as_ref() {
                 let mut atlas = self.glyph_atlas.borrow_mut();
                 let mut metrics = self.glyph_metrics.borrow_mut();
                 for run in &batch.text_runs {
+                    let g_start = glyph_instances.len() as u32;
                     let px_size = run.font_size.max(6.0);
                     let size_q = (px_size * 2.0).round() as u16;
                     let ascent = rast.ascent(px_size);
@@ -623,6 +628,7 @@ impl WgpuRenderer {
                             break;
                         }
                     }
+                    text_ranges.push((g_start, glyph_instances.len() as u32 - g_start));
                 }
             }
         }
@@ -660,46 +666,97 @@ impl WgpuRenderer {
 
             pass.set_bind_group(0, &self.camera_bg, &[]);
 
-            for draw in &plan.draws {
-                if draw.instance_count == 0 {
-                    continue;
+            // 1) Drop shadows first (unclipped base layer).
+            if let Some(buf) = &shadow_buf {
+                pass.set_pipeline(&self.pipelines.shadow_pipeline);
+                pass.set_vertex_buffer(0, buf.slice(..));
+                pass.draw(0..6, 0..batch.shadows.len() as u32);
+            }
+
+            // 2) Strict painter-order command stream with scissor clipping (`clip: true`).
+            let tw = target_w.max(1);
+            let th = target_h.max(1);
+            let apply_scissor = |pass: &mut wgpu::RenderPass<'_>, clip_idx: Option<usize>| -> bool {
+                let Some(idx) = clip_idx else {
+                    pass.set_scissor_rect(0, 0, tw, th);
+                    return true;
+                };
+                let Some(c) = batch.clips.get(idx) else {
+                    pass.set_scissor_rect(0, 0, tw, th);
+                    return true;
+                };
+                let sx0 = ((c.bounds[0] - camera.x) * camera.zoom).floor().max(0.0) as i32;
+                let sy0 = ((c.bounds[1] - camera.y) * camera.zoom).floor().max(0.0) as i32;
+                let sx1 = ((c.bounds[0] + c.bounds[2] - camera.x) * camera.zoom).ceil().min(tw as f32) as i32;
+                let sy1 = ((c.bounds[1] + c.bounds[3] - camera.y) * camera.zoom).ceil().min(th as f32) as i32;
+                if sx1 <= sx0 || sy1 <= sy0 {
+                    return false;
                 }
-                match draw.pipeline {
-                    PipelineKind::Shadow => {
-                        if let Some(buf) = &shadow_buf {
-                            pass.set_pipeline(&self.pipelines.shadow_pipeline);
-                            pass.set_vertex_buffer(0, buf.slice(..));
-                            pass.draw(0..draw.vertex_count, 0..draw.instance_count);
+                pass.set_scissor_rect(sx0 as u32, sy0 as u32, (sx1 - sx0) as u32, (sy1 - sy0) as u32);
+                true
+            };
+
+            let mut scissor_visible = true;
+            if !batch.commands.is_empty() {
+                for cmd in &batch.commands {
+                    match *cmd {
+                        crate::scene::DrawCmd::SetScissor { clip_idx } => {
+                            scissor_visible = apply_scissor(&mut pass, clip_idx);
+                        }
+                        crate::scene::DrawCmd::Rect { start, count } => {
+                            if scissor_visible && count > 0 {
+                                if let Some(buf) = &rect_buf {
+                                    pass.set_pipeline(&self.pipelines.rect_pipeline);
+                                    pass.set_vertex_buffer(0, buf.slice(..));
+                                    pass.draw(0..6, start as u32..(start + count) as u32);
+                                }
+                            }
+                        }
+                        crate::scene::DrawCmd::Path { index } => {
+                            if scissor_visible {
+                                if let (Some(vbuf), Some(ibuf), Some(&(start, count))) =
+                                    (&path_vbuf, &path_ibuf, path_ranges.get(index))
+                                {
+                                    if count > 0 {
+                                        pass.set_pipeline(&self.pipelines.path_pipeline);
+                                        pass.set_vertex_buffer(0, vbuf.slice(..));
+                                        pass.set_index_buffer(ibuf.slice(..), wgpu::IndexFormat::Uint32);
+                                        pass.draw_indexed(start..start + count, 0, 0..1);
+                                    }
+                                }
+                            }
+                        }
+                        crate::scene::DrawCmd::Text { index } => {
+                            if scissor_visible {
+                                if let (Some(buf), Some(&(start, count))) =
+                                    (&glyph_buf, text_ranges.get(index))
+                                {
+                                    if count > 0 {
+                                        let atlas = self.glyph_atlas.borrow();
+                                        pass.set_pipeline(&self.pipelines.glyph_pipeline);
+                                        pass.set_bind_group(1, &atlas.bind_group, &[]);
+                                        pass.set_vertex_buffer(0, buf.slice(..));
+                                        pass.draw(0..6, start..start + count);
+                                    }
+                                }
+                            }
                         }
                     }
-                    PipelineKind::Rect => {
+                }
+            } else {
+                // Fallback for synthetic `WgpuFramePlan` tests without `commands`.
+                for draw in &plan.draws {
+                    if draw.instance_count == 0 {
+                        continue;
+                    }
+                    if matches!(draw.pipeline, PipelineKind::Rect) {
                         if let Some(buf) = &rect_buf {
                             pass.set_pipeline(&self.pipelines.rect_pipeline);
                             pass.set_vertex_buffer(0, buf.slice(..));
                             pass.draw(0..draw.vertex_count, 0..draw.instance_count);
                         }
                     }
-                    PipelineKind::Glyph | PipelineKind::Path | PipelineKind::Image | PipelineKind::Overlay => {
-                        // Dedicated passes below.
-                    }
                 }
-            }
-
-            if let (Some(vbuf), Some(ibuf)) = (&path_vbuf, &path_ibuf) {
-                pass.set_pipeline(&self.pipelines.path_pipeline);
-                pass.set_bind_group(0, &self.camera_bg, &[]);
-                pass.set_vertex_buffer(0, vbuf.slice(..));
-                pass.set_index_buffer(ibuf.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(0..merged_path.indices.len() as u32, 0, 0..1);
-            }
-
-            if let Some(buf) = &glyph_buf {
-                let atlas = self.glyph_atlas.borrow();
-                pass.set_pipeline(&self.pipelines.glyph_pipeline);
-                pass.set_bind_group(0, &self.camera_bg, &[]);
-                pass.set_bind_group(1, &atlas.bind_group, &[]);
-                pass.set_vertex_buffer(0, buf.slice(..));
-                pass.draw(0..6, 0..glyph_instances.len() as u32);
             }
         }
 
@@ -1543,5 +1600,50 @@ mod tests {
         assert_eq!(px(0, 0), [0, 0, 0, 0]);
         drop(data);
         readback.unmap();
+    }
+
+    #[test]
+    fn clips_child_rect_to_parent_scissor_headless() {
+        let Ok(ctx) = WgpuContext::new_headless() else {
+            eprintln!("skipping wgpu scissor test: no GPU adapter available");
+            return;
+        };
+        let renderer = WgpuRenderer::new(ctx, wgpu::TextureFormat::Rgba8Unorm);
+        let doc = Document::load(
+            r##"{
+                "pages": [{
+                    "id": "p1",
+                    "nodes": [
+                        {
+                            "id": "parent", "type": "frame", "parentId": null,
+                            "x": 16, "y": 16, "w": 24, "h": 24, "clip": true,
+                            "fills": [{"type":"solid","color":"#0000ff"}]
+                        },
+                        {
+                            "id": "child", "type": "rect", "parentId": "parent",
+                            "x": 0, "y": 0, "w": 64, "h": 24,
+                            "fills": [{"type":"solid","color":"#ff0000"}]
+                        }
+                    ]
+                }]
+            }"##,
+        )
+        .unwrap();
+        let camera = Camera { x: 0.0, y: 0.0, zoom: 1.0, viewport_w: 64.0, viewport_h: 64.0 };
+        let batch = build_scene(&doc, "p1", camera);
+        let plan = build_wgpu_frame_plan(&batch);
+        let rgba = renderer
+            .render_offscreen_rgba(&plan, &batch, camera, 64, 64, wgpu::Color::TRANSPARENT)
+            .expect("scissor render failed");
+
+        let px = |x: usize, y: usize| -> [u8; 4] {
+            let off = (y * 64 + x) * 4;
+            [rgba[off], rgba[off + 1], rgba[off + 2], rgba[off + 3]]
+        };
+        // Inside parent clip [16..40, 16..40]: red child covers blue parent
+        let inside = px(28, 28);
+        assert!(inside[0] > 200 && inside[2] < 20 && inside[3] > 200, "inside got {inside:?}");
+        // Outside parent clip to the right (52, 28): child MUST be clipped away!
+        assert_eq!(px(52, 28), [0, 0, 0, 0], "child leaked outside parent clip!");
     }
 }
