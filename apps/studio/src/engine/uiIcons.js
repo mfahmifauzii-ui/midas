@@ -21,6 +21,7 @@ export const UI_ICONS = {
     plus: '<path d="M5 12h14" /> <path d="M12 5v14" />',
     minus: '<path d="M5 12h14" />',
     close: '<path d="M18 6 6 18" /> <path d="m6 6 12 12" />',
+    clock: '<circle cx="12" cy="12" r="9" /> <path d="M12 7v5l3 2" />',
     arrowUpRight: '<path d="M7 7h10v10" /> <path d="M7 17 17 7" />',
     arrowLeft: '<path d="m12 19-7-7 7-7" /> <path d="M19 12H5" />',
     arrowRight: '<path d="M5 12h14" /> <path d="m12 5 7 7-7 7" />',

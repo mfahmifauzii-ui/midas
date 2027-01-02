@@ -11273,28 +11273,80 @@ function prototypeTabHtml(n) {
     }).join('');
     const elseHtml = (id, c) => (c.else === undefined ? '' : `<div class="pt-cond"><div class="pt-cond-head"><span class="pt-cond-label">Else</span>${iconButton('else-remove', 'Remove else', id, { at: 'e' })}</div>${actionsHtml(id, c.else, 'e')}</div>`);
     const conditionalHtml = (id, c) => `${branchesHtml(id, c)}${elseHtml(id, c)}<div class="pt-nested-add">${textButton('branch-add', 'Add branch', id)}${c.else === undefined ? textButton('else-add', 'Add else', id) : ''}</div>`;
-    // One interaction is a card: "When <trigger>" on its head, then "then <action>" for each action in order, and the add at the foot.
-    const rows = (n.prototype?.interactions ?? []).map(i => {
-        const actions = i.actions.map((a, k) => {
-            rowAction = k;
-            const block = `<div class="pt-action" data-pt-action-row="${k}">${icon('arrowRight', 12)}<div class="pt-params">${actionFields(i.id, a, undefined, actionTypes)}${a.type === 'conditional' ? conditionalHtml(i.id, a) : ''}</div>`
-                + `<div class="pt-tools"><span class="pt-grip" draggable="true" aria-label="Drag to reorder" title="Drag to reorder">⠿</span>${iconButton('top-up', 'Move action up', i.id)}${iconButton('top-down', 'Move action down', i.id)}${iconButton('top-remove', 'Remove action', i.id)}</div></div>`;
+    const trigLabelOf = ty => triggers.find(([v]) => v === ty)?.[1] ?? ty;
+    const destLabelOf = id => {
+        const d = destinations.find(x => x.id === id);
+        return d ? destinationLabel(d, doc.page?.name) : 'None';
+    };
+    const curvePathOf = easing => ({
+        'linear': 'M 10 46 L 198 10',
+        'ease-in': 'M 10 46 C 98 46, 150 38, 198 10',
+        'ease-out': 'M 10 46 C 58 18, 110 10, 198 10',
+        'ease-in-out': 'M 10 46 C 84 46, 124 10, 198 10',
+    }[easing] ?? 'M 10 46 C 68 24, 128 10, 198 10');
+    const interactions = n.prototype?.interactions ?? [];
+    if (state.ptOpenId && !interactions.some(x => x.id === state.ptOpenId)) state.ptOpenId = null;
+    // Compact Bleed-style summary rows: clicking a row opens the floating Interaction popover.
+    const rows = interactions.map(i => {
+        const a0 = i.actions[0];
+        const tLabel = trigLabelOf(i.trigger.type);
+        const destMissing = (a0?.type === 'navigate-to' || a0?.type === 'open-overlay' || a0?.type === 'show-notification') && !destinations.some(d => d.id === a0?.destinationId);
+        const rightLabel = a0?.type === 'navigate-to' || a0?.type === 'open-overlay' || a0?.type === 'show-notification'
+            ? destLabelOf(a0.destinationId)
+            : (actionTypes.find(([v]) => v === a0?.type)?.[1] ?? a0?.type ?? 'None');
+        const active = state.ptOpenId === i.id;
+        return `<div class="pt-sum-row" data-pt-row="${esc(i.id)}">`
+            + `<button type="button" class="pt-sum-pill${destMissing ? ' is-missing' : ''}${active ? ' is-open' : ''}" data-pt-open="${esc(i.id)}" title="${esc(tLabel)} → ${esc(rightLabel)}">`
+            + `<span class="pt-sum-trig">${esc(tLabel)}</span>`
+            + `${icon('arrowLeftRight', 12)}`
+            + `<span class="pt-sum-dest">${esc(rightLabel)}</span>`
+            + `</button>`
+            + `<button type="button" class="pt-icon pt-sum-del" aria-label="Remove interaction" title="Remove interaction" data-pt-remove="${esc(i.id)}">${icon('minus', 14)}</button>`
+            + `</div>`;
+    }).join('');
+    // Floating Interaction popover (anchored to the left of #right-panel) for the open interaction.
+    const openInt = state.ptOpenId ? interactions.find(x => x.id === state.ptOpenId) : null;
+    const popover = openInt ? (() => {
+        const a0 = openInt.actions[0];
+        const t0 = a0?.transition;
+        const fields0 = transitionFieldsOf(t0?.type ?? 'instant');
+        const extraActions = openInt.actions.slice(1).map((a, idx) => {
+            rowAction = idx + 1;
+            const block = `<div class="pt-action" data-pt-action-row="${idx + 1}">${icon('arrowRight', 12)}<div class="pt-params">${actionFields(openInt.id, a, undefined, actionTypes)}${a.type === 'conditional' ? conditionalHtml(openInt.id, a) : ''}</div>`
+                + `<div class="pt-tools">${iconButton('top-up', 'Move action up', openInt.id)}${iconButton('top-down', 'Move action down', openInt.id)}${iconButton('top-remove', 'Remove action', openInt.id)}</div></div>`;
             rowAction = 0;
             return block;
         }).join('');
-        return `<section class="pt-card" data-pt-row="${esc(i.id)}">`
-            + `<header class="pt-card-head"><span class="pt-when">When</span>${select('trigger', 'Trigger', i.id, triggers, i.trigger.type)}`
-            + `${i.trigger.type === 'after-delay' ? `<span class="pt-delay">${number('delay', 'Delay (ms)', i.id, i.trigger.delayMs)}<span class="pt-unit">ms</span></span>` : ''}`
-            + `<button class="pt-icon" aria-label="Remove interaction" title="Remove interaction" data-pt-remove="${esc(i.id)}">${icon('trash', 14)}</button></header>`
-            + `<div class="pt-actions">${actions}</div>`
-            + `<div class="pt-card-foot">${textButton('action-append', 'Add action', i.id)}</div>`
-            + `</section>`;
-    }).join('');
+        const popRow = (label, ctrl) => `<div class="pt-pop-row"><span class="pt-pop-label">${label}</span><div class="pt-pop-ctl">${ctrl}</div></div>`;
+        const showAnim = a0?.type === 'navigate-to' || a0?.type === 'open-overlay';
+        const durVal = t0?.durationMs ?? 300;
+        const curveVal = t0?.easing ?? 'ease-out';
+        return `<div class="pt-pop" role="dialog" aria-label="Interaction" data-pt-pop="${esc(openInt.id)}">`
+            + `<header class="pt-pop-head"><span>Interaction</span><button type="button" class="pt-icon" data-pt-close aria-label="Close">${icon('close', 14)}</button></header>`
+            + `<div class="pt-pop-body">`
+            + popRow('Trigger', select('trigger', 'Trigger', openInt.id, triggers, openInt.trigger.type))
+            + (openInt.trigger.type === 'after-delay' ? popRow('Delay', `<div class="pt-dur-wrap">${icon('clock', 12)}${number('delay', 'Delay (ms)', openInt.id, openInt.trigger.delayMs)}<span class="pt-unit">ms</span></div>`) : '')
+            + popRow('Action', select('action', 'Action', openInt.id, actionTypes, a0.type))
+            + ((a0.type === 'navigate-to' || a0.type === 'open-overlay' || a0.type === 'show-notification') ? popRow('Target', select('destination', 'Target', openInt.id, destinationChoices(), a0.destinationId)) : '')
+            + (a0.type === 'open-overlay' ? popRow('Placement', select('placement', 'Placement', openInt.id, [['center', 'Center'], ['below', 'Below trigger'], ['above', 'Above trigger']], a0.placement)) : '')
+            + (a0.type === 'set-variable' ? popRow('Variable', select('variable', 'Variable', openInt.id, variables.map(v => [v.id, v.name]), a0.variableId)) : '')
+            + (showAnim ? `<div class="pt-pop-divider"></div>`
+                + popRow('Animation', select('transition', 'Animation', openInt.id, a0.type === 'open-overlay' ? [['instant', 'Instant'], ['dissolve', 'Dissolve']] : transitions, t0?.type ?? 'instant'))
+                + (fields0.direction ? popRow('Direction', select('direction', 'Direction', openInt.id, directions, t0.direction)) : '')
+                + (fields0.easing ? popRow('Curve', select('easing', 'Curve', openInt.id, easings, curveVal)) : '')
+                + (fields0.duration ? popRow('Duration', `<div class="pt-dur-wrap">${icon('clock', 12)}${number('duration', 'Duration (ms)', openInt.id, durVal)}<span class="pt-unit">ms</span></div>`) : '')
+                + (fields0.easing ? `<div class="pt-curve-box"><svg viewBox="0 0 208 56" width="100%" height="56" aria-hidden="true"><path d="${curvePathOf(curveVal)}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></div>` : '')
+                : '')
+            + (a0.type === 'conditional' ? conditionalHtml(openInt.id, a0) : '')
+            + extraActions
+            + `<button type="button" class="pt-pop-remove" data-pt-remove="${esc(openInt.id)}">${icon('minus', 14)}<span>Remove interaction</span></button>`
+            + `</div></div>`;
+    })() : '';
     const add = destinations.length
         ? '<button class="pt-icon pt-add" aria-label="Add interaction" title="Add interaction" data-pt-add>' + icon('plus', 14) + '</button>'
         : '<span class="small-label">Add a top-level frame to link to.</span>';
     const flow = isTopLevelFrame(n) ? flowStartHtml(n) : '';
-    return `${flow}<div class="inspector-section"><div class="section-heading">Interactions ${add}</div>${rows || '<div class="empty-state">No interactions yet.</div>'}</div>${n.type === 'frame' && !n.isInstance ? scrollBehaviorHtml(n) : ''}<div class="inspector-section pt-check-section"><button class="wide-button" type="button" data-action="checkFlows">Check flows</button></div>`;
+    return `${popover}${flow}<div class="inspector-section"><div class="section-heading">Interactions ${add}</div>${rows || '<div class="empty-state">No interactions yet.</div>'}</div>${n.type === 'frame' && !n.isInstance ? scrollBehaviorHtml(n) : ''}<div class="inspector-section pt-check-section"><button class="wide-button" type="button" data-action="checkFlows">Check flows</button></div>`;
 }
 /** A top-level frame of the document (on any page): a frame with no parent, or inside a section. */
 function isTopLevelFrame(n) {
@@ -11319,16 +11371,42 @@ document.addEventListener('change', e => {
     });
     renderInspector();
 });
-/** The Scroll behavior section of a frame: the axes its content may scroll on, with a warning when the content does not reach past the frame. */
+/** The Scrolling section of a frame: compact segmented control for overflow axes, with a warning when content does not exceed the frame. */
 function scrollBehaviorHtml(n) {
     const overflow = n.prototype?.overflow ?? 'none';
     const children = doc.children(n.id);
     const size = { width: n.w, height: n.h };
     const warn = Object.values(overflowWarnings(size, overflow, children)).some(Boolean);
-    const options = [['none', 'No scrolling'], ['horizontal', 'Horizontal'], ['vertical', 'Vertical'], ['both', 'Both']].map(([value, label]) => `<option value="${value}"${value === overflow ? ' selected' : ''}>${label}</option>`).join('');
+    const segs = [['none', 'None'], ['vertical', 'Vertical'], ['horizontal', 'Horiz.'], ['both', 'Both']]
+        .map(([value, label]) => `<button type="button" class="${value === overflow ? 'active' : ''}" data-pt-overflow-set="${value}">${label}</button>`).join('');
     const warning = warn ? `<span class="warning-icon" title="For scrolling to work on this frame, the content needs to be bigger than the frame." aria-label="For scrolling to work on this frame, the content needs to be bigger than the frame.">${icon('warning')}</span>` : '';
-    return `<div class="inspector-section"><div class="section-heading">Scroll behavior</div><div class="cmp-props"><div class="cmp-prop2"><label>Overflow</label><div class="cmp-ctl"><select class="cmp-input" data-pt-overflow="${esc(n.id)}">${options}</select>${warning}</div></div></div></div>`;
+    return `<div class="inspector-section"><div class="section-heading">Scrolling ${warning}</div><div class="pt-seg" role="group" aria-label="Scrolling">${segs}</div></div>`;
 }
+document.addEventListener('click', e => {
+    const openBtn = e.target.closest?.('[data-pt-open]');
+    if (openBtn) {
+        const id = openBtn.dataset.ptOpen;
+        state.ptOpenId = state.ptOpenId === id ? null : id;
+        renderInspector();
+        return;
+    }
+    if (e.target.closest?.('[data-pt-close]')) {
+        state.ptOpenId = null;
+        renderInspector();
+        return;
+    }
+    const ovBtn = e.target.closest?.('[data-pt-overflow-set]');
+    if (ovBtn) {
+        const n = activeNode();
+        if (!n) return;
+        try {
+            transaction('Set scroll behavior', () => { doc.set(n, 'prototype', setOverflow(n.prototype, ovBtn.dataset.ptOverflowSet)); if (!n.prototype) doc.unset(n, 'prototype'); doc.touch(n); });
+        } catch (err) {
+            toast(err.message);
+        }
+        renderInspector();
+    }
+});
 /** An interaction field changed in the Prototype tab: one history step. A refused edit shows its reason. */
 document.addEventListener('change', e => {
     const el = e.target.closest?.('[data-pt]');
