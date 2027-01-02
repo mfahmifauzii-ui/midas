@@ -1238,15 +1238,24 @@ button svg {
 }
 
 .fill-row .opacity-field {
-  width: 54px
+  flex: 0 0 62px;
+  width: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .fill-row .opacity-field input {
-  padding: 0 3px 0 7px
+  width: 34px;
+  flex: 1 1 auto;
+  padding: 0 2px 0 6px;
+  min-width: 0;
+  text-align: left;
 }
 
 .fill-row .opacity-field .unit {
-  margin-right: 6px
+  margin-right: 6px;
+  flex: 0 0 auto;
 }
 
 .segmented {
@@ -5396,5 +5405,19 @@ body.panels-hidden .topbar .top-actions {
     border: 1px solid var(--surface-glass-border);
     box-shadow: var(--shadow);
 }
+.field .unit,
+.input-field .unit {
+    flex-shrink: 0;
+    margin-right: 6px;
+}
+.pos-row .field,
+.pos-row .input-field {
+    min-width: 0;
+    overflow: hidden;
+}
+.pos-row input {
+    min-width: 0;
+}
+
 
 
