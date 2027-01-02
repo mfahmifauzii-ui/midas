@@ -5068,33 +5068,161 @@ html[data-workspace-toolkit="full"] .topbar {
 
 /* ===== Exact Bleed UI Parity Overrides (Primary Blue Midas) ===== */
 :root {
+    --rail: 56px;
+    --left: 240px;
     --right: 280px;
+}
+html,
+body {
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
 }
 #layer-count,
 .left-footer,
 .inspector-footer {
     display: none;
 }
+
+/* Exact 3-column studio grid */
+.workspace {
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    grid-template-columns: var(--rail) var(--left) minmax(0, 1fr) var(--right);
+}
 .left-panel {
     background: var(--panel);
     border-right: 1px solid var(--border);
+    padding-top: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+.left-heading {
+    height: 52px;
+    min-height: 52px;
+    padding: 0 44px 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    box-sizing: border-box;
 }
 .right-panel {
     background: var(--panel);
     border-left: 1px solid var(--border);
+    padding-top: 48px;
+    box-sizing: border-box;
+    min-width: 0;
+    overflow: hidden;
 }
+
+/* Left rail: 56px wide, logo sits cleanly centered at top (y=0..52px) */
 .left-rail {
+    width: var(--rail);
     background: var(--surface-sunken);
     border-right: 1px solid var(--border);
+    padding-top: 56px;
+    gap: 4px;
+    box-sizing: border-box;
+    align-items: center;
+}
+.left-rail .rail-btn {
+    width: 48px;
+    height: 46px;
+    border-radius: 7px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
 }
 .left-rail .rail-btn.active {
     background: rgba(22, 119, 255, 0.16);
     color: var(--accent-blue-text);
 }
+.left-rail .rail-btn .rail-lbl {
+    font-size: 9.5px;
+    line-height: 1;
+}
+
+/* Topbar overlays ONLY the exact header slots:
+   - Logo centered in 56px left rail
+   - Panel toggle at right edge of 240px left panel
+   - Right panel header (280px): avatar left, Play + Share right, hairline bottom */
+.topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 48px;
+    padding: 0;
+    background: transparent;
+    border-bottom: none;
+    pointer-events: none;
+    z-index: 40;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+}
+.topbar .brand-section {
+    width: calc(var(--rail) + var(--left));
+    min-width: 0;
+    height: 52px;
+    padding: 0;
+    margin: 0;
+    gap: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    box-sizing: border-box;
+}
 .topbar .brand {
-    padding: 0 8px;
-    width: 36px;
+    width: var(--rail);
+    height: 52px;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+    display: flex;
+    align-items: center;
     justify-content: center;
+    pointer-events: auto;
+    color: var(--accent-blue-text);
+    background: transparent;
+    border: none;
+    flex-shrink: 0;
+}
+.topbar .brand:hover {
+    background: var(--hover);
+}
+.topbar #toggle-left {
+    margin-right: 10px;
+    pointer-events: auto;
+    flex-shrink: 0;
+}
+.topbar .file-breadcrumb {
+    display: none;
+}
+.topbar .top-actions {
+    width: var(--right);
+    height: 48px;
+    padding: 0 10px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    box-sizing: border-box;
+    pointer-events: auto;
+    background: transparent;
+}
+.topbar .top-actions #profile {
+    margin-right: auto;
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
 }
 .share-button.primary-share {
     background: var(--accent-blue);
@@ -5110,22 +5238,95 @@ html[data-workspace-toolkit="full"] .topbar {
     background: #4096ff;
     border-color: #4096ff;
 }
+
+/* When left panel is hidden, float a compact pill for the logo & toggle */
+body.left-hidden .topbar .brand-section {
+    width: auto;
+    height: 40px;
+    margin: 6px 0 0 8px;
+    padding: 0 4px;
+    gap: 2px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--surface-glass-border);
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+}
+body.left-hidden .topbar .brand {
+    width: 32px;
+    height: 32px;
+}
+body.left-hidden .topbar #toggle-left {
+    margin-right: 0;
+}
+body.panels-hidden .topbar .top-actions {
+    width: auto;
+    height: 40px;
+    margin: 6px 8px 0 0;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--surface-glass-border);
+    box-shadow: var(--shadow);
+}
+
+/* Full-bleed flat Pages active row matching Bleed */
+.page-list {
+    padding: 4px 0;
+}
+.page-row,
+.page-item {
+    border-radius: 0;
+    margin: 0;
+    padding: 6px 14px;
+}
+.page-row.active,
+.page-item.active {
+    background: var(--bg-soft);
+    color: var(--text);
+}
+
+/* Right panel tabrow: crisp bottom underline indicator, no chunky pill */
 .inspector-tabs {
     height: 33px;
-    padding: 0 8px;
+    padding: 0 10px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     border-bottom: 1px solid var(--border);
     box-sizing: border-box;
     width: 100%;
+    overflow: hidden;
 }
 .inspector-tabs button[data-inspector-tab] {
-    font-size: 11px;
-    padding: 3px 6px;
-    height: 24px;
+    position: relative;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 0;
+    height: 33px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-secondary);
     white-space: nowrap;
     flex-shrink: 0;
+}
+.inspector-tabs button[data-inspector-tab]:hover {
+    background: transparent;
+    color: var(--text);
+}
+.inspector-tabs button[data-inspector-tab].active {
+    background: transparent;
+    color: var(--text);
+}
+.inspector-tabs button[data-inspector-tab].active::after {
+    content: "";
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent-blue);
 }
 .inspector-tabs #theme-toggle {
     flex-shrink: 0;
@@ -5150,6 +5351,8 @@ html[data-workspace-toolkit="full"] .topbar {
     background: var(--hover);
     color: var(--text);
 }
+
+/* Bottom floating belt & round ? help button */
 .floating-toolbar {
     height: 48px;
     border-radius: 10px;
@@ -5193,7 +5396,5 @@ html[data-workspace-toolkit="full"] .topbar {
     border: 1px solid var(--surface-glass-border);
     box-shadow: var(--shadow);
 }
-.left-rail .rail-btn .rail-lbl {
-    font-size: 9.5px;
-}
+
 
