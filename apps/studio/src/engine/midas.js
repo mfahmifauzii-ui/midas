@@ -8796,72 +8796,79 @@ class Renderer {
             viewport_w: Math.max(1, this.width * dpr),
             viewport_h: Math.max(1, this.height * dpr),
         };
-        if (Array.isArray(scene) && scene.length > 0 && typeof this.wgpu.setSceneSnapshot === 'function') {
-            const pageId = this.doc.page.id;
-            const key = `${pageId}|${this.doc.version ?? 0}|${scene.length}`;
-            if (this._wgpuSceneKey !== key) {
-                const flat = [];
-                for (const s of scene) {
-                    const n = s?.node;
-                    const box = s?.box;
-                    if (!n || n.visible === false || !box) continue;
-                    if (Array.isArray(n.fills) && typeof this.wgpu.preloadImage === 'function') {
-                        for (const f of n.fills) {
-                            if (f?.visible === false || f?.type !== 'image') continue;
-                            const src = f.src || f.url;
-                            if (src && !this.wgpu.hasImage(src)) {
-                                this.wgpu.preloadImage(src).then(ok => { if (ok) this.invalidate(); });
+        try {
+            if (Array.isArray(scene) && scene.length > 0 && typeof this.wgpu.setSceneSnapshot === 'function') {
+                const pageId = this.doc.page.id;
+                const key = `${pageId}|${this.doc.version ?? 0}|${scene.length}`;
+                if (this._wgpuSceneKey !== key) {
+                    const flat = [];
+                    for (const s of scene) {
+                        const n = s?.node;
+                        const box = s?.box;
+                        if (!n || n.visible === false || !box) continue;
+                        const isStroke = s.mode === 'stroke';
+                        const isFill = s.mode === 'fill';
+                        if (!isStroke && Array.isArray(n.fills) && typeof this.wgpu.preloadImage === 'function') {
+                            for (const f of n.fills) {
+                                if (f?.visible === false || f?.type !== 'image') continue;
+                                const src = f.src || f.url;
+                                if (src && !this.wgpu.hasImage(src)) {
+                                    this.wgpu.preloadImage(src).then(ok => { if (ok) this.invalidate(); });
+                                }
                             }
                         }
+                        flat.push({
+                            id: isStroke ? `${n.id}__stroke` : n.id,
+                            type: n.type,
+                            parentId: null,
+                            x: box.x,
+                            y: box.y,
+                            w: box.w,
+                            h: box.h,
+                            rotation: n.rotation ?? 0,
+                            radius: n.radius ?? 0,
+                            radii: n.radii,
+                            opacity: s.opacity ?? n.opacity ?? 1,
+                            visible: true,
+                            clip: !isStroke && !!n.clip,
+                            fills: isStroke ? [] : n.fills,
+                            stroke: isFill ? undefined : n.stroke,
+                            strokeWidth: isFill ? 0 : (n.strokeWidth ?? 0),
+                            effects: isStroke ? undefined : n.effects,
+                            text: isStroke ? undefined : n.text,
+                            fontSize: n.fontSize,
+                            fontWeight: n.fontWeight,
+                            lineHeight: n.lineHeight,
+                            letterSpacing: n.letterSpacing,
+                            textAlign: n.textAlign,
+                            verticalAlign: n.verticalAlign,
+                            textDecoration: n.textDecoration,
+                            textTruncate: n.textTruncate,
+                            points: n.points,
+                            contours: n.contours,
+                            closed: n.closed,
+                            pathW: n.pathW,
+                            pathH: n.pathH,
+                            d: n.d,
+                            transform3d: n.transform3d,
+                        });
                     }
-                    flat.push({
-                        id: n.id,
-                        type: n.type,
-                        parentId: null,
-                        x: box.x,
-                        y: box.y,
-                        w: box.w,
-                        h: box.h,
-                        rotation: n.rotation ?? 0,
-                        radius: n.radius ?? 0,
-                        radii: n.radii,
-                        opacity: s.opacity ?? n.opacity ?? 1,
-                        visible: true,
-                        clip: !!n.clip,
-                        fills: n.fills,
-                        stroke: n.stroke,
-                        strokeWidth: n.strokeWidth ?? 0,
-                        effects: n.effects,
-                        text: n.text,
-                        fontSize: n.fontSize,
-                        fontWeight: n.fontWeight,
-                        lineHeight: n.lineHeight,
-                        letterSpacing: n.letterSpacing,
-                        textAlign: n.textAlign,
-                        verticalAlign: n.verticalAlign,
-                        textDecoration: n.textDecoration,
-                        textTruncate: n.textTruncate,
-                        points: n.points,
-                        contours: n.contours,
-                        closed: n.closed,
-                        pathW: n.pathW,
-                        pathH: n.pathH,
-                        d: n.d,
-                        transform3d: n.transform3d,
+                    const snapJson = JSON.stringify({
+                        format: 'midas',
+                        version: 1,
+                        pageId,
+                        pages: [{ id: pageId, bg: this.doc.page.bg || '#111112', nodes: flat }],
                     });
+                    this.wgpu.setSceneSnapshot(snapJson, pageId);
+                    this._wgpuSceneKey = key;
                 }
-                const snapJson = JSON.stringify({
-                    format: 'midas',
-                    version: 1,
-                    pageId,
-                    pages: [{ id: pageId, bg: this.doc.page.bg || '#18181b', nodes: flat }],
-                });
-                this.wgpu.setSceneSnapshot(snapJson, pageId);
-                this._wgpuSceneKey = key;
+                if (this.wgpu.renderCached(cam)) return;
             }
-            if (this.wgpu.renderCached(cam)) return;
+            this.wgpu.render(this.doc._handle, this.doc.page.id, cam);
+        } catch (e) {
+            console.error('[Rust wgpu]', e);
+            this.gpuError = e.message;
         }
-        this.wgpu.render(this.doc._handle, this.doc.page.id, cam);
     }
     renderWebGL2(camera, visibleScene = []) {
         if (!this.webgl2 || !this.doc._handle || !this.doc.page?.id) return;
@@ -8938,6 +8945,8 @@ class Renderer {
             this.canvas.width = bw;
         if (this.canvas.height !== bh)
             this.canvas.height = bh;
+        if (this.wgpu)
+            this.wgpu.resize(bw, bh);
     }
     render(camera) {
         if (!this.ready)
