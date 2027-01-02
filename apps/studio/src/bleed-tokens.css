@@ -1,0 +1,424 @@
+/*
+ * Design tokens. Spec: docs/specs/design-system.md
+ *
+ * A darkroom and print-press instrument: obsidian in the dark, drafting stock in the light. Flat matte
+ * surfaces, 1px hairlines and one ink, Blood Red. Surfaces stay near neutral, so they never tint a photo.
+ *
+ * Load order: tokens.css, then app.css. Tokens sit outside every @layer on purpose.
+ * Every contrast ratio quoted below is WCAG 2.x, computed from the hex value.
+ */
+
+@font-face {
+  font-family: "Inter Variable";
+  src: url("/fonts/InterVariable.woff2") format("woff2"),
+       url("/fonts/InterVariable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  src: url("/fonts/InterVariable-Italic.woff2") format("woff2"),
+       url("/fonts/InterVariable-Italic.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-matched to Inter 4.1 at weight 450 (upm 2048, ascent 1984, descent 494, no line gap),
+   so a blocked or failed font load keeps every line box and nearly every text width. */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 107.29%;
+  ascent-override: 90.29%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --bd-brand-name: "Bleed";
+
+  /* ---------- Blood red: primitive ramp (OKLCH source, sRGB hex shipped) ---------- */
+  --bd-red-50: #fff4f4;   /* oklch(0.975 0.012 17) */
+  --bd-red-100: #ffe5e6;  /* oklch(0.945 0.030 17) */
+  --bd-red-200: #ffcbcb;  /* oklch(0.890 0.062 18) */
+  --bd-red-300: #ffa4a2;  /* oklch(0.810 0.110 21) */
+  --bd-red-400: #fb7b78;  /* oklch(0.730 0.158 23) */
+  --bd-red-500: #f54748;  /* oklch(0.650 0.210 25) */
+  --bd-red-600: #e12631;  /* oklch(0.587 0.218 25)  white 4.64, on the dark panel 3.82 */
+  --bd-red-700: #d31b29;  /* oklch(0.555 0.213 25)  white 5.30 */
+  --bd-red-800: #b71824;  /* oklch(0.500 0.190 25)  white 6.63 */
+  --bd-red-900: #94151f;  /* oklch(0.430 0.160 24)  white 8.80 */
+  --bd-red-950: #621418;  /* oklch(0.330 0.110 23)  white 12.86 */
+
+  /* ---------- Type ---------- */
+  --bd-font-ui: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bd-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
+  --bd-font-features: "calt" 1, "kern" 1;
+
+  --bd-weight-strong: 550;
+
+  --bd-text-small: 450 11px/14px var(--bd-font-ui);
+  --bd-text-small-ls: 0.055px;
+  --bd-text-label: 500 11px/16px var(--bd-font-ui);
+  --bd-text-label-ls: 0.055px;
+  --bd-text-body: 450 12px/16px var(--bd-font-ui);
+  --bd-text-body-strong: 550 12px/16px var(--bd-font-ui);
+  --bd-text-body-ls: 0px;
+  --bd-text-title-ls: 0.06px;
+  --bd-text-large: 450 13px/22px var(--bd-font-ui);
+  --bd-text-large-strong: 550 13px/22px var(--bd-font-ui);
+  --bd-text-large-ls: -0.032px;
+  --bd-text-heading: 550 15px/24px var(--bd-font-ui);
+  --bd-text-heading-ls: -0.1px;
+  --bd-text-code: 450 12px/18px var(--bd-font-mono);
+
+  /* ---------- Space, size, radius ---------- */
+  --bd-s1: 4px;
+  --bd-s2: 8px;
+  --bd-s3: 12px;
+  --bd-s4: 16px;
+  --bd-s5: 24px;
+  --bd-s6: 32px;
+  --bd-s7: 40px;
+
+  --bd-rail-w: 56px;
+  --bd-left-w: 240px;
+  --bd-right-w: 240px;
+  --bd-panel-min: 240px;
+  --bd-panel-max: 500px;
+  --bd-stage-min: 480px;
+  --bd-head-h: 64px;
+  --bd-topbar-h: 48px;
+  --bd-tabrow-h: 33px;
+  --bd-section-h: 40px;
+  --bd-row-h: 32px;
+  --bd-field-row-h: 48px;
+  --bd-control-h: 24px;
+  --bd-control-lg-h: 32px;
+  --bd-belt-h: 48px;
+  --bd-belt-gap: 12px;
+  --bd-belt-tools-w: 447px;
+  --bd-hud-h: 40px;
+  --bd-ruler: 20px;
+
+  /* Full toolkit and Develop. pkg/commands/layout.blood holds the same numbers and places these parts. */
+  --bd-belt-modes-w: 169px;
+  --bd-belt-quick-w: 228px;
+  --bd-strip-slot: 32px;
+  --bd-optbar-h: 36px;
+  --bd-menubar-h: 28px;
+  --bd-pstrip-w: 40px;
+  --bd-dev-top-h: 48px;
+  --bd-view-t: 0px;
+
+  /* Trimmed, not rounded: xs swatches, sm small parts, md controls, lg floating bars, xl dialogs. */
+  --bd-r-xs: 2px;
+  --bd-r-sm: 3px;
+  --bd-r-md: 4px;
+  --bd-r-lg: 8px;
+  --bd-r-xl: 10px;
+  --bd-r-full: 9999px;
+
+  /* ---------- Stacking ---------- */
+  --bd-z-canvas: 0;
+  --bd-z-stage: 10;
+  --bd-z-belt: 20;
+  --bd-z-dock: 30;
+  --bd-z-view: 40;
+  --bd-z-popover: 100;
+  --bd-z-dialog: 200;
+  --bd-z-toast: 250;
+  --bd-z-menu: 300;
+  --bd-z-tooltip: 500;
+  --bd-z-drag: 600;
+
+  /* ---------- Motion ----------
+     --bd-spring is a sampled critically damped spring (bounce 0). A spring named .3 has a .3 s response
+     and settles at 1.47x that, so the CSS duration is longer than the name; it reads as .3 s. */
+  --bd-spring: linear(0, 0.0788 5%, 0.2362 10%, 0.4032 15%, 0.5513 20%, 0.6715 25%, 0.7644 30%, 0.8336 35%, 0.884 40%, 0.92 45%, 0.9453 50%, 0.963 55%, 0.9753 60%, 0.9836 65%, 0.9893 70%, 0.9932 75%, 0.9958 80%, 0.9975 85%, 0.9987 90%, 0.9995 95%, 1);
+  --bd-t25: 367ms;
+  --bd-t30: 441ms;
+  --bd-t40: 588ms;
+  --bd-hover-out: 100ms;
+  --bd-close: 160ms;
+  --bd-toast-life: 4s;
+
+  /* ---------- Same in both themes: canvas chrome. The renderer reads the same values ---------- */
+  --bd-cv-select: var(--bd-red-600);
+  --bd-cv-select-fill: rgb(225 38 49 / 0.12);
+  --bd-cv-handle: #ffffff;
+  --bd-cv-pill: var(--bd-red-600);
+  --bd-cv-pill-text: #ffffff;
+  --bd-cv-component: #0c7f74;
+  --bd-cv-guide: #ff3ec8;
+  --bd-cv-guide-pill: #b51b92;
+  --bd-cv-measure: #f97316;
+  --bd-cv-measure-pill: #b85207;
+  --bd-cv-padding: rgb(249 115 22 / 0.2);
+  --bd-cv-gap: rgb(255 62 200 / 0.2);
+  --bd-cv-grid: rgb(225 38 49 / 0.1);
+  --bd-cv-noodle: var(--bd-red-600);
+  --bd-cv-check-a: #ffffff;
+  --bd-cv-check-b: #e5e5e5;
+
+  /* ---------- Peers and agents. No red, so nobody looks like your own selection ---------- */
+  --bd-peer-1: #2f6fd6;
+  --bd-peer-2: #0f7f45;
+  --bd-peer-3: #c2188f;
+  --bd-peer-4: #b85207;
+  --bd-peer-5: #087691;
+  --bd-peer-6: #5f6f86;
+}
+
+/* ================================================================== Dark (default) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bd-canvas: #111112;
+  --bd-bg-sunken: #141415;                  /* the rail, group rows, title strips */
+  --bd-bg: #18181a;
+  --bd-bg-2: #232326;
+  --bd-bg-3: #2e2e32;
+  --bd-hover: #232326;
+  --bd-press: #2e2e32;
+  --bd-hover-2: #2e2e32;
+  --bd-field-focus: #111112;
+  --bd-wash: rgb(243 241 236 / 0.05);
+  --bd-wash-2: rgb(243 241 236 / 0.1);
+  --bd-border: #303034;
+  --bd-edge: #3a3a3f;                       /* the 1px frame around anything that floats */
+  --bd-border-strong: rgb(243 241 236 / 0.9);
+  --bd-hairline: rgb(243 241 236 / 0.1);
+  --bd-swatch-ring: rgb(255 255 255 / 0.16);
+
+  --bd-text: #f3f1ec;                       /* 15.71 on bg, 16.72 on canvas */
+  --bd-text-2: rgb(243 241 236 / 0.68);     /* 7.78 on bg, 7.16 on inputs */
+  --bd-text-3: rgb(243 241 236 / 0.44);     /* 3.99 on bg: icons, placeholders, disabled */
+  --bd-icon: #f3f1ec;
+  --bd-icon-2: rgb(243 241 236 / 0.68);
+  --bd-icon-3: rgb(243 241 236 / 0.44);
+
+  --bd-brand: var(--bd-red-600);            /* white text 4.64, edge on bg 3.82 */
+  --bd-brand-hover: #cb1c29;                /* white text 5.62 */
+  --bd-brand-press: #af1822;                /* white text 7.06 */
+  --bd-on-brand: #ffffff;
+  --bd-brand-text: var(--bd-red-400);       /* 6.93 on bg, 7.37 on canvas, 6.12 on inputs */
+  --bd-brand-text-on-tint: #fc9792;         /* 6.41 on selected, 5.14 on its hover */
+  --bd-selected: #521d21;                   /* body text 11.95 */
+  --bd-selected-hover: #69282d;             /* body text 9.58 */
+  --bd-selected-2: #331a1c;                 /* body text 14.25 */
+  --bd-focus: var(--bd-red-400);
+
+  --bd-component: #0c7f74;                  /* white text 4.88 */
+  --bd-component-text: #5fd4c4;             /* 9.88 on bg */
+  --bd-component-tint: #143c38;             /* component text 6.75 */
+  --bd-component-tint-2: #152a28;           /* component text 8.40 */
+
+  --bd-danger: #c65102;                     /* white text 4.59 */
+  --bd-danger-hover: #b14600;               /* white text 5.61 */
+  --bd-danger-text: #fda16b;                /* 8.85 on bg, 7.07 on tint */
+  --bd-danger-tint: #41240f;                /* body text 12.54 */
+  --bd-danger-border: #74421f;
+
+  --bd-success: #0f7f45;                    /* white text 5.07 */
+  --bd-success-text: #7cd797;               /* 10.15 on bg */
+  --bd-success-tint: #1a3625;               /* success text 7.52 */
+  --bd-warning-text: #f7d15f;               /* 12.02 on bg */
+  --bd-warning-tint: #3f3009;               /* warning text 8.69 */
+  --bd-warning-border: #75591a;
+  --bd-dev: #2f6fd6;                        /* code mode; white text 4.81 */
+  --bd-dev-text: #8fb4ff;                   /* 8.56 on bg */
+
+  --bd-code-text: #f3f1ec;
+  --bd-code-key: #cdbce6;                   /* key 10.72, string 10.71, value 10.75, name 9.93, all on the canvas */
+  --bd-code-string: #a3cdb0;
+  --bd-code-value: #e4bd8c;
+  --bd-code-name: #efaba6;
+  --bd-code-comment: rgb(243 241 236 / 0.58);
+
+  /* Switches are wells cut into the panel. The chosen part is a flat key with a hairline. */
+  --bd-seg-bg: #111112;
+  --bd-seg-ring: inset 0 0 0 1px var(--bd-border);
+  --bd-seg-thumb: #2e2e32;
+  --bd-seg-thumb-ring: inset 0 0 0 1px var(--bd-edge);
+  --bd-modes-bg: #111112;
+  --bd-modes-thumb: #2e2e32;
+  --bd-knob: #ffffff;
+  --bd-fader: #f3f1ec;
+  --bd-switch-off: #74747b;                 /* 3.82 on bg */
+
+  --bd-menu-bg: #1d1d20;
+  --bd-menu-raised: #2a2a2e;
+  --bd-menu-border: #323237;
+  --bd-menu-text: #f3f1ec;                  /* 14.90 on the menu */
+  --bd-menu-text-2: rgb(243 241 236 / 0.68); /* 7.52 */
+  --bd-menu-text-3: rgb(243 241 236 / 0.44); /* 3.94: disabled */
+  --bd-menu-hover: var(--bd-red-600);       /* white text 4.64 */
+  --bd-menu-danger: #fda16b;                /* 8.40 */
+  --bd-menu-danger-hover: #c65102;          /* white text 4.59 */
+
+  --bd-cv-frame-title: rgb(243 241 236 / 0.6);
+  --bd-cv-frame-title-hover: rgb(243 241 236 / 0.92);
+  --bd-cv-frame-title-selected: #fb7b78;
+  --bd-cv-ruler-bg: #18181a;
+  --bd-cv-ruler-tick: rgb(243 241 236 / 0.3);
+  --bd-cv-ruler-text: rgb(243 241 236 / 0.6);
+  --bd-cv-ruler-span: rgb(225 38 49 / 0.35);
+  --bd-cv-pixel-grid: rgb(255 255 255 / 0.12);
+  --bd-scrollbar: rgb(243 241 236 / 0.3);
+  --bd-scrollbar-hover: rgb(243 241 236 / 0.55);
+
+  /* Elevation is the hairline frame. The shadow under it is short and only lifts it off artwork. */
+  --bd-scrim: rgb(0 0 0 / 0.56);
+  --bd-shadow-1: 0 0 0 1px var(--bd-edge);
+  --bd-shadow-2: 0 0 0 1px var(--bd-edge), 0 2px 6px rgb(0 0 0 / 0.28);
+  --bd-shadow-3: 0 0 0 1px var(--bd-edge), 0 3px 8px rgb(0 0 0 / 0.32);
+  --bd-shadow-4: 0 0 0 1px var(--bd-edge), 0 4px 12px rgb(0 0 0 / 0.36);
+  --bd-shadow-5: 0 0 0 1px var(--bd-edge), 0 8px 20px rgb(0 0 0 / 0.4);
+}
+
+/* ================================================================== Light
+   Menus, tooltips, toasts and the plain banner carry data-theme="dark" in their markup, so the second
+   selector gives them this theme. A banner in a peer's color and the player's bar stay dark. */
+[data-theme="light"],
+[data-theme="light"] :is(.bd-menu, .bd-tooltip, .bd-toast, .bd-banner:not([style*="--peer"])) {
+  color-scheme: light;
+
+  --bd-canvas: #eceae4;
+  --bd-bg-sunken: #f3f1ec;
+  --bd-bg: #fbfaf7;
+  --bd-bg-2: #efede7;
+  --bd-bg-3: #e4e1d9;
+  --bd-hover: #efede7;
+  --bd-press: #e4e1d9;
+  --bd-hover-2: #e4e1d9;
+  --bd-field-focus: #ffffff;
+  --bd-wash: rgb(20 20 21 / 0.04);
+  --bd-wash-2: rgb(20 20 21 / 0.08);
+  --bd-border: #dcd9d0;
+  --bd-edge: #cfcbc0;
+  --bd-border-strong: #141415;
+  --bd-hairline: rgb(20 20 21 / 0.1);
+  --bd-swatch-ring: rgb(0 0 0 / 0.14);
+
+  --bd-text: #141415;                       /* 17.64 on bg, 15.30 on canvas */
+  --bd-text-2: rgb(20 20 21 / 0.68);        /* 6.25 on bg, 5.94 on inputs */
+  --bd-text-3: rgb(20 20 21 / 0.52);        /* 3.66 on bg: icons, placeholders, disabled */
+  --bd-icon: #141415;
+  --bd-icon-2: rgb(20 20 21 / 0.68);
+  --bd-icon-3: rgb(20 20 21 / 0.52);
+
+  --bd-brand: var(--bd-red-700);            /* white text 5.30, edge on bg 5.08 */
+  --bd-brand-hover: #bd1323;                /* white text 6.40 */
+  --bd-brand-press: #a5101d;                /* white text 7.80 */
+  --bd-brand-text: var(--bd-red-800);       /* 6.35 on bg, 5.51 on canvas, 5.66 on inputs */
+  --bd-brand-text-on-tint: var(--bd-red-800); /* 5.27 on selected, 4.65 on its hover */
+  --bd-selected: #fbdfdc;                   /* body text 14.63 */
+  --bd-selected-hover: #f7cfcb;             /* body text 12.92 */
+  --bd-selected-2: #fbeeea;                 /* body text 16.24 */
+  --bd-focus: var(--bd-red-700);
+
+  --bd-component-text: #0a6b61;             /* 6.12 on bg */
+  --bd-component-tint: #d3ebe6;             /* component text 5.11 */
+  --bd-component-tint-2: #e8f3ef;           /* component text 5.62 */
+
+  --bd-danger: #b64e10;                     /* white text 5.14 */
+  --bd-danger-hover: #953b00;               /* white text 7.23 */
+  --bd-danger-text: #9f440f;                /* 6.08 on bg, 5.29 on tint */
+  --bd-danger-tint: #fbe7d7;                /* body text 15.35 */
+  --bd-danger-border: #ecc3a3;
+
+  --bd-success-text: #0a7a41;               /* 5.19 on bg */
+  --bd-success-tint: #dcf1e2;               /* success text 4.58 */
+  --bd-warning-text: #805900;               /* 6.01 on bg */
+  --bd-warning-tint: #fbefc6;               /* warning text 5.46 */
+  --bd-warning-border: #dcc06d;
+  --bd-dev-text: #2358b0;                   /* 6.50 on bg */
+
+  --bd-code-text: #141415;
+  --bd-code-key: #634794;                   /* key 6.10, string 5.50, value 5.96, name 5.94, all on the canvas */
+  --bd-code-string: #2c6846;
+  --bd-code-value: #7a4e16;
+  --bd-code-name: #9f2f39;
+  --bd-code-comment: rgb(20 20 21 / 0.64);
+
+  --bd-seg-bg: #e9e6df;
+  --bd-seg-thumb: #ffffff;
+  --bd-modes-bg: #e9e6df;
+  --bd-modes-thumb: #ffffff;
+  --bd-seg-ring: inset 0 0 0 1px var(--bd-border);
+  --bd-seg-thumb-ring: inset 0 0 0 1px var(--bd-edge);
+  --bd-fader: #141415;
+  --bd-switch-off: #85827a;                 /* 3.68 on bg */
+
+  --bd-menu-bg: #ffffff;
+  --bd-menu-raised: #f0eee8;
+  --bd-menu-border: #e3e0d7;
+  --bd-menu-text: #141415;                  /* 18.41 on the menu */
+  --bd-menu-text-2: rgb(20 20 21 / 0.68);   /* 6.36 */
+  --bd-menu-text-3: rgb(20 20 21 / 0.52);   /* 3.70: disabled */
+  --bd-menu-hover: var(--bd-red-700);       /* white text 5.30 */
+  --bd-menu-danger: #9f440f;                /* 6.35 */
+  --bd-menu-danger-hover: #b64e10;          /* white text 5.14 */
+
+  --bd-cv-guide: #d61fa8;                   /* 3.78 on canvas */
+  --bd-cv-measure: #d45a00;                 /* 3.32 on canvas */
+  --bd-cv-frame-title: rgb(20 20 21 / 0.66);
+  --bd-cv-frame-title-hover: rgb(20 20 21 / 0.92);
+  --bd-cv-frame-title-selected: #b71824;
+  --bd-cv-ruler-bg: #fbfaf7;
+  --bd-cv-ruler-tick: rgb(20 20 21 / 0.28);
+  --bd-cv-ruler-text: rgb(20 20 21 / 0.66);
+  --bd-cv-ruler-span: rgb(211 27 41 / 0.18);
+  --bd-cv-pixel-grid: rgb(0 0 0 / 0.1);
+  --bd-scrollbar: rgb(20 20 21 / 0.28);
+  --bd-scrollbar-hover: rgb(20 20 21 / 0.5);
+
+  --bd-scrim: rgb(20 20 21 / 0.36);
+  --bd-shadow-1: 0 0 0 1px var(--bd-edge);
+  --bd-shadow-2: 0 0 0 1px var(--bd-edge), 0 2px 6px rgb(20 20 21 / 0.07);
+  --bd-shadow-3: 0 0 0 1px var(--bd-edge), 0 3px 8px rgb(20 20 21 / 0.09);
+  --bd-shadow-4: 0 0 0 1px var(--bd-edge), 0 4px 12px rgb(20 20 21 / 0.1);
+  --bd-shadow-5: 0 0 0 1px var(--bd-edge), 0 8px 20px rgb(20 20 21 / 0.14);
+}
+
+/* More contrast: every hairline and frame reaches 3:1, and quiet text 4.5:1. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme="dark"] {
+    --bd-text-2: rgb(243 241 236 / 0.86);
+    --bd-text-3: rgb(243 241 236 / 0.64);
+    --bd-icon-2: rgb(243 241 236 / 0.86);
+    --bd-icon-3: rgb(243 241 236 / 0.64);
+    --bd-menu-text-2: rgb(243 241 236 / 0.86);
+    --bd-menu-text-3: rgb(243 241 236 / 0.64);
+    --bd-border: #6e6e76;
+    --bd-edge: #84848d;
+    --bd-menu-border: #6e6e76;
+  }
+
+  [data-theme="light"],
+  [data-theme="light"] :is(.bd-menu, .bd-tooltip, .bd-toast, .bd-banner:not([style*="--peer"])) {
+    --bd-text-2: rgb(20 20 21 / 0.82);
+    --bd-text-3: rgb(20 20 21 / 0.68);
+    --bd-icon-2: rgb(20 20 21 / 0.82);
+    --bd-icon-3: rgb(20 20 21 / 0.68);
+    --bd-menu-text-2: rgb(20 20 21 / 0.82);
+    --bd-menu-text-3: rgb(20 20 21 / 0.68);
+    --bd-border: #89857b;
+    --bd-edge: #716d64;
+    --bd-menu-border: #89857b;
+  }
+}

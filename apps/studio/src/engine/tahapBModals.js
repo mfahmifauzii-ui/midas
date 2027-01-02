@@ -2,6 +2,7 @@
 // Kept outside midas.js to keep the engine lean and reuse Studio shared primitives.
 import { searchFontsByVibe, suggestPairings } from './fontStudio.js';
 import { DOC_UNITS, formatUnit } from './units.js';
+import { icon } from './uiIcons.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -44,31 +45,129 @@ export function computeTraceStats(rgba, w, h, threshold = 128) {
 }
 
 export function openFontStudioModal({ modal, closeModal, onApplyFont, currentFamily = 'Inter' }) {
-    modal(`<h3 style="margin:0 0 8px">Font Studio</h3>`
-        + `<div style="display:flex;gap:8px;margin-bottom:8px"><input id="fs-query" class="cmp-input" style="flex:1" placeholder="Search by feeling (e.g. warm editorial, tech mono)…"><label style="display:flex;align-items:center;gap:4px;font-size:11px"><input type="checkbox" id="fs-hide-overused">Hide overused</label></div>`
-        + `<div id="fs-results" style="display:grid;gap:6px;max-height:240px;overflow:auto;margin-bottom:10px"></div>`
-        + `<div class="small-label" id="fs-pairs"></div>`
-        + `<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="cmp-btn" data-close-modal>Close</button></div>`);
+    const categories = ['All', 'sans-serif', 'serif', 'display', 'monospace', 'handwriting'];
+    const quickVibes = ['editorial', 'modern', 'warm', 'tech', 'minimal', 'bold', 'geometric'];
+    let activeCat = 'All';
+    let viewMode = 'list';
+    let sampleText = 'The quick brown fox jumps over the lazy dog';
+    let sampleSize = 22;
+
+    const closeWithCleanup = () => {
+        document.getElementById('modal')?.classList.remove('modal-fs');
+        closeModal?.();
+    };
+
+    modal(`<div class="bd-fs-head">`
+        + `<h2 class="bd-fs-title">Font Studio</h2>`
+        + `<input id="fs-query" class="bd-fs-search" placeholder="Search fonts or feeling (e.g. warm editorial, tech mono)…" autocomplete="off" spellcheck="false">`
+        + `<button type="button" class="ui-icon-button small" id="fs-close" aria-label="Close">${icon('close', 14)}</button>`
+        + `</div>`
+        + `<div class="bd-fs-bar">`
+        + `<div class="bd-fs-tabs" role="tablist">`
+        + `<button type="button" class="bd-fs-tab active" data-fs-view="list">List</button>`
+        + `<button type="button" class="bd-fs-tab" data-fs-view="grid">Grid</button>`
+        + `</div>`
+        + `<input id="fs-sample" class="bd-fs-sample" value="${esc(sampleText)}" placeholder="Type preview text…" aria-label="Preview text">`
+        + `<label class="bd-fs-size"><div class="bd-slider" style="--p:${((sampleSize - 14) / 30).toFixed(3)};--o:0"><div class="bd-slider-track"></div><div class="bd-slider-knob"></div><input type="range" id="fs-size" min="14" max="44" step="1" value="${sampleSize}" aria-label="Preview size"></div><span id="fs-size-val">${sampleSize}px</span></label>`
+        + `<label class="bd-fs-overused"><input type="checkbox" id="fs-hide-overused">Hide overused</label>`
+        + `<span class="bd-fs-count" id="fs-count"></span>`
+        + `</div>`
+        + `<div class="bd-fs-body">`
+        + `<aside class="bd-fs-rail">`
+        + `<div class="bd-fs-group"><div class="bd-fs-group-head">Category</div><div class="bd-fs-chips">${categories.map(c => `<button type="button" class="bd-fs-chip${c === activeCat ? ' active' : ''}" data-fs-cat="${esc(c)}">${esc(c === 'All' ? 'All' : c)}</button>`).join('')}</div></div>`
+        + `<div class="bd-fs-group"><div class="bd-fs-group-head">Vibe</div><div class="bd-fs-chips">${quickVibes.map(v => `<button type="button" class="bd-fs-chip" data-fs-vibe="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`
+        + `</aside>`
+        + `<div class="bd-fs-main"><div id="fs-results" class="bd-fs-results" data-view="list"></div></div>`
+        + `</div>`
+        + `<div class="bd-fs-foot">`
+        + `<div class="bd-fs-pairs" id="fs-pairs"></div>`
+        + `<button type="button" class="cmp-btn" id="fs-close-foot">Close</button>`
+        + `</div>`);
+
+    const modalEl = document.getElementById('modal');
+    modalEl?.classList.add('modal-fs');
+
+    const observer = new MutationObserver(() => {
+        if (!document.getElementById('fs-results')) {
+            modalEl?.classList.remove('modal-fs');
+            observer.disconnect();
+        }
+    });
+    if (modalEl) observer.observe(modalEl, { childList: true });
+
     const render = () => {
         const q = document.querySelector('#fs-query')?.value || '';
         const hideOverused = Boolean(document.querySelector('#fs-hide-overused')?.checked);
-        const list = searchFontsByVibe(q, { hideOverused });
+        const all = searchFontsByVibe(q, { hideOverused });
+        const list = activeCat === 'All' ? all : all.filter(f => String(f.category || '').toLowerCase() === activeCat);
+        const countEl = document.querySelector('#fs-count');
+        if (countEl) countEl.textContent = `${list.length} fonts`;
         const box = document.querySelector('#fs-results');
         if (box) {
-            box.innerHTML = list.map(f => `<button class="menu-item" type="button" data-fs-pick="${esc(f.family)}"><span><b>${esc(f.family)}</b> <small style="opacity:.6">(${esc(f.category)})</small></span><small style="opacity:.6">${esc(f.vibes.slice(0, 3).join(', '))}</small></button>`).join('') || '<div class="empty-state">No matching fonts.</div>';
+            box.dataset.view = viewMode;
+            box.innerHTML = list.map(f => `<button class="bd-fs-card" type="button" data-fs-pick="${esc(f.family)}">`
+                + `<div class="bd-fs-card-meta"><b>${esc(f.family)}</b><span>${esc(f.category)}${f.vibes?.length ? ' · ' + esc(f.vibes.slice(0, 3).join(', ')) : ''}</span></div>`
+                + `<div class="bd-fs-specimen" style="font-family:'${esc(f.family)}', sans-serif;font-size:${sampleSize}px">${esc(sampleText || f.family)}</div>`
+                + `</button>`).join('') || '<div class="empty-state">No matching fonts.</div>';
             box.querySelectorAll('[data-fs-pick]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     onApplyFont?.(btn.getAttribute('data-fs-pick'));
-                    closeModal();
+                    closeWithCleanup();
                 });
             });
         }
         const pairs = suggestPairings(currentFamily);
         const pEl = document.querySelector('#fs-pairs');
-        if (pEl) pEl.textContent = `Pairings for ${currentFamily}: ${pairs.map(p => p.family).join(', ')}`;
+        if (pEl) {
+            pEl.innerHTML = `<span class="bd-fs-pairs-lbl">Pairings for <b>${esc(currentFamily)}</b>:</span>`
+                + pairs.map(p => `<button type="button" class="bd-fs-chip" data-fs-pair="${esc(p.family)}">${esc(p.family)}</button>`).join('');
+            pEl.querySelectorAll('[data-fs-pair]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    onApplyFont?.(btn.getAttribute('data-fs-pair'));
+                    closeWithCleanup();
+                });
+            });
+        }
     };
+
+    document.querySelector('#fs-close')?.addEventListener('click', closeWithCleanup);
+    document.querySelector('#fs-close-foot')?.addEventListener('click', closeWithCleanup);
     document.querySelector('#fs-query')?.addEventListener('input', render);
     document.querySelector('#fs-hide-overused')?.addEventListener('change', render);
+    document.querySelector('#fs-sample')?.addEventListener('input', e => {
+        sampleText = e.target.value;
+        render();
+    });
+    document.querySelector('#fs-size')?.addEventListener('input', e => {
+        sampleSize = Number(e.target.value) || 22;
+        e.target.parentElement?.style?.setProperty('--p', Math.max(0, Math.min(1, (sampleSize - 14) / 30)).toFixed(3));
+        const lbl = document.querySelector('#fs-size-val');
+        if (lbl) lbl.textContent = `${sampleSize}px`;
+        document.querySelectorAll('#fs-results .bd-fs-specimen').forEach(el => {
+            el.style.fontSize = `${sampleSize}px`;
+        });
+    });
+    document.querySelectorAll('[data-fs-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            viewMode = btn.getAttribute('data-fs-view');
+            document.querySelectorAll('[data-fs-view]').forEach(b => b.classList.toggle('active', b === btn));
+            const box = document.querySelector('#fs-results');
+            if (box) box.dataset.view = viewMode;
+        });
+    });
+    document.querySelectorAll('[data-fs-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeCat = btn.getAttribute('data-fs-cat');
+            document.querySelectorAll('[data-fs-cat]').forEach(b => b.classList.toggle('active', b === btn));
+            render();
+        });
+    });
+    document.querySelectorAll('[data-fs-vibe]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const qEl = document.querySelector('#fs-query');
+            if (qEl) { qEl.value = btn.getAttribute('data-fs-vibe'); render(); }
+        });
+    });
     render();
 }
 
@@ -139,7 +238,7 @@ export function openImageTraceModal({ modal, node, toast }) {
     modal(`<h3 style="margin:0 0 8px">Image Trace</h3>`
         + `<div class="cmp-props">`
         + `<div class="cmp-prop2"><span class="small-label">Preset</span><div class="cmp-ctl"><select id="tr-preset" class="cmp-input">${opts}</select></div></div>`
-        + `<div class="cmp-prop2"><span class="small-label">Threshold</span><div class="cmp-ctl"><input id="tr-thresh" class="cmp-input" type="range" min="1" max="254" value="128"></div></div>`
+        + `<div class="cmp-prop2"><span class="small-label">Threshold</span><div class="bd-tr-slider"><div class="bd-slider" style="--p:${((128 - 1) / 253).toFixed(3)};--o:0"><div class="bd-slider-track"></div><div class="bd-slider-knob"></div><input id="tr-thresh" type="range" min="1" max="254" value="128" aria-label="Threshold"></div><span class="bd-dev-val" id="tr-thresh-val">128</span></div></div>`
         + `</div>`
         + `<div class="small-label" id="tr-stats" style="margin:10px 0">Select an image layer to compute trace stats.</div>`
         + `<div style="display:flex;justify-content:flex-end;gap:8px"><button class="cmp-btn" data-close-modal>Close</button><button class="cmp-btn primary" id="tr-run">Preview trace</button></div>`);
@@ -156,7 +255,13 @@ export function openImageTraceModal({ modal, node, toast }) {
         const s = computeTraceStats(g.getImageData(0, 0, w, h).data, w, h, thresh);
         stEl.textContent = `Preview (${w}×${h}): ${s.fg} foreground px, ${s.edges} contour edge px`;
     };
-    document.querySelector('#tr-thresh')?.addEventListener('input', updateStats);
+    document.querySelector('#tr-thresh')?.addEventListener('input', e => {
+        const v = Number(e.target.value || 128);
+        e.target.parentElement?.style?.setProperty('--p', Math.max(0, Math.min(1, (v - 1) / 253)).toFixed(3));
+        const out = document.querySelector('#tr-thresh-val');
+        if (out) out.textContent = String(Math.round(v));
+        updateStats();
+    });
     document.querySelector('#tr-preset')?.addEventListener('change', e => {
         const p = TRACE_PRESETS.find(x => x[0] === e.target.value);
         if (p && document.querySelector('#tr-thresh')) document.querySelector('#tr-thresh').value = String(p[2]);

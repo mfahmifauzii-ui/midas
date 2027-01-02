@@ -13,6 +13,7 @@ export function Topbar({ user }) {
                     <svg width="20" height="20" viewBox="0 0 32 32"><path d="M4 28V6h6.5L16 17.5 21.5 6H28v22h-5.5V15.5L18 26h-4l-4.5-10.5V28Z" fill="currentColor" /></svg>
                 </button>
                 <button className="ui-icon-button hidden" id="go-home" title="All files" aria-label="All files" data-icon="house"></button>
+                <span className="mini-file-name" id="mini-file-name">Untitled</span>
                 <button className="ui-icon-button" id="toggle-left" title="Toggle layers panel" aria-label="Toggle layers panel" data-icon="panel"></button>
             </div>
             <div className="file-breadcrumb hidden" aria-hidden="true">
@@ -24,8 +25,14 @@ export function Topbar({ user }) {
             <div className="top-actions">
                 {desktopApp && <span className="save-indicator" id="save-indicator"><i></i> Saved</span>}
                 <div className="peer-stack" id="peer-stack" aria-label="Active collaborators"></div>
-                <button className="avatar" id="profile" title={user?.name || 'Account'}>{(user?.name || user?.email || 'M').trim().charAt(0).toUpperCase()}</button>
-                <button className="share-button play-button" id="play" aria-label="Play" title="Play (Alt+Enter)" data-icon="play"></button>
+                <div className="avatar-split">
+                    <button className="avatar" id="profile" title={user?.name || 'Account'}>{(user?.name || user?.email || 'M').trim().charAt(0).toUpperCase()}</button>
+                    <button className="ui-icon-button split-caret" id="profile-caret" title="Account menu" aria-label="Account menu" data-icon="chevronDown"></button>
+                </div>
+                <div className="play-split">
+                    <button className="share-button play-button" id="play" aria-label="Play" title="Play (Alt+Enter)" data-icon="play"></button>
+                    <button className="ui-icon-button split-caret" id="play-caret" title="Preview options" aria-label="Preview options" data-icon="chevronDown"></button>
+                </div>
                 <button className="share-button primary-share" id="share" title="Save a portable Midas file">Share</button>
             </div>
             <nav className="toolkit-menubar" id="toolkit-menubar" aria-label="Menu bar">
@@ -75,6 +82,10 @@ export function LeftRail() {
                 <span className="rail-ico" data-icon="variable"></span>
                 <span className="rail-lbl">Variables</span>
             </button>
+            <div className="rail-foot">
+                <button className="ui-icon-button small" id="rail-feedback" title="Send feedback" aria-label="Send feedback" data-icon="comment"></button>
+                <button className="ui-icon-button small" id="rail-settings" title="Settings" aria-label="Settings" data-icon="sliders"></button>
+            </div>
         </nav>
     );
 }
@@ -110,7 +121,7 @@ export function LeftPanel() {
             <div className="pages-heading" id="pages-heading"><span>Pages</span><span className="pages-actions"><button className="ui-icon-button small" id="search-button" title="Find layers (Ctrl+F)" aria-label="Find layers" data-icon="search"></button><button className="ui-icon-button small" id="add-page" title="Add page" aria-label="Add page" data-icon="plus"></button></span></div>
             <div id="page-list" className="page-list"></div>
             <div className="pages-split" id="pages-split" role="separator" aria-orientation="horizontal" aria-label="Resize pages panel" title="Drag to resize"></div>
-            <div className="layers-heading" id="layers-heading"><span id="tree-heading">Layers</span><span className="muted" id="layer-count"></span></div>
+            <div className="layers-heading" id="layers-heading"><span id="tree-heading">Layers</span><span className="muted" id="layer-count"></span><button className="ui-icon-button small" id="collapse-layers" title="Collapse all layers" aria-label="Collapse all layers" data-icon="collapse"></button></div>
             <div id="photo-left-subtabs" className="photo-left-subtabs hidden" role="tablist" aria-label="Photo panel views"></div>
             <div id="photo-sub-panel" className="photo-sub-panel hidden" role="tabpanel"></div>
             <div id="layer-tree" className="layer-tree" role="tree" aria-label="Layers"></div>
@@ -246,9 +257,10 @@ export function CanvasArea() {
                 {PHOTO_TOOLS.map(t => (
                     <button key={t[0]} className="tool hidden" data-tool={t[0]} data-photo-tool="" title={t[1]} aria-label={t[2]} data-icon={t[3]}></button>
                 ))}
-                <button className="tool" id="insert-image" title="Place image (⇧⌘K)" aria-label="Place image" data-icon="image"></button>
-                <button className="tool" id="asset-picker-button" title="Code / Components (⇧I)" aria-label="Code / Embed" data-icon="code"></button>
-                <button className="tool" data-tool="comment" title="Comment (C)" aria-label="Comment" data-icon="comment"></button>
+                <button className="tool" id="insert-image" data-design-only="" title="Place image (⇧⌘K)" aria-label="Place image" data-icon="image"></button>
+                <button className="tool" id="asset-picker-button" data-design-only="" title="Code / Components (⇧I)" aria-label="Code / Embed" data-icon="code"></button>
+                <button className="tool" data-tool="comment" data-design-only="" title="Comment (C)" aria-label="Comment" data-icon="comment"></button>
+                <div className="bd-fgbg hidden" data-photo-tool="" role="button" tabIndex={0} title="Foreground / Background color" aria-label="Swap foreground and background color"><span data-at="fg"></span><span data-at="bg"></span></div>
                 <button className="tool" id="command-button" title="Commands (⌘K)" aria-label="Command palette" data-icon="command"></button>
                 <div className="toolbar-divider"></div>
                 <div className="mode-switcher" role="radiogroup" aria-label="Editor mode">
@@ -256,7 +268,7 @@ export function CanvasArea() {
                     <button className="mode-btn active" data-studio-mode="design" role="radio" aria-checked="true" title="Design mode (Alt+Shift+2)" aria-label="Design mode" data-icon="viewGrid"></button>
                     <button className="mode-btn" data-studio-mode="photo" role="radio" aria-checked="false" title="Photo mode (Alt+Shift+3)" aria-label="Photo mode" data-icon="aperture"></button>
                     <button className="mode-btn" data-studio-mode="code" role="radio" aria-checked="false" title="Code mode (Alt+Shift+4)" aria-label="Code mode" data-icon="code"></button>
-                    <button className="mode-btn hidden" data-studio-mode="develop" role="radio" aria-checked="false" title="Develop mode (Alt+Shift+5)" aria-label="Develop mode" data-icon="sliders"></button>
+                    <button className="mode-btn" data-studio-mode="develop" role="radio" aria-checked="false" title="Develop mode (Alt+Shift+5)" aria-label="Develop mode" data-icon="sliders"></button>
                 </div>
             </div>
             <button className="canvas-help-btn" id="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
@@ -271,10 +283,9 @@ export function RightPanel() {
                 <button className="active" data-inspector-tab="design">Design</button>
                 <button data-inspector-tab="behavior" id="inspector-tab-behavior">Behavior</button>
                 <button data-inspector-tab="prototype" id="inspector-tab-prototype">Prototype</button>
-                <button className="zoom-tab-btn" id="zoom-value" title="Zoom options">100%</button>
+                <button className="zoom-tab-btn" id="zoom-value" title="Zoom options"><span className="zoom-pct">100%</span><span className="zoom-caret" data-icon="chevronDown"></span></button>
                 <button id="zoom-out" className="hidden" aria-hidden="true" tabIndex={-1}></button>
                 <button id="zoom-in" className="hidden" aria-hidden="true" tabIndex={-1}></button>
-                <button className="ui-icon-button small" id="theme-toggle" title="Toggle light / dark theme" aria-label="Toggle theme" data-icon="sun"></button>
             </div>
             <div className="inspector-scroll" id="inspector"></div>
         </aside>

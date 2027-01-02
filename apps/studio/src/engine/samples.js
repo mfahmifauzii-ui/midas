@@ -1,0 +1,235 @@
+// Built-in Bleed-matched sample document embedded directly in Midas.
+// Uses Midas's exact flat `{ id, name, nodes: [...parentId] }` document format.
+// Includes "Fieldnote — Design System" (3 pages: Product, Shaders & Vectors, Components)
+// with 8 real live procedural shader cards matching anomalyco/bleed's showcase.blood.
+
+/**
+ * Builds the complete Bleed-matched "Fieldnote — Design System" sample document.
+ * @param {{ node: Function, paintOf: Function, uid: Function, defaultTokens: Function }} ctx
+ */
+export function buildFieldnoteSample({ node, paintOf, uid, defaultTokens }) {
+    const strokeOf = (color, width = 1, align = 'inside') => ({
+        stroke: color,
+        strokeWidth: width,
+        strokeAlign: align,
+    });
+    const txt = (nodes, parentId, name, text, x, y, w, h, opts = {}) => {
+        const n = node('text', {
+            name,
+            parentId,
+            text,
+            x, y, w, h,
+            fontSize: opts.size ?? 13,
+            fontWeight: opts.weight ?? 500,
+            fontFamily: 'Inter',
+            lineHeight: opts.lineHeight ?? 1.35,
+            textAlign: opts.align ?? 'left',
+            fills: paintOf(opts.color ?? '#f4f4f5'),
+        });
+        nodes.push(n);
+        return n;
+    };
+    const box = (nodes, parentId, type, name, x, y, w, h, opts = {}) => {
+        const props = {
+            name,
+            parentId,
+            x, y, w, h,
+            fills: opts.fill === 'transparent' ? [] : paintOf(opts.fill ?? '#18181b'),
+            radius: opts.radius ?? 0,
+            clip: opts.clip ?? (type === 'frame'),
+            ...(opts.stroke ? strokeOf(opts.stroke, opts.strokeWidth ?? 1, opts.strokeAlign ?? 'inside') : {}),
+            ...(opts.liveShader ? { liveShader: opts.liveShader } : {}),
+            ...(opts.opacity != null ? { opacity: opts.opacity } : {}),
+        };
+        const n = node(type, props);
+        nodes.push(n);
+        return n;
+    };
+    const waveform = (nodes, parentId, prefix, x, y, w, h, count, activeRatio = 0.65, colorActive = '#f4f4f5', colorIdle = '#3f3f46', accentIdx = -1) => {
+        const gap = Math.max(2, Math.floor(w / (count * 2.2)));
+        const bw = Math.max(2, (w - gap * (count - 1)) / count);
+        for (let i = 0; i < count; i++) {
+            const amp = 0.22 + 0.72 * Math.abs(Math.sin(i * 0.72 + 0.4) * Math.cos(i * 0.31));
+            const bh = Math.max(4, Math.round(h * amp));
+            const bx = x + i * (bw + gap);
+            const by = y + (h - bh) / 2;
+            const fill = i === accentIdx ? '#e12631' : (i / count < activeRatio ? colorActive : colorIdle);
+            box(nodes, parentId, 'rect', `${prefix} ${i + 1}`, Math.round(bx), Math.round(by), Math.round(bw), bh, { fill, radius: 2 });
+        }
+    };
+    const takeCard = (nodes, parentId, code, title, meta, dur, x, y, w, h, active = false) => {
+        const c = box(nodes, parentId, 'frame', title, x, y, w, h, {
+            fill: '#18181b',
+            stroke: active ? '#e12631' : '#2c2c32',
+            radius: 12,
+        });
+        txt(nodes, c.id, 'Code', code, 16, 14, 60, 16, { size: 10.5, weight: 600, color: active ? '#fb7b78' : '#71717a' });
+        txt(nodes, c.id, 'Duration', dur, w - 66, 14, 50, 16, { size: 10.5, weight: 500, color: '#9898a2', align: 'right' });
+        waveform(nodes, c.id, 'Wave', 16, 42, w - 32, 42, 22, active ? 0.62 : 0.42, active ? '#e12631' : '#52525b', '#2e2e34');
+        txt(nodes, c.id, 'Title', title, 16, h - 44, w - 32, 18, { size: 13, weight: 600, color: '#f4f4f5' });
+        txt(nodes, c.id, 'Meta', meta, 16, h - 24, w - 32, 15, { size: 10.5, weight: 400, color: '#9898a2' });
+    };
+
+    // ===== Page 1: Product =====
+    const p1Nodes = [];
+    const studio = box(p1Nodes, null, 'frame', 'Desktop — Studio', 0, 0, 1200, 740, { fill: '#111113', stroke: '#2c2c32', radius: 14 });
+    const topbar = box(p1Nodes, studio.id, 'frame', 'Top Bar', 0, 0, 1200, 56, { fill: '#141416', stroke: '#2c2c32' });
+    box(p1Nodes, topbar.id, 'ellipse', 'Rec Dot', 20, 24, 8, 8, { fill: '#e12631' });
+    txt(p1Nodes, topbar.id, 'Brand', 'FIELDNOTE', 36, 19, 90, 18, { size: 12, weight: 700 });
+    txt(p1Nodes, topbar.id, 'Model', 'MK II', 124, 21, 50, 14, { size: 10, weight: 500, color: '#71717a' });
+    txt(p1Nodes, topbar.id, 'Title', 'Kyoto Field Trip / Day 03', 480, 19, 240, 18, { size: 12, weight: 500, color: '#d4d4d8', align: 'center' });
+    box(p1Nodes, topbar.id, 'rect', 'Export Btn', 1020, 14, 68, 28, { fill: '#222226', stroke: '#3f3f46', radius: 6 });
+    txt(p1Nodes, topbar.id, 'Export Label', 'Export', 1020, 20, 68, 16, { size: 11.5, weight: 500, align: 'center' });
+    box(p1Nodes, topbar.id, 'rect', 'New Take Btn', 1098, 14, 82, 28, { fill: '#e12631', radius: 6 });
+    txt(p1Nodes, topbar.id, 'New Take Label', 'New Take', 1098, 20, 82, 16, { size: 11.5, weight: 600, color: '#ffffff', align: 'center' });
+
+    const side = box(p1Nodes, studio.id, 'frame', 'Sidebar', 0, 56, 228, 684, { fill: '#141416', stroke: '#2c2c32' });
+    txt(p1Nodes, side.id, 'Sessions Heading', 'SESSIONS', 20, 20, 160, 16, { size: 10, weight: 600, color: '#9898a2' });
+    [['Kyoto Rain — 04', '6', true], ['Harbor Foghorn', '4', false], ['Subway Line G', '9', false], ['Pine Ridge Wind', '3', false], ['Tape Loop Study', '11', false]].forEach(([name, count, active], i) => {
+        const ry = 44 + i * 36;
+        box(p1Nodes, side.id, 'rect', `Session Row ${i + 1}`, 12, ry, 204, 30, { fill: active ? '#222226' : '#18181b', radius: 6 });
+        txt(p1Nodes, side.id, name, name, 22, ry + 7, 150, 16, { size: 12, weight: active ? 600 : 450, color: active ? '#f4f4f5' : '#a1a1aa' });
+        txt(p1Nodes, side.id, `Count ${i + 1}`, count, 180, ry + 7, 26, 16, { size: 11, weight: 500, color: '#71717a', align: 'right' });
+    });
+    txt(p1Nodes, side.id, 'Inputs Heading', 'INPUTS', 20, 246, 160, 16, { size: 10, weight: 600, color: '#9898a2' });
+    [['CH 1 · XY Stereo L', '-12.4 dB', 128, 270], ['CH 2 · XY Stereo R', '-13.1 dB', 114, 326]].forEach(([lbl, db, mw, my], i) => {
+        box(p1Nodes, side.id, 'rect', `CH${i + 1} Card`, 12, my, 204, 48, { fill: '#18181b', stroke: '#2c2c32', radius: 8 });
+        txt(p1Nodes, side.id, `CH${i + 1} Label`, lbl, 22, my + 8, 130, 14, { size: 11, weight: 500 });
+        txt(p1Nodes, side.id, `CH${i + 1} dB`, db, 152, my + 8, 54, 14, { size: 10, weight: 500, color: '#9898a2', align: 'right' });
+        box(p1Nodes, side.id, 'rect', `CH${i + 1} Meter Bg`, 22, my + 30, 184, 4, { fill: '#27272a', radius: 2 });
+        box(p1Nodes, side.id, 'rect', `CH${i + 1} Meter`, 22, my + 30, mw, 4, { fill: '#e12631', radius: 2 });
+    });
+
+    const main = box(p1Nodes, studio.id, 'frame', 'Main Content', 228, 56, 972, 684, { fill: '#111113' });
+    const hero = box(p1Nodes, main.id, 'frame', 'Hero — Active Session', 28, 24, 916, 176, {
+        fill: '#1a1114',
+        stroke: '#3a2225',
+        radius: 16,
+        liveShader: { id: 'mesh-gradient', params: { speed: 0.7, scale: 3.5, intensity: 0.7 } },
+    });
+    txt(p1Nodes, hero.id, 'Hero Eyebrow', 'ACTIVE SESSION · 96 KHZ / 32-BIT FLOAT', 32, 28, 360, 16, { size: 10.5, weight: 600, color: '#ffffff' });
+    txt(p1Nodes, hero.id, 'Hero Title', 'Kyoto Rain — Take 04', 32, 52, 420, 38, { size: 28, weight: 650, color: '#ffffff' });
+    txt(p1Nodes, hero.id, 'Hero Meta', '00:04:18.42 · Peak -6.2 dBFS · XY Cardioid · 14 markers', 32, 94, 420, 18, { size: 12, weight: 450, color: '#e4e4e7' });
+    waveform(p1Nodes, hero.id, 'Hero Wave', 490, 42, 390, 92, 34, 0.72, '#ffffff', '#71717a', 24);
+
+    txt(p1Nodes, main.id, 'Takes Heading', 'Recent Takes', 28, 224, 200, 20, { size: 14, weight: 600 });
+    txt(p1Nodes, main.id, 'Takes Count', '6 takes · 312 MB', 784, 226, 160, 16, { size: 11, weight: 500, color: '#71717a', align: 'right' });
+    const takes = [
+        ['T-04', 'Cedar Eaves Rain', '96 kHz · WAV · -6.2 dB', '04:18', true],
+        ['T-03', 'Temple Bell Dusk', '96 kHz · WAV · -3.8 dB', '02:41', false],
+        ['T-02', 'Kamo River Bridge', '96 kHz · WAV · -11.0 dB', '06:04', false],
+        ['T-01', 'Morning Bamboo', '48 kHz · WAV · -14.5 dB', '03:52', false],
+        ['T-05', 'Station Turnstile', '96 kHz · WAV · -5.1 dB', '01:29', false],
+        ['T-06', 'Lantern Alley', '96 kHz · WAV · -9.4 dB', '05:14', false],
+    ];
+    takes.forEach(([code, title, meta, dur, active], i) => {
+        takeCard(p1Nodes, main.id, code, title, meta, dur, 28 + (i % 3) * 310, 256 + Math.floor(i / 3) * 172, 296, 158, active);
+    });
+    const pill = box(p1Nodes, main.id, 'frame', 'Transport Pill', 236, 610, 500, 52, { fill: '#18181b', stroke: '#2c2c32', radius: 26 });
+    txt(p1Nodes, pill.id, 'Timecode', '00:04:18.42', 28, 17, 110, 18, { size: 13, weight: 600 });
+    box(p1Nodes, pill.id, 'ellipse', 'Stop Btn', 208, 18, 16, 16, { fill: '#3f3f46' });
+    box(p1Nodes, pill.id, 'ellipse', 'Rec Btn', 240, 12, 28, 28, { fill: '#e12631' });
+    box(p1Nodes, pill.id, 'ellipse', 'Play Btn', 284, 18, 16, 16, { fill: '#3f3f46' });
+    txt(p1Nodes, pill.id, 'Peak', 'PEAK -6.2 dB', 382, 19, 92, 14, { size: 10.5, weight: 500, color: '#9898a2', align: 'right' });
+
+    const phone = box(p1Nodes, null, 'frame', '01 · Library', 1260, 0, 390, 740, { fill: '#111113', stroke: '#2c2c32', radius: 36 });
+    txt(p1Nodes, phone.id, 'Status Time', '9:41', 28, 18, 60, 16, { size: 12, weight: 600 });
+    txt(p1Nodes, phone.id, 'Screen Title', 'Library', 24, 62, 220, 34, { size: 28, weight: 700 });
+    const mh = box(p1Nodes, phone.id, 'frame', 'Mobile Hero', 24, 112, 342, 148, {
+        fill: '#1a1114',
+        stroke: '#3a2225',
+        radius: 18,
+        liveShader: { id: 'aurora', params: { speed: 0.9, scale: 4.0, intensity: 0.7 } },
+    });
+    txt(p1Nodes, mh.id, 'MH Eyebrow', 'LATEST · 96 KHZ', 20, 20, 200, 14, { size: 10, weight: 600, color: '#e4e4e7' });
+    txt(p1Nodes, mh.id, 'MH Title', 'Kyoto Rain', 20, 40, 260, 28, { size: 22, weight: 700, color: '#ffffff' });
+    waveform(p1Nodes, mh.id, 'MH Wave', 20, 84, 302, 42, 26, 0.65, '#ffffff', '#71717a');
+    takes.slice(0, 4).forEach(([code, title, meta, dur], i) => takeCard(p1Nodes, phone.id, code, title, meta, dur, 24, 280 + i * 108, 342, 96, i === 0));
+
+    // ===== Page 2: Shaders & Vectors (exact coords from anomalyco/bleed showcase.blood) =====
+    const p2Nodes = [];
+    const shaderCards = [
+        ['mesh-gradient', 'Mesh Gradient'],
+        ['aurora', 'Aurora'],
+        ['liquid-metal', 'Liquid Metal'],
+        ['grain-gradient', 'Grain Gradient'],
+        ['halftone', 'Halftone'],
+        ['chromatic-glass', 'Chromatic Glass'],
+        ['god-rays', 'God Rays'],
+        ['paper-texture', 'Paper Texture'],
+    ];
+    shaderCards.forEach(([id, label], i) => {
+        const sx = (i % 4) * 344;
+        const sy = Math.floor(i / 4) * 304;
+        box(p2Nodes, null, 'frame', label, sx, sy, 320, 240, {
+            fill: '#18181b',
+            stroke: '#2c2c32',
+            radius: 20,
+            clip: true,
+            liveShader: { id, params: { speed: 1.0, scale: 4.0, intensity: 0.7 } },
+        });
+        txt(p2Nodes, null, `${label} Label`, label, sx, sy + 252, 320, 22, { size: 13.5, weight: 500, color: '#e4e4e7' });
+    });
+
+    const vf = box(p2Nodes, null, 'frame', 'Vectors & Booleans', 0, 624, 1352, 280, { fill: '#18181b', stroke: '#2c2c32', radius: 20 });
+    txt(p2Nodes, vf.id, 'Heading', 'VECTORS & LIVE BOOLEANS', 48, 24, 320, 18, { size: 11, weight: 600, color: '#9898a2' });
+    box(p2Nodes, vf.id, 'ellipse', 'Donut Outer', 64, 72, 120, 120, { fill: '#f4f4f5' });
+    box(p2Nodes, vf.id, 'ellipse', 'Donut Hole', 94, 102, 60, 60, { fill: '#18181b' });
+    box(p2Nodes, vf.id, 'ellipse', 'Arc Outer', 248, 72, 120, 120, { fill: '#e12631' });
+    box(p2Nodes, vf.id, 'ellipse', 'Arc Hole', 270, 94, 76, 76, { fill: '#18181b' });
+    box(p2Nodes, vf.id, 'rect', 'Arc Cut', 260, 142, 96, 56, { fill: '#18181b' });
+    box(p2Nodes, vf.id, 'rect', 'Rounded Hexagon', 432, 72, 120, 120, { fill: '#222226', stroke: '#f4f4f5', strokeWidth: 2, radius: 22 });
+    box(p2Nodes, vf.id, 'rect', '8-Point Star', 626, 82, 100, 100, { fill: '#f4f4f5', radius: 12 });
+    const bez = box(p2Nodes, vf.id, 'frame', 'Cubic Bezier', 800, 72, 120, 120, { fill: '#141416', stroke: '#2c2c32', radius: 14 });
+    box(p2Nodes, bez.id, 'rect', 'Curve 1', 16, 74, 28, 4, { fill: '#e12631', radius: 2 });
+    box(p2Nodes, bez.id, 'rect', 'Curve 2', 42, 42, 34, 4, { fill: '#e12631', radius: 2 });
+    box(p2Nodes, bez.id, 'rect', 'Curve 3', 74, 62, 30, 4, { fill: '#e12631', radius: 2 });
+    const bsub = box(p2Nodes, vf.id, 'frame', 'Boolean / Subtract', 984, 72, 120, 120, { fill: 'transparent' });
+    box(p2Nodes, bsub.id, 'rect', 'Base', 8, 8, 104, 104, { fill: '#f4f4f5', radius: 20 });
+    box(p2Nodes, bsub.id, 'ellipse', 'Cutout', 46, 28, 64, 64, { fill: '#18181b' });
+    const bexc = box(p2Nodes, vf.id, 'frame', 'Boolean / Exclude', 1168, 72, 120, 120, { fill: 'transparent' });
+    box(p2Nodes, bexc.id, 'ellipse', 'Circle A', 6, 20, 76, 76, { fill: '#e12631' });
+    box(p2Nodes, bexc.id, 'ellipse', 'Circle B', 38, 20, 76, 76, { fill: '#e12631', opacity: 0.72 });
+    box(p2Nodes, bexc.id, 'ellipse', 'Overlap', 42, 30, 36, 56, { fill: '#18181b' });
+    ['Donut Ring', 'Arc Gauge', 'Rounded Polygon', '8-Point Star', 'Cubic Bezier', 'Subtract', 'Exclude'].forEach((lbl, i) => {
+        txt(p2Nodes, vf.id, `${lbl} Label`, lbl, 48 + i * 184, 218, 152, 20, { size: 12.5, weight: 500, color: '#9898a2', align: 'center' });
+    });
+
+    // ===== Page 3: Components =====
+    const p3Nodes = [];
+    const kit = box(p3Nodes, null, 'frame', 'Component Kit', 0, 0, 980, 440, { fill: '#141416', stroke: '#2c2c32', radius: 16 });
+    txt(p3Nodes, kit.id, 'Title', 'Fieldnote Components', 40, 32, 340, 28, { size: 20, weight: 650 });
+    txt(p3Nodes, kit.id, 'Sub', 'Reusable primitives built from Theme tokens (no local styles).', 40, 64, 480, 18, { size: 12, weight: 400, color: '#9898a2' });
+    box(p3Nodes, kit.id, 'rect', 'Button / Primary', 40, 112, 128, 36, { fill: '#e12631', radius: 8 });
+    txt(p3Nodes, kit.id, 'Primary Label', 'New Take', 40, 121, 128, 18, { size: 12.5, weight: 600, color: '#ffffff', align: 'center' });
+    box(p3Nodes, kit.id, 'rect', 'Button / Secondary', 184, 112, 128, 36, { fill: '#222226', stroke: '#3f3f46', radius: 8 });
+    txt(p3Nodes, kit.id, 'Secondary Label', 'Export', 184, 121, 128, 18, { size: 12.5, weight: 500, align: 'center' });
+    box(p3Nodes, kit.id, 'rect', 'Button / Ghost', 328, 112, 116, 36, { fill: 'transparent', stroke: '#2c2c32', radius: 8 });
+    txt(p3Nodes, kit.id, 'Ghost Label', 'Cancel', 328, 121, 116, 18, { size: 12.5, weight: 500, color: '#a1a1aa', align: 'center' });
+    const sp = box(p3Nodes, kit.id, 'frame', 'Shader Pill', 468, 112, 160, 36, {
+        fill: '#18181b',
+        stroke: '#3f3f46',
+        radius: 18,
+        liveShader: { id: 'chromatic-glass', params: { speed: 1.0, scale: 4.0, intensity: 0.7 } },
+    });
+    txt(p3Nodes, sp.id, 'SP Label', 'Live Shader', 0, 9, 160, 18, { size: 12, weight: 600, color: '#ffffff', align: 'center' });
+    box(p3Nodes, kit.id, 'rect', 'Input / Search', 40, 178, 280, 38, { fill: '#18181b', stroke: '#2c2c32', radius: 8 });
+    txt(p3Nodes, kit.id, 'Input Placeholder', 'Search recordings, markers…', 56, 188, 240, 18, { size: 12, weight: 400, color: '#71717a' });
+    takeCard(p3Nodes, kit.id, 'T-04', 'Cedar Eaves Rain', '96 kHz · WAV · -6.2 dB', '04:18', 40, 244, 300, 158, true);
+    takeCard(p3Nodes, kit.id, 'T-02', 'Kamo River Bridge', '96 kHz · WAV · -11.0 dB', '06:04', 360, 244, 300, 158, false);
+
+    const p1 = { id: uid(), name: 'Product', bg: '#111112', nodes: p1Nodes };
+    const p2 = { id: uid(), name: 'Shaders & Vectors', bg: '#111112', nodes: p2Nodes };
+    const p3 = { id: uid(), name: 'Components', bg: '#111112', nodes: p3Nodes };
+
+    return {
+        format: 'midas',
+        version: 1,
+        name: 'Fieldnote — Design System',
+        pageId: p1.id,
+        pages: [p1, p2, p3],
+        tokens: defaultTokens(),
+        assets: {},
+        variables: { collections: [], items: [] },
+    };
+}

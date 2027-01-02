@@ -7,7 +7,10 @@ import { behaviorPanelHtml, codeBundle, codeDownloads } from './behaviorPanel.js
 import { zipOf } from './zip.js';
 import { icon } from './uiIcons.js';
 import { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
-import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab, wireCodeTab } from './photoShaderPanel.js';
+import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab, wireCodeTab, wireDevelopPanel } from './photoShaderPanel.js';
+import { drawLiveShaderScene } from './liveShaderCanvas.js';
+import { buildFieldnoteSample } from './samples.js';
+import { mountPanelResizers } from './panelResizer.js';
 import { createComment, filterComments, addReply, renderCommentsListHtml } from './comments.js';
 import { renderCommentPinsHtml, hitTestCommentPin } from './commentsOverlay.js';
 import { KeyScope, resolveKeyScope, canRunShortcut } from './keyScope.js';
@@ -21,6 +24,12 @@ import { LocalMlBridge } from './mlWorker.js';
 import { LazyWasmWorkerPool } from './workerPool.js';
 import { evaluateBrowserLimits, renderMemoryPillHtml } from './limitsPill.js';
 import { openFontStudioModal, openLayerStatesModal, openDocUnitsModal, openImageTraceModal } from './tahapBModals.js';
+import { openColorDialog, openPrepressDialog } from './bleedDialogs.js';
+import { openBlendIfPopover, openBrushTipsPopover, openCornerSmoothPopover, openLutPickerPopover, openVectorWarpPopover, openFontPickerPopover, openSharePopover, open3DPopover } from './bleedPopovers.js';
+import { installBleedSelects } from './bleedSelect.js';
+import { openRecolorModal, openGlyphsModal, openPatternMakerModal } from './vectorPanels.js';
+import { openRefineEdgeModal, openLayerStylesModal, openBrushStudioModal, openStrokeSelectionModal } from './photoPanels.js';
+import { openBatchRenameModal, openEditCodeLayerModal, openImportHtmlModal, openImportTokensModal, openMissingFontsModal, openFeedbackModal } from './bleedModals.js';
 import { HistoryDag } from './historyDag.js';
 import { openShareSnapshotModal, openHistoryDagModal, openLintAuditModal, decodeSnapshotHash } from './tahapCModals.js';
 import { cachedSnapshot, cacheSnapshot } from '../libraryCache.js';
@@ -810,9 +819,9 @@ function layoutSectionHtml(n) {
         return h;
     }
     if (!inAuto || n.type === 'frame') {
-        const btn = (m, title) => `<button data-ly-mode=\"${m}\" class=\"${mode === m ? 'active' : ''}\" title=\"${title}\" aria-label=\"${title}\">${LY_ICONS[m]}</button>`;
-        const canWrap = mode === 'horizontal' || mode === 'vertical';
-        h += `<div class="insp-sublabel">Flow</div><div class=\"ly-modes\"><div class=\"segmented ly-dir\">${btn('freeform', 'Freeform')}${btn('vertical', 'Vertical layout')}${btn('horizontal', 'Horizontal layout')}${btn('grid', 'Grid layout')}</div>${canWrap ? `<button class=\"ui-icon-button ${n.layoutWrap ? 'active' : ''}\" data-ly-wrap title=\"Wrap\" aria-label=\"Wrap\">${LY_ICONS.wrap}</button>` : ''}</div>`;
+        const btn = (m, title) => `<button data-ly-mode=\"${m}\" class=\"${mode === m && !(m === 'horizontal' && n.layoutWrap) ? 'active' : ''}\" title=\"${title}\" aria-label=\"${title}\">${LY_ICONS[m]}</button>`;
+        const wrapActive = mode === 'horizontal' && !!n.layoutWrap;
+        h += `<div class="insp-sublabel">Flow</div><div class="ly-modes"><div class="segmented ly-dir">${btn('freeform', 'Freeform')}${btn('vertical', 'Vertical layout')}${btn('horizontal', 'Horizontal layout')}<button data-ly-wrap class="${wrapActive ? 'active' : ''}" title="Wrap" aria-label="Wrap">${LY_ICONS.wrap}</button>${btn('grid', 'Grid layout')}</div></div>`;
     }
     h += `<div class="insp-sublabel">Dimensions</div><div class=\"wh-row\">${sizeFieldHtml(n, 'h')}${sizeFieldHtml(n, 'v')}<button class=\"wh-lock ${n.lockRatio ? 'active' : ''}\" data-lock-ratio title=\"${n.lockRatio ? 'Unlock proportions' : 'Lock proportions'}\" aria-label=\"Lock aspect ratio\" aria-pressed=\"${!!n.lockRatio}\">${n.lockRatio ? LY_ICONS.lock : LY_ICONS.unlock}</button></div>`;
     h += minMaxHtml(n);
@@ -1612,7 +1621,7 @@ function appearanceTopHtml(n) {
         : field(icon('radius', 12), 'radius', indep ? r[0] : n.radius, { min: 0, title: 'Corner radius' });
     let h = `<div class="insp-sublabel-grid"><span>Opacity</span><span>Corner radius</span><span></span></div><div class="rad-grid">${op}${rad}${rl ? `<button class="wh-lock ${open ? 'active' : ''}" data-corners-toggle title="Independent corners" aria-label="Independent corners" aria-pressed="${open}">${CORNER_TOGGLE_ICON}</button>` : '<span></span>'}</div>`;
     if (open)
-        h += `<div class="rad-grid rad-sub">${field(CORNER_ICON.tl, 'rTL', r[0], { min: 0, title: 'Top left radius' })}${field(CORNER_ICON.tr, 'rTR', r[1], { min: 0, title: 'Top right radius' })}<span></span>${field(CORNER_ICON.bl, 'rBL', r[3], { min: 0, title: 'Bottom left radius' })}${field(CORNER_ICON.br, 'rBR', r[2], { min: 0, title: 'Bottom right radius' })}<span></span></div>`;
+        h += `<div class="rad-grid rad-sub">${field(CORNER_ICON.tl, 'rTL', r[0], { min: 0, title: 'Top left radius' })}${field(CORNER_ICON.tr, 'rTR', r[1], { min: 0, title: 'Top right radius' })}<button class="wh-lock ${n.cornerSmoothing ? 'active' : ''}" data-corner-smooth-btn title="Corner smoothing" aria-label="Corner smoothing">${icon('squareRoundCorner', 14)}</button>${field(CORNER_ICON.bl, 'rBL', r[3], { min: 0, title: 'Bottom left radius' })}${field(CORNER_ICON.br, 'rBR', r[2], { min: 0, title: 'Bottom right radius' })}<span></span></div>`;
     return h;
 }
 // The toggle only opens the corner rows: it never takes the corners away, so a Mixed radius stays Mixed (as in Figma).
@@ -1666,10 +1675,12 @@ function strokeSectionHtml(n) {
     const op = `<label class="fr-op-in"><input type="number" min="0" max="100" step="1" value="${fmt(so * 100)}" data-prop="strokeOpacity" aria-label="Stroke opacity"><i>%</i></label>`;
     const ops = `<button class="ui-icon-button small" data-st-visible title="${hidden ? 'Show stroke' : 'Hide stroke'}" aria-label="Toggle stroke visibility">${icon(hidden ? 'eyeOff' : 'eye', 14)}</button><button class="ui-icon-button small" data-action="toggleStroke" title="Remove stroke" aria-label="Remove stroke">${icon('minus', 14)}</button>`;
     const mode = rl ? strokeSidesOf(n) : 'all', align = n.strokeAlign || 'center';
-    const alignSel = closed ? selectField('strokeAlign', align, [['inside', 'Inside'], ['center', 'Center'], ['outside', 'Outside']]) : '<span></span>';
+    const alignSeg = closed ? `<div class="insp-sublabel">Position</div><div class="segmented st-align-seg">${[['inside', 'Inside'], ['center', 'Center'], ['outside', 'Outside']].map(([v, l]) => `<button type="button" class="${align === v ? 'active' : ''}" data-stroke-align="${v}">${l}</button>`).join('')}</div>` : '';
     const widthPart = field('≡', 'strokeWidth', strokeWeightOf(n), { min: 0, max: 1000, title: 'Stroke width' });
+    const dashPart = field('⋯', 'strokeDash', n.strokeDash || 0, { min: 0, max: 100, title: 'Dash length' });
     let h = `<div class="fr fr2 ${hidden ? 'off' : ''}">${sw}${hex}${op}${ops}</div>`;
-    h += `<div class="fr fr2">${alignSel}${widthPart}<button class="wh-lock" data-st-settings title="Stroke settings" aria-label="Stroke settings">${icon('sliders', 14)}</button>${rl ? `<button class="wh-lock ${mode !== 'all' ? 'active' : ''}" data-st-sides title="Stroke sides" aria-label="Stroke sides">${STROKE_ICON.sides}</button>` : '<span></span>'}</div>`;
+    h += alignSeg;
+    h += `<div class="insp-sublabel-grid"><span>Weight</span><span>Dash</span><span></span></div><div class="fr fr2 st-wd">${widthPart}${dashPart}<button class="wh-lock" data-st-settings title="Stroke settings" aria-label="Stroke settings">${icon('sliders', 14)}</button></div>`;
     if (mode === 'custom') {
         const s = strokeSideWidths(n);
         h += `<div class="property-grid st-custom">${field('L', 'strokeL', s.l, { min: 0, title: 'Left stroke' })}${field('T', 'strokeT', s.t, { min: 0, title: 'Top stroke' })}${field('R', 'strokeR', s.r, { min: 0, title: 'Right stroke' })}${field('B', 'strokeB', s.b, { min: 0, title: 'Bottom stroke' })}</div>`;
@@ -2386,7 +2397,7 @@ function renderVarsWindowBody(win) {
     selectVarCollection();
     const store = varStore(), coll = varColl(vw.coll) ?? NO_COLLECTION, cols = 'grid-template-columns: ' + vwCols(coll);
     const side = store.collections.map(c => `<div class="vw-coll ${c.id === coll.id ? 'on' : ''} ${vw.selColls?.has(c.id) ? 'multi' : ''}" data-vw-coll="${c.id}" title="${esc(c.name)}"><span class="vw-coll-name">${esc(c.name)}</span><span class="vw-coll-count">${store.items.filter(i => i.collectionId === c.id).length}</span></div>`).join('');
-    const head = `<div class="vw-row vw-head-row" style="${cols}"><div class="vw-hcell">Name<span class="vw-colres" data-vw-colres="name"></span></div>${coll.modes.map(m => `<div class="vw-hcell mode" data-vw-mode-cell="${m.id}" title="${coll.modes.length > 1 ? 'Drag to reorder' : ''}"><span class="vw-colres" data-vw-colres="${m.id}"></span><input class="vw-mode-name" value="${esc(m.name)}" data-vw-mode-name="${m.id}" spellcheck="false" aria-label="Mode name"><span class="vw-actions"><button class="vw-mini" data-vw-dup-mode="${m.id}" title="Duplicate mode" aria-label="Duplicate mode">${icon('copy', 12)}</button>${coll.modes.length > 1 ? `<button class="vw-mini" data-vw-del-mode="${m.id}" title="Delete mode" aria-label="Delete mode">${icon('close', 12)}</button>` : ''}</span></div>`).join('')}<div class="vw-hcell"><button class="vw-mini add" data-vw-add-mode title="Add mode" aria-label="Add mode">+</button></div></div>`;
+    const head = `<div class="vw-row vw-head-row" style="${cols}"><div class="vw-hcell">Name<span class="vw-colres" data-vw-colres="name"></span></div>${coll.modes.map(m => `<div class="vw-hcell mode" data-vw-mode-cell="${m.id}" title="${coll.modes.length > 1 ? 'Drag to reorder' : ''}"><span class="vw-colres" data-vw-colres="${m.id}"></span><input class="vw-mode-name" value="${esc(m.name)}" data-vw-mode-name="${m.id}" spellcheck="false" aria-label="Mode name"><span class="vw-actions"><button class="vw-mini" data-vw-dup-mode="${m.id}" title="Duplicate mode" aria-label="Duplicate mode">${icon('copy', 12)}</button>${coll.modes.length > 1 ? `<button class="vw-mini" data-vw-del-mode="${m.id}" title="Delete mode" aria-label="Delete mode">${icon('close', 12)}</button>` : ''}</span></div>`).join('')}<div class="vw-hcell"><button class="vw-mini add" data-vw-add-mode title="Add mode" aria-label="Add mode">${icon('plus', 12)}</button></div></div>`;
     const groups = varsRows(coll);
     let body = '';
     for (const g of groups) {
@@ -2399,7 +2410,7 @@ function renderVarsWindowBody(win) {
             body += `<div class="vw-row" style="${cols}"><div class="vw-name ${g.group ? 'indent' : ''}"><i class="vc-glyph t-${item.type}">${varGlyph(item.type)}</i><input class="vw-name-input" value="${esc(g.group ? leaf : item.name)}" data-full="${esc(item.name)}" data-short="${esc(g.group ? leaf : item.name)}" data-vw-name="${item.id}" spellcheck="false" aria-label="Variable name" title="${esc(leaf)}"></div>${coll.modes.map(m => vwCell(item, coll, m)).join('')}<div class="vw-rowact"><button class="vw-mini" data-vw-detail="${item.id}" title="Details and scope" aria-label="Variable details and scope">${icon('sliders', 12)}</button><button class="vw-mini" data-vw-dup="${item.id}" title="Duplicate" aria-label="Duplicate variable">${icon('copy', 12)}</button><button class="vw-mini" data-vw-del="${item.id}" title="Delete" aria-label="Delete variable">${icon('close', 12)}</button></div></div>`;
     }
     if (!body && !store.collections.length)
-        body = `<div class="vw-empty">No collections yet. Create a collection, or generate the base variables.<div><button class="vw-btn" data-vw-add-coll>Create collection</button> <button class="vw-btn" data-vw-generate-base>Generate base</button></div></div>`;
+        body = `<div class="vw-empty"><strong>No variables yet</strong><p>Colors, numbers, text and states to reuse.</p><div class="vw-empty-acts"><button class="vw-btn primary" data-vw-add-coll>+ Create</button><button class="vw-btn" data-vw-import>Import</button><button class="vw-btn" data-vw-generate-base>Generate base</button></div></div>`;
     else if (!body)
         body = `<div class="vw-empty">${vw.search ? 'No variables match your search.' : 'No variables yet. Use “Create variable” to add a color, number, string or boolean.'}</div>`;
     const allGroups = vwGroupsOf(coll), inGroupCount = g => store.items.filter(i => i.collectionId === coll.id && (!g || i.name.startsWith(g + '/'))).length;
@@ -2408,7 +2419,7 @@ function renderVarsWindowBody(win) {
     // Re-rendering replaces the lists; keep where the user had scrolled them (e.g. after Create variable).
     const scrolls = ['.vw-colls:not(.vw-groups)', '.vw-groups', '.vw-table'].map(s => [s, win.querySelector(s)?.scrollTop || 0]);
     win.innerHTML = `<div class="vw-title" data-vw-drag><span>${VAR_ICON} Variables</span><span class="vw-title-actions"><button class="vw-text-btn" data-vw-export title="Export variables as JSON">Export</button><button class="vw-text-btn" data-vw-import title="Import variables from JSON">Import</button><button class="vw-text-btn" data-vw-generate-base title="Generate base variables from a token JSON">Generate base</button><button class="vw-mini" data-vw-full title="${vw.full ? 'Minimize window' : 'Full window'}" aria-label="Toggle full window">${fullIcon}</button><button class="vw-mini" data-vw-close title="Close" aria-label="Close variables">${icon('close', 12)}</button></span></div>
-<div class="vw-body"><aside class="vw-side" style="width:${vw.sideW || 188}px"><div class="vw-sidew" data-vw-sidew></div><div class="vw-side-head"><span>Collections</span><span class="vw-side-actions"><button class="vw-mini" data-vw-sort-colls title="Sort A-Z (names starting with _ or . first)" aria-label="Sort collections A to Z">${icon('arrowDownAZ', 14)}</button><button class="vw-mini add" data-vw-add-coll title="Create collection" aria-label="Create collection">+</button></span></div><div class="vw-colls" style="height:${vw.collsH || 130}px">${side}</div><div class="vw-split" data-vw-split title="Drag to resize"></div><div class="vw-side-head vw-g-head"><span>Groups</span><span class="vw-side-actions"><button class="vw-mini" data-vw-sort-groups title="Sort A-Z (names starting with _ or . first)" aria-label="Sort groups A to Z">${icon('arrowDownAZ', 14)}</button><button class="vw-mini add" data-vw-add-group title="Create group" aria-label="Create group">+</button></span></div><div class="vw-colls vw-groups">${groupSide}</div></aside>
+<div class="vw-body"><aside class="vw-side" style="width:${vw.sideW || 188}px"><div class="vw-sidew" data-vw-sidew></div><div class="vw-side-head"><span>Collections</span><span class="vw-side-actions"><button class="vw-mini" data-vw-sort-colls title="Sort A-Z (names starting with _ or . first)" aria-label="Sort collections A to Z">${icon('arrowDownAZ', 14)}</button><button class="vw-mini add" data-vw-add-coll title="Create collection" aria-label="Create collection">${icon('plus', 12)}</button></span></div><div class="vw-colls" style="height:${vw.collsH || 130}px">${side}</div><div class="vw-split" data-vw-split title="Drag to resize"></div><div class="vw-side-head vw-g-head"><span>Groups</span><span class="vw-side-actions"><button class="vw-mini" data-vw-sort-groups title="Sort A-Z (names starting with _ or . first)" aria-label="Sort groups A to Z">${icon('arrowDownAZ', 14)}</button><button class="vw-mini add" data-vw-add-group title="Create group" aria-label="Create group">${icon('plus', 12)}</button></span></div><div class="vw-colls vw-groups">${groupSide}</div></aside>
 <div class="vw-main"><div class="vw-tools"><input class="vw-search" placeholder="Search variables" value="${esc(vw.search)}" data-vw-search spellcheck="false" aria-label="Search variables"><button class="vw-mini vw-filter ${vw.type ? 'on' : ''}" data-vw-filter title="Filter by type" aria-label="Filter by type">${icon('listFilter', 14)}</button><button class="vw-mini" data-vw-sort title="Sort A-Z (names starting with _ or . first)" aria-label="Sort A to Z">${icon('arrowDownAZ', 14)}</button><div class="vw-create"><button class="vw-btn" data-vw-create-toggle>+ Create variable ▾</button>${vw.menu ? `<div class="vw-menu">${VAR_TYPES.map(([t, l]) => `<button data-vw-create="${t}"><i class="vc-glyph">${varGlyph(t)}</i>${l}</button>`).join('')}</div>` : ''}</div></div><div class="vw-table">${head}${body}</div></div></div>`;
     for (const [s, top] of scrolls) {
         const el = win.querySelector(s);
@@ -2417,6 +2428,7 @@ function renderVarsWindowBody(win) {
     }
     // A library collection can be looked at (and its values copied), not changed.
     const ro = vwReadOnly();
+    win.classList.toggle('vw-is-empty', !store.collections.length);
     win.classList.toggle('vw-readonly', ro);
     if (ro)
         win.querySelectorAll('.vw-main input:not(.vw-search), .vw-main select:not(.vw-mode), .vw-main [data-vw-alias], .vw-main [data-vw-unalias]').forEach(el => { el.disabled = true; });
@@ -2943,8 +2955,7 @@ function vwInGroup(i) {
 // Full-window mode covers the layers panel: it grows from the rail's right edge to the viewport edge.
 function applyVwMode(win) {
     const rail = document.querySelector('.left-rail')?.getBoundingClientRect();
-    const bar = document.querySelector('.topbar')?.getBoundingClientRect();
-    const left = Math.max(0, rail?.right || 0), top = Math.max(0, bar?.bottom || 0);
+    const left = Math.max(0, rail?.right || 0), top = 0;
     if (vw.full) {
         if (!vw.geom)
             vw.geom = { left: win.style.left, top: win.style.top, width: win.style.width, height: win.style.height };
@@ -3405,8 +3416,11 @@ function bindVarFor(prop) { const id = varIdOf(activeNode(), prop); return id ? 
 function fillsSection(n) {
     const fills = getFills(n), simple = n.type === 'text';
     const rows = fills.length ? fills.map((f, i) => fillRow(n, f, i, simple)).join('') : '<span class="small-label">No fills</span>';
+    const shaderBtn = !simple && n.liveShader?.id
+        ? `<button class="wide-button insp-shader-btn" type="button" data-open-shader-dialog>Edit shader</button>`
+        : '';
     const varBtn = n.type === 'group' ? '' : `<button class="ui-icon-button small" data-var-bind="fill" title="Apply variable" aria-label="Apply variable to fill">${VAR_ICON}</button>`;
-    return section('Fill', rows, simple ? varBtn : `<div style="display:flex;align-items:center;gap:8px;">${varBtn}<button class="ui-icon-button small" data-action="addFill" title="Add fill" aria-label="Add fill">${icon('plus', 14)}</button></div>`);
+    return section('Fill', rows + shaderBtn, simple ? varBtn : `<div style="display:flex;align-items:center;gap:8px;">${varBtn}<button class="ui-icon-button small" data-action="addFill" title="Add fill" aria-label="Add fill">${icon('plus', 14)}</button></div>`);
 }
 // Text color that reads on whatever sits behind it: black on light backgrounds, white on dark ones.
 function backdropColor(parentId) {
@@ -4017,6 +4031,7 @@ document.addEventListener('change', e => {
 const lib = { index: [], folders: [], folder: null, fileId: null, view: 'recent', search: '', open: false, sel: new Set(), sort: 'edited', layout: 'grid' };
 const TEMPLATES = [
     { id: 'blank', name: 'Design file', note: 'Start from an empty canvas' },
+    { id: 'fieldnote', name: 'Fieldnote — Design System', note: '3 pages · Live shaders & vectors' },
     { id: 'phone', name: 'Mobile app', frame: ['iPhone 16', 393, 852], note: 'iPhone 16 frame' },
     { id: 'desktop', name: 'Landing page', frame: ['Desktop', 1440, 1024], note: 'Desktop frame' },
     { id: 'slides', name: 'Presentation', frame: ['Slide 16:9', 1920, 1080], note: '16:9 slide' },
@@ -4185,6 +4200,8 @@ async function libBoot() {
     return json;
 }
 function templateData(id) {
+    if (id === 'fieldnote')
+        return buildFieldnoteSample({ node, paintOf, uid, defaultTokens });
     const t = TEMPLATES.find(x => x.id === id) || TEMPLATES[0], p = { id: uid(), name: 'Page 1', nodes: [] };
     if (t.frame)
         p.nodes.push(node('frame', { name: t.frame[0], x: 0, y: 0, w: t.frame[1], h: t.frame[2], fills: paintOf('#ffffff'), clip: true }));
@@ -5116,7 +5133,7 @@ function renderHome() {
         const subfolders = inAll ? lib.folders.filter(f => q ? f.name.toLowerCase().includes(q) : (f.parent || null) === lib.folder).sort((a, b) => a.name.localeCompare(b.name)) : [];
         const head = inAll ? `<div class="home-row"><nav class="home-crumbs" aria-label="Folder path"><button data-home-folder="" data-drop-folder="" class="${lib.folder ? '' : 'cur'}">All files</button>${folderPath(lib.folder).map(f => `<span>&rsaquo;</span><button data-home-folder="${f.id}" data-drop-folder="${f.id}" class="${f.id === lib.folder ? 'cur' : ''}">${esc(f.name)}</button>`).join('')}</nav><button class="home-link" data-home-newfolder>+ New folder</button></div>` : '<h2>Recently viewed</h2>';
         const folderGrid = subfolders.length ? `<div class="home-grid home-folders">${subfolders.map(folderCard).join('')}</div>` : '';
-        const create = lib.view === 'recent' && !q ? `<div class="home-create"><button class="hc" data-home-new="blank"><span class="hc-ico plus">+</span><b>Design file</b><small>Blank canvas</small></button><button class="hc" data-home-new="phone"><span class="hc-ico">${homeIcon('templates')}</span><b>Mobile app</b><small>iPhone 16 frame</small></button><button class="hc" data-home-import><span class="hc-ico">${homeIcon('all')}</span><b>Import file</b><small>.midas or Figma .fig file</small></button></div>` : '';
+        const create = lib.view === 'recent' && !q ? `<div class="home-create"><button class="hc" data-home-new="blank"><span class="hc-ico plus">+</span><b>Design file</b><small>Blank canvas</small></button><button class="hc" data-home-new="fieldnote"><span class="hc-ico">${homeIcon('templates')}</span><b>Fieldnote</b><small>3 pages · Live shaders</small></button><button class="hc" data-home-new="phone"><span class="hc-ico">${homeIcon('templates')}</span><b>Mobile app</b><small>iPhone 16 frame</small></button><button class="hc" data-home-import><span class="hc-ico">${homeIcon('all')}</span><b>Import file</b><small>.midas or Figma .fig file</small></button></div>` : '';
         main = `${create}${head}${folderGrid}${bulkBar()}${list.length ? `<div class="home-grid ${lib.layout}">${list.map(lib.layout === 'list' ? fileRow : fileCard).join('')}</div>` : subfolders.length ? '' : `<div class="home-empty">${q ? 'No files match your search.' : inAll && lib.folder ? 'This folder is empty. Drag files here, or use Move file in a file\'s right-click menu.' : 'No files yet. Create a design file to get started.'}</div>`}`;
     }
     home.innerHTML = `<aside class="home-side"><div class="home-brand"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M4 28V6h6.5L16 17.5 21.5 6H28v22h-5.5V15.5L18 26h-4l-4.5-10.5V28Z" fill="currentColor"/></svg><span>midas</span></div><div class="home-ws" data-home-account tabindex="0" role="button" title="Account"><span class="home-avatar">${esc((getSignedInUser()?.name || 'M').trim().charAt(0).toUpperCase())}</span><div><b>${esc(getSignedInUser()?.name ? `${getSignedInUser().name}'s workspace` : 'Workspace')}</b><small>${esc(getSignedInUser()?.email || 'Saved on the Midas server')}</small></div></div><button class="home-new" data-home-new="blank">+ New design file</button><nav>${nav.map(([id, l]) => `<button class="${lib.view === id ? 'on' : ''}" data-home-view="${id}" ${id === 'all' ? 'data-drop-folder=""' : ''}>${homeIcon(id)}<span>${l}</span>${id === 'trash' && trash.length ? `<em>${trash.length}</em>` : ''}</button>`).join('')}</nav><div class="home-star-head">Starred</div><div class="home-stars">${lib.index.filter(m => !m.trashed && m.starred).sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(m => `<button class="home-star ${m.id === lib.fileId ? 'cur' : ''}" data-star-file="${m.id}" title="${esc(m.name)}">${homeIcon('star')}<span>${esc(m.name)}</span></button>`).join('') || '<p class="home-star-empty">Right-click a file and choose Add to sidebar.</p>'}</div></aside><main class="home-main"><header class="home-top"><input class="home-search" data-home-search placeholder="Search files" value="${esc(lib.search)}" aria-label="Search files" spellcheck="false">${lib.fileId && live.some(m => m.id === lib.fileId) ? '<button class="home-link" data-home-back>Back to editor ↩</button>' : ''}</header><div class="home-scroll">${main}</div></main>`;
@@ -5947,7 +5964,11 @@ function fillRow(n, f, i, simple) {
             ? `<span class="fr-sw locked" style="background:${swatchBg(f, false)}" title="Bound to a variable"></span>`
             : `<button class="fr-sw" style="background:${swatchBg(f, false)}" data-fill-open="${i}" title="Edit fill" aria-label="Edit fill"></button>`;
     let field;
-    if (f.type === 'solid') {
+    if (i === 0 && n.liveShader?.id) {
+        const shLabel = n.liveShader.id.replace(/[-_]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+        field = `<button class="fr-field static" data-open-shader-dialog>${esc(shLabel)}</button>`;
+    }
+    else if (f.type === 'solid') {
         field = `<div class="fr-field ${bound ? 'bound' : ''}"><input class="fr-hex-in" data-fill-hex="${i}" value="${esc(bound ? bound.name : col.replace('#', '').toUpperCase())}" spellcheck="false" autocomplete="off" aria-label="Fill color: hex or variable name">${bound ? `<button class="fr-detach" data-var-bind="fills.${i}" title="Change variable" aria-label="Change variable">${VAR_ICON}</button>` : ''}</div>`;
     }
     else
@@ -6171,8 +6192,8 @@ function openFillPicker(i, anchor, target = 'fill') {
     FP.blendMenu = false;
     FP.hsv = null;
     FP.search = '';
+    el.style.width = '240px';
     mountFloatingWindow(el, { anchor: anchor?.closest('.inspector-section') ?? anchor, closeHtml: icon('close', 14), dragAnywhere: true, noDrag: PK_NO_DRAG });
-    el.style.width = '280px';
     renderFillPicker();
     wireFillPicker(el);
     setTimeout(() => document.addEventListener('pointerdown', function away(ev) {
@@ -6246,7 +6267,11 @@ function pickerContrastHtml(hex, n) {
 /** Image and Video: the mode and rotate row, the checkerboard drop area (Upload from computer), then the adjustments for an image. */
 function pickerPictureBody(f, n, pbind) {
     const isVideo = f.type === 'video', has = isVideo ? !!f.video : !!f.image, adj = f.adjust || {}, mode = f.mode || 'fill';
-    const slider = (key, label) => `<label class="pk-slide"><span>${label}</span><input type="range" min="-1" max="1" step="0.01" value="${adj[key] || 0}" data-fill-idx="${FP.i}" ${FP.target === 'stroke' ? 'data-fill-target="stroke"' : ''} data-fill-key="${key}" aria-label="${label}"></label>`;
+    const slider = (key, label) => {
+        const val = Number(adj[key] || 0);
+        const pct = Math.max(0, Math.min(1, (val + 1) / 2)).toFixed(3);
+        return `<div class="bd-dev-row pk-bd-row"><span class="bd-dev-lbl">${label}</span><div class="bd-slider" style="--p:${pct};--o:0.5"><div class="bd-slider-track"></div><div class="bd-slider-knob"></div><input type="range" min="-1" max="1" step="0.01" value="${val}" data-fill-idx="${FP.i}" ${FP.target === 'stroke' ? 'data-fill-target="stroke"' : ''} data-fill-key="${key}" aria-label="${label}"></div><span class="bd-dev-val" data-pk-val="${key}">${Math.round(val * 100)}</span></div>`;
+    };
     const num = (label, key, value, min, max, step, unit) => `<label class="pk-prow"><span>${label}</span><span class="pk-fld"><input type="number" min="${min}" max="${max}" step="${step}" value="${fmt(value)}" data-fill-idx="${FP.i}" ${FP.target === 'stroke' ? 'data-fill-target="stroke"' : ''} data-fill-key="${key}" aria-label="${label}"><i class="unit">${unit}</i></span></label>`;
     const row = `<div class="pk-row"><select class="pk-modesel" data-fill-idx="${FP.i}" ${FP.target === 'stroke' ? 'data-fill-target="stroke"' : ''} data-fill-key="mode" aria-label="Fill mode">${[['fill', 'Fill'], ['fit', 'Fit'], ['crop', 'Crop'], ['tile', 'Tile']].map(([v, l]) => `<option value="${v}" ${mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${pbind('mode')}<span class="pk-sp"></span>${pbind(isVideo ? 'video' : 'image')}<button class="pk-ibtn" data-pk-rotate90 title="Rotate 90°" aria-label="Rotate 90 degrees">${PK_ROTATE_ICON}</button></div>`;
     const drop = `<div class="pk-preview pk-drop" style="aspect-ratio:1;${has ? pickerPreviewStyle(f, n) : ''}background-color:var(--checker-sm);border-radius:6px">${has ? '' : `<button class="pk-upload" data-fill-image-pick="${FP.i}">Upload from computer</button>`}</div>${has ? `<button class="pk-replace" data-fill-image-pick="${FP.i}">Replace ${isVideo ? 'video' : 'image'}</button>` : ''}`;
@@ -6808,6 +6833,12 @@ function wireFillPicker(el) {
         }
         else if (t.matches('[data-fill-key="mode"], [data-fill-key="type"]'))
             setTimeout(renderFillPicker, 0);
+        else if (t.matches('.bd-slider > input[type="range"][data-fill-key]')) {
+            const v = Number(t.value || 0);
+            t.parentElement?.style?.setProperty('--p', Math.max(0, Math.min(1, (v + 1) / 2)).toFixed(3));
+            const out = t.closest('.pk-bd-row')?.querySelector('.bd-dev-val');
+            if (out) out.textContent = String(Math.round(v * 100));
+        }
     });
     el.addEventListener('keydown', e => {
         if (e.key === 'Enter' && e.target.tagName === 'INPUT')
@@ -7524,7 +7555,9 @@ function positionSectionHtml(n) {
     const h = n.constraintH || 'left', v = n.constraintV || 'top';
     const flips = `<div class="pos-flips"><button data-rotate90 title="Rotate 90°" aria-label="Rotate 90 degrees">${POS_ICONS.rot90}</button><button data-flip="x" class="${n.flipX ? 'on' : ''}" title="Flip horizontal" aria-label="Flip horizontal">${POS_ICONS.flipH}</button><button data-flip="y" class="${n.flipY ? 'on' : ''}" title="Flip vertical" aria-label="Flip vertical">${POS_ICONS.flipV}</button></div>`;
     const left = (cons ? cnSelect('constraintH', h, [['left', 'Left'], ['right', 'Right'], ['stretch', 'Left & Right'], ['center', 'Center'], ['scale', 'Scale']], '⊢⊣') + cnSelect('constraintV', v, [['top', 'Top'], ['bottom', 'Bottom'], ['stretch', 'Top & Bottom'], ['center', 'Center'], ['scale', 'Scale']], '⌶') : '') + field(icon('rotate', 12), 'rotation', n.rotation, { unit: '°', title: 'Rotation' });
-    return `${floatControl(n)}<div class="insp-sublabel">Alignment</div><div class="align-buttons">${align}</div><div class="insp-sublabel">Rotation</div><div class="pos-grid"><div class="pos-left">${left}</div><div class="pos-right">${cons ? constraintWidget(n, h, v) : ''}${flips}</div></div>`;
+    const consBtn = cons ? `<button type="button" class="wh-lock" data-open-constraints title="Constraints" aria-label="Constraints">${icon('frame', 14)}</button>` : '<span></span>';
+    const xyRow = `<div class="insp-sublabel">Position</div><div class="wh-row">${field('X', 'x', n.x, { title: 'X position' })}${field('Y', 'y', n.y, { title: 'Y position' })}${consBtn}</div>`;
+    return `${floatControl(n)}<div class="insp-sublabel">Alignment</div><div class="align-buttons">${align}</div>${xyRow}<div class="insp-sublabel">Rotation</div><div class="pos-grid pos-rot-only"><div class="pos-left">${field(icon('rotate', 12), 'rotation', n.rotation, { unit: '°', title: 'Rotation' })}</div><div class="pos-right">${flips}</div></div>`;
 }
 // Flips mirror the layer in its parent's axes: that negates the rotation and toggles the flip flag.
 function flipSelection(axis) {
@@ -7554,6 +7587,42 @@ function flipSelection(axis) {
 }
 document.addEventListener('click', e => {
     let el;
+    if ((el = e.target.closest('[data-open-constraints]'))) {
+        document.getElementById('constraints-pop')?.remove();
+        const n = selected()[0];
+        if (!n) return;
+        const ch = n.constraintH || 'left', cv = n.constraintV || 'top';
+        const pop = document.createElement('div');
+        pop.id = 'constraints-pop';
+        pop.className = 'constraints-pop';
+        const hOpts = [['left', 'Left'], ['right', 'Right'], ['stretch', 'Left and right'], ['center', 'Center'], ['scale', 'Scale']];
+        const vOpts = [['top', 'Top'], ['bottom', 'Bottom'], ['stretch', 'Top and bottom'], ['center', 'Center'], ['scale', 'Scale']];
+        pop.innerHTML = `<div class="constraints-pop-head"><span>Constraints</span><button type="button" class="ui-icon-button small" data-close-cons aria-label="Close">${icon('close', 14)}</button></div>`
+            + `<div class="constraints-pop-body">${constraintWidget(n, ch, cv)}<div class="constraints-pop-cols">`
+            + `<div class="constraints-pop-col"><span>Horizontal</span>${hOpts.map(([v, l]) => `<label><input type="radio" name="cons-h" value="${v}" ${ch === v ? 'checked' : ''}>${l}</label>`).join('')}</div>`
+            + `<div class="constraints-pop-col"><span>Vertical</span>${vOpts.map(([v, l]) => `<label><input type="radio" name="cons-v" value="${v}" ${cv === v ? 'checked' : ''}>${l}</label>`).join('')}</div>`
+            + `</div></div>`;
+        document.body.appendChild(pop);
+        const rp = document.getElementById('right-panel')?.getBoundingClientRect();
+        const ar = el.getBoundingClientRect();
+        pop.style.left = Math.max(8, (rp ? rp.left : window.innerWidth) - 8 - 240) + 'px';
+        pop.style.top = Math.max(8, Math.min(ar.top, window.innerHeight - pop.offsetHeight - 8)) + 'px';
+        pop.querySelector('[data-close-cons]')?.addEventListener('click', () => pop.remove());
+        pop.addEventListener('change', ev => {
+            const r = ev.target;
+            if (r.name === 'cons-h') transaction('Horizontal constraint', () => { for (const x of selected()) { doc.set(x, 'constraintH', r.value); doc.touch(x); } });
+            if (r.name === 'cons-v') transaction('Vertical constraint', () => { for (const x of selected()) { doc.set(x, 'constraintV', r.value); doc.touch(x); } });
+        });
+        setTimeout(() => document.addEventListener('pointerdown', function away(ev) {
+            if (!document.getElementById('constraints-pop')) { document.removeEventListener('pointerdown', away, true); return; }
+            if (!pop.contains(ev.target) && !ev.target.closest('[data-open-constraints]')) { pop.remove(); document.removeEventListener('pointerdown', away, true); }
+        }, true), 0);
+        return;
+    }
+    if ((el = e.target.closest('[data-stroke-align]'))) {
+        transaction('Stroke position', () => { for (const n of selected()) { doc.set(n, 'strokeAlign', el.dataset.strokeAlign); doc.touch(n); } });
+        return;
+    }
     if ((el = e.target.closest('[data-flip]')))
         flipSelection(el.dataset.flip);
     else if (e.target.closest('[data-rotate90]'))
@@ -9730,7 +9799,12 @@ function invalidate(scene = true) {
         }
         drawOverlay();
         $('#performance').textContent = `${renderer.visibleCount} layers · ${renderer.cpuMs.toFixed(1)} ms CPU · ${renderer.route || ''}`;
-        $('#zoom-value').textContent = `${Math.round(state.camera.zoom * 100)}%`;
+        const zv = $('#zoom-value');
+        if (zv) {
+            const pct = zv.querySelector('.zoom-pct');
+            if (pct) pct.textContent = `${Math.round(state.camera.zoom * 100)}%`;
+            else zv.innerHTML = `<span class="zoom-pct">${Math.round(state.camera.zoom * 100)}%</span><span class="zoom-caret">${icon('chevronDown', 12)}</span>`;
+        }
         $('#canvas-world').style.backgroundImage = 'none';
         drawDotGrid();
         if (state.editing || state.pendingText)
@@ -9740,7 +9814,7 @@ function invalidate(scene = true) {
 function refreshUI() { renderPages(); renderLayers(); renderInspector(); if (FXW.open && !document.getElementById('fx-window')?.contains(document.activeElement))
     renderFxWindow(); if (FP.open && !document.getElementById('fill-picker')?.contains(document.activeElement))
     renderFillPicker(); if (vw.open && !document.getElementById('vars-window')?.contains(document.activeElement))
-    renderVarsWindow(); $('#file-name').textContent = doc.data.name; syncTitle(); const t = $('#left-heading-title'); if (t && !t.querySelector('input')) t.textContent = doc.data.name; updateDocFolderLabel(); $('#canvas-page-name').textContent = doc.page.name; hydrateIcons(); gfScanSoon(); }
+    renderVarsWindow(); $('#file-name').textContent = doc.data.name; syncTitle(); const t = $('#left-heading-title'); if (t && !t.querySelector('input')) t.textContent = doc.data.name; const mt = $('#mini-file-name'); if (mt) mt.textContent = doc.data.name; updateDocFolderLabel(); $('#canvas-page-name').textContent = doc.page.name; hydrateIcons(); gfScanSoon(); }
 // `only`: the ids of the layers an edit touched (an instance and what it holds). An instance prop edit changes no master, so the
 // other instances have nothing to take and are left alone; no orphan can appear either.
 function syncComponents(activeOnly = true, only = null) {
@@ -10483,7 +10557,7 @@ function setTool(tool) {
     if (tobTool) tobTool.textContent = tool;
     overlay.style.cursor = tool === 'hand' ? 'grab' : tool === 'text' ? 'text' : ['rect', 'frame', 'section', 'ellipse', 'line', 'pen'].includes(tool) ? 'crosshair' : 'default';
     $('#canvas-hint').textContent = tool === 'pen' ? 'Click to add points · Drag for Bézier handles · Enter to finish · Click first point to close' : tool === 'text' ? 'Click to add text · Double-click existing text to edit' : tool === 'scale' ? 'Drag a handle to scale · everything inside scales too' : 'Space to pan · ⌘/Ctrl scroll to zoom · ? for shortcuts';
-    if (state.studioMode === 'photo') syncPhotoHud();
+    syncPhotoHud();
     invalidate();
 }
 function getSelectionBounds() { return doc.bounds([...state.selection]); }
@@ -10532,6 +10606,7 @@ const _syncedPages = new Map();
 const toolMachine = createToolMachine();
 function setStudioMode(mode) {
     state.studioMode = mode;
+    document.body.dataset.studioMode = mode;
     try { toolMachine.setMode(mode); } catch { }
     $$('[data-studio-mode]').forEach(el => {
         const on = el.dataset.studioMode === mode;
@@ -10564,14 +10639,18 @@ function setStudioMode(mode) {
     }
     const tb = $('#toolbar');
     if (tb) tb.dataset.mode = mode;
-    const isPhoto = mode === 'photo';
+    const isPhoto = mode === 'photo', isCode = mode === 'code', isVector = mode === 'vector';
     $('#photo-top-bar')?.classList.toggle('hidden', !isPhoto);
     if (isPhoto) syncPhotoHud();
     syncPhotoLeftPanel(isPhoto);
     const tobMode = $('#tob-mode');
     if (tobMode) tobMode.textContent = mode;
     $$('[data-photo-tool]').forEach(el => el.classList.toggle('hidden', !isPhoto));
-    $$('[data-tool-group="frame"], [data-tool-group="shape"], [data-design-tool]').forEach(el => el.classList.toggle('hidden', isPhoto));
+    $$('[data-tool-group="frame"]').forEach(el => el.classList.toggle('hidden', isPhoto || isCode || isVector));
+    $$('[data-tool-group="shape"], [data-tool-group="pen"], [data-design-tool]').forEach(el => el.classList.toggle('hidden', isPhoto || isCode));
+    $$('#insert-image, #asset-picker-button').forEach(el => el.classList.toggle('hidden', isPhoto || isCode || isVector));
+    $$('[data-tool="comment"]').forEach(el => el.classList.toggle('hidden', isPhoto));
+    $$('[data-group-toggle="select"]').forEach(el => el.classList.toggle('hidden', isPhoto));
     renderInspector();
 }
 function switchPage(id) {
@@ -10844,7 +10923,7 @@ function renderLayers() {
     }
     let html = '', rowCount = 0;
     const MAX_ROWS = 250, visited = new Set();
-    const walk = (parent, depth) => {
+    const walk = (parent, depth, inSelAnc = false) => {
         if (depth > 50 || visited.has(parent) || rowCount >= MAX_ROWS)
             return;
         visited.add(parent);
@@ -10858,12 +10937,13 @@ function renderLayers() {
             if (q && !matches && !doc.descendants(n.id).some(c => c.name.toLowerCase().includes(q) || c.text?.toLowerCase().includes(q)))
                 continue;
             rowCount++;
+            const isSel = state.selection.has(n.id);
             const children = doc.children(n.id), hasChildren = children.length > 0, open = state.expanded.has(n.id) || !!q;
             if (depth === 0)
                 html += '<div class="layer-group">';
-            html += `<div class="layer-row ${stickyRoots.has(n.id) ? 'sticky-root' : ''} ${state.selection.has(n.id) ? 'selected' : ''} ${!n.visible ? 'dim' : ''} ${inComponentTree(n) ? 'component' : ''} ${n.propBind?.slot ? 'slot' : ''} ${doc.data.thumbnailId === n.id ? 'is-thumb' : ''}" data-layer="${n.id}" style="--depth:${depth}" role="treeitem" aria-selected="${state.selection.has(n.id)}" ${hasChildren ? `aria-expanded="${open}"` : ''} draggable="true"><button class="expand" data-expand="${n.id}" aria-label="${open ? 'Collapse' : 'Expand'} ${esc(n.name)}">${hasChildren ? (open ? icon('chevronDown', 10) : icon('chevronRight', 10)) : ''}</button><span class="layer-icon">${vectorThumb(n) || (n.propBind?.slot ? SLOT_ICON : n.booleanOp ? MENU_ICONS[n.booleanOp] : n.type === 'frame' && n.isSection ? icon('section', 13) : n.type === 'frame' && isAutoLayout(n) && !n.component && !n.componentSet && !n.isInstance ? LY_ICONS.autoLayout.replace(/width="16" height="16"/, 'width="13" height="13"') : icon(n.isMask ? 'mask' : n.type === 'rect' && isImageLike(n) ? 'image' : n.component ? (doc.get(n.parentId)?.componentSet ? 'variant' : 'component') : n.componentSet ? 'component' : n.isInstance ? 'instance' : n.type, 13))}</span><span class="layer-name" title="${esc(n.name)}">${esc(n.name)}</span><button class="lock ${n.locked ? 'is-locked' : ''}" data-lock="${n.id}" title="${n.locked ? 'Unlock' : 'Lock'}">${icon(n.locked ? 'lock' : 'unlock', 12)}</button><button class="visibility ${!n.visible ? 'is-hidden' : ''}" data-visibility="${n.id}" title="${n.visible ? 'Hide' : 'Show'}">${icon(n.visible ? 'eye' : 'eyeOff', 12)}</button></div>`;
+            html += `<div class="layer-row ${stickyRoots.has(n.id) ? 'sticky-root' : ''} ${isSel ? 'selected' : ''} ${!isSel && inSelAnc ? 'in-sel-tree' : ''} ${!n.visible ? 'dim' : ''} ${inComponentTree(n) ? 'component' : ''} ${n.propBind?.slot ? 'slot' : ''} ${doc.data.thumbnailId === n.id ? 'is-thumb' : ''}" data-layer="${n.id}" style="--depth:${depth}" role="treeitem" aria-selected="${isSel}" ${hasChildren ? `aria-expanded="${open}"` : ''} draggable="true"><button class="expand" data-expand="${n.id}" aria-label="${open ? 'Collapse' : 'Expand'} ${esc(n.name)}">${hasChildren ? (open ? icon('chevronDown', 10) : icon('chevronRight', 10)) : ''}</button><span class="layer-icon">${vectorThumb(n) || (n.propBind?.slot ? SLOT_ICON : n.booleanOp ? MENU_ICONS[n.booleanOp] : n.type === 'frame' && n.isSection ? icon('section', 13) : n.type === 'frame' && isAutoLayout(n) && !n.component && !n.componentSet && !n.isInstance ? LY_ICONS.autoLayout.replace(/width="16" height="16"/, 'width="13" height="13"') : icon(n.isMask ? 'mask' : n.type === 'rect' && isImageLike(n) ? 'image' : n.component ? (doc.get(n.parentId)?.componentSet ? 'variant' : 'component') : n.componentSet ? 'component' : n.isInstance ? 'instance' : n.type, 13))}</span><span class="layer-name" title="${esc(n.name)}">${esc(n.name)}</span><button class="lock ${n.locked ? 'is-locked' : ''}" data-lock="${n.id}" title="${n.locked ? 'Unlock' : 'Lock'}">${icon(n.locked ? 'lock' : 'unlock', 12)}</button><button class="visibility ${!n.visible ? 'is-hidden' : ''}" data-visibility="${n.id}" title="${n.visible ? 'Hide' : 'Show'}">${icon(n.visible ? 'eye' : 'eyeOff', 12)}</button></div>`;
             if (hasChildren && open)
-                walk(n.id, depth + 1);
+                walk(n.id, depth + 1, inSelAnc || isSel);
             if (depth === 0)
                 html += '</div>';
         }
@@ -13350,6 +13430,7 @@ function instanceModesOf(inst, binding) {
 function renderInspector() {
     if (state.editing && isInput(document.activeElement) && document.activeElement !== $('#text-editor'))
         return;
+    syncPhotoHud();
     const ns = selected(), n = ns[0];
     // The Prototype tab reads interactions, not sizes: it does not lay the page out.
     if (state.studioMode === 'photo') {
@@ -13372,6 +13453,7 @@ function renderInspector() {
     if (state.studioMode === 'develop') {
         $('#inspector').innerHTML = developModeHtml(n);
         wirePhotoTab($('#inspector'), { getNode: () => selected()[0], doc, toast, refresh: () => { invalidate(); renderInspector(); }, switchToPhotoTab: () => {} });
+        wireDevelopPanel($('#inspector'), { getNode: () => selected()[0], doc, toast, refresh: () => { invalidate(); renderInspector(); }, onExit: () => setStudioMode('design') });
         return;
     }
     if (state.inspectorTab === 'prototype') {
@@ -13389,14 +13471,14 @@ function renderInspector() {
     }
     else if (!n) {
         const defCanvas = options.theme === 'dark' ? '#111112' : '#e8e7ec';
-        html += section('Page', `<div class="fill-row"><div class="hex-field"><input type="color" id="canvas-color" value="${options.canvasColor || defCanvas}" aria-label="Canvas color"><input type="text" id="canvas-hex" value="${(options.canvasColor || defCanvas).replace('#', '').toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Canvas color hex"></div><span class="small-label">100%</span></div><label class="checkbox-row"><input type="checkbox" data-option="grid" ${options.grid ? 'checked' : ''}>Pixel grid</label>${varCollectionsHtml(doc.page)}`, varCollectionsButton(null));
-        html += section('Start with a frame', `<div class="property-grid"><button class="wide-button" data-preset="desktop">Desktop</button><button class="wide-button" data-preset="phone">Phone</button><button class="wide-button" data-preset="tablet">Tablet</button><button class="wide-button" data-preset="square">Social</button></div>`);
-        html += section('Saved to your workspace', `<p>This document is saved automatically to your workspace on the Midas server. Export a .midas copy for an offline backup.</p><button class="wide-button" data-action="saveFile" style="margin-top:13px">${icon('download', 13)} Save a portable copy</button>`);
+        const cvColor = options.canvasColor || defCanvas;
+        html += section('Page', `<div class="fr page-paint"><input type="color" id="canvas-color" class="fr-sw page-sw" value="${cvColor}" aria-label="Canvas color"><div class="fr-field"><input type="text" class="fr-hex-in" id="canvas-hex" value="${cvColor.replace('#', '').toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Canvas color hex"></div><label class="fr-op-in"><input type="number" value="100" readonly aria-label="Canvas opacity"><i>%</i></label><button type="button" class="ui-icon-button small" data-option="grid" title="Toggle pixel grid" aria-label="Toggle pixel grid">${icon(options.grid ? 'eyeOff' : 'eye', 14)}</button><span></span></div>${varCollectionsHtml(doc.page)}`, varCollectionsButton(null));
+        html += section('Export', '', `<button class="ui-icon-button small" data-action="exportSelection" title="Export" aria-label="Export">${icon('plus', 14)}</button>`);
     }
     else {
         const multi = ns.length > 1;
         const metaText = multi ? 'Edit shared properties' : n.isInstance ? 'Component instance' : n.component ? (parentSetOf(n) ? 'Variant' : `Main component · ${instancesOf(n.id).length} instance${instancesOf(n.id).length === 1 ? '' : 's'}`) : n.componentSet ? `Component set · ${setVariants(n).length} variant${setVariants(n).length === 1 ? '' : 's'}` : '';
-        html += section(`<span class="section-title">${icon(multi ? 'layers' : n.type === 'frame' && n.isSection ? 'section' : n.isMask ? 'mask' : n.type === 'rect' && isImageLike(n) ? 'image' : n.component ? (doc.get(n.parentId)?.componentSet ? 'variant' : 'component') : n.componentSet ? 'component' : n.isInstance ? 'instance' : n.type, 14)}${selNameHtml(n, multi, ns)}</span>`, metaText ? `<div class="selection-meta">${metaText}</div>` : '', `<span class="head-actions">${compSplitHtml(ns)}${slotButtonHtml(n, multi)}${!multi && n.isInstance && n.sourceId ? `<button class="ui-icon-button small" data-cmp="goto" title="Go to main component" aria-label="Go to main component">${icon('search', 13)}</button>` : ''}<button class="ui-icon-button small" data-action="selectionMenu" title="Layer actions">···</button></span>`);
+        html += section(`<span class="section-title">${icon(multi ? 'layers' : n.type === 'frame' && n.isSection ? 'section' : n.isMask ? 'mask' : n.type === 'rect' && isImageLike(n) ? 'image' : n.component ? (doc.get(n.parentId)?.componentSet ? 'variant' : 'component') : n.componentSet ? 'component' : n.isInstance ? 'instance' : n.type, 14)}${selNameHtml(n, multi, ns)}</span>`, metaText ? `<div class="selection-meta">${metaText}</div>` : '', `<span class="head-actions">${compSplitHtml(ns)}${multi && ns.every(x => x.type !== 'text') ? `<button class="ui-icon-button small" data-bool-menu title="Boolean operations" aria-label="Boolean operations">${icon('boolUnion', 14)}</button>` : ''}${!multi && isImageLike(n) ? `<button class="ui-icon-button small" data-open-photo-tab title="Edit in Photo" aria-label="Edit in Photo">${icon('aperture', 14)}</button>` : ''}${!multi && !isImageLike(n) && ['rect', 'ellipse', 'line', 'path', 'text'].includes(n.type) ? `<button class="ui-icon-button small" data-action="vectorWarp" title="Warp & distort" aria-label="Warp & distort">${icon('warp', 14)}</button>` : ''}${!multi && !n.component && !n.isInstance && !n.componentSet ? `<button class="ui-icon-button small" data-action="component" title="Create component (⌥⌘K)" aria-label="Create component">${icon('component', 14)}</button>` : ''}${(!multi && n.type !== 'frame') || multi ? `<button class="ui-icon-button small ${n.isMask ? 'active' : ''}" data-action="useAsMask" title="Use as mask" aria-label="Use as mask">${icon('mask', 14)}</button>` : ''}${slotButtonHtml(n, multi)}${!multi && n.isInstance && n.sourceId ? `<button class="ui-icon-button small" data-cmp="goto" title="Go to main component" aria-label="Go to main component">${icon('search', 13)}</button>` : ''}<button class="ui-icon-button small" data-action="selectionMenu" title="Layer actions" aria-label="Layer actions">${icon('moreHorizontal', 14)}</button></span>`);
         if (!multi)
             html += componentBlockHtml(n);
 
@@ -13405,7 +13487,7 @@ function renderInspector() {
         html += section('Position', positionSectionHtml(n));
         html += section(n.type === 'frame' && isAutoLayout(n) ? 'Auto layout' : 'Layout', layoutSectionHtml(n), (!isAutoLayout(doc.get(n.parentId)) || n.type === 'frame') ? `<button class="ui-icon-button small ${isAutoLayout(n) ? 'active' : ''}" data-action="toggleLayout" title="${isAutoLayout(n) ? 'Remove auto layout (⇧A)' : 'Add auto layout (⇧A)'}" aria-label="Auto layout" aria-pressed="${isAutoLayout(n)}">${LY_ICONS.autoLayout}</button>` : '');
         const visBound = !!(n.propBind?.visible || n.vars?.visible);
-        html += section('Appearance', `${appearanceTopHtml(n)}${visBound ? varRow('Visibility', 'visible') : ''}${varCollectionsHtml(n)}`, varCollectionsButton(n));
+        html += section('Appearance', `${appearanceTopHtml(n)}${visBound ? varRow('Visibility', 'visible') : ''}${varCollectionsHtml(n)}`, `<div style="display:flex;align-items:center;gap:2px;"><button class="ui-icon-button small" data-visibility="${n.id}" title="${n.visible === false ? 'Show layer' : 'Hide layer'}" aria-label="Toggle visibility">${icon(n.visible === false ? 'eyeOff' : 'eye', 14)}</button><button class="ui-icon-button small ${n.blendMode && n.blendMode !== 'normal' ? 'active' : ''}" data-blend-mode-btn title="Blend mode" aria-label="Blend mode">${icon('blend', 14)}</button><button class="ui-icon-button small" data-blend-mode-btn title="Layer blend options" aria-label="Layer blend options">${icon('sliders', 14)}</button>${varCollectionsButton(n)}</div>`);
         if (!multi && n.type === 'ellipse')
             html += section('Arc', `<div class="arc-row"><div class="arc-cell"><span class="small-label">Start</span>${field('', 'arcStart', n.arcStart || 0, { unit: '°', title: 'Arc start angle' })}</div><div class="arc-cell"><span class="small-label">Sweep</span>${field('', 'arcSweep', n.arcSweep ?? 100, { unit: '%', min: 0, max: 100, title: 'Arc sweep' })}</div><div class="arc-cell"><span class="small-label">Ratio</span>${field('', 'arcRatio', n.arcRatio || 0, { unit: '%', min: 0, max: 99, title: 'Arc ratio (inner radius)' })}</div></div>`);
         if (ns.every(x => x.type === 'text')) {
@@ -13418,6 +13500,14 @@ function renderInspector() {
             html += strokeSectionHtml(n);
         if (n.type !== 'group')
             html += effectsSection(n);
+        if (!multi && n.type !== 'group') {
+            const has3D = !!n.transform3d?.enabled;
+            const t3 = n.transform3d || {};
+            const body3D = has3D
+                ? `<div class="bd-3d-row"><button type="button" class="bd-3d-pill" data-open-3d>${icon('box', 14)}<span>${t3.mode === 'revolve' ? 'Revolve' : 'Extrude'}</span></button><button type="button" class="ui-icon-button small" data-toggle-3d-vis title="${t3.visible === false ? 'Show 3D' : 'Hide 3D'}" aria-label="Toggle 3D visibility">${icon(t3.visible === false ? 'eyeOff' : 'eye', 14)}</button><button type="button" class="ui-icon-button small" data-action="toggle3D" title="Remove 3D" aria-label="Remove 3D">${icon('minus', 14)}</button></div>`
+                : '';
+            html += section('3D', body3D, has3D ? '' : `<button class="ui-icon-button small" data-action="toggle3D" title="Add 3D transform" aria-label="Add 3D">${icon('plus', 14)}</button>`);
+        }
         html += selectionColorsHtml();
         if (!multi && n.type === 'frame' && !n.isSection && !insideInstance(n))
             html += layoutGuideSectionHtml(n);
@@ -14935,11 +15025,19 @@ function drawPreviewShadow(c) {
         c.restore();
     }
 }
+let _liveShaderRaf = 0;
 function drawOverlay() {
     const c = octx, dpr = renderer.dpr || 1;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, overlay.width, overlay.height);
     c.scale(dpr, dpr);
+    const hasLiveShaders = drawLiveShaderScene(c, doc.scene(), worldToScreen, state.camera.zoom, area.clientWidth, area.clientHeight, performance.now() / 1000);
+    if (hasLiveShaders && !_liveShaderRaf) {
+        _liveShaderRaf = requestAnimationFrame(() => {
+            _liveShaderRaf = 0;
+            drawOverlay();
+        });
+    }
     drawPreviewShadow(c);
     const z = state.camera.zoom, blue = options.theme === 'dark' ? '#7aa6dc' : '#0058CA';
     const selNodes = [...state.selection].map(id => doc.get(id)).filter(Boolean);
@@ -19445,6 +19543,42 @@ document.addEventListener('click', e => {
     const m = e.target.closest('[data-cs-menu]');
     if (m)
         openPopMenu(m, [{ label: 'Create component', run: () => makeComponent() }, { label: 'Create multiple components', run: createMultipleComponents }, { label: 'Create component set', run: combineAsVariants }]);
+    const bmMenu = e.target.closest('[data-bool-menu]');
+    if (bmMenu) {
+        openPopMenu(bmMenu, [
+            { label: 'Union', run: () => actions.booleanUnion?.() },
+            { label: 'Subtract', run: () => actions.booleanSubtract?.() },
+            { label: 'Intersect', run: () => actions.booleanIntersect?.() },
+            { label: 'Exclude', run: () => actions.booleanExclude?.() },
+            { label: 'Flatten', run: () => actions.flatten?.() },
+        ]);
+        return;
+    }
+    const bm = e.target.closest('[data-blend-mode-btn]');
+    if (bm) {
+        const cur = activeNode();
+        if (cur) {
+            if (bm.title === 'Layer blend options') openBlendIfPopover({ anchorEl: bm, node: cur, doc, toast });
+            else openPopMenu(bm, BLEND_MODES.map(mode => ({ label: mode, checked: (cur.blendMode || 'normal') === mode, run: () => setProperty('blendMode', mode) })));
+        }
+        return;
+    }
+    const csBtn = e.target.closest('[data-corner-smooth-btn]');
+    if (csBtn) { openCornerSmoothPopover({ anchorEl: csBtn, node: activeNode(), doc, refresh: () => { invalidate(); renderInspector(); } }); return; }
+    const warpBtn = e.target.closest('[data-action="vectorWarp"]');
+    if (warpBtn) { openVectorWarpPopover({ anchorEl: warpBtn, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } }); return; }
+    const d3Btn = e.target.closest('[data-open-3d]');
+    if (d3Btn) { open3DPopover({ anchorEl: d3Btn, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } }); return; }
+    const d3Vis = e.target.closest('[data-toggle-3d-vis]');
+    if (d3Vis) {
+        const cur = activeNode();
+        if (cur?.transform3d) { doc.set(cur, 'transform3d', { ...cur.transform3d, visible: cur.transform3d.visible === false }); invalidate(); renderInspector(); }
+        return;
+    }
+    if (e.target.closest('[data-code-open-design]')) {
+        setStudioMode('design');
+        return;
+    }
 });
 document.addEventListener('change', e => {
     const el = e.target;
@@ -24454,6 +24588,61 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
         });
     }, imageTrace: () => {
         openImageTraceModal({ modal, node: activeNode(), toast });
+    }, toggle3D: () => {
+        const n = activeNode();
+        if (!n) return;
+        const enabling = !n.transform3d?.enabled;
+        transaction(enabling ? 'Add 3D' : 'Remove 3D', () => {
+            doc.set(n, 'transform3d', enabling
+                ? { enabled: true, mode: 'extrude', depth: 48, bevel: 'none', cap: true, view: '3/4', rotateX: -22, rotateY: 28, rotateZ: 0, perspective: 25, visible: true }
+                : { enabled: false });
+        });
+        invalidate();
+        renderInspector();
+        if (enabling) {
+            const anchor = document.querySelector('[data-open-3d]') || $('#right-panel');
+            open3DPopover({ anchorEl: anchor, node: n, doc, toast, refresh: () => { invalidate(); renderInspector(); } });
+        }
+    }, colorManagement: () => {
+        openColorDialog({ modal, closeModal, toast });
+    }, prepressExport: () => {
+        openPrepressDialog({ modal, closeModal, toast, onExport: () => doExport('PNG', 2) });
+    }, blendIf: () => {
+        openBlendIfPopover({ anchorEl: $('#right-panel'), node: activeNode(), doc, toast });
+    }, vectorWarp: () => {
+        openVectorWarpPopover({ anchorEl: $('#right-panel'), node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
+    }, lutPicker: () => {
+        openLutPickerPopover({ anchorEl: $('#right-panel'), node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
+    }, sharePopover: () => {
+        openSharePopover({ anchorEl: $('#share'), onSavePortable: () => saveFile(true), onShareSnapshot: () => actions.shareSnapshot?.(), onOpenExport: openExport, toast });
+    }, fontPicker: () => {
+        openFontPickerPopover({ anchorEl: $('#right-panel'), currentFamily: activeNode()?.fontFamily || 'Inter', onSelect: fam => { if (activeNode()?.type === 'text') setProperty('fontFamily', fam); toast(`Font: ${fam}`); }, onOpenStudio: () => actions.fontStudio?.() });
+    }, recolorArtwork: () => {
+        openRecolorModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
+    }, glyphsPanel: () => {
+        openGlyphsModal({ modal, closeModal, onInsert: g => { if (activeNode()?.type === 'text') setProperty('text', (activeNode().text || '') + g); }, toast });
+    }, patternMaker: () => {
+        openPatternMakerModal({ modal, closeModal, toast });
+    }, refineEdge: () => {
+        openRefineEdgeModal({ modal, closeModal, toast });
+    }, layerStyles: () => {
+        openLayerStylesModal({ modal, closeModal, toast });
+    }, brushStudio: () => {
+        openBrushStudioModal({ modal, closeModal, toast });
+    }, strokeSelection: () => {
+        openStrokeSelectionModal({ modal, closeModal, toast });
+    }, batchRename: () => {
+        openBatchRenameModal({ modal, closeModal, nodes: selected(), doc, transaction, refresh: () => { invalidate(); renderLayers(); renderInspector(); }, toast });
+    }, editCodeLayer: () => {
+        openEditCodeLayerModal({ modal, closeModal, node: activeNode(), doc, refresh: () => { invalidate(); renderInspector(); }, toast });
+    }, importHtml: () => {
+        openImportHtmlModal({ modal, closeModal, toast });
+    }, importTokens: () => {
+        openImportTokensModal({ modal, closeModal, toast });
+    }, missingFonts: () => {
+        openMissingFontsModal({ modal, closeModal, toast });
+    }, feedback: () => {
+        openFeedbackModal({ modal, closeModal, toast });
     }, shareSnapshot: () => {
         openShareSnapshotModal({ modal, docData: doc.data, toast });
     }, historyDag: () => {
@@ -24576,6 +24765,24 @@ const commands = [
     ['Share snapshot link (#s=mds1_)', 'shareSnapshot', 'url link offline'],
     ['History & Snapshots (DAG)', 'historyDag', 'versions branch undo turn'],
     ['Lint & A11y Audit', 'lintAudit', 'accessibility rules contrast'],
+    ['Color Management (Soft Proof / TAC)', 'colorManagement', 'cmyk icc p3 profile ink'],
+    ['Prepress & Print Export (PDF/X-4)', 'prepressExport', 'bleed crop marks pdf print'],
+    ['Blend If (Layer Options)', 'blendIf', 'transparency underlying gray'],
+    ['Vector Warp & Distort', 'vectorWarp', 'arc bulge wave twist'],
+    ['LUT / Looks Picker', 'lutPicker', 'cube color grade film'],
+    ['Recolor Artwork', 'recolorArtwork', 'hue saturation lightness vector'],
+    ['Glyphs Browser', 'glyphsPanel', 'unicode symbols arrows'],
+    ['Pattern Maker', 'patternMaker', 'tile brick hex grid'],
+    ['Refine Edge', 'refineEdge', 'selection feather mask'],
+    ['Layer Styles (Bevel / Glow / Shadow)', 'layerStyles', 'effects fx photoshop'],
+    ['Brush Studio', 'brushStudio', 'tip dynamics scatter'],
+    ['Stroke Selection', 'strokeSelection', 'outline marquee'],
+    ['Batch Rename Layers', 'batchRename', 'rename multiple numbering'],
+    ['Edit Code Layer (HTML/CSS)', 'editCodeLayer', 'code html embed'],
+    ['Import HTML to Canvas', 'importHtml', 'paste html css'],
+    ['Import Design Tokens (DTCG)', 'importTokens', 'json variables tokens'],
+    ['Missing Fonts Check', 'missingFonts', 'font substitute'],
+    ['Send Feedback', 'feedback', 'report bug'],
 ];
 const _recentCommands = [];
 function commandPalette() {
@@ -24719,7 +24926,7 @@ document.addEventListener('click', e => {
         return;
     }
     const tool = e.target.closest('[data-tool]');
-    if (tool) {
+    if (tool && !tool.closest('[data-group-pick]')) {
         setTool(tool.dataset.tool);
         return;
     }
@@ -24792,10 +24999,12 @@ document.addEventListener('click', e => {
         const main = $(`[data-group-main="${gid}"]`);
         const icoEl = gPick.querySelector('[data-icon]');
         if (main && icoEl) {
+            const icoName = icoEl.dataset.icon || '';
             main.dataset.tool = gPick.dataset.tool;
+            if (icoName) main.dataset.icon = icoName;
             main.title = gPick.title;
             main.setAttribute('aria-label', gPick.getAttribute('aria-label') || '');
-            main.innerHTML = icoEl.innerHTML;
+            main.innerHTML = icoName ? icon(icoName, 16) : icoEl.innerHTML;
         }
         $$('[data-group-menu]').forEach(m => m.classList.add('hidden'));
         setTool(gPick.dataset.tool);
@@ -25307,11 +25516,17 @@ $('#assets-panel').addEventListener('click', e => {
 $('#main-menu').onclick = (e) => (desktop ? openAppMenu(e.currentTarget, desktopMenuGroups({ actions: { newFile, openFile: openDocumentPicker, saveFile, startPlay, exportFile: openExport }, desktop })) : showMenu([{ header: 'Midas — make room for ideas' }, { label: 'Back to all files', action: 'goHome' }, { label: 'New document', action: 'newFile', key: '⌘N' }, { label: 'Open document…', action: 'openFile', key: '⌘O' }, { label: 'Save portable document', action: 'saveFile', key: '⌘S' }, '-', { label: 'Undo', action: 'undo', key: '⌘Z', disabled: !history.undoCount() }, { label: 'Redo', action: 'redo', key: '⇧⌘Z', disabled: !history.redoCount() }, '-', { label: 'Place image…', action: 'placeImage', key: '⇧⌘K' }, { label: 'Add page', action: 'addPage' }, '-', { label: 'Toggle light / dark', action: 'theme' }, { label: (options.grid ? 'Hide' : 'Show') + ' dot grid', action: 'grid' }, { label: (options.rulers ? 'Hide' : 'Show') + ' rulers', action: 'rulers' }, { label: 'Editor settings', action: 'settings' }, { label: 'Keyboard shortcuts', action: 'help', key: '?' }], 9, 46));
 $('#file-name').onclick = renameFile;
 $('#left-heading-menu').onclick = e => { e.stopPropagation(); openDocMenu(e.currentTarget); };
+$('#collapse-layers')?.addEventListener('click', () => { state.expanded.clear(); renderLayers(); });
 $('#left-heading-title').addEventListener('dblclick', e => renameDocFrom(e.currentTarget));
 $('#crumb-home').onclick = () => showHome();
 $('#add-page').onclick = addPage;
-$('#theme-toggle').onclick = toggleTheme;
+const _themeToggleBtn = $('#theme-toggle'); if (_themeToggleBtn) _themeToggleBtn.onclick = toggleTheme;
+installBleedSelects();
 $('#settings').onclick = settings;
+$('#rail-feedback')?.addEventListener('click', () => actions.feedback?.());
+$('#rail-settings')?.addEventListener('click', settings);
+$('#profile-caret')?.addEventListener('click', e => { e.stopPropagation(); $('#profile')?.click(); });
+$('#play-caret')?.addEventListener('click', e => { e.stopPropagation(); $('#play')?.click(); });
 $('#help').onclick = help;
 $('#share').onclick = openExport;
 $('#insert-image').onclick = () => $('#image-input').click();
@@ -26915,13 +27130,27 @@ function openCustomizeToolbarModal() {
         }
     }, { once: false });
 }
-const photoHudValues = { size: 32, opacity: 100, hardness: 80, strength: 50 };
+const photoHudValues = { size: 30, hardness: 100, opacity: 100, flow: 100, smoothing: 10, pressure: false, symmetry: 'off', strength: 50, density: 50, liquifyMode: 'push', dodgeTone: 'midtones', cloneAligned: true, tolerance: 32, contiguous: true, sampleAll: false, gradType: 'linear', gradReverse: false, cropRatio: 'free', cropW: 0, cropH: 0, transformMode: 'free', brushWidth: 4, taper: 0, profile: 'uniform' };
+function resolveHudKey() {
+    if (state.studioMode === 'photo') return state.tool || 'select';
+    if (state.studioMode === 'develop') return null;
+    if (state.tool === 'scale') return 'scale';
+    if (state.pathEdit) return 'vectorEdit';
+    const sel = selected();
+    if (sel.length >= 2 && sel.every(x => x.type !== 'text')) return 'boolean';
+    return null;
+}
 function syncPhotoHud() {
     const bar = $('#photo-top-bar');
     if (!bar) return;
-    bar.innerHTML = renderPhotoHudHtml(state.tool || 'select', photoHudValues);
+    const key = resolveHudKey();
+    bar.classList.toggle('hidden', !key);
+    if (!key) return;
+    const b = getSelectionBounds?.();
+    if (b) { photoHudValues.cropW = Math.round(b.w); photoHudValues.cropH = Math.round(b.h); }
+    bar.innerHTML = renderPhotoHudHtml(key, photoHudValues);
 }
-// Attach Photo top bar click & range handlers immediately (midas.js loads lazily after window 'load').
+// Attach Photo / contextual HUD click & input handlers immediately (midas.js loads lazily after window 'load').
 $('#photo-top-bar')?.addEventListener('click', e => {
     const btn = e.target.closest('[data-ptb-action]');
     if (!btn) return;
@@ -26935,22 +27164,45 @@ $('#photo-top-bar')?.addEventListener('click', e => {
     else if (act === 'crop') { setTool('crop'); toast('Crop mode active — drag crop region.'); }
     else if (act === 'transform') { setTool('scale'); toast('Scale / Transform tool active.'); }
     else if (act === 'crop-apply') { setTool('select'); toast('Crop applied.'); }
+    else if (act === 'crop-reset') { photoHudValues.cropRatio = 'free'; syncPhotoHud(); toast('Crop reset.'); }
     else if (act === 'crop-cancel' || act === 'tool-done') { setTool('select'); }
-    else if (act.startsWith('crop-ratio:')) { toast(`Crop ratio: ${act.slice(11)}`); }
-    else if (act === 'liquify-reset') { photoHudValues.strength = 50; syncPhotoHud(); toast('Liquify reset.'); }
+    else if (act === 'brush-pressure') { photoHudValues.pressure = !photoHudValues.pressure; state.photoBrush = { ...photoHudValues }; syncPhotoHud(); }
+    else if (act === 'brush-tips') { openBrushTipsPopover({ anchorEl: btn, values: photoHudValues, onChange: p => { Object.assign(photoHudValues, p); state.photoBrush = { ...photoHudValues }; syncPhotoHud(); }, toast }); }
+    else if (act === 'clone-aligned') { photoHudValues.cloneAligned = !photoHudValues.cloneAligned; syncPhotoHud(); }
+    else if (act === 'contiguous') { photoHudValues.contiguous = !photoHudValues.contiguous; syncPhotoHud(); }
+    else if (act === 'sample-all') { photoHudValues.sampleAll = !photoHudValues.sampleAll; syncPhotoHud(); }
+    else if (act.startsWith('crop-ratio:')) { photoHudValues.cropRatio = act.slice(11); syncPhotoHud(); toast(`Crop ratio: ${act.slice(11)}`); }
+    else if (act.startsWith('liquify-mode:')) { photoHudValues.liquifyMode = act.slice(13); syncPhotoHud(); }
+    else if (act.startsWith('dodge-tone:')) { photoHudValues.dodgeTone = act.slice(11); syncPhotoHud(); }
+    else if (act === 'liquify-reset') { photoHudValues.strength = 50; photoHudValues.density = 50; syncPhotoHud(); toast('Liquify reset.'); }
     else if (act === 'sel-invert') toast('Selection inverted.');
     else if (act === 'sel-feather') toast('Selection feather applied.');
     else if (act === 'sel-clear') toast('Selection cleared.');
-    else if (act.startsWith('grad-type:')) toast(`Gradient: ${act.slice(10)}`);
-    else if (act === 'grad-reverse') toast('Gradient stops reversed.');
+    else if (act === 'sel-refine') openRefineEdgeModal({ modal, closeModal, toast });
+    else if (act === 'sel-mask') toast('Layer mask created from selection.');
+    else if (act === 'sel-fill') toast('Filled selection with foreground color.');
+    else if (act === 'sel-stroke') openStrokeSelectionModal({ modal, closeModal, toast });
+    else if (act === 'sel-inpaint') toast('Smart fill applied.');
+    else if (act === 'sel-save') toast('Selection saved.');
+    else if (act.startsWith('grad-type:')) { photoHudValues.gradType = act.slice(10); syncPhotoHud(); toast(`Gradient: ${act.slice(10)}`); }
+    else if (act === 'grad-reverse') { photoHudValues.gradReverse = !photoHudValues.gradReverse; syncPhotoHud(); toast('Gradient stops reversed.'); }
+    else if (act.startsWith('transform:')) { photoHudValues.transformMode = act.slice(10); syncPhotoHud(); }
+    else if (act === 'boolean:union') actions.booleanUnion?.();
+    else if (act === 'boolean:subtract') actions.booleanSubtract?.();
+    else if (act === 'boolean:intersect') actions.booleanIntersect?.();
+    else if (act === 'boolean:exclude') actions.booleanExclude?.();
+    else if (act === 'boolean:flatten') actions.flatten?.();
+    else if (act === 'scale:1x' || act === 'scale:2x') { const k = act === 'scale:2x' ? 2 : 1; toast(`Scale factor ${k}×`); }
 });
-$('#photo-top-bar')?.addEventListener('input', e => {
+const onPhotoHudInput = e => {
     const inp = e.target.closest('[data-ptb-param]');
     if (!inp) return;
     const k = inp.dataset.ptbParam;
-    photoHudValues[k] = Number(inp.value);
+    photoHudValues[k] = inp.type === 'number' ? Number(inp.value) : inp.value;
     state.photoBrush = { ...photoHudValues };
-});
+};
+$('#photo-top-bar')?.addEventListener('input', onPhotoHudInput);
+$('#photo-top-bar')?.addEventListener('change', onPhotoHudInput);
 let photoLeftTab = 'layers';
 const photoChannels = DEFAULT_CHANNELS.map(c => ({ ...c }));
 const photoSavedStates = [];
@@ -27175,6 +27427,7 @@ $('#photo-sub-panel')?.addEventListener('click', e => {
         renderInspector();
     }, true);
 }
+mountPanelResizers(() => { try { resize(); } catch { } });
 window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, toolMachine, app: { createShell: createAppShell, createPlayCompiler }, io: { importSvg, importHtmlTailwind, importPsd, importFig, createCrdtState, exportSvg: (p = doc.page?.id) => doc._handle.exportSvg(p), exportPdf: (p = doc.page?.id) => doc._handle.exportPdfBytes(p), exportPsd: (p = doc.page?.id) => doc._handle.exportPsdBytes(p), exportCode: (target, p = doc.page?.id, name = null) => doc._handle.exportCode(target, p, name), offlineSnapshot: (id = 'local-doc', v = 1) => doc._handle.offlineSnapshot(id, v) }, mcp: { tools: mcpTools, createSession: createMcpSession, numberedPreview: (pageId = doc.page?.id, rootId = null, maxLayers = 120) => doc._handle.numberedPreview(pageId, rootId, maxLayers), undoAgentTurn: () => { const label = doc._handle.undoLabel(); if (label && label.startsWith('agentTurn:')) { history.undo(); return label; } return null; } }, gpuScene: { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl, build: (pageId = doc.page?.id, cam = { x: state.camera.x ?? 0, y: state.camera.y ?? 0, zoom: state.camera.zoom ?? state.camera.z ?? 1, viewport_w: area?.clientWidth || 1280, viewport_h: area?.clientHeight || 720 }) => decodeMrnd(doc._handle.buildSceneBin(pageId, cam)) }, ready: true, version: '0.1.0' };
 
 $('#open-variables')?.addEventListener('click', () => toggleVarsWindow());
