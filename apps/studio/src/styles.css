@@ -4317,13 +4317,7 @@ body.panels-hidden .topbar .top-actions {
     box-shadow: var(--shadow);
 }
 
-/* On viewports <=1440px anchor toolbar left so it never collides with bottom-right zoom pill */
-@media (max-width: 1440px) {
-    .floating-toolbar {
-        left: 12px;
-        transform: none;
-    }
-}
+/* Bottom toolbar stays centered on the canvas (zoom pill moved to right tabrow). */
 
 /* Floating Photo Contextual Top Bar */
 .photo-top-bar {
@@ -5363,6 +5357,8 @@ body.panels-hidden .topbar .top-actions {
 
 /* Bottom floating belt & round ? help button */
 .floating-toolbar {
+    left: 50%;
+    transform: translateX(-50%);
     height: 48px;
     border-radius: 10px;
     background: var(--panel);
