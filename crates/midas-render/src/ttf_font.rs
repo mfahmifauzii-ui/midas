@@ -60,3 +60,163 @@ impl TtfFontRasterizer {
         })
     }
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaidOutLine {
+    pub text: String,
+    pub width: f32,
+    pub x: f32,
+    pub baseline_y: f32,
+}
+
+/// Measures a string width at `px_size` with optional `letter_spacing`.
+pub fn measure_text_width<F>(text: &str, letter_spacing: f32, mut adv: F) -> f32
+where
+    F: FnMut(char) -> f32,
+{
+    let mut w = 0.0f32;
+    let mut count = 0usize;
+    for ch in text.chars() {
+        w += adv(ch);
+        count += 1;
+    }
+    if count > 1 {
+        w += letter_spacing * (count - 1) as f32;
+    }
+    w
+}
+
+/// Splits text into wrapped, aligned lines respecting `max_w`, `line_height`,
+/// `letter_spacing`, `text_align` (0=left,1=center,2=right), `vertical_align`
+/// (0=top,1=middle,2=bottom), and optional single/last-line ellipsis truncation.
+pub fn layout_text_lines<F>(
+    text: &str,
+    x: f32,
+    y: f32,
+    max_w: f32,
+    box_h: f32,
+    ascent: f32,
+    line_height: f32,
+    letter_spacing: f32,
+    text_align: u8,
+    vertical_align: u8,
+    truncate: bool,
+    mut adv: F,
+) -> Vec<LaidOutLine>
+where
+    F: FnMut(char) -> f32,
+{
+    let lh = line_height.max(6.0);
+    let mut raw_lines: Vec<String> = Vec::new();
+    for para in text.split('\n') {
+        if max_w <= 0.0 || para.is_empty() {
+            raw_lines.push(para.to_string());
+            continue;
+        }
+        let mut cur = String::new();
+        let mut cur_w = 0.0f32;
+        for word in para.split(' ') {
+            let sep = if cur.is_empty() { "" } else { " " };
+            let candidate_add = if sep.is_empty() { 0.0 } else { adv(' ') + letter_spacing };
+            let word_w = measure_text_width(word, letter_spacing, &mut adv);
+            if !cur.is_empty() && cur_w + candidate_add + word_w > max_w + 0.5 {
+                raw_lines.push(std::mem::take(&mut cur));
+                cur.push_str(word);
+                cur_w = word_w;
+            } else {
+                cur.push_str(sep);
+                cur.push_str(word);
+                cur_w += candidate_add + word_w;
+            }
+        }
+        raw_lines.push(cur);
+    }
+
+    if truncate && max_w > 0.0 {
+        let ell_w = adv('…');
+        for line in &mut raw_lines {
+            if measure_text_width(line, letter_spacing, &mut adv) > max_w {
+                let mut trimmed = String::new();
+                let mut tw = 0.0f32;
+                for ch in line.chars() {
+                    let cw = adv(ch) + if trimmed.is_empty() { 0.0 } else { letter_spacing };
+                    if tw + cw + ell_w > max_w {
+                        break;
+                    }
+                    trimmed.push(ch);
+                    tw += cw;
+                }
+                trimmed.push('…');
+                *line = trimmed;
+            }
+        }
+    }
+
+    let total_h = raw_lines.len() as f32 * lh;
+    let start_y = match vertical_align {
+        1 if box_h > total_h => y + (box_h - total_h) * 0.5,
+        2 if box_h > total_h => y + (box_h - total_h),
+        _ => y,
+    };
+
+    raw_lines
+        .into_iter()
+        .enumerate()
+        .map(|(i, line)| {
+            let w = measure_text_width(&line, letter_spacing, &mut adv);
+            let lx = match text_align {
+                1 if max_w > w => x + (max_w - w) * 0.5,
+                2 if max_w > w => x + (max_w - w),
+                _ => x,
+            };
+            LaidOutLine {
+                text: line,
+                width: w,
+                x: lx,
+                baseline_y: start_y + i as f32 * lh + ascent,
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wraps_aligns_and_truncates_multiline_text() {
+        let lines = layout_text_lines(
+            "Hello world from Midas",
+            10.0,
+            20.0,
+            80.0,
+            60.0,
+            10.0,
+            16.0,
+            0.0,
+            1, // center
+            1, // middle
+            false,
+            |c| if c == ' ' { 4.0 } else { 8.0 },
+        );
+        assert!(lines.len() >= 2, "expected wrapping into >=2 lines, got {lines:?}");
+        assert!(lines[1].baseline_y > lines[0].baseline_y);
+        assert!(lines[0].x > 10.0, "expected centered x > 10.0, got {}", lines[0].x);
+
+        let trunc = layout_text_lines(
+            "SuperLongHeadingText",
+            0.0,
+            0.0,
+            50.0,
+            20.0,
+            10.0,
+            14.0,
+            0.0,
+            0,
+            0,
+            true,
+            |_| 8.0,
+        );
+        assert!(trunc[0].text.ends_with('…'), "got {:?}", trunc[0].text);
+    }
+}

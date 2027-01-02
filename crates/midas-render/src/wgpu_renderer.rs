@@ -575,57 +575,55 @@ impl WgpuRenderer {
                     let px_size = run.font_size.max(6.0);
                     let size_q = (px_size * 2.0).round() as u16;
                     let ascent = rast.ascent(px_size);
-                    let baseline_y = run.y + ascent;
-                    let line_w: f32 = run
-                        .text
-                        .chars()
-                        .take_while(|&c| c != '\n')
-                        .map(|c| rast.advance_width(c, px_size))
-                        .sum();
-                    let start_x = match run.text_align {
-                        1 if run.w > line_w => run.x + (run.w - line_w) * 0.5,
-                        2 if run.w > line_w => run.x + (run.w - line_w),
-                        _ => run.x,
-                    };
-                    let mut cx = start_x;
-                    for ch in run.text.chars() {
-                        if ch == '\n' {
-                            cx = run.x;
-                            continue;
-                        }
-                        if ch == ' ' {
-                            cx += rast.advance_width(' ', px_size);
-                            continue;
-                        }
-                        let key = crate::atlas::GlyphKey {
-                            font_hash: 0x17E8_0001,
-                            glyph_id: ch as u32,
-                            size_q,
-                        };
-                        let (region, off_x, off_y, adv) = if let (Some(reg), Some(&(ox, oy, aw))) =
-                            (atlas.get(&key), metrics.get(&key))
-                        {
-                            (reg, ox, oy, aw)
-                        } else if let Some(g) = rast.rasterize(ch, px_size) {
-                            if let Some(reg) = atlas.upload_mask(&self.ctx.queue, key, g.width, g.height, &g.mask) {
-                                metrics.insert(key, (g.offset_x, g.offset_y, g.advance_w));
-                                (reg, g.offset_x, g.offset_y, g.advance_w)
-                            } else {
-                                cx += g.advance_w;
+                    let lines = crate::ttf_font::layout_text_lines(
+                        &run.text,
+                        run.x,
+                        run.y,
+                        run.w,
+                        run.h,
+                        ascent,
+                        run.line_height,
+                        run.letter_spacing,
+                        run.text_align,
+                        run.vertical_align,
+                        run.truncate,
+                        |c| rast.advance_width(c, px_size),
+                    );
+                    for line in lines {
+                        let mut cx = line.x;
+                        let baseline_y = line.baseline_y;
+                        for ch in line.text.chars() {
+                            if ch == ' ' {
+                                cx += rast.advance_width(' ', px_size) + run.letter_spacing;
                                 continue;
                             }
-                        } else {
-                            cx += rast.advance_width(ch, px_size);
-                            continue;
-                        };
-                        glyph_instances.push(GpuGlyphInstance {
-                            bounds: [cx + off_x, baseline_y + off_y, region.w as f32, region.h as f32],
-                            uv_rect: [region.u0, region.v0, region.u1, region.v1],
-                            color: run.color,
-                        });
-                        cx += adv;
-                        if run.w > 0.0 && cx > run.x + run.w + adv {
-                            break;
+                            let key = crate::atlas::GlyphKey {
+                                font_hash: 0x17E8_0001,
+                                glyph_id: ch as u32,
+                                size_q,
+                            };
+                            let (region, off_x, off_y, adv) = if let (Some(reg), Some(&(ox, oy, aw))) =
+                                (atlas.get(&key), metrics.get(&key))
+                            {
+                                (reg, ox, oy, aw)
+                            } else if let Some(g) = rast.rasterize(ch, px_size) {
+                                if let Some(reg) = atlas.upload_mask(&self.ctx.queue, key, g.width, g.height, &g.mask) {
+                                    metrics.insert(key, (g.offset_x, g.offset_y, g.advance_w));
+                                    (reg, g.offset_x, g.offset_y, g.advance_w)
+                                } else {
+                                    cx += g.advance_w + run.letter_spacing;
+                                    continue;
+                                }
+                            } else {
+                                cx += rast.advance_width(ch, px_size) + run.letter_spacing;
+                                continue;
+                            };
+                            glyph_instances.push(GpuGlyphInstance {
+                                bounds: [cx + off_x, baseline_y + off_y, region.w as f32, region.h as f32],
+                                uv_rect: [region.u0, region.v0, region.u1, region.v1],
+                                color: run.color,
+                            });
+                            cx += adv + run.letter_spacing;
                         }
                     }
                     text_ranges.push((g_start, glyph_instances.len() as u32 - g_start));

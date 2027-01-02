@@ -98,8 +98,16 @@ pub struct GpuTextRun {
     pub w: f32,
     pub h: f32,
     pub font_size: f32,
+    pub line_height: f32,
+    pub letter_spacing: f32,
+    pub font_weight: u16,
     /// `0` = left, `1` = center, `2` = right.
     pub text_align: u8,
+    /// `0` = top, `1` = middle, `2` = bottom.
+    pub vertical_align: u8,
+    /// `0` = none, `1` = underline, `2` = line-through.
+    pub text_decoration: u8,
+    pub truncate: bool,
     pub color: [f32; 4],
     pub text: String,
 }
@@ -377,20 +385,44 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                     fill = [0.95, 0.95, 0.97, 1.0];
                 }
                 fill[3] *= op;
-                let font_size = n.font_size.unwrap_or(13.0) as f32;
+                let font_size = (n.font_size.unwrap_or(13.0) as f32).max(6.0);
+                let line_height = match n.other("lineHeight").and_then(raw_num) {
+                    Some(v) if v > 0.0 && v <= 4.0 => (v as f32) * font_size,
+                    Some(v) if v > 4.0 => v as f32,
+                    _ => font_size * 1.4,
+                };
+                let letter_spacing = n.other("letterSpacing").and_then(raw_num).unwrap_or(0.0) as f32;
+                let font_weight = n.other("fontWeight").and_then(raw_num).unwrap_or(400.0) as u16;
                 let text_align = match n.text_align.as_deref() {
                     Some("center") => 1,
                     Some("right") => 2,
                     _ => 0,
                 };
+                let vertical_align = match n.other("verticalAlign").and_then(raw_str) {
+                    Some("middle") | Some("center") => 1,
+                    Some("bottom") => 2,
+                    _ => 0,
+                };
+                let text_decoration = match n.other("textDecoration").and_then(raw_str) {
+                    Some("underline") => 1,
+                    Some("line-through") | Some("strikethrough") => 2,
+                    _ => 0,
+                };
+                let truncate = n.other("textTruncate").and_then(raw_bool).unwrap_or(false);
                 let idx = batch.text_runs.len();
                 batch.text_runs.push(GpuTextRun {
                     x: wx,
                     y: wy,
                     w,
                     h,
-                    font_size: font_size.max(6.0),
+                    font_size,
+                    line_height,
+                    letter_spacing,
+                    font_weight,
                     text_align,
+                    vertical_align,
+                    text_decoration,
+                    truncate,
                     color: fill,
                     text: text_str,
                 });
