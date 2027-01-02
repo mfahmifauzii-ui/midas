@@ -334,6 +334,112 @@ pub fn mcp_tool_registry() -> Vec<McpToolSpec> {
             description: "Compute syllable-safe soft hyphen break offsets for a word.",
             input_schema: json!({ "type": "object", "properties": { "word": { "type": "string" } }, "required": ["word"] }),
         },
+        // --- Vector FX, Paint Stack, Typography, Layer Styles, History (25 -> 40) ---
+        McpToolSpec {
+            name: "fx_zigzag",
+            category: "vector_fx",
+            access: AccessLevel::Edit,
+            description: "Apply a non-destructive ZigZag effect along a vector path.",
+            input_schema: json!({ "type": "object", "properties": { "layer_id": { "type": "string" }, "size": { "type": "number" }, "ridges": { "type": "integer" } }, "required": ["layer_id"] }),
+        },
+        McpToolSpec {
+            name: "fx_pucker_bloat",
+            category: "vector_fx",
+            access: AccessLevel::Edit,
+            description: "Apply a Pucker/Bloat radial distortion to a vector path.",
+            input_schema: json!({ "type": "object", "properties": { "layer_id": { "type": "string" }, "amount": { "type": "number" } }, "required": ["layer_id"] }),
+        },
+        McpToolSpec {
+            name: "fx_twist",
+            category: "vector_fx",
+            access: AccessLevel::Edit,
+            description: "Twist vertices of a vector path around its center by an angle in degrees.",
+            input_schema: json!({ "type": "object", "properties": { "layer_id": { "type": "string" }, "angle_deg": { "type": "number" } }, "required": ["layer_id"] }),
+        },
+        McpToolSpec {
+            name: "fx_envelope_warp",
+            category: "vector_fx",
+            access: AccessLevel::Edit,
+            description: "Apply an Envelope Warp preset (arc/arch/bulge/flag/wave) to a vector layer.",
+            input_schema: json!({ "type": "object", "properties": { "layer_id": { "type": "string" }, "preset": { "type": "string" }, "bend": { "type": "number" } }, "required": ["layer_id", "preset"] }),
+        },
+        McpToolSpec {
+            name: "fx_live_blend",
+            category: "vector_fx",
+            access: AccessLevel::Edit,
+            description: "Generate intermediate live-blend shapes between two vector layers.",
+            input_schema: json!({ "type": "object", "properties": { "from_id": { "type": "string" }, "to_id": { "type": "string" }, "steps": { "type": "integer" } }, "required": ["from_id", "to_id"] }),
+        },
+        McpToolSpec {
+            name: "eval_gradient_mesh",
+            category: "paint",
+            access: AccessLevel::Read,
+            description: "Evaluate a bilinear Coons gradient mesh patch at (u, v).",
+            input_schema: json!({ "type": "object", "properties": { "u": { "type": "number" }, "v": { "type": "number" } }, "required": ["u", "v"] }),
+        },
+        McpToolSpec {
+            name: "solve_pattern_tile",
+            category: "paint",
+            access: AccessLevel::Read,
+            description: "Compute tile offsets for a 5-mode pattern fill (grid/brick/hex/etc.).",
+            input_schema: json!({ "type": "object", "properties": { "mode": { "type": "string" }, "width": { "type": "number" }, "height": { "type": "number" } } }),
+        },
+        McpToolSpec {
+            name: "apply_blend_if",
+            category: "paint",
+            access: AccessLevel::Edit,
+            description: "Configure a BlendIf16 luminance ramp on a layer paint stack.",
+            input_schema: json!({ "type": "object", "properties": { "layer_id": { "type": "string" }, "low": { "type": "number" }, "high": { "type": "number" } }, "required": ["layer_id"] }),
+        },
+        McpToolSpec {
+            name: "shape_opentype_features",
+            category: "typography",
+            access: AccessLevel::Edit,
+            description: "Enable or disable OpenType feature tags (liga, kern, tnum, smcp) on a text layer.",
+            input_schema: json!({ "type": "object", "properties": { "layer_id": { "type": "string" }, "features": { "type": "object" } }, "required": ["layer_id"] }),
+        },
+        McpToolSpec {
+            name: "normalize_var_font_axis",
+            category: "typography",
+            access: AccessLevel::Read,
+            description: "Clamp and normalize a variable font axis value via fvar/avar bounds.",
+            input_schema: json!({ "type": "object", "properties": { "axis": { "type": "string" }, "value": { "type": "number" } }, "required": ["axis", "value"] }),
+        },
+        McpToolSpec {
+            name: "place_text_on_path",
+            category: "typography",
+            access: AccessLevel::Edit,
+            description: "Compute arc-length glyph placement along a vector path.",
+            input_schema: json!({ "type": "object", "properties": { "text_id": { "type": "string" }, "path_id": { "type": "string" } }, "required": ["text_id", "path_id"] }),
+        },
+        McpToolSpec {
+            name: "compute_global_light_shadow",
+            category: "photo",
+            access: AccessLevel::Read,
+            description: "Project a DropShadow/InnerShadow offset from the document global light angle.",
+            input_schema: json!({ "type": "object", "properties": { "angle_deg": { "type": "number" }, "distance": { "type": "number" } } }),
+        },
+        McpToolSpec {
+            name: "quantize_bit_depth",
+            category: "photo",
+            access: AccessLevel::Read,
+            description: "Quantize normalized channel samples to U1, U8, U16, F16, or F32.",
+            input_schema: json!({ "type": "object", "properties": { "depth": { "type": "string" }, "value": { "type": "number" } }, "required": ["depth", "value"] }),
+        },
+        McpToolSpec {
+            name: "export_svg_filter",
+            category: "export",
+            access: AccessLevel::Read,
+            description: "Serialize a layer style stack into an SVG <filter> definition.",
+            input_schema: json!({ "type": "object", "properties": { "layer_id": { "type": "string" } }, "required": ["layer_id"] }),
+        },
+        McpToolSpec {
+            name: "list_history_dag",
+            category: "history",
+            access: AccessLevel::Read,
+            description: "Inspect branching history DAG nodes and active HEAD for the open document.",
+            input_schema: json!({ "type": "object", "properties": {} }),
+        },
     ]
 }
 
@@ -347,9 +453,9 @@ mod tests {
     use std::collections::BTreeSet;
 
     #[test]
-    fn registry_has_unique_tool_names_and_at_least_25_tools() {
+    fn registry_has_unique_tool_names_and_at_least_40_tools() {
         let reg = mcp_tool_registry();
-        assert!(reg.len() >= 25, "expected >=25 tools, got {}", reg.len());
+        assert!(reg.len() >= 40, "expected >=40 tools, got {}", reg.len());
         let unique: BTreeSet<&str> = reg.iter().map(|t| t.name).collect();
         assert_eq!(unique.len(), reg.len(), "duplicate MCP tool name found");
     }

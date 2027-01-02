@@ -92,6 +92,8 @@ export function LeftPanel() {
             <div id="page-list" className="page-list"></div>
             <div className="pages-split" id="pages-split" role="separator" aria-orientation="horizontal" aria-label="Resize pages panel" title="Drag to resize"></div>
             <div className="layers-heading" id="layers-heading"><span id="tree-heading">Layers</span><span className="muted" id="layer-count"></span></div>
+            <div id="photo-left-subtabs" className="photo-left-subtabs hidden" role="tablist" aria-label="Photo panel views"></div>
+            <div id="photo-sub-panel" className="photo-sub-panel hidden" role="tabpanel"></div>
             <div id="layer-tree" className="layer-tree" role="tree" aria-label="Layers"></div>
             <div id="assets-panel" className="assets-panel hidden"></div>
             <div id="agents-panel" className="assets-panel agents-panel hidden"></div>

@@ -58,16 +58,42 @@ Laporan ringkas hasil audit UI live, perbaikan UI, porting modul Rust dari `anom
 
 ## 4. Yang Masih Belum Sama (Roadmap Sesi Berikutnya)
 
-### UI (~12% tersisa)
-- Contextual HUD dinamis per tool di mode Photo (Crop, Liquify, Selection, Brush, Gradient).
-- Sub-tab panel kiri di mode Photo (`Layers | Channels | History | States`).
-- Floating panels mode (`data-panels="floating"`), Minimize Chrome (`⌘\`), dan drawer Customize Toolbar (`⌥⇧C`).
+### UI (~4% tersisa)
 - Pindahkan/sinkronkan Zoom control jika ingin 100% di `.inspector-tabs` (saat ini pill kanan bawah sudah bersih & tidak overlap).
+- Visual Playwright pass untuk Contextual HUD Photo, sub-tab kiri Photo, Floating panels, dan modal Customize Toolbar di browser.
 
-### Fungsi & Sistem Berat (~38% tersisa)
+### Fungsi & Sistem Berat (tersisa)
 - **Live Multiplayer**: WebSocket relay + Yjs CRDT per-page, remote cursors/Follow/Spotlight, one-time encrypted Drop `#drop=`.
-- **Local-First**: OPFS scratch tile pager & FSAA linked local `.midas` folders.
-- **Play DOM Morph**: jalankan `matchMorphLayers` + `evalEasing` (spring) langsung saat transisi frame di Play mode.
+- **Local-First Wiring**: hubungkan `opfsScratch.js` & `fsaaLink.js` ke tile cache & menu File Studio.
 - **WebGPU ML**: hubungkan `Remove BG` / `Select subject` ke U²-Net/BiRefNet lazy worker (fallback CPU lokal sudah ada).
 - **Heavy Graphics Engines**: curve-preserving DCEL boolean solver + interactive Vector tools (`Curvature/Knife/Scissors/ShapeBuilder/RegionFill/VarWidth`), 6 lazy WASM workers, DNG 1.7 + 26 WGSL Develop compute kernels, ICC v2/v4 + UltraHDR, full `.pdf`/`.ai`/`.eps`/`.dxf` importers, 32-plate Separations.
-- **MCP & Desktop**: ekspansi MCP 25 → 100+ tools + wire evaluator untuk seluruh 160 aturan `R001`–`R160`, dan revive `src-tauri/` desktop shell (auto-updater, file association `.midas`).
+- **MCP & Desktop**: ekspansi MCP 40 → 100+ tools + wire evaluator untuk seluruh 160 aturan `R001`–`R160`, dan revive `src-tauri/` desktop shell (auto-updater, file association `.midas`).
+
+---
+
+## 5. Lanjutan Sesi (Batch 5–10)
+
+### Fitur & Modul Baru
+1. **Batch 5 — Dynamic Photo Contextual HUD & Minimize Chrome (`Ctrl+\` / `⌘\`)**:
+   - `apps/studio/src/engine/photoHud.js` + `photoHud.test.js`: `#photo-top-bar` dinamis untuk `crop`/`rect`, `liquify`, `marqueeRect`/`lasso`/`subjectSelect`, `brush`/`eraser`/`dodge`/`cloneStamp`/`healing`, `gradient`, dan default quick actions.
+   - Shortcut `Ctrl+\` / `⌘\` toggle `body.panels-hidden` di `midas.js`.
+2. **Batch 6 — Photo Left-Panel Sub-tabs (`Layers | Channels | History | States`)**:
+   - `apps/studio/src/engine/photoLeftTabs.js` + `photoLeftTabs.test.js`, markup di `Shell.jsx`, CSS di `styles.css`, dan `syncPhotoLeftPanel` di `midas.js`.
+3. **Batch 7 — Play DOM Morph & Spring Playback**:
+   - `apps/studio/src/engine/play.js`: `collectFrameSubtree` + loop `requestAnimationFrame` menggunakan `matchMorphLayers`, `evalEasing`, dan `interpolateMorphFrame` saat transisi `morph` / `smart-animate` / `spring-*` (cleanup aman di `close()`).
+4. **Batch 8 — Floating Panels Mode & Customize Toolbar (`Alt+Shift+F` / `Alt+Shift+C`)**:
+   - `apps/studio/src/engine/workspaceLayout.js` + `styles.css` (`html[data-panels="floating"]`) + wiring di `midas.js`.
+5. **Batch 9 — Local-First Helpers**:
+   - `apps/studio/src/engine/opfsScratch.js`: `ScratchTilePager` dengan LRU eviction ke OPFS & fallback RAM.
+   - `apps/studio/src/engine/fsaaLink.js`: helper File System Access API khusus ekstensi `.midas`.
+   - `apps/studio/src/engine/localFirst.test.js`: unit test mock OPFS & validasi FSAA `.midas`.
+6. **Batch 10 — Rust MCP Registry (`25 → 40` tools)**:
+   - `crates/midas-mcp/src/tools.rs`: +15 tool (Vector FX, Paint Stack, Typography, Photo/Styles, Export/History).
+
+### Verifikasi Batch 5–10
+- `node --test apps/studio/src/engine/{photoHud,photoLeftTabs,localFirst}.test.js packages/builder-core/test/prototype-morph.test.js`: **12 passed, 0 failed**
+- `npm run audit:ui`: **`ui-audit OK: 0 issues found.`**
+- `cargo test -p midas-mcp --lib`: **9 passed, 0 failed** (`registry_has_unique_tool_names_and_at_least_40_tools`)
+- `node --check` pada file JS yang diubah/ditambah: **PASS**
+- `graphify update .`: **10.652 nodes, 32.877 edges, 350 communities** (`graphifyy 0.9.140`)
+

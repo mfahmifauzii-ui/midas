@@ -4356,6 +4356,134 @@ body.panels-hidden .topbar .top-actions {
     background: var(--border);
     margin: 0 4px;
 }
+.ptb-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-soft);
+    padding: 0 6px;
+    white-space: nowrap;
+}
+.ptb-range {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-soft);
+    padding: 0 6px;
+    white-space: nowrap;
+}
+.ptb-range input[type="range"] {
+    width: 68px;
+    accent-color: var(--accent);
+}
+.photo-left-subtabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    margin: 4px 10px 6px;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+}
+.photo-left-subtabs.hidden,
+.photo-sub-panel.hidden {
+    display: none;
+}
+.photo-subtab {
+    border: none;
+    background: transparent;
+    color: var(--text-soft);
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 4px 2px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.photo-subtab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .14);
+}
+.photo-sub-panel {
+    flex: 1;
+    overflow: auto;
+    padding: 4px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.photo-sub-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    text-align: left;
+}
+.photo-sub-row.is-off {
+    opacity: 0.5;
+}
+.photo-sub-row.active {
+    border-color: var(--accent);
+}
+.photo-ch-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+}
+.photo-sub-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.photo-sub-idx {
+    font-size: 10px;
+    color: var(--text-soft);
+    width: 16px;
+    text-align: right;
+    flex-shrink: 0;
+}
+.photo-sub-toggle {
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text);
+    font-size: 10.5px;
+    border-radius: 4px;
+    padding: 2px 6px;
+    cursor: pointer;
+}
+.photo-sub-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 4px;
+}
+
+/* Floating panels mode (data-panels="floating") */
+html[data-panels="floating"] .left-panel,
+html[data-panels="floating"] .right-panel {
+    margin: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--surface-glass-border);
+    background: var(--surface-glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: var(--shadow);
+    height: calc(100% - 24px);
+    overflow: hidden;
+}
 
 /* Photo Inspector upgrades */
 .ph-stats {

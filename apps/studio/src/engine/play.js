@@ -3,7 +3,7 @@
 // through the player, so the history stays consistent. Play reads the document and never writes it: the view settings live in the
 // browser (localStorage), not in the document. The chrome (top bar, bottom controls) hides on a click that triggers nothing, and
 // Ctrl+\ pins it hidden.
-import { treeRowOf, dropTreeRow, answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, applySider, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyConduct, applyPreset, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, fillKey, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, cascadeHover, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, markRange, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement } from '@midas/builder-core';
+import { treeRowOf, dropTreeRow, answeringNode, counterLabel, toDomTree, createPlayer, arrivalEffects, respond, playContext, eventFromDom, isDisabledTarget, transitionCss, timersFor, viewportLayout, chromeVisibility, stepFrame, counterText, resolveScalingMode, nextScalingMode, SCALING_MODES, showWave, flipToggle, applyPress, applyFilter, applySider, openImagePreview, closeImagePreview, stepImagePreview, applyLink, applyConduct, applyPreset, applyWindowPick, applyPageStep, pageJumpKey, applyPageSize, applyMirror, dismissByKey, closeOnPick, closeOnPress, closeOutsidePopups, hoverPopup, contextPopup, applyCalendar, applyTime, applyFill, fillKey, applyStatusPick, tickTimers, startSliderDrag, sliderKey, calendarKey, applyClear, removeChip, previewFill, popupKey, otpKey, otpPaste, suggestInput, suggestPick, searchInput, cascadePick, cascadeHover, initForm, formChanged, formBlurred, submitForms, noticeStackStyle, noticeClock, noticePiles, uploadFiles, uploadPicker, blurNumber, markRange, forwardFocus, startResizeDrag, strokeAreaAtSize, paintLayerOf, gradientRaster, overlayPlacement, matchMorphLayers, evalEasing, interpolateMorphFrame } from '@midas/builder-core';
 import { applyStyle } from './styleApply.js';
 
 /** Data URLs of the gradient rasters of angular and diamond strokes, by paint and size: the same paint at the same size is drawn once. */
@@ -286,7 +286,28 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
      * @param {string} id
      * @param {any} transition
      */
+    function collectFrameSubtree(docData, fid) {
+        const page = (docData?.pages || []).find(p => (p.nodes || []).some(n => n.id === fid));
+        const all = page?.nodes || [];
+        const byParent = new Map();
+        for (const n of all) {
+            if (!n.parentId) continue;
+            if (!byParent.has(n.parentId)) byParent.set(n.parentId, []);
+            byParent.get(n.parentId).push(n);
+        }
+        const out = [];
+        const stack = all.filter(n => n.id === fid);
+        while (stack.length) {
+            const cur = stack.pop();
+            out.push(cur);
+            const kids = byParent.get(cur.id);
+            if (kids) stack.push(...kids);
+        }
+        return out;
+    }
+
     function renderFrame(id, transition) {
+        const oldFrameId = frameId;
         const { root, styles, unsupported, problems } = toDomTree(data, id, { responsive: prefs.mode === 'responsive' });
         frameId = id;
         baseStyles = styles ?? '';
@@ -302,6 +323,56 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         next.classList.add('play-frame');
         next.dataset.frame = id;
         const old = stage.firstElementChild;
+        const easing = String(transition?.easing || '');
+        const isMorph = !!transition && (transition.type === 'morph' || transition.type === 'smart-animate' || easing.startsWith('spring-'));
+        if (old && isMorph && oldFrameId && oldFrameId !== id) {
+            const pairs = matchMorphLayers(collectFrameSubtree(data, oldFrameId), collectFrameSubtree(data, id));
+            const durationMs = Math.max(80, Number(transition.durationMs ?? transition.duration ?? 420));
+            const easeName = easing || 'spring-gentle';
+            const targets = pairs
+                .map(pair => ({
+                    pair,
+                    el: next.querySelector(`[data-node-id="${CSS.escape(pair.toId)}"], [data-id="${CSS.escape(pair.toId)}"]`),
+                }))
+                .filter(t => t.el);
+            if (targets.length) {
+                stage.append(next);
+                const t0 = performance.now();
+                let cancelled = false;
+                const cancelMorph = () => { cancelled = true; };
+                transitions.add(cancelMorph);
+                const step = (now) => {
+                    if (cancelled) return;
+                    const t = Math.min(1, (now - t0) / durationMs);
+                    const p = evalEasing(easeName, t);
+                    for (const { pair, el } of targets) {
+                        const v = interpolateMorphFrame(pair, p);
+                        const dx = v.x - pair.to.x;
+                        const dy = v.y - pair.to.y;
+                        const dr = v.rotation - pair.to.rotation;
+                        el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) rotate(${dr.toFixed(2)}deg)`;
+                        el.style.opacity = String(v.opacity);
+                        if (pair.from.radius !== pair.to.radius) {
+                            el.style.borderRadius = `${v.radius.toFixed(2)}px`;
+                        }
+                    }
+                    if (t < 1) {
+                        requestAnimationFrame(step);
+                    } else {
+                        for (const { el } of targets) {
+                            el.style.transform = '';
+                            el.style.opacity = '';
+                            el.style.borderRadius = '';
+                        }
+                        old.remove();
+                        transitions.delete(cancelMorph);
+                    }
+                };
+                requestAnimationFrame(step);
+                layout();
+                return;
+            }
+        }
         const css = transition ? transitionCss(transition) : null;
         if (old && css && css.durationMs > 0) {
             next.style.transition = `transform ${css.durationMs}ms ${css.easing}, opacity ${css.durationMs}ms ${css.easing}`;
@@ -901,7 +972,10 @@ export function openPlay({ data, startFrameId, name = 'Prototype', flows = [], p
         for (const t of timers.values()) clearTimeout(t);
         timers.clear();
         clearNotices();
-        for (const t of transitions) clearTimeout(t);
+        for (const t of transitions) {
+            if (typeof t === 'function') t();
+            else clearTimeout(t);
+        }
         transitions.clear();
         clearTimeout(toastTimer);
         clearTimeout(labelTimer);

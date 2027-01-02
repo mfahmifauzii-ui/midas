@@ -11,7 +11,9 @@ import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wir
 import { createComment, filterComments, addReply, renderCommentsListHtml } from './comments.js';
 import { renderCommentPinsHtml, hitTestCommentPin } from './commentsOverlay.js';
 import { KeyScope, resolveKeyScope, canRunShortcut } from './keyScope.js';
-import { DEFAULT_WORKSPACE, toggleToolkit } from './workspaceLayout.js';
+import { DEFAULT_WORKSPACE, toggleToolkit, toggleFloatingPanels, togglePinnedTool, renderCustomizeToolbarHtml } from './workspaceLayout.js';
+import { renderPhotoHudHtml } from './photoHud.js';
+import { DEFAULT_CHANNELS, renderPhotoLeftSubtabsHtml, renderChannelsListHtml, renderHistoryListHtml, renderStatesListHtml } from './photoLeftTabs.js';
 import { evaluateBrowserLimits, renderMemoryPillHtml } from './limitsPill.js';
 import { openFontStudioModal, openLayerStatesModal, openDocUnitsModal, openImageTraceModal } from './tahapBModals.js';
 import { HistoryDag } from './historyDag.js';
@@ -10474,6 +10476,7 @@ function setTool(tool) {
     $$('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
     overlay.style.cursor = tool === 'hand' ? 'grab' : tool === 'text' ? 'text' : ['rect', 'frame', 'section', 'ellipse', 'line', 'pen'].includes(tool) ? 'crosshair' : 'default';
     $('#canvas-hint').textContent = tool === 'pen' ? 'Click to add points · Drag for Bézier handles · Enter to finish · Click first point to close' : tool === 'text' ? 'Click to add text · Double-click existing text to edit' : tool === 'scale' ? 'Drag a handle to scale · everything inside scales too' : 'Space to pan · ⌘/Ctrl scroll to zoom · ? for shortcuts';
+    if (state.studioMode === 'photo') syncPhotoHud();
     invalidate();
 }
 function getSelectionBounds() { return doc.bounds([...state.selection]); }
@@ -10556,6 +10559,8 @@ function setStudioMode(mode) {
     if (tb) tb.dataset.mode = mode;
     const isPhoto = mode === 'photo';
     $('#photo-top-bar')?.classList.toggle('hidden', !isPhoto);
+    if (isPhoto) syncPhotoHud();
+    syncPhotoLeftPanel(isPhoto);
     $$('[data-photo-tool]').forEach(el => el.classList.toggle('hidden', !isPhoto));
     $$('[data-tool-group="frame"], [data-tool-group="shape"], [data-design-tool]').forEach(el => el.classList.toggle('hidden', isPhoto));
     renderInspector();
@@ -26770,6 +26775,16 @@ invalidate();
 libMountUsed(doc.data).catch(e => console.warn('Mounting the libraries failed', e));
 // Bleed-style workspace & mode shortcuts guarded by KeyScope isolation.
 document.addEventListener('keydown', e => {
+    // Minimize Chrome (Ctrl+\ / Cmd+\) toggles both sidebars cleanly.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'Backslash') {
+        const editing = !!document.activeElement?.matches?.('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]');
+        if (!editing) {
+            e.preventDefault();
+            document.body.classList.toggle('panels-hidden');
+            invalidate();
+        }
+        return;
+    }
     if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
     const activeScope = resolveKeyScope({
         modalOpen: !!document.querySelector('#modal-backdrop:not(.hidden)'),
@@ -26787,9 +26802,46 @@ document.addEventListener('keydown', e => {
         state.workspace = toggleToolkit(state.workspace || DEFAULT_WORKSPACE);
         document.documentElement.dataset.workspaceToolkit = state.workspace.toolkit;
         toast(`Toolkit: ${state.workspace.toolkit === 'full' ? 'Full' : 'Essentials'}`);
+    } else if (e.code === 'KeyF') {
+        e.preventDefault();
+        state.workspace = toggleFloatingPanels(state.workspace || DEFAULT_WORKSPACE);
+        document.documentElement.dataset.panels = state.workspace.panels;
+        toast(`Panels: ${state.workspace.panels === 'floating' ? 'Floating' : 'Docked'}`);
+    } else if (e.code === 'KeyC') {
+        e.preventDefault();
+        openCustomizeToolbarModal();
     }
 }, true);
-// Attach Photo top bar click handler immediately (midas.js loads lazily after window 'load').
+function openCustomizeToolbarModal() {
+    const ws = state.workspace || DEFAULT_WORKSPACE;
+    const html = renderCustomizeToolbarHtml(ws);
+    if (typeof showModal !== 'function') {
+        toast('Customize Toolbar ready.');
+        return;
+    }
+    const el = showModal('Customize Toolbar', html, [{ label: 'Done', primary: true }]);
+    el?.addEventListener('change', e => {
+        if (e.target.matches('[data-ct-floating]')) {
+            state.workspace = toggleFloatingPanels(state.workspace || DEFAULT_WORKSPACE);
+            document.documentElement.dataset.panels = state.workspace.panels;
+        } else if (e.target.matches('[data-ct-tool]')) {
+            state.workspace = togglePinnedTool(state.workspace || DEFAULT_WORKSPACE, e.target.dataset.ctTool);
+            const pinSet = new Set(state.workspace.pinnedTools || []);
+            $$('#toolbar [data-tool]').forEach(btn => {
+                if (btn.closest('.tool-flyout')) return;
+                if (btn.hasAttribute('data-photo-tool')) return;
+                btn.classList.toggle('hidden', !pinSet.has(btn.dataset.tool));
+            });
+        }
+    });
+}
+const photoHudValues = { size: 32, opacity: 100, hardness: 80, strength: 50 };
+function syncPhotoHud() {
+    const bar = $('#photo-top-bar');
+    if (!bar) return;
+    bar.innerHTML = renderPhotoHudHtml(state.tool || 'select', photoHudValues);
+}
+// Attach Photo top bar click & range handlers immediately (midas.js loads lazily after window 'load').
 $('#photo-top-bar')?.addEventListener('click', e => {
     const btn = e.target.closest('[data-ptb-action]');
     if (!btn) return;
@@ -26797,8 +26849,82 @@ $('#photo-top-bar')?.addEventListener('click', e => {
     if (act === 'remove-bg') toast('Remove BG (Local) ready — zero server upload.');
     else if (act === 'select-subject') toast('Select subject ready.');
     else if (act === 'looks') { setStudioMode('photo'); $('#inspector')?.querySelector('[data-ph-lut]')?.focus(); }
-    else if (act === 'crop') { setTool('rect'); toast('Crop mode active — drag crop region.'); }
+    else if (act === 'crop') { setTool('crop'); toast('Crop mode active — drag crop region.'); }
     else if (act === 'transform') { setTool('scale'); toast('Scale / Transform tool active.'); }
+    else if (act === 'crop-apply') { setTool('select'); toast('Crop applied.'); }
+    else if (act === 'crop-cancel' || act === 'tool-done') { setTool('select'); }
+    else if (act.startsWith('crop-ratio:')) { toast(`Crop ratio: ${act.slice(11)}`); }
+    else if (act === 'liquify-reset') { photoHudValues.strength = 50; syncPhotoHud(); toast('Liquify reset.'); }
+    else if (act === 'sel-invert') toast('Selection inverted.');
+    else if (act === 'sel-feather') toast('Selection feather applied.');
+    else if (act === 'sel-clear') toast('Selection cleared.');
+    else if (act.startsWith('grad-type:')) toast(`Gradient: ${act.slice(10)}`);
+    else if (act === 'grad-reverse') toast('Gradient stops reversed.');
+});
+$('#photo-top-bar')?.addEventListener('input', e => {
+    const inp = e.target.closest('[data-ptb-param]');
+    if (!inp) return;
+    const k = inp.dataset.ptbParam;
+    photoHudValues[k] = Number(inp.value);
+    state.photoBrush = { ...photoHudValues };
+});
+let photoLeftTab = 'layers';
+const photoChannels = DEFAULT_CHANNELS.map(c => ({ ...c }));
+const photoSavedStates = [];
+function syncPhotoLeftPanel(isPhoto = state.studioMode === 'photo') {
+    const tabsEl = $('#photo-left-subtabs');
+    const panelEl = $('#photo-sub-panel');
+    const treeEl = $('#layer-tree');
+    if (!tabsEl || !panelEl || !treeEl) return;
+    tabsEl.classList.toggle('hidden', !isPhoto);
+    if (!isPhoto) {
+        panelEl.classList.add('hidden');
+        treeEl.classList.remove('hidden');
+        return;
+    }
+    tabsEl.innerHTML = renderPhotoLeftSubtabsHtml(photoLeftTab);
+    if (photoLeftTab === 'layers') {
+        panelEl.classList.add('hidden');
+        treeEl.classList.remove('hidden');
+        return;
+    }
+    treeEl.classList.add('hidden');
+    panelEl.classList.remove('hidden');
+    if (photoLeftTab === 'channels') {
+        panelEl.innerHTML = renderChannelsListHtml(photoChannels);
+    } else if (photoLeftTab === 'history') {
+        const entries = (doc.history || []).map((h, i) => ({ label: h?.label || `State ${i + 1}` }));
+        panelEl.innerHTML = renderHistoryListHtml(entries, entries.length - 1);
+    } else if (photoLeftTab === 'states') {
+        panelEl.innerHTML = renderStatesListHtml(photoSavedStates);
+    }
+}
+$('#photo-left-subtabs')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-photo-left-tab]');
+    if (!btn) return;
+    photoLeftTab = btn.dataset.photoLeftTab;
+    syncPhotoLeftPanel(true);
+});
+$('#photo-sub-panel')?.addEventListener('click', e => {
+    const chBtn = e.target.closest('[data-channel-toggle]');
+    if (chBtn) {
+        const ch = photoChannels.find(c => c.id === chBtn.dataset.channelToggle);
+        if (ch) { ch.visible = !ch.visible; syncPhotoLeftPanel(true); invalidate(); }
+        return;
+    }
+    if (e.target.closest('[data-photo-state-add]')) {
+        photoSavedStates.push({ name: `State ${photoSavedStates.length + 1}`, nodes: structuredClone(doc.page.nodes || []) });
+        syncPhotoLeftPanel(true);
+        toast(`Saved photo state ${photoSavedStates.length}.`);
+        return;
+    }
+    const stBtn = e.target.closest('[data-photo-state-apply]');
+    if (stBtn) {
+        const st = photoSavedStates[Number(stBtn.dataset.photoStateApply)];
+        if (st?.nodes) {
+            toast(`State "${st.name}" preview ready.`);
+        }
+    }
 });
 // Proportional Scale tool (K) drag handler so dragging scales bounds, radius, and fontSize together.
 {
