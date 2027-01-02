@@ -11232,7 +11232,7 @@ function prototypeTabHtml(n) {
     const transitions = [['instant', 'Instant'], ['dissolve', 'Dissolve'], ['slide-in', 'Slide in'], ['push', 'Push'], ['smart-animate', 'Smart animate (Morph)']];
     const directions = [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']];
     const easings = [['linear', 'Linear'], ['ease-in', 'Ease in'], ['ease-out', 'Ease out'], ['ease-in-out', 'Ease in out'], ['spring-gentle', 'Spring gentle'], ['spring-quick', 'Spring quick'], ['spring-bouncy', 'Spring bouncy']];
-    const destinationChoices = () => destinations.map(d => [d.id, destinationLabel(d, doc.page?.name)]);
+    const destinationChoices = () => [['', 'None'], ...destinations.map(d => [d.id, destinationLabel(d, doc.page?.name)])];
     /** The fields of one action: its type, and what its type needs. Used for an interaction's action and for the actions of a branch. */
     const actionFields = (id, a, where, types) => {
         const t = a.transition, fields = transitionFieldsOf(t?.type ?? 'instant');

@@ -174,7 +174,7 @@ export function actionPatch(action, field, value, context) {
             const fields = transitionFieldsOf(value);
             return withTransition({
                 type: value,
-                durationMs: transition?.durationMs ?? 300,
+                durationMs: transition?.durationMs > 0 ? transition.durationMs : 300,
                 easing: transition?.easing ?? 'ease-out',
                 ...(fields.direction ? { direction: transition?.direction ?? 'left' } : {}),
             });
