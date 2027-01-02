@@ -412,6 +412,7 @@ pub struct WgpuRenderer {
     pub pipelines: WgpuPipelines,
     camera_buffer: wgpu::Buffer,
     camera_bg: wgpu::BindGroup,
+    glyph_atlas: std::cell::RefCell<crate::atlas::GpuGlyphAtlas>,
 }
 
 impl WgpuRenderer {
@@ -431,8 +432,14 @@ impl WgpuRenderer {
                 resource: camera_buffer.as_entire_binding(),
             }],
         });
+        let glyph_atlas = std::cell::RefCell::new(crate::atlas::GpuGlyphAtlas::new(
+            &ctx.device,
+            &pipelines.glyph_bgl,
+            256,
+            256,
+        ));
 
-        Self { ctx, pipelines, camera_buffer, camera_bg }
+        Self { ctx, pipelines, camera_buffer, camera_bg, glyph_atlas }
     }
 
     pub fn render_plan_to_view(
@@ -460,6 +467,52 @@ impl WgpuRenderer {
             Some(self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("midas-rect-instances"),
                 contents: WgpuFramePlan::rect_bytes(batch),
+                usage: wgpu::BufferUsages::VERTEX,
+            }))
+        } else {
+            None
+        };
+
+        let mut glyph_instances: Vec<GpuGlyphInstance> = Vec::new();
+        if !batch.text_runs.is_empty() {
+            let mut atlas = self.glyph_atlas.borrow_mut();
+            for run in &batch.text_runs {
+                let cell_h = run.font_size * 0.85;
+                let cell_w = cell_h * (5.0 / 7.0);
+                let step_x = cell_w * 1.22;
+                let mut cx = run.x;
+                let cy = run.y + (run.h.max(cell_h) - cell_h) * 0.5;
+                for ch in run.text.chars() {
+                    if ch == '\n' {
+                        cx = run.x;
+                        continue;
+                    }
+                    if ch != ' ' {
+                        let key = crate::atlas::GlyphKey {
+                            font_hash: 0xB17F_0001,
+                            glyph_id: ch.to_ascii_uppercase() as u32,
+                            size_q: 28,
+                        };
+                        let mask = crate::bitmap_font::rasterize_5x7(ch);
+                        if let Some(region) = atlas.upload_mask(&self.ctx.queue, key, 5, 7, &mask) {
+                            glyph_instances.push(GpuGlyphInstance {
+                                bounds: [cx, cy, cell_w, cell_h],
+                                uv_rect: [region.u0, region.v0, region.u1, region.v1],
+                                color: run.color,
+                            });
+                        }
+                    }
+                    cx += step_x;
+                    if run.w > 0.0 && cx > run.x + run.w + step_x {
+                        break;
+                    }
+                }
+            }
+        }
+        let glyph_buf = if !glyph_instances.is_empty() {
+            Some(self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("midas-scene-glyph-instances"),
+                contents: bytemuck::cast_slice(&glyph_instances),
                 usage: wgpu::BufferUsages::VERTEX,
             }))
         } else {
@@ -510,9 +563,18 @@ impl WgpuRenderer {
                         }
                     }
                     PipelineKind::Glyph | PipelineKind::Path | PipelineKind::Image | PipelineKind::Overlay => {
-                        // Dedicated passes / Tahap 3 glyph atlas hook.
+                        // Dedicated passes below.
                     }
                 }
+            }
+
+            if let Some(buf) = &glyph_buf {
+                let atlas = self.glyph_atlas.borrow();
+                pass.set_pipeline(&self.pipelines.glyph_pipeline);
+                pass.set_bind_group(0, &self.camera_bg, &[]);
+                pass.set_bind_group(1, &atlas.bind_group, &[]);
+                pass.set_vertex_buffer(0, buf.slice(..));
+                pass.draw(0..6, 0..glyph_instances.len() as u32);
             }
         }
 

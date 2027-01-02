@@ -15,6 +15,7 @@ Docs named here that are missing from docs/ were archived locally in `.docs-back
 
 ## Decisions
 
+- Pure Rust `wgpu` renderer (`feat/rustgpu`, 2027-01-02): `crates/midas-render` compiles 6 WGSL pipelines (`shadow`, `rect`, `glyph`, `path`, `image`, `overlay`) plus 14 builtin procedural shaders and ping-pong `GpuEffectsGraph`; `WgpuSurfaceHandle` (`--features wgpu-web`, `node scripts/build-core.mjs --wgpu --force`, 3.52 MB release WASM vs 1.53 MB default) prefers WebGPU and falls back to WebGL2 (`Backends::GL`), renders 5,000 nodes at 1.12 ms/frame (~895 FPS) in Chromium WebGPU, renders ellipses as SDF circles (`radii = min(w,h)/2`), skips 2D rects behind active `transform3d` nodes, and renders ASCII text runs via `bitmap_font.rs` + `GpuGlyphAtlas`.
 - A text that must wrap as in Play fills its holder (`fill: true` on the anatomy text; a hugging one stays on one line on the canvas); a prop aligns it with a `textAlign` node writer (Timeline Item).
 - Midas Design System (user decision, 2026-12-28): antd gives structure and props only; colours are the user's palette tokens, so a colour that differs from antd is no gap. A display's `gradientFrom`/`gradientTo` binds the two stops of a layer's gradient; a slot's `themeBy` gives its content the Semantic Dark mode (Layout header).
 - Fase 0 triage (2026-10-31): Button stroke/label/icon-slot/disabled code is done and tested; triage changed no product code.

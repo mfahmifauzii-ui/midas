@@ -3,6 +3,7 @@
 pub mod atlas;
 pub mod backend;
 pub mod bg_remove;
+pub mod bitmap_font;
 pub mod brush_v2;
 pub mod cms;
 pub mod color_hdr_sep;

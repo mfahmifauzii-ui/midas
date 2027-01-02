@@ -91,12 +91,24 @@ pub struct SceneStats {
     pub culled_count: usize,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct GpuTextRun {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub font_size: f32,
+    pub color: [f32; 4],
+    pub text: String,
+}
+
 #[derive(Debug, Default)]
 pub struct SceneBatch {
     pub rects: Vec<GpuRectInstance>,
     pub shadows: Vec<GpuShadowInstance>,
     pub clips: Vec<GpuClipRect>,
     pub gradient_stops: Vec<GpuGradientStop>,
+    pub text_runs: Vec<GpuTextRun>,
     pub stats: SceneStats,
 }
 
@@ -326,7 +338,26 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                     && raw_get(t3, "visible").and_then(raw_bool) != Some(false)
             });
 
-        if in_view && !has_active_3d && n.kind.as_deref() != Some("text") {
+        if in_view && !has_active_3d && n.kind.as_deref() == Some("text") {
+            let text_str = n.text.as_deref().unwrap_or("").to_string();
+            if !text_str.is_empty() {
+                let (_, mut fill) = top_fill_of(n, &mut batch.gradient_stops);
+                if fill[3] <= 0.0 {
+                    fill = [0.95, 0.95, 0.97, 1.0];
+                }
+                fill[3] *= op;
+                let font_size = n.font_size.unwrap_or(13.0) as f32;
+                batch.text_runs.push(GpuTextRun {
+                    x: wx,
+                    y: wy,
+                    w,
+                    h,
+                    font_size: font_size.max(6.0),
+                    color: fill,
+                    text: text_str,
+                });
+            }
+        } else if in_view && !has_active_3d && n.kind.as_deref() != Some("text") {
             push_shadows(n, bounds, radii, op, &mut batch.shadows);
             let (paint_kind, fill) = top_fill_of(n, &mut batch.gradient_stops);
             let stroke_w = n.stroke_width.unwrap_or(0.0) as f32;
