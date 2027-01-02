@@ -10638,9 +10638,18 @@ let _pageSyncGen = 0;
 const _syncedPages = new Map();
 const toolMachine = createToolMachine();
 function setStudioMode(mode) {
+    const prevMode = state.studioMode;
     state.studioMode = mode;
     document.body.dataset.studioMode = mode;
     try { toolMachine.setMode(mode); } catch { }
+    if (prevMode === 'photo' && mode !== 'photo') {
+        photoLeftTab = 'layers';
+        if (['brush', 'eraser', 'liquify', 'crop', 'marqueeRect', 'lasso', 'magicWand', 'heal', 'clone'].includes(state.tool)) {
+            state.tool = 'select';
+            $$('[data-tool]').forEach(el => el.classList.toggle('active', el.dataset.tool === 'select'));
+            updateCursor();
+        }
+    }
     $$('[data-studio-mode]').forEach(el => {
         const on = el.dataset.studioMode === mode;
         el.classList.toggle('active', on);
@@ -16709,9 +16718,51 @@ function finishText(cancel = false) {
     refreshUI();
     invalidate();
 }
-function closeMenu() { $('#context-menu').classList.add('hidden'); }
+function closeMenu() { $('#context-menu').classList.add('hidden'); $('#context-submenu')?.classList.add('hidden'); }
 let lastMenuAt = { x: 0, y: 0 };
-function showMenu(items, x, y) { lastMenuAt = { x, y }; const menu = $('#context-menu'); menu.innerHTML = items.map(item => item === '-' ? '<div class="menu-divider"></div>' : item.header ? `<div class="menu-header">${esc(item.header)}</div>` : `<button class="menu-item ${item.icon ? 'has-icon' : ''}" data-menu-action="${esc(item.action)}" ${item.disabled ? 'disabled' : ''}>${item.icon ? `<span class="menu-icon">${MENU_ICONS[item.icon] || ''}</span>` : ''}<span class="menu-label">${esc(item.label)}</span><span class="shortcut">${esc(item.key || '')}</span></button>`).join(''); menu.classList.remove('hidden'); menu.style.left = Math.min(x, window.innerWidth - menu.offsetWidth - 10) + 'px'; menu.style.top = Math.min(y, window.innerHeight - menu.offsetHeight - 10) + 'px'; }
+function renderMenuItemsHtml(items, prefix = '') {
+    return items.map((item, idx) => item === '-'
+        ? '<div class="menu-divider"></div>'
+        : item.header
+            ? `<div class="menu-header">${esc(item.header)}</div>`
+            : item.sub
+                ? `<button class="menu-item has-sub" data-menu-sub="${prefix}${idx}"><span class="menu-label">${esc(item.label)}</span><span class="shortcut">›</span></button>`
+                : `<button class="menu-item ${item.icon ? 'has-icon' : ''}" data-menu-action="${esc(item.action)}" ${item.disabled ? 'disabled' : ''}>${item.icon ? `<span class="menu-icon">${MENU_ICONS[item.icon] || ''}</span>` : ''}<span class="menu-label">${esc(item.label)}</span><span class="shortcut">${esc(item.key || '')}</span></button>`).join('');
+}
+function showMenu(items, x, y) {
+    lastMenuAt = { x, y };
+    const menu = $('#context-menu');
+    let sub = $('#context-submenu');
+    if (!sub) {
+        sub = document.createElement('div');
+        sub.id = 'context-submenu';
+        sub.className = 'context-menu hidden';
+        document.body.appendChild(sub);
+    }
+    sub.classList.add('hidden');
+    menu.innerHTML = renderMenuItemsHtml(items);
+    menu.classList.remove('hidden');
+    menu.style.left = Math.min(x, window.innerWidth - menu.offsetWidth - 10) + 'px';
+    menu.style.top = Math.min(y, window.innerHeight - menu.offsetHeight - 10) + 'px';
+    const openSub = (btn) => {
+        const idx = Number(btn.dataset.menuSub);
+        const child = items[idx]?.sub;
+        if (!child) { sub.classList.add('hidden'); return; }
+        sub.innerHTML = renderMenuItemsHtml(child);
+        sub.classList.remove('hidden');
+        const r = btn.getBoundingClientRect();
+        const sx = r.right + 4 + sub.offsetWidth > window.innerWidth - 10 ? r.left - sub.offsetWidth - 4 : r.right + 4;
+        sub.style.left = Math.max(8, sx) + 'px';
+        sub.style.top = Math.min(r.top - 4, window.innerHeight - sub.offsetHeight - 10) + 'px';
+    };
+    menu.querySelectorAll('[data-menu-sub]').forEach(btn => {
+        btn.onmouseenter = () => openSub(btn);
+        btn.onclick = (ev) => { ev.stopPropagation(); openSub(btn); };
+    });
+    menu.querySelectorAll('[data-menu-action]').forEach(btn => {
+        btn.onmouseenter = () => sub.classList.add('hidden');
+    });
+}
 // A layer inside an instance (not the instance's own root).
 function insideInstance(n) { return !!n && doc.ancestors(n).some(a => a.isInstance); }
 // Copy what an instance overrides back into its main component, then clear the overrides.
@@ -25714,7 +25765,95 @@ $('#assets-panel').addEventListener('click', e => {
     if (c && !e.detail)
         instantiate(c.dataset.component);
 });
-$('#main-menu').onclick = (e) => (desktop ? openAppMenu(e.currentTarget, desktopMenuGroups({ actions: { newFile, openFile: openDocumentPicker, saveFile, startPlay, exportFile: openExport }, desktop })) : showMenu([{ header: 'Midas — make room for ideas' }, { label: 'Back to all files', action: 'goHome' }, { label: 'New document', action: 'newFile', key: '⌘N' }, { label: 'Open document…', action: 'openFile', key: '⌘O' }, { label: 'Save portable document', action: 'saveFile', key: '⌘S' }, '-', { label: 'Undo', action: 'undo', key: '⌘Z', disabled: !history.undoCount() }, { label: 'Redo', action: 'redo', key: '⇧⌘Z', disabled: !history.redoCount() }, '-', { label: 'Place image…', action: 'placeImage', key: '⇧⌘K' }, { label: 'Add page', action: 'addPage' }, '-', { label: 'Toggle light / dark', action: 'theme' }, { label: (options.grid ? 'Hide' : 'Show') + ' dot grid', action: 'grid' }, { label: (options.rulers ? 'Hide' : 'Show') + ' rulers', action: 'rulers' }, { label: 'Editor settings', action: 'settings' }, { label: 'Keyboard shortcuts', action: 'help', key: '?' }], 9, 46));
+Object.assign(actions, {
+    modePhoto: () => setStudioMode('photo'),
+    modeDevelop: () => setStudioMode('develop'),
+    modeDesign: () => setStudioMode('design'),
+    modeCode: () => setStudioMode('code'),
+    toolText: () => setTool('text'),
+    openExport: () => openExport(),
+    whatsNew: () => toast('Midas — pure Rust wgpu renderer preview ready (?renderer=wgpu)'),
+    zoomToSelection: () => selected().length ? fit([...state.selection]) : fit(),
+    zoomToFit: () => fit(),
+    deselectAll: () => select([]),
+});
+$('#main-menu').onclick = (e) => (desktop ? openAppMenu(e.currentTarget, desktopMenuGroups({ actions: { newFile, openFile: openDocumentPicker, saveFile, startPlay, exportFile: openExport }, desktop })) : showMenu([
+    { label: 'Back to files', action: 'goHome' },
+    { label: 'Actions…', action: 'commandPalette', key: '⌘K' },
+    '-',
+    { label: 'File', sub: [
+        { label: 'New document', action: 'newFile', key: '⌘N' },
+        { label: 'Open document…', action: 'openFile', key: '⌘O' },
+        { label: 'Save portable document', action: 'saveFile', key: '⌘S' },
+        { label: 'Export…', action: 'openExport', key: '⇧⌘E' },
+        '-',
+        { label: 'Place image…', action: 'placeImage', key: '⇧⌘K' },
+        { label: 'Add page', action: 'addPage' },
+    ] },
+    { label: 'Edit', sub: [
+        { label: 'Undo', action: 'undo', key: '⌘Z', disabled: !history.undoCount() },
+        { label: 'Redo', action: 'redo', key: '⇧⌘Z', disabled: !history.redoCount() },
+        '-',
+        { label: 'Copy', action: 'copy', key: '⌘C' },
+        { label: 'Paste', action: 'paste', key: '⌘V' },
+        { label: 'Copy Style', action: 'copyStyle', key: '⌥⌘C' },
+        { label: 'Duplicate', action: 'duplicate', key: '⌘D' },
+        { label: 'Delete', action: 'remove', key: '⌫' },
+    ] },
+    { label: 'Select', sub: [
+        { label: 'Select all', action: 'selectAll', key: '⌘A' },
+        { label: 'Deselect all', action: 'deselectAll', key: 'Esc' },
+    ] },
+    { label: 'Image', sub: [
+        { label: 'Place image…', action: 'placeImage', key: '⇧⌘K' },
+        '-',
+        { label: 'Photo mode', action: 'modePhoto' },
+        { label: 'Develop mode', action: 'modeDevelop' },
+    ] },
+    { label: 'Layer', sub: [
+        { label: 'Group selection', action: 'group', key: '⌘G' },
+        { label: 'Ungroup', action: 'ungroup', key: '⇧⌘G' },
+        '-',
+        { label: 'Bring to front', action: 'bringFront', key: ']' },
+        { label: 'Send to back', action: 'sendBack', key: '[' },
+        '-',
+        { label: 'Show / Hide', action: 'toggleVisibility', key: '⇧⌘H' },
+        { label: 'Lock / Unlock', action: 'toggleLock', key: '⇧⌘L' },
+    ] },
+    { label: 'Type', sub: [
+        { label: 'Text tool', action: 'toolText', key: 'T' },
+    ] },
+    { label: 'Object', sub: [
+        { label: 'Frame selection', action: 'frameSelection', key: '⌥⌘G' },
+        '-',
+        { label: 'Union', action: 'booleanUnion' },
+        { label: 'Subtract', action: 'booleanSubtract' },
+        { label: 'Intersect', action: 'booleanIntersect' },
+        { label: 'Exclude', action: 'booleanExclude' },
+        { label: 'Flatten', action: 'flatten' },
+    ] },
+    { label: 'Filter', sub: [
+        { label: 'Photo mode', action: 'modePhoto' },
+        { label: 'Develop mode', action: 'modeDevelop' },
+    ] },
+    { label: 'View', sub: [
+        { label: 'Toggle light / dark', action: 'theme' },
+        { label: (options.grid ? 'Hide' : 'Show') + ' dot grid', action: 'grid' },
+        { label: (options.rulers ? 'Hide' : 'Show') + ' rulers', action: 'rulers' },
+        '-',
+        { label: 'Zoom to fit', action: 'zoomToFit', key: '⇧1' },
+        { label: 'Zoom to selection', action: 'zoomToSelection', key: '⇧2' },
+    ] },
+    '-',
+    { label: 'Agents', sub: [
+        { label: 'Actions…', action: 'commandPalette', key: '⌘K' },
+    ] },
+    { label: 'Preferences', sub: [
+        { label: 'Editor settings', action: 'settings' },
+    ] },
+    { label: 'Keyboard shortcuts', action: 'help', key: '⌃⇧?' },
+    { label: "What's new", action: 'whatsNew' },
+], 9, 46));
 $('#file-name').onclick = renameFile;
 $('#left-heading-menu').onclick = e => { e.stopPropagation(); openDocMenu(e.currentTarget); };
 $('#collapse-layers')?.addEventListener('click', () => { state.expanded.clear(); renderLayers(); });
@@ -27629,8 +27768,11 @@ function syncPhotoLeftPanel(isPhoto = state.studioMode === 'photo') {
     if (!tabsEl || !panelEl || !treeEl) return;
     tabsEl.classList.toggle('hidden', !isPhoto);
     if (!isPhoto) {
+        photoLeftTab = 'layers';
         panelEl.classList.add('hidden');
+        panelEl.innerHTML = '';
         treeEl.classList.remove('hidden');
+        renderLayers();
         return;
     }
     tabsEl.innerHTML = renderPhotoLeftSubtabsHtml(photoLeftTab);
