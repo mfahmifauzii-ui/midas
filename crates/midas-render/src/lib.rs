@@ -17,6 +17,8 @@ pub mod shaders;
 pub mod text;
 pub mod tiles;
 pub mod wgpu_backend;
+#[cfg(feature = "wgpu-core")]
+pub mod wgpu_renderer;
 
 pub use atlas::{AtlasRegion, GlyphAtlas, GlyphKey};
 pub use backend::{BackendKind, select_backend};
@@ -30,3 +32,5 @@ pub use scene::{
 pub use shaders::{GLYPH_SHADER_WGSL, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL};
 pub use text::{ShapedGlyph, ShapedLine, ShapedText, TextStyle, shape_text};
 pub use wgpu_backend::{PipelineKind, WgpuDrawCall, WgpuFramePlan, build_wgpu_frame_plan};
+#[cfg(feature = "wgpu-core")]
+pub use wgpu_renderer::{GpuCameraUniform, GpuGlyphInstance, WgpuContext, WgpuPipelines, WgpuRenderer};

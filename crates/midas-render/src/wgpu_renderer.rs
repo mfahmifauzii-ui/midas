@@ -1,0 +1,509 @@
+//! Real `wgpu` renderer implementation for `midas-render` (Tahap 1).
+//! Compiles the WGSL `shadow`, `rect`, and `glyph` pipelines directly and executes
+//! `WgpuFramePlan` buffers without copying. Behind `wgpu-core` (and `wgpu-native`
+//! for blocking adapter initialization + headless readback).
+
+use std::mem::size_of;
+
+use bytemuck::{Pod, Zeroable};
+use wgpu::util::DeviceExt;
+
+use crate::scene::{Camera, GpuRectInstance, GpuShadowInstance, SceneBatch};
+use crate::shaders::{GLYPH_SHADER_WGSL, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL};
+use crate::wgpu_backend::{PipelineKind, WgpuFramePlan};
+
+/// 32-byte aligned camera uniform matching the WGSL `Camera` struct in `shaders.rs`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable)]
+pub struct GpuCameraUniform {
+    pub viewport: [f32; 2],
+    pub pan: [f32; 2],
+    pub zoom: f32,
+    pub _pad: f32,
+    pub _pad2: [f32; 2],
+}
+
+impl From<Camera> for GpuCameraUniform {
+    fn from(cam: Camera) -> Self {
+        Self {
+            viewport: [cam.viewport_w.max(1.0), cam.viewport_h.max(1.0)],
+            pan: [cam.x, cam.y],
+            zoom: cam.zoom.max(1e-4),
+            _pad: 0.0,
+            _pad2: [0.0, 0.0],
+        }
+    }
+}
+
+/// Instanced glyph quad layout matching `GLYPH_SHADER_WGSL`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable, PartialEq)]
+pub struct GpuGlyphInstance {
+    pub bounds: [f32; 4],
+    pub uv_rect: [f32; 4],
+    pub color: [f32; 4],
+}
+
+pub struct WgpuContext {
+    pub instance: wgpu::Instance,
+    pub adapter: wgpu::Adapter,
+    pub device: wgpu::Device,
+    pub queue: wgpu::Queue,
+}
+
+impl WgpuContext {
+    pub fn from_parts(
+        instance: wgpu::Instance,
+        adapter: wgpu::Adapter,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+    ) -> Self {
+        Self { instance, adapter, device, queue }
+    }
+
+    pub async fn request_headless() -> Result<Self, String> {
+        let instance = wgpu::Instance::default();
+        let adapter = instance
+            .request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::HighPerformance,
+                force_fallback_adapter: false,
+                compatible_surface: None,
+                apply_limit_buckets: false,
+            })
+            .await
+            .map_err(|e| format!("wgpu request_adapter failed: {e}"))?;
+
+        let (device, queue) = adapter
+            .request_device(&wgpu::DeviceDescriptor {
+                label: Some("midas-render-device"),
+                ..Default::default()
+            })
+            .await
+            .map_err(|e| format!("wgpu request_device failed: {e}"))?;
+
+        Ok(Self { instance, adapter, device, queue })
+    }
+
+    #[cfg(feature = "wgpu-native")]
+    pub fn new_headless() -> Result<Self, String> {
+        pollster::block_on(Self::request_headless())
+    }
+}
+
+pub struct WgpuPipelines {
+    pub target_format: wgpu::TextureFormat,
+    pub camera_bgl: wgpu::BindGroupLayout,
+    pub glyph_bgl: wgpu::BindGroupLayout,
+    pub shadow_pipeline: wgpu::RenderPipeline,
+    pub rect_pipeline: wgpu::RenderPipeline,
+    pub glyph_pipeline: wgpu::RenderPipeline,
+}
+
+impl WgpuPipelines {
+    pub fn new(device: &wgpu::Device, target_format: wgpu::TextureFormat) -> Self {
+        let camera_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("midas-camera-bgl"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::VERTEX,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            }],
+        });
+
+        let glyph_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("midas-glyph-bgl"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+        });
+
+        let scene_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("midas-scene-layout"),
+            bind_group_layouts: &[Some(&camera_bgl)],
+            immediate_size: 0,
+        });
+
+        let glyph_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("midas-glyph-layout"),
+            bind_group_layouts: &[Some(&camera_bgl), Some(&glyph_bgl)],
+            immediate_size: 0,
+        });
+
+        let shadow_attrs = wgpu::vertex_attr_array![
+            0 => Float32x4,
+            1 => Float32x4,
+            2 => Float32x4,
+            3 => Float32x4
+        ];
+        let shadow_pipeline = build_instanced_pipeline(
+            device,
+            "midas-shadow-pipeline",
+            SHADOW_SHADER_WGSL,
+            &scene_layout,
+            target_format,
+            size_of::<GpuShadowInstance>() as u64,
+            &shadow_attrs,
+        );
+
+        let rect_attrs = wgpu::vertex_attr_array![
+            0 => Float32x4,
+            1 => Float32x4,
+            2 => Float32x4,
+            3 => Float32x4,
+            4 => Float32x4
+        ];
+        let rect_pipeline = build_instanced_pipeline(
+            device,
+            "midas-rect-pipeline",
+            RECT_SHADER_WGSL,
+            &scene_layout,
+            target_format,
+            size_of::<GpuRectInstance>() as u64,
+            &rect_attrs,
+        );
+
+        let glyph_attrs = wgpu::vertex_attr_array![
+            0 => Float32x4,
+            1 => Float32x4,
+            2 => Float32x4
+        ];
+        let glyph_pipeline = build_instanced_pipeline(
+            device,
+            "midas-glyph-pipeline",
+            GLYPH_SHADER_WGSL,
+            &glyph_layout,
+            target_format,
+            size_of::<GpuGlyphInstance>() as u64,
+            &glyph_attrs,
+        );
+
+        Self {
+            target_format,
+            camera_bgl,
+            glyph_bgl,
+            shadow_pipeline,
+            rect_pipeline,
+            glyph_pipeline,
+        }
+    }
+}
+
+fn build_instanced_pipeline(
+    device: &wgpu::Device,
+    label: &str,
+    wgsl: &str,
+    layout: &wgpu::PipelineLayout,
+    target_format: wgpu::TextureFormat,
+    array_stride: u64,
+    attributes: &[wgpu::VertexAttribute],
+) -> wgpu::RenderPipeline {
+    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(label),
+        source: wgpu::ShaderSource::Wgsl(wgsl.into()),
+    });
+
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some(label),
+        layout: Some(layout),
+        vertex: wgpu::VertexState {
+            module: &shader,
+            entry_point: Some("vs_main"),
+            buffers: &[Some(wgpu::VertexBufferLayout {
+                array_stride,
+                step_mode: wgpu::VertexStepMode::Instance,
+                attributes,
+            })],
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+        },
+        fragment: Some(wgpu::FragmentState {
+            module: &shader,
+            entry_point: Some("fs_main"),
+            targets: &[Some(wgpu::ColorTargetState {
+                format: target_format,
+                blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                write_mask: wgpu::ColorWrites::ALL,
+            })],
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+        }),
+        primitive: wgpu::PrimitiveState {
+            topology: wgpu::PrimitiveTopology::TriangleList,
+            ..Default::default()
+        },
+        depth_stencil: None,
+        multisample: wgpu::MultisampleState::default(),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+pub struct WgpuRenderer {
+    pub ctx: WgpuContext,
+    pub pipelines: WgpuPipelines,
+    camera_buffer: wgpu::Buffer,
+    camera_bg: wgpu::BindGroup,
+}
+
+impl WgpuRenderer {
+    pub fn new(ctx: WgpuContext, target_format: wgpu::TextureFormat) -> Self {
+        let pipelines = WgpuPipelines::new(&ctx.device, target_format);
+        let initial = GpuCameraUniform::from(Camera::default());
+        let camera_buffer = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("midas-camera-uniform"),
+            contents: bytemuck::bytes_of(&initial),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+        let camera_bg = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("midas-camera-bg"),
+            layout: &pipelines.camera_bgl,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: camera_buffer.as_entire_binding(),
+            }],
+        });
+
+        Self { ctx, pipelines, camera_buffer, camera_bg }
+    }
+
+    pub fn render_plan_to_view(
+        &self,
+        plan: &WgpuFramePlan,
+        batch: &SceneBatch,
+        camera: Camera,
+        target_view: &wgpu::TextureView,
+        clear_color: wgpu::Color,
+    ) {
+        let cam_uniform = GpuCameraUniform::from(camera);
+        self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+
+        let shadow_buf = if !batch.shadows.is_empty() {
+            Some(self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("midas-shadow-instances"),
+                contents: WgpuFramePlan::shadow_bytes(batch),
+                usage: wgpu::BufferUsages::VERTEX,
+            }))
+        } else {
+            None
+        };
+
+        let rect_buf = if !batch.rects.is_empty() {
+            Some(self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("midas-rect-instances"),
+                contents: WgpuFramePlan::rect_bytes(batch),
+                usage: wgpu::BufferUsages::VERTEX,
+            }))
+        } else {
+            None
+        };
+
+        let mut encoder = self.ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("midas-frame-encoder"),
+        });
+
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("midas-scene-pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: target_view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(clear_color),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                occlusion_query_set: None,
+                timestamp_writes: None,
+                multiview_mask: None,
+            });
+
+            pass.set_bind_group(0, &self.camera_bg, &[]);
+
+            for draw in &plan.draws {
+                if draw.instance_count == 0 {
+                    continue;
+                }
+                match draw.pipeline {
+                    PipelineKind::Shadow => {
+                        if let Some(buf) = &shadow_buf {
+                            pass.set_pipeline(&self.pipelines.shadow_pipeline);
+                            pass.set_vertex_buffer(0, buf.slice(..));
+                            pass.draw(0..draw.vertex_count, 0..draw.instance_count);
+                        }
+                    }
+                    PipelineKind::Rect => {
+                        if let Some(buf) = &rect_buf {
+                            pass.set_pipeline(&self.pipelines.rect_pipeline);
+                            pass.set_vertex_buffer(0, buf.slice(..));
+                            pass.draw(0..draw.vertex_count, 0..draw.instance_count);
+                        }
+                    }
+                    PipelineKind::Glyph => {
+                        // Connected to the GPU glyph atlas in Tahap 3.
+                    }
+                }
+            }
+        }
+
+        self.ctx.queue.submit(Some(encoder.finish()));
+    }
+
+    #[cfg(feature = "wgpu-native")]
+    pub fn render_offscreen_rgba(
+        &self,
+        plan: &WgpuFramePlan,
+        batch: &SceneBatch,
+        camera: Camera,
+        width: u32,
+        height: u32,
+        clear_color: wgpu::Color,
+    ) -> Result<Vec<u8>, String> {
+        let texture = self.ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("midas-offscreen-target"),
+            size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: self.pipelines.target_format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        self.render_plan_to_view(plan, batch, camera, &view, clear_color);
+
+        let bytes_per_pixel = 4u32;
+        let unpadded_row = width * bytes_per_pixel;
+        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+        let padded_row = unpadded_row.div_ceil(align) * align;
+
+        let readback = self.ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("midas-offscreen-readback"),
+            size: (padded_row * height) as u64,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+
+        let mut encoder = self.ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("midas-readback-encoder"),
+        });
+        encoder.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &readback,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded_row),
+                    rows_per_image: Some(height),
+                },
+            },
+            wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+        );
+        self.ctx.queue.submit(Some(encoder.finish()));
+
+        let slice = readback.slice(..);
+        let (tx, rx) = std::sync::mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |res| {
+            let _ = tx.send(res);
+        });
+        self.ctx
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map_err(|e| format!("wgpu device poll failed: {e}"))?;
+        rx.recv()
+            .map_err(|e| format!("wgpu readback channel failed: {e}"))?
+            .map_err(|e| format!("wgpu map_async failed: {e}"))?;
+
+        let data = slice
+            .get_mapped_range()
+            .map_err(|e| format!("wgpu get_mapped_range failed: {e}"))?;
+        let mut out = Vec::with_capacity((unpadded_row * height) as usize);
+        for row in 0..height {
+            let start = (row * padded_row) as usize;
+            let end = start + unpadded_row as usize;
+            out.extend_from_slice(&data[start..end]);
+        }
+        drop(data);
+        readback.unmap();
+        Ok(out)
+    }
+}
+
+#[cfg(all(test, feature = "wgpu-native"))]
+mod tests {
+    use super::*;
+    use crate::scene::{Camera, build_scene};
+    use crate::wgpu_backend::build_wgpu_frame_plan;
+    use midas_core::document::Document;
+
+    #[test]
+    fn compiles_all_pipelines_and_renders_headless() {
+        let Ok(ctx) = WgpuContext::new_headless() else {
+            eprintln!("skipping wgpu headless test: no GPU adapter available");
+            return;
+        };
+
+        let renderer = WgpuRenderer::new(ctx, wgpu::TextureFormat::Rgba8Unorm);
+
+        let doc = Document::load(
+            r##"{
+                "pages": [{
+                    "id": "p1",
+                    "nodes": [{
+                        "id": "r1",
+                        "type": "rect",
+                        "name": "BlueBox",
+                        "x": 16, "y": 16, "w": 32, "h": 32,
+                        "fills": [{"type": "solid", "color": "#ff0000"}],
+                        "effects": [{"type": "drop", "x": 0, "y": 4, "blur": 8, "color": "#000000", "opacity": 0.4}]
+                    }]
+                }]
+            }"##,
+        )
+        .unwrap();
+
+        let camera = Camera { x: 0.0, y: 0.0, zoom: 1.0, viewport_w: 64.0, viewport_h: 64.0 };
+        let batch = build_scene(&doc, "p1", camera);
+        let plan = build_wgpu_frame_plan(&batch);
+
+        let rgba = renderer
+            .render_offscreen_rgba(&plan, &batch, camera, 64, 64, wgpu::Color::TRANSPARENT)
+            .expect("headless render failed");
+
+        assert_eq!(rgba.len(), 64 * 64 * 4);
+
+        // Center of the red rect (32, 32) should be opaque red.
+        let center_idx = ((32 * 64 + 32) * 4) as usize;
+        assert!(rgba[center_idx] > 200, "expected red channel > 200, got {}", rgba[center_idx]);
+        assert!(rgba[center_idx + 1] < 20, "expected green channel < 20, got {}", rgba[center_idx + 1]);
+        assert!(rgba[center_idx + 2] < 20, "expected blue channel < 20, got {}", rgba[center_idx + 2]);
+        assert!(rgba[center_idx + 3] > 200, "expected alpha > 200, got {}", rgba[center_idx + 3]);
+
+        // Top-left corner (0, 0) outside shadow+rect should remain transparent.
+        assert_eq!(&rgba[0..4], &[0, 0, 0, 0]);
+    }
+}

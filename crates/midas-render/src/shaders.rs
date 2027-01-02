@@ -7,6 +7,7 @@ struct Camera {
     pan: vec2<f32>,
     zoom: f32,
     _pad: f32,
+    _pad2: vec2<f32>,
 };
 
 @group(0) @binding(0) var<uniform> cam: Camera;
@@ -87,6 +88,16 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
 /// Instanced SDF drop/inner shadow shader.
 pub const SHADOW_SHADER_WGSL: &str = r#"
+struct Camera {
+    viewport: vec2<f32>,
+    pan: vec2<f32>,
+    zoom: f32,
+    _pad: f32,
+    _pad2: vec2<f32>,
+};
+
+@group(0) @binding(0) var<uniform> cam: Camera;
+
 struct ShadowInstance {
     @location(0) bounds: vec4<f32>,
     @location(1) radii: vec4<f32>,
@@ -94,23 +105,111 @@ struct ShadowInstance {
     @location(3) params: vec4<f32>, // blur, spread, inset(0/1), opacity
 };
 
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) local: vec2<f32>,
+    @location(1) size: vec2<f32>,
+    @location(2) radii: vec4<f32>,
+    @location(3) color: vec4<f32>,
+    @location(4) params: vec4<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32, inst: ShadowInstance) -> VsOut {
+    let corners = array<vec2<f32>, 6>(
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0),
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
+    );
+    let blur = max(inst.params.x, 0.0);
+    let spread = inst.params.y;
+    let pad = blur * 2.0 + max(spread, 0.0) + 2.0;
+    let uv = corners[vid];
+    let size = inst.bounds.zw;
+    let local = uv * (size + vec2<f32>(pad * 2.0)) - vec2<f32>(pad);
+    let world = inst.bounds.xy + local;
+    let screen = (world - cam.pan) * cam.zoom;
+    let ndc = vec2<f32>(
+        (screen.x / cam.viewport.x) * 2.0 - 1.0,
+        1.0 - (screen.y / cam.viewport.y) * 2.0,
+    );
+    var out: VsOut;
+    out.pos = vec4<f32>(ndc, 0.0, 1.0);
+    out.local = local;
+    out.size = size;
+    out.radii = inst.radii;
+    out.color = inst.color;
+    out.params = inst.params;
+    return out;
+}
+
+fn sdf_rounded_box(p: vec2<f32>, b: vec2<f32>, r: vec4<f32>) -> f32 {
+    let rx = select(r.xy, r.wz, p.y > 0.0);
+    let radius = select(rx.x, rx.y, p.x > 0.0);
+    let q = abs(p) - b + vec2<f32>(radius);
+    return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0))) - radius;
+}
+
 @fragment
-fn fs_shadow_approx(@location(0) dist: f32, @location(1) color: vec4<f32>, @location(2) blur: f32) -> @location(0) vec4<f32> {
-    let sigma = max(blur * 0.5, 0.5);
-    let a = clamp(0.5 - dist / (sigma * 2.0), 0.0, 1.0) * color.a;
-    return vec4<f32>(color.rgb * a, a);
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let half = in.size * 0.5;
+    let spread = in.params.y;
+    let dist = sdf_rounded_box(in.local - half, half + vec2<f32>(spread), in.radii);
+    let sigma = max(in.params.x * 0.5, 0.5);
+    let a = clamp(0.5 - dist / (sigma * 2.0), 0.0, 1.0) * in.color.a * in.params.w;
+    return vec4<f32>(in.color.rgb * a, a);
 }
 "#;
 
 /// Dynamic glyph atlas textured quad shader (premultiplied alpha).
 pub const GLYPH_SHADER_WGSL: &str = r#"
-@group(0) @binding(0) var glyph_tex: texture_2d<f32>;
-@group(0) @binding(1) var glyph_samp: sampler;
+struct Camera {
+    viewport: vec2<f32>,
+    pan: vec2<f32>,
+    zoom: f32,
+    _pad: f32,
+    _pad2: vec2<f32>,
+};
+
+@group(0) @binding(0) var<uniform> cam: Camera;
+@group(1) @binding(0) var glyph_tex: texture_2d<f32>;
+@group(1) @binding(1) var glyph_samp: sampler;
+
+struct GlyphInstance {
+    @location(0) bounds: vec4<f32>,   // x, y, w, h in world space
+    @location(1) uv_rect: vec4<f32>,  // u0, v0, u1, v1 in atlas space
+    @location(2) color: vec4<f32>,    // r, g, b, a (straight)
+};
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+    @location(1) color: vec4<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32, inst: GlyphInstance) -> VsOut {
+    let corners = array<vec2<f32>, 6>(
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0),
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
+    );
+    let corner = corners[vid];
+    let world = inst.bounds.xy + corner * inst.bounds.zw;
+    let screen = (world - cam.pan) * cam.zoom;
+    let ndc = vec2<f32>(
+        (screen.x / cam.viewport.x) * 2.0 - 1.0,
+        1.0 - (screen.y / cam.viewport.y) * 2.0,
+    );
+    var out: VsOut;
+    out.pos = vec4<f32>(ndc, 0.0, 1.0);
+    out.uv = mix(inst.uv_rect.xy, inst.uv_rect.zw, corner);
+    out.color = inst.color;
+    return out;
+}
 
 @fragment
-fn fs_glyph(@location(0) uv: vec2<f32>, @location(1) color: vec4<f32>) -> @location(0) vec4<f32> {
-    let mask = textureSample(glyph_tex, glyph_samp, uv).r;
-    let a = mask * color.a;
-    return vec4<f32>(color.rgb * a, a);
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let mask = textureSample(glyph_tex, glyph_samp, in.uv).r;
+    let a = mask * in.color.a;
+    return vec4<f32>(in.color.rgb * a, a);
 }
 "#;
