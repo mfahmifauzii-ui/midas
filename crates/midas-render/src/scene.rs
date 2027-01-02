@@ -420,13 +420,13 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 }
                 fill[3] *= op;
                 let font_size = (n.font_size.unwrap_or(13.0) as f32).max(6.0);
-                let line_height = match n.other("lineHeight").and_then(raw_num) {
+                let line_height = match n.line_height {
                     Some(v) if v > 0.0 && v <= 4.0 => (v as f32) * font_size,
                     Some(v) if v > 4.0 => v as f32,
                     _ => font_size * 1.4,
                 };
-                let letter_spacing = n.other("letterSpacing").and_then(raw_num).unwrap_or(0.0) as f32;
-                let font_weight = n.other("fontWeight").and_then(raw_num).unwrap_or(400.0) as u16;
+                let letter_spacing = n.letter_spacing.unwrap_or(0.0) as f32;
+                let font_weight = n.font_weight.unwrap_or(400.0) as u16;
                 let text_align = match n.text_align.as_deref() {
                     Some("center") => 1,
                     Some("right") => 2,
@@ -437,12 +437,12 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                     Some("bottom") => 2,
                     _ => 0,
                 };
-                let text_decoration = match n.other("textDecoration").and_then(raw_str) {
+                let text_decoration = match n.text_decoration.as_deref() {
                     Some("underline") => 1,
                     Some("line-through") | Some("strikethrough") => 2,
                     _ => 0,
                 };
-                let truncate = n.other("textTruncate").and_then(raw_bool).unwrap_or(false);
+                let truncate = n.text_truncate.unwrap_or(false);
                 let idx = batch.text_runs.len();
                 batch.text_runs.push(GpuTextRun {
                     x: wx,
@@ -463,11 +463,11 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 batch.commands.push(DrawCmd::Text { index: idx });
             }
         } else if in_view && !has_active_3d && n.kind.as_deref() == Some("path") {
-            let path_w = n.other("pathW").and_then(raw_num).unwrap_or(0.0) as f32;
-            let path_h = n.other("pathH").and_then(raw_num).unwrap_or(0.0) as f32;
+            let path_w = n.path_w.unwrap_or(0.0) as f32;
+            let path_h = n.path_h.unwrap_or(0.0) as f32;
             let sx = if path_w > 0.0 && w > 0.0 { w / path_w } else { 1.0 };
             let sy = if path_h > 0.0 && h > 0.0 { h / path_h } else { 1.0 };
-            let closed = n.other("closed").and_then(raw_bool).unwrap_or(true);
+            let closed = n.closed.unwrap_or(true);
             let extract_pts = |raw: &[RawValue]| -> Vec<crate::path_tess::PathPoint> {
                 raw.iter()
                     .filter_map(|p| {
@@ -504,10 +504,7 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
             };
 
             let mut hole_paths = Vec::new();
-            if let Some(contours) = n.other("contours").and_then(|v| match v {
-                RawValue::Arr(a) => Some(a.as_slice()),
-                _ => None,
-            }) {
+            if let Some(contours) = n.contours.as_deref() {
                 for c in contours {
                     let c_closed = raw_get(c, "closed").and_then(raw_bool).unwrap_or(true);
                     let raw_c = raw_get(c, "points")

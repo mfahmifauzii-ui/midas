@@ -8786,7 +8786,7 @@ class Renderer {
         this.onStatus(this.backend);
         this.resize(this.width, this.height, this.dpr);
     }
-    renderRustWgpu(camera) {
+    renderRustWgpu(camera, scene = null) {
         if (!this.wgpu || !this.doc._handle || !this.doc.page?.id) return;
         const dpr = this.dpr || 1;
         const cam = {
@@ -8796,18 +8796,70 @@ class Renderer {
             viewport_w: Math.max(1, this.width * dpr),
             viewport_h: Math.max(1, this.height * dpr),
         };
-        const pageNodes = this.doc.page?.nodes;
-        if (Array.isArray(pageNodes) && typeof this.wgpu.preloadImage === 'function') {
-            for (const n of pageNodes) {
-                if (!n || n.visible === false || !Array.isArray(n.fills)) continue;
-                for (const f of n.fills) {
-                    if (f?.visible === false || f?.type !== 'image') continue;
-                    const src = f.src || f.url;
-                    if (src && !this.wgpu.hasImage(src)) {
-                        this.wgpu.preloadImage(src).then(ok => { if (ok) this.invalidate(); });
+        if (Array.isArray(scene) && scene.length > 0 && typeof this.wgpu.setSceneSnapshot === 'function') {
+            const pageId = this.doc.page.id;
+            const key = `${pageId}|${this.doc.version ?? 0}|${scene.length}`;
+            if (this._wgpuSceneKey !== key) {
+                const flat = [];
+                for (const s of scene) {
+                    const n = s?.node;
+                    const box = s?.box;
+                    if (!n || n.visible === false || !box) continue;
+                    if (Array.isArray(n.fills) && typeof this.wgpu.preloadImage === 'function') {
+                        for (const f of n.fills) {
+                            if (f?.visible === false || f?.type !== 'image') continue;
+                            const src = f.src || f.url;
+                            if (src && !this.wgpu.hasImage(src)) {
+                                this.wgpu.preloadImage(src).then(ok => { if (ok) this.invalidate(); });
+                            }
+                        }
                     }
+                    flat.push({
+                        id: n.id,
+                        type: n.type,
+                        parentId: null,
+                        x: box.x,
+                        y: box.y,
+                        w: box.w,
+                        h: box.h,
+                        rotation: n.rotation ?? 0,
+                        radius: n.radius ?? 0,
+                        radii: n.radii,
+                        opacity: s.opacity ?? n.opacity ?? 1,
+                        visible: true,
+                        clip: !!n.clip,
+                        fills: n.fills,
+                        stroke: n.stroke,
+                        strokeWidth: n.strokeWidth ?? 0,
+                        effects: n.effects,
+                        text: n.text,
+                        fontSize: n.fontSize,
+                        fontWeight: n.fontWeight,
+                        lineHeight: n.lineHeight,
+                        letterSpacing: n.letterSpacing,
+                        textAlign: n.textAlign,
+                        verticalAlign: n.verticalAlign,
+                        textDecoration: n.textDecoration,
+                        textTruncate: n.textTruncate,
+                        points: n.points,
+                        contours: n.contours,
+                        closed: n.closed,
+                        pathW: n.pathW,
+                        pathH: n.pathH,
+                        d: n.d,
+                        transform3d: n.transform3d,
+                    });
                 }
+                const snapJson = JSON.stringify({
+                    format: 'midas',
+                    version: 1,
+                    pageId,
+                    pages: [{ id: pageId, bg: this.doc.page.bg || '#18181b', nodes: flat }],
+                });
+                this.wgpu.setSceneSnapshot(snapJson, pageId);
+                this._wgpuSceneKey = key;
             }
+            if (this.wgpu.renderCached(cam)) return;
         }
         this.wgpu.render(this.doc._handle, this.doc.page.id, cam);
     }
@@ -8938,7 +8990,7 @@ class Renderer {
             }
         }
         else if (this.backend === 'Rust wgpu')
-            this.renderRustWgpu(camera);
+            this.renderRustWgpu(camera, scene);
         else if (this.backend === 'WebGL2')
             this.renderWebGL2(camera, scene);
         else

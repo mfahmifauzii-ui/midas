@@ -1036,6 +1036,7 @@ mod tests {
 #[wasm_bindgen]
 pub struct WgpuSurfaceHandle {
     inner: midas_render::WgpuSurfaceRenderer,
+    cached_doc: std::cell::RefCell<Option<(midas_core::document::Document, String)>>,
 }
 
 #[cfg(all(feature = "wgpu-web", target_arch = "wasm32"))]
@@ -1049,7 +1050,7 @@ impl WgpuSurfaceHandle {
         let inner = midas_render::WgpuSurfaceRenderer::new_from_canvas(canvas, width, height)
             .await
             .map_err(|e| JsError::new(&e))?;
-        Ok(Self { inner })
+        Ok(Self { inner, cached_doc: std::cell::RefCell::new(None) })
     }
 
     pub fn backend(&self) -> String {
@@ -1077,18 +1078,33 @@ impl WgpuSurfaceHandle {
         self.inner.resize(width, height);
     }
 
-    pub fn render_doc_page(
-        &self,
-        doc: &DocumentHandle,
-        page_id: &str,
-        camera_json: &str,
-    ) -> Result<(), JsError> {
+    /// Stores a laid-out, variable-resolved flat document snapshot for cached pan/zoom renders.
+    pub fn set_scene_snapshot(&self, doc_json: &str, page_id: &str) -> Result<(), JsError> {
+        let doc = midas_core::document::Document::load(doc_json)
+            .map_err(|e| JsError::new(&format!("snapshot: {e}")))?;
+        *self.cached_doc.borrow_mut() = Some((doc, page_id.to_string()));
+        Ok(())
+    }
+
+    /// Renders the previously uploaded snapshot with zero JSON parsing on pan/zoom frames.
+    pub fn render_cached_scene(&self, camera_json: &str) -> Result<(), JsError> {
         let cam: Camera = serde_json::from_str(camera_json)
             .map_err(|e| JsError::new(&format!("camera: {e}")))?;
-        let batch = build_scene(doc.history.document(), page_id, cam);
+        let guard = self.cached_doc.borrow();
+        let Some((doc, page_id)) = guard.as_ref() else {
+            return Ok(());
+        };
+        Self::render_doc_inner(&self.inner, doc, page_id, cam)
+    }
+
+    fn render_doc_inner(
+        inner: &midas_render::WgpuSurfaceRenderer,
+        doc: &midas_core::document::Document,
+        page_id: &str,
+        cam: Camera,
+    ) -> Result<(), JsError> {
+        let batch = build_scene(doc, page_id, cam);
         let clear = doc
-            .history
-            .document()
             .pages
             .iter()
             .flatten()
@@ -1109,13 +1125,24 @@ impl WgpuSurfaceHandle {
                 Some((r, g, b, 1.0))
             });
         if let Some((r, g, b, a)) = clear {
-            self.inner
+            inner
                 .render_scene(&batch, cam, midas_render::wgpu::Color { r, g, b, a })
                 .map_err(|e| JsError::new(&e))
         } else {
-            self.inner
+            inner
                 .render_scene_transparent(&batch, cam)
                 .map_err(|e| JsError::new(&e))
         }
+    }
+
+    pub fn render_doc_page(
+        &self,
+        doc: &DocumentHandle,
+        page_id: &str,
+        camera_json: &str,
+    ) -> Result<(), JsError> {
+        let cam: Camera = serde_json::from_str(camera_json)
+            .map_err(|e| JsError::new(&format!("camera: {e}")))?;
+        Self::render_doc_inner(&self.inner, doc.history.document(), page_id, cam)
     }
 }

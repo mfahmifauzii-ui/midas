@@ -612,6 +612,20 @@ export async function createWgpuSurfaceBridge(canvas, wasmModule) {
                 pendingImages.delete(src);
             }
         },
+        setSceneSnapshot(docJson, pageId) {
+            if (typeof handle.set_scene_snapshot === 'function') {
+                handle.set_scene_snapshot(docJson, pageId);
+                return true;
+            }
+            return false;
+        },
+        renderCached(camera) {
+            if (typeof handle.render_cached_scene === 'function') {
+                handle.render_cached_scene(JSON.stringify(camera));
+                return true;
+            }
+            return false;
+        },
         render(docHandle, pageId, camera) {
             handle.render_doc_page(docHandle, pageId, JSON.stringify(camera));
         },
