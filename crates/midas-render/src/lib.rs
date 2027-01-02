@@ -9,6 +9,7 @@ pub mod color_hdr_sep;
 pub mod color_modes;
 pub mod develop;
 pub mod develop_kernels;
+pub mod effects_graph;
 pub mod layer_styles;
 pub mod live_shaders;
 pub mod path_tess;
@@ -27,6 +28,9 @@ pub use atlas::{AtlasRegion, GlyphAtlas, GlyphKey};
 pub use atlas::GpuGlyphAtlas;
 pub use backend::{BackendKind, select_backend};
 pub use bg_remove::remove_background_local;
+pub use effects_graph::{EffectPass, plan_gaussian_blur};
+#[cfg(feature = "wgpu-core")]
+pub use effects_graph::{GpuEffectsGraph, compile_builtin_shader_pipeline};
 pub use live_shaders::{BUILTIN_SHADERS, BuiltinShader, ShaderValidation, UniformParam, validate_and_extract_uniforms};
 pub use path_tess::{
     GpuPathVertex, PathMesh, polygon_to_bez_path, tessellate_bez_path_fill,
