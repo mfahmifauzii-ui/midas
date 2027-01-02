@@ -17,6 +17,7 @@ import { opsRoutes } from './routes/ops.js';
 import { commentRoutes } from './routes/comments.js';
 import { designSystemRoutes } from './routes/design-system.js';
 import { registryRoutes } from './routes/registry.js';
+import { realtimeRoutes } from './routes/realtime.js';
 import { tokenRoutes } from './routes/tokens.js';
 import { userRoutes } from './routes/users.js';
 
@@ -59,6 +60,7 @@ export async function buildApp() {
     await app.register(registryRoutes);
     await app.register(designSystemRoutes);
     await app.register(docsRoutes);
+    await app.register(realtimeRoutes);
     // Studio (static build) on the same origin as the API: one service to host, and the session cookie just works.
     const studio = config.studioDist || fileURLToPath(new URL('../../studio/dist', import.meta.url));
     if (existsSync(studio)) {

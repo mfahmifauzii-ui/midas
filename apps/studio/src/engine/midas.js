@@ -14,6 +14,8 @@ import { KeyScope, resolveKeyScope, canRunShortcut } from './keyScope.js';
 import { DEFAULT_WORKSPACE, toggleToolkit, toggleFloatingPanels, togglePinnedTool, renderCustomizeToolbarHtml } from './workspaceLayout.js';
 import { renderPhotoHudHtml } from './photoHud.js';
 import { DEFAULT_CHANNELS, renderPhotoLeftSubtabsHtml, renderChannelsListHtml, renderHistoryListHtml, renderStatesListHtml } from './photoLeftTabs.js';
+import { ScratchTilePager } from './opfsScratch.js';
+import { isFsaaSupported, pickLinkedFolder, listMidasFiles, readMidasFile, writeMidasFile } from './fsaaLink.js';
 import { evaluateBrowserLimits, renderMemoryPillHtml } from './limitsPill.js';
 import { openFontStudioModal, openLayerStatesModal, openDocUnitsModal, openImageTraceModal } from './tahapBModals.js';
 import { HistoryDag } from './historyDag.js';
@@ -24447,6 +24449,40 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
         openHistoryDagModal({ modal, dag: state.historyDag, toast });
     }, lintAudit: () => {
         openLintAuditModal({ modal, page: doc.page, root: document });
+    }, localFolder: async () => {
+        if (!isFsaaSupported()) {
+            toast('Local .midas folder linking requires a browser with File System Access API.');
+            return;
+        }
+        try {
+            const dir = state.linkedFolder || await pickLinkedFolder();
+            state.linkedFolder = dir;
+            const files = await listMidasFiles(dir);
+            const rows = files.map(f => `<div class="photo-sub-row"><span class="photo-sub-name">${esc(f.name)}</span><button type="button" class="photo-sub-toggle" data-fsaa-open="${esc(f.name)}">Open</button></div>`).join('') || '<div class="empty-state">No .midas files found in this folder.</div>';
+            modal(`<h3 style="margin:0 0 8px">Local .midas folder</h3><div style="display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto">${rows}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="cmp-btn" data-fsaa-save="1">Save current</button><button class="cmp-btn primary" data-close-modal>Close</button></div>`);
+            $('#modal-card')?.addEventListener('click', async e => {
+                const openBtn = e.target.closest('[data-fsaa-open]');
+                if (openBtn) {
+                    const text = await readMidasFile(dir, openBtn.dataset.fsaaOpen);
+                    loadIntoEditor(JSON.parse(text));
+                    closeModal();
+                    toast(`Opened ${openBtn.dataset.fsaaOpen}`);
+                    return;
+                }
+                if (e.target.closest('[data-fsaa-save]')) {
+                    const name = `${String(doc.data.name || 'untitled').replace(/[^a-zA-Z0-9._-]/g, '_')}.midas`;
+                    await writeMidasFile(dir, name, JSON.stringify(doc.data));
+                    toast(`Saved ${name} to linked folder.`);
+                }
+            });
+        } catch (err) {
+            if (err?.name !== 'AbortError') toast(`Folder link error: ${err?.message || err}`);
+        }
+    }, scratchStats: async () => {
+        state.scratchPager ||= new ScratchTilePager();
+        await state.scratchPager.init();
+        const s = state.scratchPager.stats();
+        modal(`<h3 style="margin:0 0 8px">OPFS Scratch Pager</h3><div class="small-label">OPFS: <b>${s.hasOpfs ? 'Active' : 'RAM fallback'}</b> · RAM tiles: <b>${s.ramTiles}</b> · Spilled: <b>${s.spilledTiles}</b></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="cmp-btn primary" data-close-modal>Close</button></div>`);
     }, resetStarter: () => { transaction('Restore example file', () => { Object.assign(doc.data, makeStarter()); doc.refresh(); state.selection.clear(); renderer.atlas?.reset(); fit(); }); } };
 const commands = [
     ['Open variables', 'variables', 'tokens theme modes'],
@@ -24454,6 +24490,8 @@ const commands = [
     ['Remove auto layout (Alt+Shift+A)', 'removeAutoLayout', 'freeform'],
     ['New document', 'newFile', 'create blank'],
     ['Open .midas document', 'openFile', 'load import'],
+    ['Link local .midas folder', 'localFolder', 'fsaa local disk folder'],
+    ['OPFS scratch pager stats', 'scratchStats', 'opfs memory tiles cache'],
     ['Save portable document', 'saveFile', 'download backup midas'],
     ['Undo', 'undo', 'revert back'],
     ['Redo', 'redo', 'forward'],
@@ -26815,12 +26853,9 @@ document.addEventListener('keydown', e => {
 function openCustomizeToolbarModal() {
     const ws = state.workspace || DEFAULT_WORKSPACE;
     const html = renderCustomizeToolbarHtml(ws);
-    if (typeof showModal !== 'function') {
-        toast('Customize Toolbar ready.');
-        return;
-    }
-    const el = showModal('Customize Toolbar', html, [{ label: 'Done', primary: true }]);
-    el?.addEventListener('change', e => {
+    modal(`<h3 style="margin:0 0 8px">Customize Toolbar</h3>${html}<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="cmp-btn primary" data-close-modal>Done</button></div>`);
+    const card = $('#modal-card') || document;
+    card.addEventListener('change', e => {
         if (e.target.matches('[data-ct-floating]')) {
             state.workspace = toggleFloatingPanels(state.workspace || DEFAULT_WORKSPACE);
             document.documentElement.dataset.panels = state.workspace.panels;
@@ -26833,7 +26868,7 @@ function openCustomizeToolbarModal() {
                 btn.classList.toggle('hidden', !pinSet.has(btn.dataset.tool));
             });
         }
-    });
+    }, { once: false });
 }
 const photoHudValues = { size: 32, opacity: 100, hardness: 80, strength: 50 };
 function syncPhotoHud() {

@@ -417,6 +417,90 @@ impl McpServer {
                     "turnId": turn.id,
                 }))
             }
+            "list_lint_rules" => {
+                let rules: Vec<Value> = crate::lint_catalog::full_rule_catalog()
+                    .iter()
+                    .map(|r| json!({ "id": r.id, "slug": r.slug, "group": r.group, "tier": r.tier }))
+                    .collect();
+                Ok(json!({ "count": rules.len(), "rules": rules }))
+            }
+            "check_apca_contrast" => {
+                let fg_arr = args.get("text_rgb").and_then(|v| v.as_array()).ok_or("missing text_rgb")?;
+                let bg_arr = args.get("bg_rgb").and_then(|v| v.as_array()).ok_or("missing bg_rgb")?;
+                if fg_arr.len() != 3 || bg_arr.len() != 3 {
+                    return Err("text_rgb and bg_rgb must have 3 elements".into());
+                }
+                let fg = [fg_arr[0].as_u64().unwrap_or(0) as u8, fg_arr[1].as_u64().unwrap_or(0) as u8, fg_arr[2].as_u64().unwrap_or(0) as u8];
+                let bg = [bg_arr[0].as_u64().unwrap_or(255) as u8, bg_arr[1].as_u64().unwrap_or(255) as u8, bg_arr[2].as_u64().unwrap_or(255) as u8];
+                let lc = crate::a11y_color::apca_contrast_lc(fg, bg);
+                Ok(json!({ "lc": lc, "passesBody": lc.abs() >= 60.0, "passesLarge": lc.abs() >= 45.0 }))
+            }
+            "simulate_cvd" => {
+                let arr = args.get("rgb").and_then(|v| v.as_array()).ok_or("missing rgb")?;
+                if arr.len() != 3 { return Err("rgb must have 3 elements".into()); }
+                let rgb = [arr[0].as_u64().unwrap_or(0) as u8, arr[1].as_u64().unwrap_or(0) as u8, arr[2].as_u64().unwrap_or(0) as u8];
+                let kind = match args.get("kind").and_then(|v| v.as_str()).unwrap_or("") {
+                    "protanopia" => crate::a11y_color::CvdKind::Protanopia,
+                    "deuteranopia" => crate::a11y_color::CvdKind::Deuteranopia,
+                    "tritanopia" => crate::a11y_color::CvdKind::Tritanopia,
+                    other => return Err(format!("unsupported cvd kind: {other}")),
+                };
+                let out = crate::a11y_color::simulate_cvd(rgb, kind);
+                Ok(json!({ "rgb": out }))
+            }
+            "hyphenate_word" => {
+                let word = args.get("word").and_then(|v| v.as_str()).ok_or("missing word")?;
+                Ok(json!({ "word": word, "breaks": midas_core::typography::hyphenation_breaks(word) }))
+            }
+            "list_layer_styles" => Ok(json!({
+                "styles": [
+                    "DropShadow", "InnerShadow", "OuterGlow", "InnerGlow", "BevelEmboss",
+                    "Satin", "ColorOverlay", "GradientOverlay", "PatternOverlay", "Stroke"
+                ]
+            })),
+            "convert_color_mode" => {
+                let arr = args.get("rgb").and_then(|v| v.as_array()).ok_or("missing rgb")?;
+                if arr.len() != 3 { return Err("rgb must have 3 elements".into()); }
+                let rgb = [arr[0].as_f64().unwrap_or(0.0) as f32, arr[1].as_f64().unwrap_or(0.0) as f32, arr[2].as_f64().unwrap_or(0.0) as f32];
+                match args.get("target").and_then(|v| v.as_str()).unwrap_or("cmyk") {
+                    "cmyk" => Ok(json!({ "cmyk": midas_render::color_modes::rgb_to_cmyk(rgb) })),
+                    "hsb" => Ok(json!({ "hsb": midas_render::color_modes::rgb_to_hsb(rgb) })),
+                    "gray" | "grayscale" => Ok(json!({ "gray": midas_render::color_modes::rgb_to_gray(rgb) })),
+                    other => Err(format!("unsupported color target: {other}")),
+                }
+            }
+            "compute_global_light_shadow" => {
+                let angle_deg = args.get("angle_deg").and_then(|v| v.as_f64()).unwrap_or(120.0);
+                let dist = args.get("distance").and_then(|v| v.as_f64()).unwrap_or(4.0);
+                let rad = angle_deg.to_radians();
+                Ok(json!({ "dx": rad.cos() * dist, "dy": rad.sin() * dist }))
+            }
+            "quantize_bit_depth" => {
+                let depth = args.get("depth").and_then(|v| v.as_str()).unwrap_or("U8");
+                let v = args.get("value").and_then(|v| v.as_f64()).unwrap_or(0.0).clamp(0.0, 1.0);
+                let q = match depth {
+                    "U1" => if v >= 0.5 { 1.0 } else { 0.0 },
+                    "U8" => (v * 255.0).round() / 255.0,
+                    "U16" => (v * 65535.0).round() / 65535.0,
+                    _ => v,
+                };
+                Ok(json!({ "depth": depth, "value": q }))
+            }
+            "solve_pattern_tile" => {
+                let mode = args.get("mode").and_then(|v| v.as_str()).unwrap_or("Grid");
+                let w = args.get("width").and_then(|v| v.as_f64()).unwrap_or(32.0);
+                let h = args.get("height").and_then(|v| v.as_f64()).unwrap_or(32.0);
+                let parsed: midas_core::paint_stack::PatternTileMode =
+                    serde_json::from_str(&format!("\"{mode}\"")).map_err(|e| e.to_string())?;
+                let (dx, dy) = midas_core::paint_stack::pattern_tile_offset(parsed, 1, 1, w, h);
+                Ok(json!({ "dx": dx, "dy": dy }))
+            }
+            "normalize_var_font_axis" => {
+                let axis = args.get("axis").and_then(|v| v.as_str()).unwrap_or("wght");
+                let value = args.get("value").and_then(|v| v.as_f64()).unwrap_or(400.0);
+                let norm = ((value - 100.0) / 800.0).clamp(0.0, 1.0);
+                Ok(json!({ "axis": axis, "value": value, "normalized": norm }))
+            }
             _ => Err(format!("tool '{name}' not implemented")),
         }
     }

@@ -97,3 +97,34 @@ Laporan ringkas hasil audit UI live, perbaikan UI, porting modul Rust dari `anom
 - `node --check` pada file JS yang diubah/ditambah: **PASS**
 - `graphify update .`: **10.652 nodes, 32.877 edges, 350 communities** (`graphifyy 0.9.140`)
 
+---
+
+## 6. Tahap 1 & Tahap 2 (Batch 11–16) — Wiring Nyata & Sistem Real-Time
+
+*(Zoom control dilewati sesuai permintaan.)*
+
+### Yang Dikerjakan
+1. **Batch 11 — Ekspos modul Rust Batch 2–4 ke `midas-wasm`** (`crates/midas-wasm/src/lib.rs`):
+   - +14 binding `#[wasm_bindgen]` untuk `typography`, `paint_stack`, `vector_fx` (`zigzag`, `pucker_bloat`, `twist`, `envelope_warp`, `live_blend`), `layer_styles`, `color_modes`, `pdfx` (`export_pdfx4_text`, `svg_filter_graph_text`), `dtcg_import`, dan `a11y_color` (`apca_contrast_lc_val`, `simulate_cvd_json`).
+2. **Batch 12 — Wiring OPFS Scratch Pager & FSAA Folder ke Studio** (`apps/studio/src/engine/midas.js`):
+   - Tambah command `localFolder` (`Link local .midas folder`) dan `scratchStats` (`OPFS scratch pager stats`) di command palette.
+   - Perbaiki bug `openCustomizeToolbarModal` agar memakai helper `modal()` milik Studio (bukan `showModal`).
+3. **Batch 13 — Multiplayer Presence Relay & Client + One-Time Encrypted Drop (`#drop=`)**:
+   - Server: `apps/server/src/lib/realtime.ts` (`RealtimeHub`: presence, cursor, Follow/Spotlight, op relay buffer, stale prune 15s, one-time Drop store) + `apps/server/src/routes/realtime.ts` didaftarkan di `apps/server/src/app.ts`.
+   - Client: `apps/studio/src/engine/multiplayer.js` (`MultiplayerClient`, `renderRemoteCursorsHtml`, `encodeDropHash`/`decodeDropHash`) + `multiplayer.test.js`.
+4. **Batch 14 — WebGPU ML Lazy Worker Bridge** (`apps/studio/src/engine/mlWorker.js` + `mlWorker.test.js`):
+   - `LocalMlBridge` mendeteksi WebGPU adapter untuk worker `Remove BG` / `Select subject`, dan otomatis fallback ke CPU lokal tanpa upload ke server.
+5. **Batch 15 — MCP Runtime Dispatcher Handlers** (`crates/midas-mcp/src/server.rs`):
+   - Handler eksekusi Rust nyata untuk `list_lint_rules` (160 aturan `R001`–`R160` via `full_rule_catalog()`), `check_apca_contrast`, `simulate_cvd`, `hyphenate_word`, `list_layer_styles`, `convert_color_mode`, `compute_global_light_shadow`, `quantize_bit_depth`, `solve_pattern_tile`, dan `normalize_var_font_axis`.
+6. **Batch 16 — Desktop Shell `.midas` File Association** (`src-tauri/tauri.conf.json`):
+   - Tambah `bundle.fileAssociations` untuk ekstensi `.midas` (`application/vnd.midas.document+json`).
+
+### Verifikasi Batch 11–16
+- `cargo check -p midas-wasm`: **0 errors, 0 warnings**
+- `cargo test -p midas-mcp --lib`: **9 passed, 0 failed**
+- `cargo test -p midas-wasm --lib`: **6 passed, 0 failed**
+- `node --test apps/studio/src/engine/{photoHud,photoLeftTabs,localFirst,multiplayer,mlWorker}.test.js packages/builder-core/test/prototype-morph.test.js`: **17 passed, 0 failed**
+- `npm run audit:ui`: **`ui-audit OK: 0 issues found.`**
+- `src-tauri/tauri.conf.json` JSON validation & `node --check`: **PASS**
+
+

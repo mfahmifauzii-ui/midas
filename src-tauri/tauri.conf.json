@@ -16,6 +16,14 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.ico"]
+    "icon": ["icons/icon.ico"],
+    "fileAssociations": [
+      {
+        "ext": ["midas"],
+        "name": "Midas Design Document",
+        "mimeType": "application/vnd.midas.document+json",
+        "role": "Editor"
+      }
+    ]
   }
 }

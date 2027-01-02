@@ -227,6 +227,114 @@ pub fn gradient_handles_json(kind: &str, x: f64, y: f64, w: f64, h: f64, angle_d
     serde_json::to_string(&handles::gradient_handles(kind, x, y, w, h, angle_deg)).unwrap_or_else(|_| "[]".into())
 }
 
+// --- Batch 2–4 module bindings (typography, paint_stack, vector_fx, layer_styles, color_modes, pdfx, dtcg_import, a11y_color) ---
+
+#[wasm_bindgen]
+pub fn hyphenation_breaks_json(word: &str) -> String {
+    serde_json::to_string(&midas_core::typography::hyphenation_breaks(word)).unwrap_or_else(|_| "[]".into())
+}
+
+#[wasm_bindgen]
+pub fn pattern_tile_offset_json(mode: &str, col: i32, row: i32, tile_w: f64, tile_h: f64) -> Result<String, JsError> {
+    let parsed: midas_core::paint_stack::PatternTileMode =
+        serde_json::from_str(&format!("\"{mode}\"")).map_err(|e| JsError::new(&e.to_string()))?;
+    let (dx, dy) = midas_core::paint_stack::pattern_tile_offset(parsed, col, row, tile_w, tile_h);
+    Ok(serde_json::json!({ "dx": dx, "dy": dy }).to_string())
+}
+
+#[wasm_bindgen]
+pub fn vector_fx_zigzag_json(points_json: &str, size: f64, ridges: usize) -> Result<String, JsError> {
+    let pts: Vec<(f64, f64)> = serde_json::from_str(points_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&midas_tools::vector_fx::fx_zigzag(&pts, size, ridges)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn vector_fx_pucker_bloat_json(points_json: &str, amount: f64) -> Result<String, JsError> {
+    let pts: Vec<(f64, f64)> = serde_json::from_str(points_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&midas_tools::vector_fx::fx_pucker_bloat(&pts, amount)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn vector_fx_twist_json(points_json: &str, angle_deg: f64) -> Result<String, JsError> {
+    let pts: Vec<(f64, f64)> = serde_json::from_str(points_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&midas_tools::vector_fx::fx_twist(&pts, angle_deg)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn vector_fx_envelope_warp_json(points_json: &str, preset: &str, bend: f64) -> Result<String, JsError> {
+    let pts: Vec<(f64, f64)> = serde_json::from_str(points_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let parsed: midas_tools::vector_fx::EnvelopePreset =
+        serde_json::from_str(&format!("\"{preset}\"")).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&midas_tools::vector_fx::fx_envelope_warp(&pts, parsed, bend)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn vector_fx_live_blend_json(a_json: &str, b_json: &str, steps: usize) -> Result<String, JsError> {
+    let a: Vec<(f64, f64)> = serde_json::from_str(a_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let b: Vec<(f64, f64)> = serde_json::from_str(b_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&midas_tools::vector_fx::fx_live_blend(&a, &b, steps)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn layer_style_bounds_expansion_json(styles_json: &str, global_angle_deg: f32) -> Result<f32, JsError> {
+    let styles: Vec<midas_render::layer_styles::LayerStyle> =
+        serde_json::from_str(styles_json).map_err(|e| JsError::new(&e.to_string()))?;
+    Ok(midas_render::layer_styles::style_bounds_expansion(&styles, global_angle_deg))
+}
+
+#[wasm_bindgen]
+pub fn convert_color_mode_json(rgb_json: &str, target: &str) -> Result<String, JsError> {
+    let rgb: [f32; 3] = serde_json::from_str(rgb_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let out = match target {
+        "cmyk" => serde_json::to_value(midas_render::color_modes::rgb_to_cmyk(rgb)),
+        "hsb" => serde_json::to_value(midas_render::color_modes::rgb_to_hsb(rgb)),
+        "gray" | "grayscale" => serde_json::to_value(midas_render::color_modes::rgb_to_gray(rgb)),
+        other => return Err(JsError::new(&format!("unsupported color target: {other}"))),
+    }.map_err(|e| JsError::new(&e.to_string()))?;
+    Ok(out.to_string())
+}
+
+#[wasm_bindgen]
+pub fn export_pdfx4_text(title: &str, width_pt: f64, height_pt: f64, bleed_pt: f64, content_stream: &str) -> String {
+    use midas_io::prepress::{PdfBox, PrintPageBoxes};
+    let boxes = PrintPageBoxes {
+        trim: PdfBox { x: bleed_pt, y: bleed_pt, w: width_pt, h: height_pt },
+        bleed: PdfBox { x: 0.0, y: 0.0, w: width_pt + bleed_pt * 2.0, h: height_pt + bleed_pt * 2.0 },
+        media: PdfBox { x: 0.0, y: 0.0, w: width_pt + bleed_pt * 2.0, h: height_pt + bleed_pt * 2.0 },
+    };
+    midas_io::pdfx::write_pdfx4(title, boxes, content_stream)
+}
+
+#[wasm_bindgen]
+pub fn svg_filter_graph_text(id: &str, blur_std_dev: f32, shadow_dx: f32, shadow_dy: f32, shadow_hex: &str) -> String {
+    midas_io::pdfx::svg_filter_graph(id, blur_std_dev, shadow_dx, shadow_dy, shadow_hex)
+}
+
+#[wasm_bindgen]
+pub fn import_dtcg_tokens_json(json_str: &str) -> Result<String, JsError> {
+    let tokens = midas_io::dtcg_import::import_dtcg_tokens(json_str).map_err(|e| JsError::new(&e))?;
+    serde_json::to_string(&tokens).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn apca_contrast_lc_val(fg_json: &str, bg_json: &str) -> Result<f64, JsError> {
+    let fg: [u8; 3] = serde_json::from_str(fg_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let bg: [u8; 3] = serde_json::from_str(bg_json).map_err(|e| JsError::new(&e.to_string()))?;
+    Ok(midas_mcp::a11y_color::apca_contrast_lc(fg, bg))
+}
+
+#[wasm_bindgen]
+pub fn simulate_cvd_json(rgb_json: &str, kind: &str) -> Result<String, JsError> {
+    let rgb: [u8; 3] = serde_json::from_str(rgb_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let parsed = match kind {
+        "protanopia" => midas_mcp::a11y_color::CvdKind::Protanopia,
+        "deuteranopia" => midas_mcp::a11y_color::CvdKind::Deuteranopia,
+        "tritanopia" => midas_mcp::a11y_color::CvdKind::Tritanopia,
+        other => return Err(JsError::new(&format!("unsupported cvd kind: {other}"))),
+    };
+    serde_json::to_string(&midas_mcp::a11y_color::simulate_cvd(rgb, parsed)).map_err(|e| JsError::new(&e.to_string()))
+}
+
 /// Stateful Rust tool state machine handle (Fase 5).
 #[wasm_bindgen]
 pub struct ToolMachineHandle {
