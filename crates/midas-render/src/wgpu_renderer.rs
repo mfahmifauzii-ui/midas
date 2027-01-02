@@ -571,7 +571,18 @@ impl WgpuRenderer {
                     let size_q = (px_size * 2.0).round() as u16;
                     let ascent = rast.ascent(px_size);
                     let baseline_y = run.y + ascent;
-                    let mut cx = run.x;
+                    let line_w: f32 = run
+                        .text
+                        .chars()
+                        .take_while(|&c| c != '\n')
+                        .map(|c| rast.advance_width(c, px_size))
+                        .sum();
+                    let start_x = match run.text_align {
+                        1 if run.w > line_w => run.x + (run.w - line_w) * 0.5,
+                        2 if run.w > line_w => run.x + (run.w - line_w),
+                        _ => run.x,
+                    };
+                    let mut cx = start_x;
                     for ch in run.text.chars() {
                         if ch == '\n' {
                             cx = run.x;

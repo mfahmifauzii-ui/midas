@@ -98,6 +98,8 @@ pub struct GpuTextRun {
     pub w: f32,
     pub h: f32,
     pub font_size: f32,
+    /// `0` = left, `1` = center, `2` = right.
+    pub text_align: u8,
     pub color: [f32; 4],
     pub text: String,
 }
@@ -348,12 +350,18 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 }
                 fill[3] *= op;
                 let font_size = n.font_size.unwrap_or(13.0) as f32;
+                let text_align = match n.text_align.as_deref() {
+                    Some("center") => 1,
+                    Some("right") => 2,
+                    _ => 0,
+                };
                 batch.text_runs.push(GpuTextRun {
                     x: wx,
                     y: wy,
                     w,
                     h,
                     font_size: font_size.max(6.0),
+                    text_align,
                     color: fill,
                     text: text_str,
                 });
