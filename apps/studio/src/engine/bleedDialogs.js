@@ -146,7 +146,9 @@ function buildPrepressPdf({ w, h, bt, br, bb, bl, fillHex, std, intent, crop, re
         `5 0 obj << /Title (Midas Prepress ${std.toUpperCase()}) /Subject (OutputIntent: ${intentLabel}) /Creator (Midas Studio)${isPdfX4 ? ' /GTS_PDFXVersion (PDF/X-4) /Trapped /False' : ''} >> endobj`,
     ];
     if (isPdfX4) {
-        objs.push(`6 0 obj << /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (${intentLabel}) /RegistryName (http://www.color.org) /Info (${intentLabel}) >> endobj`);
+        const iccTag = `ICC-${intent.toUpperCase()}-CMYK-PROFILE-HEADER`;
+        objs.push(`6 0 obj << /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (${intentLabel}) /RegistryName (http://www.color.org) /Info (${intentLabel}) /DestOutputProfile 7 0 R >> endobj`);
+        objs.push(`7 0 obj << /N 4 /Alternate /DeviceCMYK /Length ${iccTag.length} >> stream\n${iccTag}\nendstream endobj`);
     }
     let pdf = '%PDF-1.4\n';
     const offsets = [0];

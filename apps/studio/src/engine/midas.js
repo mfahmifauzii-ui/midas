@@ -27184,10 +27184,22 @@ $('#photo-top-bar')?.addEventListener('click', e => {
     if (!btn) return;
     const act = btn.dataset.ptbAction;
     if (act === 'remove-bg') {
-        state.mlBridge ||= new LocalMlBridge();
-        state.mlBridge.init().then(backend => toast(`Remove BG (${backend.toUpperCase()} local) ready — zero server upload.`));
+        const btnRb = $('#inspector')?.querySelector('[data-ph-remove-bg]');
+        if (btnRb) { btnRb.click(); }
+        else {
+            state.mlBridge ||= new LocalMlBridge();
+            state.mlBridge.init().then(backend => toast(`Remove BG (${backend.toUpperCase()} local) ready — zero server upload.`));
+        }
     }
-    else if (act === 'select-subject') toast('Select subject ready.');
+    else if (act === 'select-subject') {
+        const n = activeNode() || (doc.page?.nodes || []).slice().sort((a, b) => (b.w * b.h) - (a.w * a.h))[0];
+        if (n) {
+            state.selection.clear(); state.selection.add(n.id);
+            doc.set(n, 'selectionMask', 'subject');
+            invalidate(); renderLayers(); renderInspector();
+            toast(`Subject selected: ${n.name || n.type}.`);
+        }
+    }
     else if (act === 'looks') { setStudioMode('photo'); $('#inspector')?.querySelector('[data-ph-lut]')?.focus(); }
     else if (act === 'crop') { setTool('crop'); toast('Crop mode active — drag crop region.'); }
     else if (act === 'transform') { setTool('scale'); toast('Scale / Transform tool active.'); }
@@ -27218,14 +27230,39 @@ $('#photo-top-bar')?.addEventListener('click', e => {
     else if (act.startsWith('liquify-mode:')) { photoHudValues.liquifyMode = act.slice(13); syncPhotoHud(); }
     else if (act.startsWith('dodge-tone:')) { photoHudValues.dodgeTone = act.slice(11); syncPhotoHud(); }
     else if (act === 'liquify-reset') { photoHudValues.strength = 50; photoHudValues.density = 50; syncPhotoHud(); toast('Liquify reset.'); }
-    else if (act === 'sel-invert') toast('Selection inverted.');
-    else if (act === 'sel-feather') toast('Selection feather applied.');
+    else if (act === 'sel-invert') {
+        const allIds = (doc.page?.nodes || []).map(n => n.id);
+        const next = new Set(allIds.filter(id => !state.selection.has(id)));
+        state.selection = next;
+        invalidate(); renderLayers(); renderInspector();
+        toast(`Selection inverted (${next.size} layer(s)).`);
+    }
+    else if (act === 'sel-feather') {
+        const n = activeNode();
+        if (n) {
+            const next = Number(n.feather || 0) + 4;
+            transaction('Feather selection', () => doc.set(n, 'feather', next));
+            applyRefineEdgeMatte(n, { radius: 2, feather: next, contrast: 0 });
+            commitRasterToNode(n, doc);
+            invalidate(); renderInspector();
+            toast(`Selection feathered (${next}px).`);
+        }
+    }
     else if (act === 'sel-clear') { state.selection.clear(); invalidate(); renderLayers(); renderInspector(); toast('Selection cleared.'); }
     else if (act === 'sel-refine') openRefineEdgeModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
     else if (act === 'sel-mask') { const n = activeNode(); if (n) { transaction('Toggle mask', () => doc.set(n, 'isMask', !n.isMask)); invalidate(); renderInspector(); toast(n.isMask ? 'Layer set as mask.' : 'Mask removed.'); } }
     else if (act === 'sel-fill') { const n = activeNode(); if (n) { setProperty('fill', '#1677ff'); toast('Filled with foreground color.'); } }
     else if (act === 'sel-stroke') openStrokeSelectionModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
-    else if (act === 'sel-inpaint') toast('Smart fill applied.');
+    else if (act === 'sel-inpaint') {
+        const n = activeNode();
+        if (n) {
+            const sib = (doc.page?.nodes || []).find(x => x.id !== n.id && (x.fills?.[0]?.color || x.fill));
+            const fillHex = sib?.fills?.[0]?.color || sib?.fill || '#d4d4d8';
+            setProperty('fill', fillHex);
+            invalidate(); renderInspector();
+            toast(`Smart fill applied (${fillHex}).`);
+        }
+    }
     else if (act === 'sel-save') {
         doc.data.savedSelections ||= [];
         doc.data.savedSelections.push({ name: `Selection ${doc.data.savedSelections.length + 1}`, ids: [...state.selection] });
@@ -27504,6 +27541,71 @@ $('#photo-sub-panel')?.addEventListener('click', e => {
 }
 mountPanelResizers(() => { try { resize(); } catch { } });
 initEffectsGpuShaders();
+// Interactive pointer raster drawing (Brush, Eraser, Liquify) on #overlay
+(() => {
+    const ovEl = $('#overlay');
+    if (!ovEl) return;
+    let activeStroke = null;
+    const toLocal = (ev, n) => {
+        const r = ovEl.getBoundingClientRect();
+        const wx = (ev.clientX - r.left) / (state.camera.zoom || 1) + (state.camera.x || 0);
+        const wy = (ev.clientY - r.top) / (state.camera.zoom || 1) + (state.camera.y || 0);
+        return { lx: wx - (n.x || 0), ly: wy - (n.y || 0) };
+    };
+    const isRasterTool = () => {
+        const t = state.tool || state.photoTool || '';
+        return state.studioMode === 'photo' && (t === 'brush' || t === 'eraser' || t === 'liquify');
+    };
+    ovEl.addEventListener('pointerdown', ev => {
+        if (!isRasterTool() || ev.button !== 0) return;
+        const n = activeNode();
+        if (!n) return;
+        ev.stopPropagation();
+        ev.preventDefault();
+        const { lx, ly } = toLocal(ev, n);
+        const tool = state.tool || state.photoTool;
+        activeStroke = { node: n, tool, lastX: lx, lastY: ly };
+        ovEl.setPointerCapture?.(ev.pointerId);
+        if (tool === 'brush' || tool === 'eraser') {
+            stampBrushDab(n, lx, ly, {
+                size: photoHudValues.size ?? 24,
+                opacity: photoHudValues.opacity ?? 100,
+                hardness: photoHudValues.hardness ?? 80,
+                color: photoHudValues.color || '#1677ff',
+                erase: tool === 'eraser',
+            });
+            drawOverlay();
+        }
+    }, true);
+    ovEl.addEventListener('pointermove', ev => {
+        if (!activeStroke) return;
+        ev.stopPropagation();
+        const { node: n, tool, lastX, lastY } = activeStroke;
+        const { lx, ly } = toLocal(ev, n);
+        if (tool === 'liquify') {
+            applyLiquifyPush(n, lx, ly, lx - lastX, ly - lastY, photoHudValues.size ?? 40, (photoHudValues.strength ?? 50) / 100);
+        } else {
+            stampBrushDab(n, lx, ly, {
+                size: photoHudValues.size ?? 24,
+                opacity: photoHudValues.opacity ?? 100,
+                hardness: photoHudValues.hardness ?? 80,
+                color: photoHudValues.color || '#1677ff',
+                erase: tool === 'eraser',
+            });
+        }
+        activeStroke.lastX = lx;
+        activeStroke.lastY = ly;
+        drawOverlay();
+    }, true);
+    const endStroke = () => {
+        if (!activeStroke) return;
+        commitRasterToNode(activeStroke.node, doc);
+        activeStroke = null;
+        invalidate();
+    };
+    ovEl.addEventListener('pointerup', endStroke, true);
+    ovEl.addEventListener('pointercancel', endStroke, true);
+})();
 window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, raster: { stampBrushDab, applyLiquifyPush, applyRefineEdgeMatte, commitRasterToNode }, gpuEffects: { status: getEffectsGpuStatus, init: initEffectsGpuShaders }, toolMachine, app: { createShell: createAppShell, createPlayCompiler }, io: { importSvg, importHtmlTailwind, importPsd, importFig, createCrdtState, exportSvg: (p = doc.page?.id) => doc._handle.exportSvg(p), exportPdf: (p = doc.page?.id) => doc._handle.exportPdfBytes(p), exportPsd: (p = doc.page?.id) => doc._handle.exportPsdBytes(p), exportCode: (target, p = doc.page?.id, name = null) => doc._handle.exportCode(target, p, name), offlineSnapshot: (id = 'local-doc', v = 1) => doc._handle.offlineSnapshot(id, v) }, mcp: { tools: mcpTools, createSession: createMcpSession, numberedPreview: (pageId = doc.page?.id, rootId = null, maxLayers = 120) => doc._handle.numberedPreview(pageId, rootId, maxLayers), undoAgentTurn: () => { const label = doc._handle.undoLabel(); if (label && label.startsWith('agentTurn:')) { history.undo(); return label; } return null; } }, gpuScene: { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl, build: (pageId = doc.page?.id, cam = { x: state.camera.x ?? 0, y: state.camera.y ?? 0, zoom: state.camera.zoom ?? state.camera.z ?? 1, viewport_w: area?.clientWidth || 1280, viewport_h: area?.clientHeight || 720 }) => decodeMrnd(doc._handle.buildSceneBin(pageId, cam)) }, ready: true, version: '0.1.0' };
 
 $('#open-variables')?.addEventListener('click', () => toggleVarsWindow());

@@ -48,11 +48,19 @@ export function openBatchRenameModal({ modal, closeModal, nodes = [], doc, trans
 }
 
 export function openEditCodeLayerModal({ modal, closeModal, node, doc, refresh, toast }) {
+    const initial = node?.codeHtml || '<div class="card" style="font-family:Inter,sans-serif;padding:12px">\n  <h3 style="margin:0 0 4px">Hello Midas</h3>\n  <p style="margin:0;color:#52525b">Live sandbox preview</p>\n</div>';
     modal(head('Edit code layer')
-        + `<textarea class="bd-code-editor" id="ecl-src" spellcheck="false">${esc(node?.codeHtml || '<div class="card">\n  <h3>Hello Midas</h3>\n</div>')}</textarea>`
+        + `<textarea class="bd-code-editor" id="ecl-src" spellcheck="false" style="min-height:110px">${esc(initial)}</textarea>`
+        + `<div class="small-label" style="margin:8px 0 4px">Live preview</div>`
+        + `<iframe id="ecl-preview" sandbox="" style="width:100%;height:110px;border:1px solid var(--bd-border-1,#e5e5e5);border-radius:6px;background:#fff"></iframe>`
         + `<div class="bd-pop-foot"><button type="button" class="bd-btn-soft" data-close-modal>Cancel</button><button type="button" class="share-button primary-share" style="height:28px;padding:0 12px" id="ecl-save">Save HTML</button></div>`);
+    const srcEl = document.getElementById('ecl-src');
+    const prevEl = document.getElementById('ecl-preview');
+    const syncPrev = () => { if (prevEl && srcEl) prevEl.srcdoc = srcEl.value; };
+    syncPrev();
+    srcEl?.addEventListener('input', syncPrev);
     document.getElementById('ecl-save')?.addEventListener('click', () => {
-        const val = document.getElementById('ecl-src')?.value || '';
+        const val = srcEl?.value || '';
         if (node && doc?.set) { doc.set(node, 'codeHtml', val); refresh?.(); }
         closeModal?.();
         toast?.('Code layer updated.');

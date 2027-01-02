@@ -477,7 +477,11 @@ export function wirePhotoTab(container, { getNode, doc, toast, refresh, switchTo
         }
     });
     root.querySelector('[data-ph-select-subject]')?.addEventListener('click', () => {
-        toast('Select subject ready — click canvas to refine.');
+        const n = getNode();
+        if (!n) return;
+        doc.set(n, 'selectionMask', 'subject');
+        toast(`Subject selected: ${n.name || n.type}.`);
+        refresh();
     });
 
     const hCanvas = root.querySelector('[data-ph-histogram]');
@@ -610,7 +614,23 @@ export function wirePhotoTab(container, { getNode, doc, toast, refresh, switchTo
         });
     });
     root.querySelectorAll('[data-ph-quick]').forEach(btn => {
-        btn.addEventListener('click', () => toast(`${btn.textContent.trim()} activated.`));
+        btn.addEventListener('click', () => {
+            const act = btn.getAttribute('data-ph-quick');
+            const n = getNode();
+            if (!n) return;
+            if (act === 'sky' || act === 'focus') {
+                doc.set(n, 'selectionMask', act);
+                toast(`Selected ${act} mask on ${n.name || n.type}.`);
+                refresh();
+            } else if (act === 'liquify') {
+                doc.set(n, 'photoTool', 'liquify');
+                window.midas?.setTool?.('liquify');
+                toast('Liquify brush ready — drag on canvas.');
+            } else if (act === 'transform') {
+                window.midas?.actions?.vectorWarp?.();
+                toast('Transform / Warp opened.');
+            }
+        });
     });
     const openAddMenu = (btn, defs, kind) => {
         document.querySelectorAll('.bd-select-menu').forEach(el => el.remove());
@@ -1052,6 +1072,9 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
     let compareOff = false;
     let softProofOn = false;
     let isBw = false;
+    let activeMixerTab = 'hue';
+    const mixerState = { hue: {}, sat: {}, lum: {} };
+    const gradingState = { shadows: { x: 0, y: 0 }, midtones: { x: 0, y: 0 }, highlights: { x: 0, y: 0 } };
     const history = [];
 
     const readState = () => {
@@ -1118,11 +1141,16 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
         const val = id => Number(container.querySelector(`input[data-dev-kernel="${id}"]`)?.value || 0);
         const exp = Math.pow(2, (val('exposure') + val('highlights') * 0.004 + val('shadows') * 0.005 + val('whites') * 0.004 + val('blacks') * 0.004) * 0.25);
         const con = Math.max(0.2, 1 + (val('contrast') + val('clarity') * 0.35 + val('dehaze') * 0.4 + val('curve_highlights') * 0.2 - val('curve_shadows') * 0.2) / 100);
-        const sat = isBw ? 0 : Math.max(0, 1 + (val('saturation') + val('vibrance') * 0.5 + val('cal_red_sat') * 0.15 + val('cal_green_sat') * 0.15 + val('cal_blue_sat') * 0.15) / 100);
+        const mixSat = Object.values(mixerState.sat).reduce((a, b) => a + b, 0) * 0.05;
+        const mixHue = Object.values(mixerState.hue).reduce((a, b) => a + b, 0) * 0.15;
+        const mixLum = Object.values(mixerState.lum).reduce((a, b) => a + b, 0) * 0.003;
+        const gradeHue = (gradingState.midtones.x + gradingState.highlights.x) * 25;
+        const gradeSat = Math.hypot(gradingState.shadows.x, gradingState.shadows.y) * 0.25;
+        const sat = isBw ? 0 : Math.max(0, 1 + gradeSat + (val('saturation') + val('vibrance') * 0.5 + mixSat + val('cal_red_sat') * 0.15 + val('cal_green_sat') * 0.15 + val('cal_blue_sat') * 0.15) / 100);
         const temp = val('wb_cat16');
-        const tint = val('color_matrix') + val('cal_red_hue') * 0.15 + val('cal_green_hue') * 0.15 + val('cal_blue_hue') * 0.15;
+        const tint = val('color_matrix') + mixHue + gradeHue + val('cal_red_hue') * 0.15 + val('cal_green_hue') * 0.15 + val('cal_blue_hue') * 0.15;
         const parts = [
-            `brightness(${exp.toFixed(2)})`,
+            `brightness(${Math.max(0.2, exp + mixLum).toFixed(2)})`,
             `contrast(${con.toFixed(2)})`,
             `saturate(${(softProofOn ? sat * 0.85 : sat).toFixed(2)})`,
         ];
@@ -1267,6 +1295,7 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
                 out.textContent = sfx ? `${Math.round(v)}${sfx}` : (Math.abs(v) < 0.005 ? '0' : (Number.isInteger(step) ? String(Math.round(v)) : v.toFixed(step < 0.05 ? 2 : 1)));
             }
             if (id && id.startsWith('curve_')) updateCurve();
+            if (id && id.startsWith('mix_')) mixerState[activeMixerTab][id] = v;
             applySceneFilter();
         };
         inp.addEventListener('input', update);
@@ -1296,15 +1325,41 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
     container.querySelectorAll('[data-dev-mixer-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
             container.querySelectorAll('[data-dev-mixer-tab]').forEach(b => b.classList.toggle('active', b === btn));
+            activeMixerTab = btn.getAttribute('data-dev-mixer-tab') || 'hue';
+            container.querySelectorAll('input[data-dev-kernel^="mix_"]').forEach(inp => {
+                const k = inp.getAttribute('data-dev-kernel');
+                const v = mixerState[activeMixerTab][k] ?? 0;
+                inp.value = String(v);
+                const p = (v + 100) / 200;
+                inp.parentElement?.style?.setProperty('--p', p.toFixed(3));
+                const out = container.querySelector(`[data-dev-val="${k}"]`);
+                if (out) out.textContent = String(Math.round(v));
+            });
+            applySceneFilter();
         });
     });
     container.querySelectorAll('[data-dev-upright]').forEach(btn => {
         btn.addEventListener('click', () => {
             container.querySelectorAll('[data-dev-upright]').forEach(b => b.classList.toggle('active', b === btn));
+            const mode = btn.getAttribute('data-dev-upright');
+            const presets = {
+                off: { geo_vertical: 0, geo_horizontal: 0, geo_rotate: 0, geo_scale: 100 },
+                auto: { geo_vertical: 0, geo_horizontal: 0, geo_rotate: 0.6, geo_scale: 104 },
+                level: { geo_vertical: 0, geo_horizontal: 0, geo_rotate: -0.8, geo_scale: 103 },
+                vert: { geo_vertical: 8, geo_horizontal: 0, geo_rotate: 0, geo_scale: 106 },
+                full: { geo_vertical: 6, geo_horizontal: -4, geo_rotate: 0.5, geo_scale: 108 },
+            };
+            const vals = presets[mode] || presets.off;
+            Object.entries(vals).forEach(([k, v]) => {
+                const inp = container.querySelector(`input[data-dev-kernel="${k}"]`);
+                if (inp) { inp.value = String(v); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+            });
+            pushHistory(`Upright: ${mode}`);
         });
     });
     container.querySelectorAll('[data-cg-wheel]').forEach(wheel => {
         const puck = wheel.querySelector('.bd-cg-puck');
+        const zone = wheel.getAttribute('data-cg-wheel') || 'midtones';
         const movePuck = ev => {
             const r = wheel.getBoundingClientRect();
             const dx = ev.clientX - (r.left + r.width / 2);
@@ -1312,7 +1367,10 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
             const maxR = r.width / 2 - 6;
             const d = Math.hypot(dx, dy);
             const k = d > maxR ? maxR / d : 1;
+            const nx = (dx * k) / Math.max(1, maxR), ny = (dy * k) / Math.max(1, maxR);
+            gradingState[zone] = { x: nx, y: ny };
             if (puck) puck.style.transform = `translate(${(dx * k).toFixed(1)}px, ${(dy * k).toFixed(1)}px)`;
+            applySceneFilter();
         };
         wheel.addEventListener('pointerdown', ev => {
             wheel.setPointerCapture?.(ev.pointerId);
