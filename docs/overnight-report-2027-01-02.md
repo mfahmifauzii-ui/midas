@@ -127,4 +127,30 @@ Laporan ringkas hasil audit UI live, perbaikan UI, porting modul Rust dari `anom
 - `npm run audit:ui`: **`ui-audit OK: 0 issues found.`**
 - `src-tauri/tauri.conf.json` JSON validation & `node --check`: **PASS**
 
+---
+
+## 7. Tahap 3 (Batch 17–21) — Heavy Graphics Engines & Worker Pool
+
+### Modul Baru
+1. **Batch 17 — Curve-Preserving DCEL & Interactive Vector Tools** (`crates/midas-tools/src/dcel_vector.rs`):
+   - `CubicSeg` dengan De Casteljau split eksak, `DcelGraph` half-edge planar, `segment_intersection`, `curvature_smooth_path` (Catmull-Rom), `knife_split_polyline`, `scissors_cut_at`, `region_fill_at`, dan `var_width_envelope`.
+2. **Batch 18 — DNG 1.7 Decoder & 26 WGSL Develop Compute Kernels** (`crates/midas-render/src/develop_kernels.rs`):
+   - Parser header TIFF/DNG `parse_dng_header` (`II`/`MM`, `width`, `height`, `bits_per_sample`, `DNGVersion` tag `0xC612`).
+   - Katalog lengkap **26 WGSL compute kernels** (`DEVELOP_KERNELS` + generator shader `wgsl_for_develop_kernel`).
+3. **Batch 19 — ICC v2/v4, UltraHDR Gain Map & 32-Plate Separations** (`crates/midas-render/src/color_hdr_sep.rs`):
+   - Parser header 128-byte ICC v2/v4 (`parse_icc_header`), evaluator `UltraHdrGainMap::apply`, dan planner `build_separation_plates` (CMYK + hingga 28 spot inks = 32 plate max).
+4. **Batch 20 — Structured Importers `.pdf`, `.ai`, `.eps`, `.dxf`** (`crates/midas-io/src/cad_pdf_import.rs`):
+   - `import_pdf_or_ai`, `import_eps`, dan `import_dxf` yang mengekstrak primitif vektor terstruktur (`MoveTo`, `LineTo`, `CurveTo`, `Rect`, `Circle`, `Close`).
+5. **Batch 21 — 6-Lane Lazy WASM Worker Pool** (`apps/studio/src/engine/workerPool.js` + `workerPool.test.js`):
+   - `LazyWasmWorkerPool` untuk 6 lane (`raster`, `vector`, `export`, `layout`, `ml`, `io`), spawn lazy saat dipakai pertama kali dengan fallback aman.
+
+### Verifikasi Tahap 3 & Chromium
+- `cargo test -p midas-tools --lib`: **14 passed, 0 failed**
+- `cargo test -p midas-render --lib`: **28 passed, 0 failed**
+- `cargo test -p midas-io --lib`: **13 passed, 0 failed**
+- `node --test apps/studio/src/engine/workerPool.test.js`: **1 passed, 0 failed**
+- `npm run audit:ui`: **`ui-audit OK: 0 issues found.`**
+- Live Chromium Click-Through (`google-chrome` + `playwright-core`, `1280×720`): **12/12 PASS, 0 console errors** + fix truncation tab `Channels` (`8339c73`).
+
+
 

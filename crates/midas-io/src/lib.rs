@@ -1,5 +1,6 @@
 //! Midas Interoperability, Multi-Target Code Export, Local-First Offline & CRDT Core (Fase 7).
 
+pub mod cad_pdf_import;
 pub mod codegen;
 pub mod collab;
 pub mod dtcg_import;

@@ -2,6 +2,7 @@
 //! Single Rust state machine handling layout/vector, photo selection/masking,
 //! brush/clone/liquify, and interactive paint/shader handles with atomic undo/redo labels.
 pub mod brush;
+pub mod dcel_vector;
 pub mod handles;
 pub mod selection;
 pub mod snapping;
