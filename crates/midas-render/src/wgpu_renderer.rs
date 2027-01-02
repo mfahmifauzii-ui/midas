@@ -727,6 +727,113 @@ impl WgpuRenderer {
     }
 }
 
+/// Browser `wgpu::Surface` wrapper bound directly to an HTML `<canvas>` (`wgpu-web` + `wasm32`).
+#[cfg(all(feature = "wgpu-web", target_arch = "wasm32"))]
+pub struct WgpuSurfaceRenderer {
+    pub renderer: WgpuRenderer,
+    pub surface: wgpu::Surface<'static>,
+    pub config: wgpu::SurfaceConfiguration,
+}
+
+#[cfg(all(feature = "wgpu-web", target_arch = "wasm32"))]
+impl WgpuSurfaceRenderer {
+    pub async fn new_from_canvas(
+        canvas: web_sys::HtmlCanvasElement,
+        width: u32,
+        height: u32,
+    ) -> Result<Self, String> {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::BROWSER_WEBGPU | wgpu::Backends::GL,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
+        let surface = instance
+            .create_surface(wgpu::SurfaceTarget::Canvas(canvas))
+            .map_err(|e| format!("wgpu create_surface failed: {e}"))?;
+
+        let adapter = instance
+            .request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::HighPerformance,
+                force_fallback_adapter: false,
+                compatible_surface: Some(&surface),
+                apply_limit_buckets: false,
+            })
+            .await
+            .map_err(|e| format!("wgpu request_adapter failed: {e}"))?;
+
+        let (device, queue) = adapter
+            .request_device(&wgpu::DeviceDescriptor {
+                label: Some("midas-web-device"),
+                required_limits: wgpu::Limits::downlevel_webgl2_defaults()
+                    .using_resolution(adapter.limits()),
+                ..Default::default()
+            })
+            .await
+            .map_err(|e| format!("wgpu request_device failed: {e}"))?;
+
+        let caps = surface.get_capabilities(&adapter);
+        let format = caps
+            .formats
+            .iter()
+            .copied()
+            .find(|f| !f.is_srgb())
+            .unwrap_or_else(|| caps.formats[0]);
+
+        let config = wgpu::SurfaceConfiguration {
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            format,
+            width: width.max(1),
+            height: height.max(1),
+            present_mode: wgpu::PresentMode::Fifo,
+            alpha_mode: caps.alpha_modes[0],
+            color_space: wgpu::SurfaceColorSpace::Auto,
+            view_formats: vec![],
+            desired_maximum_frame_latency: 2,
+        };
+        surface.configure(&device, &config);
+
+        let ctx = WgpuContext::from_parts(instance, adapter, device, queue);
+        let renderer = WgpuRenderer::new(ctx, format);
+        Ok(Self { renderer, surface, config })
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32) {
+        let w = width.max(1);
+        let h = height.max(1);
+        if self.config.width == w && self.config.height == h {
+            return;
+        }
+        self.config.width = w;
+        self.config.height = h;
+        self.surface.configure(&self.renderer.ctx.device, &self.config);
+    }
+
+    pub fn render_scene(
+        &self,
+        batch: &SceneBatch,
+        camera: Camera,
+        clear_color: wgpu::Color,
+    ) -> Result<(), String> {
+        let plan = crate::wgpu_backend::build_wgpu_frame_plan(batch);
+        let frame = match self.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(tex)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(tex) => tex,
+            other => return Err(format!("wgpu get_current_texture unavailable: {other:?}")),
+        };
+        let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
+        self.renderer.render_plan_to_view(&plan, batch, camera, &view, clear_color);
+        self.renderer.ctx.queue.present(frame);
+        Ok(())
+    }
+
+    pub fn render_scene_transparent(
+        &self,
+        batch: &SceneBatch,
+        camera: Camera,
+    ) -> Result<(), String> {
+        self.render_scene(batch, camera, wgpu::Color::TRANSPARENT)
+    }
+}
+
 #[cfg(all(test, feature = "wgpu-native"))]
 mod tests {
     use super::*;

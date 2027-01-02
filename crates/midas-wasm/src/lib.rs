@@ -16,10 +16,10 @@ use midas_mcp::{
     McpServer, McpSession, ResourceScope,
 };
 use midas_render::{
-    AdjustmentEntry, BUILTIN_LUTS, BUILTIN_SHADERS, Camera, GLYPH_SHADER_WGSL, PHOTO_ADJUSTMENTS,
-    RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, TextStyle, apply_adjustment_stack, build_scene,
-    build_wgpu_frame_plan, compute_histogram, parse_cube_lut, remove_background_local,
-    select_backend, shape_text, validate_and_extract_uniforms,
+    AdjustmentEntry, BUILTIN_LUTS, BUILTIN_SHADERS, Camera, GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL,
+    PATH_SHADER_WGSL, PHOTO_ADJUSTMENTS, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, TextStyle,
+    apply_adjustment_stack, build_scene, build_wgpu_frame_plan, compute_histogram, parse_cube_lut,
+    remove_background_local, select_backend, shape_text, validate_and_extract_uniforms,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -105,13 +105,15 @@ pub fn select_render_backend(has_webgpu: bool, has_webgl2: bool) -> Result<Strin
     })
 }
 
-/// Returns the WGSL shader source for `"rect"`, `"shadow"`, or `"glyph"` (Fase 3).
+/// Returns the WGSL shader source for `"rect"`, `"shadow"`, `"glyph"`, `"path"`, or `"image"` (Fase 3).
 #[wasm_bindgen]
 pub fn render_shader_wgsl(name: &str) -> Result<String, JsError> {
     match name {
         "rect" => Ok(RECT_SHADER_WGSL.to_string()),
         "shadow" => Ok(SHADOW_SHADER_WGSL.to_string()),
         "glyph" => Ok(GLYPH_SHADER_WGSL.to_string()),
+        "path" => Ok(PATH_SHADER_WGSL.to_string()),
+        "image" => Ok(IMAGE_SHADER_WGSL.to_string()),
         _ => Err(JsError::new(&format!("unknown shader: {name}"))),
     }
 }
@@ -1026,5 +1028,45 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&picture_extent_json(image, 120.0, 80.0, Some(16.0), Some(16.0)).unwrap()).unwrap();
         assert_eq!((v["w"].as_f64(), v["h"].as_f64(), v["y"].as_f64(), v["tile"].as_bool()), (Some(120.0), Some(120.0), Some(-20.0), Some(false)));
         assert_eq!(picture_extent_json(image, 120.0, 80.0, None, None).unwrap(), "null", "not measured");
+    }
+}
+
+/// Optional browser `wgpu::Surface` binding exposed when built with `--features wgpu-web` (Tahap 5).
+#[cfg(all(feature = "wgpu-web", target_arch = "wasm32"))]
+#[wasm_bindgen]
+pub struct WgpuSurfaceHandle {
+    inner: midas_render::WgpuSurfaceRenderer,
+}
+
+#[cfg(all(feature = "wgpu-web", target_arch = "wasm32"))]
+#[wasm_bindgen]
+impl WgpuSurfaceHandle {
+    pub async fn create(
+        canvas: web_sys::HtmlCanvasElement,
+        width: u32,
+        height: u32,
+    ) -> Result<WgpuSurfaceHandle, JsError> {
+        let inner = midas_render::WgpuSurfaceRenderer::new_from_canvas(canvas, width, height)
+            .await
+            .map_err(|e| JsError::new(&e))?;
+        Ok(Self { inner })
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.inner.resize(width, height);
+    }
+
+    pub fn render_doc_page(
+        &self,
+        doc: &DocumentHandle,
+        page_id: &str,
+        camera_json: &str,
+    ) -> Result<(), JsError> {
+        let cam: Camera = serde_json::from_str(camera_json)
+            .map_err(|e| JsError::new(&format!("camera: {e}")))?;
+        let batch = build_scene(doc.history.document(), page_id, cam);
+        self.inner
+            .render_scene_transparent(&batch, cam)
+            .map_err(|e| JsError::new(&e))
     }
 }

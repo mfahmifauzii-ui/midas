@@ -63,6 +63,19 @@ export function detectGpuBackend(probeCanvas = null) {
     return selectRenderBackend(hasWebGpu, hasWebGl2);
 }
 
+/**
+ * Returns true when the studio is explicitly launched with `?renderer=wgpu`
+ * to exercise the pure Rust `wgpu::Surface` renderer path alongside the fallback.
+ * @param {string} [search]
+ */
+export function isWgpuRendererEnabled(search = typeof location !== 'undefined' ? location.search : '') {
+    try {
+        return new URLSearchParams(search).get('renderer') === 'wgpu';
+    } catch {
+        return false;
+    }
+}
+
 const SHADOW_VERT = `#version 300 es
 precision highp float;
 uniform vec2 u_viewport;

@@ -53,3 +53,5 @@ pub use wgpu_backend::{PipelineKind, WgpuDrawCall, WgpuFramePlan, build_wgpu_fra
 pub use wgpu_renderer::{
     GpuCameraUniform, GpuGlyphInstance, GpuImageInstance, WgpuContext, WgpuPipelines, WgpuRenderer,
 };
+#[cfg(all(feature = "wgpu-web", target_arch = "wasm32"))]
+pub use wgpu_renderer::WgpuSurfaceRenderer;
