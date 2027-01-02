@@ -267,7 +267,7 @@ export function buildBooleanLabSample({ node, paintOf, uid, defaultTokens }) {
         nodes.push(node('text', { name: `${label} Label`, parentId: card.id, text: label, x: 16, y: 16, w: 176, h: 20, fontSize: 13.5, fontWeight: 600, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
 
         const a = [sqPoly(32, 74, 98, 98)];
-        const b = [circlePoly(128, 166, 50, 44)];
+        const b = [circlePoly(128, 166, 50, 96)];
         const combined = combine(op, [a, b]);
         for (let k = 0; k < combined.length; k++) {
             const pathProps = resultPathOf([combined[k]], (x, y) => ({ x, y }));

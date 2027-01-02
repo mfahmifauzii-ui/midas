@@ -311,6 +311,8 @@ impl WgpuPipelines {
     }
 }
 
+pub const MSAA_SAMPLE_COUNT: u32 = 4;
+
 fn build_instanced_pipeline(
     device: &wgpu::Device,
     label: &str,
@@ -353,7 +355,11 @@ fn build_instanced_pipeline(
             ..Default::default()
         },
         depth_stencil: None,
-        multisample: wgpu::MultisampleState::default(),
+        multisample: wgpu::MultisampleState {
+            count: MSAA_SAMPLE_COUNT,
+            mask: !0,
+            alpha_to_coverage_enabled: false,
+        },
         multiview_mask: None,
         cache: None,
     })
@@ -401,7 +407,11 @@ fn build_vertex_pipeline(
             ..Default::default()
         },
         depth_stencil: None,
-        multisample: wgpu::MultisampleState::default(),
+        multisample: wgpu::MultisampleState {
+            count: MSAA_SAMPLE_COUNT,
+            mask: !0,
+            alpha_to_coverage_enabled: false,
+        },
         multiview_mask: None,
         cache: None,
     })
@@ -467,8 +477,45 @@ impl WgpuRenderer {
         target_view: &wgpu::TextureView,
         clear_color: wgpu::Color,
     ) {
+        self.render_plan_to_view_sized(
+            plan,
+            batch,
+            camera,
+            target_view,
+            clear_color,
+            camera.viewport_w.round().max(1.0) as u32,
+            camera.viewport_h.round().max(1.0) as u32,
+        );
+    }
+
+    pub fn render_plan_to_view_sized(
+        &self,
+        plan: &WgpuFramePlan,
+        batch: &SceneBatch,
+        camera: Camera,
+        target_view: &wgpu::TextureView,
+        clear_color: wgpu::Color,
+        target_w: u32,
+        target_h: u32,
+    ) {
         let cam_uniform = GpuCameraUniform::from(camera);
         self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+
+        let msaa_tex = self.ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("midas-scene-msaa"),
+            size: wgpu::Extent3d {
+                width: target_w.max(1),
+                height: target_h.max(1),
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: MSAA_SAMPLE_COUNT,
+            dimension: wgpu::TextureDimension::D2,
+            format: self.pipelines.target_format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        let msaa_view = msaa_tex.create_view(&wgpu::TextureViewDescriptor::default());
 
         let shadow_buf = if !batch.shadows.is_empty() {
             Some(self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -586,12 +633,12 @@ impl WgpuRenderer {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("midas-scene-pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: target_view,
+                    view: &msaa_view,
                     depth_slice: None,
-                    resolve_target: None,
+                    resolve_target: Some(target_view),
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Clear(clear_color),
-                        store: wgpu::StoreOp::Store,
+                        store: wgpu::StoreOp::Discard,
                     },
                 })],
                 depth_stencil_attachment: None,
@@ -648,6 +695,19 @@ impl WgpuRenderer {
         self.ctx.queue.submit(Some(encoder.finish()));
     }
 
+    fn make_msaa_tex(&self, w: u32, h: u32) -> wgpu::Texture {
+        self.ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("midas-msaa-helper"),
+            size: wgpu::Extent3d { width: w.max(1), height: h.max(1), depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: MSAA_SAMPLE_COUNT,
+            dimension: wgpu::TextureDimension::D2,
+            format: self.pipelines.target_format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        })
+    }
+
     pub fn render_path_mesh_to_view(
         &self,
         mesh: &PathMesh,
@@ -660,6 +720,8 @@ impl WgpuRenderer {
         }
         let cam_uniform = GpuCameraUniform::from(camera);
         self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+        let msaa_tex = self.make_msaa_tex(camera.viewport_w.round() as u32, camera.viewport_h.round() as u32);
+        let msaa_view = msaa_tex.create_view(&wgpu::TextureViewDescriptor::default());
 
         let vbuf = self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("midas-path-vertices"),
@@ -678,15 +740,15 @@ impl WgpuRenderer {
         {
             let load = match clear_color {
                 Some(c) => wgpu::LoadOp::Clear(c),
-                None => wgpu::LoadOp::Load,
+                None => wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
             };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("midas-path-pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: target_view,
+                    view: &msaa_view,
                     depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+                    resolve_target: Some(target_view),
+                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Discard },
                 })],
                 depth_stencil_attachment: None,
                 occlusion_query_set: None,
@@ -712,6 +774,8 @@ impl WgpuRenderer {
     ) {
         let cam_uniform = GpuCameraUniform::from(camera);
         self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+        let msaa_tex = self.make_msaa_tex(camera.viewport_w.round() as u32, camera.viewport_h.round() as u32);
+        let msaa_view = msaa_tex.create_view(&wgpu::TextureViewDescriptor::default());
 
         let ibuf = self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("midas-image-instances"),
@@ -725,15 +789,15 @@ impl WgpuRenderer {
         {
             let load = match clear_color {
                 Some(c) => wgpu::LoadOp::Clear(c),
-                None => wgpu::LoadOp::Load,
+                None => wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
             };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("midas-image-pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: target_view,
+                    view: &msaa_view,
                     depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+                    resolve_target: Some(target_view),
+                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Discard },
                 })],
                 depth_stencil_attachment: None,
                 occlusion_query_set: None,
@@ -762,6 +826,8 @@ impl WgpuRenderer {
         }
         let cam_uniform = GpuCameraUniform::from(camera);
         self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+        let msaa_tex = self.make_msaa_tex(camera.viewport_w.round() as u32, camera.viewport_h.round() as u32);
+        let msaa_view = msaa_tex.create_view(&wgpu::TextureViewDescriptor::default());
 
         let gbuf = self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("midas-glyph-instances"),
@@ -775,15 +841,15 @@ impl WgpuRenderer {
         {
             let load = match clear_color {
                 Some(c) => wgpu::LoadOp::Clear(c),
-                None => wgpu::LoadOp::Load,
+                None => wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
             };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("midas-glyph-pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: target_view,
+                    view: &msaa_view,
                     depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+                    resolve_target: Some(target_view),
+                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Discard },
                 })],
                 depth_stencil_attachment: None,
                 occlusion_query_set: None,
@@ -811,6 +877,8 @@ impl WgpuRenderer {
         }
         let cam_uniform = GpuCameraUniform::from(camera);
         self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+        let msaa_tex = self.make_msaa_tex(camera.viewport_w.round() as u32, camera.viewport_h.round() as u32);
+        let msaa_view = msaa_tex.create_view(&wgpu::TextureViewDescriptor::default());
 
         let obuf = self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("midas-overlay-instances"),
@@ -824,15 +892,15 @@ impl WgpuRenderer {
         {
             let load = match clear_color {
                 Some(c) => wgpu::LoadOp::Clear(c),
-                None => wgpu::LoadOp::Load,
+                None => wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
             };
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("midas-overlay-pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: target_view,
+                    view: &msaa_view,
                     depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+                    resolve_target: Some(target_view),
+                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Discard },
                 })],
                 depth_stencil_attachment: None,
                 occlusion_query_set: None,
@@ -1055,7 +1123,15 @@ impl WgpuSurfaceRenderer {
             other => return Err(format!("wgpu get_current_texture unavailable: {other:?}")),
         };
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
-        self.renderer.render_plan_to_view(&plan, batch, camera, &view, clear_color);
+        self.renderer.render_plan_to_view_sized(
+            &plan,
+            batch,
+            camera,
+            &view,
+            clear_color,
+            self.config.width,
+            self.config.height,
+        );
         self.renderer.ctx.queue.present(frame);
         Ok(())
     }
@@ -1153,6 +1229,17 @@ mod tests {
         renderer.render_path_mesh_to_view(&mesh, camera, &view, Some(wgpu::Color::TRANSPARENT));
 
         // 2) Upload a 2x2 blue image into GpuTextureCache and draw on the right half [36..60, 4..28].
+        let tex_img = renderer.ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("midas-img-target-2"),
+            size: wgpu::Extent3d { width: 64, height: 64, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: renderer.pipelines.target_format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let img_view = tex_img.create_view(&wgpu::TextureViewDescriptor::default());
         let mut cache = crate::texture_cache::GpuTextureCache::new(&renderer.ctx.device, 1024);
         let blue_px = [0u8, 0, 255, 255].repeat(4);
         let entry = cache.upload_rgba(
@@ -1172,8 +1259,8 @@ mod tests {
             },
             &entry.bind_group,
             camera,
-            &view,
-            None,
+            &img_view,
+            Some(wgpu::Color::TRANSPARENT),
         );
 
         let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
@@ -1218,13 +1305,51 @@ mod tests {
             let off = y * padded_row as usize + x * 4;
             [data[off], data[off + 1], data[off + 2], data[off + 3]]
         };
+        let readback_img = renderer.ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("midas-img-readback"),
+            size: (padded_row * 64) as u64,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut enc_img = renderer.ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        enc_img.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                texture: &tex_img,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &readback_img,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded_row),
+                    rows_per_image: Some(64),
+                },
+            },
+            wgpu::Extent3d { width: 64, height: 64, depth_or_array_layers: 1 },
+        );
+        renderer.ctx.queue.submit(Some(enc_img.finish()));
+
         let green = px(16, 16);
         assert!(green[1] > 200 && green[0] < 20 && green[2] < 20 && green[3] > 200, "got {green:?}");
-        let blue = px(48, 16);
-        assert!(blue[2] > 200 && blue[0] < 20 && blue[1] < 20 && blue[3] > 200, "got {blue:?}");
         assert_eq!(px(0, 0), [0, 0, 0, 0]);
         drop(data);
         readback.unmap();
+
+        let slice_i = readback_img.slice(..);
+        let (txi, rxi) = std::sync::mpsc::channel();
+        slice_i.map_async(wgpu::MapMode::Read, move |res| {
+            let _ = txi.send(res);
+        });
+        renderer.ctx.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+        rxi.recv().unwrap().unwrap();
+        let data_i = slice_i.get_mapped_range().unwrap();
+        let off_b = 16 * padded_row as usize + 48 * 4;
+        let blue = [data_i[off_b], data_i[off_b + 1], data_i[off_b + 2], data_i[off_b + 3]];
+        assert!(blue[2] > 200 && blue[0] < 20 && blue[1] < 20 && blue[3] > 200, "got {blue:?}");
+        drop(data_i);
+        readback_img.unmap();
     }
 
     #[test]
