@@ -112,6 +112,7 @@ function run({ rollback = false, extra = {} } = {}) {
     const calls = { switched: [] };
     const replay = studioReplay({
         switchPage: id => calls.switched.push(id),
+        applyBasePlanViaDoc: plan => core.applyBasePlan(replay.varStore(), plan, replay.stubs.uid),
         transaction: (label, fn) => { fn(); if (rollback) replay.doc.data.pages = replay.doc.data.pages.filter(p => p.name !== DESIGN_SYSTEM_PAGE); },
         ...extra,
     });
