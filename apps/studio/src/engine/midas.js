@@ -8788,13 +8788,27 @@ class Renderer {
     }
     renderRustWgpu(camera) {
         if (!this.wgpu || !this.doc._handle || !this.doc.page?.id) return;
+        const dpr = this.dpr || 1;
         const cam = {
             x: -camera.x / camera.zoom,
             y: -camera.y / camera.zoom,
-            zoom: camera.zoom,
-            viewport_w: this.width,
-            viewport_h: this.height,
+            zoom: camera.zoom * dpr,
+            viewport_w: Math.max(1, this.width * dpr),
+            viewport_h: Math.max(1, this.height * dpr),
         };
+        const pageNodes = this.doc.page?.nodes;
+        if (Array.isArray(pageNodes) && typeof this.wgpu.preloadImage === 'function') {
+            for (const n of pageNodes) {
+                if (!n || n.visible === false || !Array.isArray(n.fills)) continue;
+                for (const f of n.fills) {
+                    if (f?.visible === false || f?.type !== 'image') continue;
+                    const src = f.src || f.url;
+                    if (src && !this.wgpu.hasImage(src)) {
+                        this.wgpu.preloadImage(src).then(ok => { if (ok) this.invalidate(); });
+                    }
+                }
+            }
+        }
         this.wgpu.render(this.doc._handle, this.doc.page.id, cam);
     }
     renderWebGL2(camera, visibleScene = []) {

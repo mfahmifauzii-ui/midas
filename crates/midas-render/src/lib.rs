@@ -53,6 +53,8 @@ pub use texture_cache::{LruTextureTracker, TextureCacheStats};
 pub use texture_cache::{CachedGpuTexture, GpuTextureCache};
 pub use wgpu_backend::{PipelineKind, WgpuDrawCall, WgpuFramePlan, build_wgpu_frame_plan};
 #[cfg(feature = "wgpu-core")]
+pub use wgpu;
+#[cfg(feature = "wgpu-core")]
 pub use wgpu_renderer::{
     GpuCameraUniform, GpuGlyphInstance, GpuImageInstance, GpuOverlayInstance, WgpuContext,
     WgpuPipelines, WgpuRenderer,
