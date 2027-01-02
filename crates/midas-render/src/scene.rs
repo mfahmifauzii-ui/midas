@@ -343,8 +343,18 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
 
         let in_view = wx + w >= view_min_x && wx <= view_max_x && wy + h >= view_min_y && wy <= view_max_y;
         let clip_here = if n.clip == Some(true) {
+            let clipped = if frame.clip_idx >= 0 {
+                let p = batch.clips[frame.clip_idx as usize].bounds;
+                let x0 = bounds[0].max(p[0]);
+                let y0 = bounds[1].max(p[1]);
+                let x1 = (bounds[0] + bounds[2]).min(p[0] + p[2]);
+                let y1 = (bounds[1] + bounds[3]).min(p[1] + p[3]);
+                [x0, y0, (x1 - x0).max(0.0), (y1 - y0).max(0.0)]
+            } else {
+                bounds
+            };
             let idx = batch.clips.len() as i32;
-            batch.clips.push(GpuClipRect { bounds, radii });
+            batch.clips.push(GpuClipRect { bounds: clipped, radii });
             idx
         } else {
             frame.clip_idx
@@ -387,22 +397,71 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 batch.commands.push(DrawCmd::Text { index: idx });
             }
         } else if in_view && !has_active_3d && n.kind.as_deref() == Some("path") {
-            let pts: Vec<[f32; 2]> = n
-                .points
-                .as_deref()
-                .unwrap_or(&[])
-                .iter()
-                .filter_map(|p| {
-                    let px = raw_get(p, "x").and_then(raw_num)?;
-                    let py = raw_get(p, "y").and_then(raw_num)?;
-                    Some([wx + px as f32, wy + py as f32])
+            let path_w = n.other("pathW").and_then(raw_num).unwrap_or(0.0) as f32;
+            let path_h = n.other("pathH").and_then(raw_num).unwrap_or(0.0) as f32;
+            let sx = if path_w > 0.0 && w > 0.0 { w / path_w } else { 1.0 };
+            let sy = if path_h > 0.0 && h > 0.0 { h / path_h } else { 1.0 };
+            let closed = n.other("closed").and_then(raw_bool).unwrap_or(true);
+            let extract_pts = |raw: &[RawValue]| -> Vec<crate::path_tess::PathPoint> {
+                raw.iter()
+                    .filter_map(|p| {
+                        let px = raw_get(p, "x").and_then(raw_num)? as f32;
+                        let py = raw_get(p, "y").and_then(raw_num)? as f32;
+                        let parse_h = |key: &str| {
+                            let h = raw_get(p, key)?;
+                            let hx = raw_get(h, "x").and_then(raw_num)? as f32;
+                            let hy = raw_get(h, "y").and_then(raw_num)? as f32;
+                            Some([wx + hx * sx, wy + hy * sy])
+                        };
+                        Some(crate::path_tess::PathPoint {
+                            x: wx + px * sx,
+                            y: wy + py * sy,
+                            in_handle: parse_h("in"),
+                            out_handle: parse_h("out"),
+                        })
+                    })
+                    .collect()
+            };
+
+            let outer_path = if let Some(d) = n.other("d").and_then(raw_str) {
+                crate::path_tess::parse_svg_path(d).ok().map(|mut p| {
+                    p.apply_affine(kurbo::Affine::scale_non_uniform(sx as f64, sy as f64).then_translate(kurbo::Vec2::new(wx as f64, wy as f64)));
+                    p
                 })
-                .collect();
-            if pts.len() >= 3 {
+            } else {
+                let pts = extract_pts(n.points.as_deref().unwrap_or(&[]));
+                if !pts.is_empty() {
+                    Some(crate::path_tess::midas_points_to_bez_path(&pts, closed))
+                } else {
+                    None
+                }
+            };
+
+            let mut hole_paths = Vec::new();
+            if let Some(contours) = n.other("contours").and_then(|v| match v {
+                RawValue::Arr(a) => Some(a.as_slice()),
+                _ => None,
+            }) {
+                for c in contours {
+                    let c_closed = raw_get(c, "closed").and_then(raw_bool).unwrap_or(true);
+                    let raw_c = raw_get(c, "points")
+                        .and_then(|v| match v {
+                            RawValue::Arr(a) => Some(a.as_slice()),
+                            _ => None,
+                        })
+                        .unwrap_or(&[]);
+                    let c_pts = extract_pts(raw_c);
+                    if !c_pts.is_empty() {
+                        hole_paths.push(crate::path_tess::midas_points_to_bez_path(&c_pts, c_closed));
+                    }
+                }
+            }
+
+            if let Some(outer) = outer_path {
                 let (_, mut fill) = top_fill_of(n, &mut batch.gradient_stops);
                 fill[3] *= op;
                 if fill[3] > 0.0 {
-                    let mesh = crate::path_tess::tessellate_polygon_fill(&pts, fill);
+                    let mesh = crate::path_tess::tessellate_bez_paths_evenodd(&outer, &hole_paths, 0.25, fill);
                     if !mesh.is_empty() {
                         sync_clip(node_clip, &mut active_clip, &mut batch.commands);
                         let idx = batch.paths.len();
@@ -410,33 +469,19 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                         batch.commands.push(DrawCmd::Path { index: idx });
                     }
                 }
-            }
-            if let Some(contours) = n.other("contours").and_then(|v| match v {
-                RawValue::Arr(a) => Some(a.as_slice()),
-                _ => None,
-            }) {
-                for c in contours {
-                    let hpts: Vec<[f32; 2]> = raw_get(c, "points")
-                        .and_then(|v| match v {
-                            RawValue::Arr(a) => Some(a.as_slice()),
-                            _ => None,
-                        })
-                        .unwrap_or(&[])
-                        .iter()
-                        .filter_map(|p| {
-                            let px = raw_get(p, "x").and_then(raw_num)?;
-                            let py = raw_get(p, "y").and_then(raw_num)?;
-                            Some([wx + px as f32, wy + py as f32])
-                        })
-                        .collect();
-                    if hpts.len() >= 3 {
-                        let mesh = crate::path_tess::tessellate_polygon_fill(&hpts, [0.094, 0.094, 0.106, 1.0]);
-                        if !mesh.is_empty() {
-                            sync_clip(node_clip, &mut active_clip, &mut batch.commands);
-                            let idx = batch.paths.len();
-                            batch.paths.push(mesh);
-                            batch.commands.push(DrawCmd::Path { index: idx });
-                        }
+                let stroke_w = n.stroke_width.unwrap_or(0.0) as f32;
+                let mut stroke = n.stroke.as_deref().map(parse_hex_color).unwrap_or([0.0; 4]);
+                stroke[3] *= op;
+                if stroke_w > 0.0 && stroke[3] > 0.0 {
+                    let mut smesh = crate::path_tess::tessellate_bez_path_stroke(&outer, stroke_w, 0.25, stroke);
+                    for hp in &hole_paths {
+                        smesh.append(&crate::path_tess::tessellate_bez_path_stroke(hp, stroke_w, 0.25, stroke));
+                    }
+                    if !smesh.is_empty() {
+                        sync_clip(node_clip, &mut active_clip, &mut batch.commands);
+                        let idx = batch.paths.len();
+                        batch.paths.push(smesh);
+                        batch.commands.push(DrawCmd::Path { index: idx });
                     }
                 }
             }
