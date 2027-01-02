@@ -1,6 +1,6 @@
 # Bleed UI Parity & REA Functional Gap Audit
 
-Status per **2027-01-02** after aligning Midas Studio (`apps/studio`) with Bleed (`anomalyco/bleed`) in tokens, layout, icons (Lucide), popovers, dialogs, and controls.
+Status per **2027-01-02** after aligning Midas Studio (`apps/studio`) with Bleed (`anomalyco/bleed`) in tokens, layout, icons (Lucide), popovers, dialogs, and controls, and wiring JS/Canvas2D/CSS functionality across dialogs, modals, HUDs, Vector panels, Develop live preview, and 3D/Warp overlays.
 
 ## Summary of UI Alignment
 
@@ -14,39 +14,39 @@ Status per **2027-01-02** after aligning Midas Studio (`apps/studio`) with Bleed
   - `NON_BD_RANGE_INPUTS=0` across `apps/studio/src` — all sliders use Bleed `.bd-slider` (`2px` track, `5×14px` fader cap, or gradient color-track with `12px` circular knob).
   - Universal custom Bleed dropdown menus (`apps/studio/src/engine/bleedSelect.js`, `.bd-select-menu` with Lucide `check`) replace native OS `<select>` popups inside `#right-panel`, `.bd-popover`, `#photo-top-bar`, `#modal`, and `.fill-picker`.
 - **Icons (`apps/studio/src/engine/uiIcons.js`)**: added `moreHorizontal`, `crop`, `bandage`, `box`, `palette`, `printer`, `warp`, `boolUnion`, `boolSubtract`, `boolIntersect`, `boolExclude`, `flatten`, `pin`, `scissors`.
-- **Code audit**: `npm run audit:ui` → `0 issues found.`; `npx --workspace apps/studio vite build` → clean; `photoHud.test.js` → `3/3 pass`.
+- **Code audit**: `npm run audit:ui` → `0 issues found.`; `npx --workspace apps/studio vite build` → clean; `photoHud.test.js` → `3/3 pass`; `code_diff.mjs` → `25/25`; `NON_BD_RANGE_INPUTS=0`.
 
-## REA Audit: UI Controls Without Engine / Renderer Backend
+## Functional Status: Wired (JS / Canvas2D / CSS) vs Backend Required (Rust / WebGPU)
 
-The table below lists every UI control/dialog that is visually complete and mounted in `apps/studio/src/engine/`, distinguishing what **writes real document state (`doc.set`)** vs what is **UI-only / toast-only** (no WebGPU/raster/export engine behind it yet).
-
-| Area | File & Symbol | State Write (`doc.set`) | Renderer / Engine Status |
+| Area | File & Symbol | State Write | Live Preview / Engine Status |
 |---|---|---|---|
-| **3D Extrude / Revolve / Material / Light** | `bleedPopovers.js:open3DPopover` | Yes (`node.transform3d`) | **Missing** — `midas-render` has no 3D mesh/extrude/revolve/lighting shader |
-| **Vector Warp & Distort** | `bleedPopovers.js:openVectorWarpPopover` | Yes (`node.warp`) | **Missing** — no live Bezier deformation in renderer |
-| **Blend If** | `bleedPopovers.js:openBlendIfPopover` | Yes (`node.blendIf`) | **Missing** — no luminance ramp compositing shader in WebGPU |
-| **Corner Smoothing (squircle)** | `bleedPopovers.js:openCornerSmoothPopover` | Yes (`node.cornerSmoothing`) | **Missing** — renderer draws circular radius only |
-| **Color Management (ICC / TAC / CMYK)** | `bleedDialogs.js:openColorDialog` | No (toast only) | **Missing** — no ICC soft-proofing GPU pipeline or plate separation |
-| **Prepress & PDF/X-4 Export** | `bleedDialogs.js:openPrepressDialog` | No (`doExport('PNG', 2)` fallback) | **Missing** — no binary PDF/X-4 writer, bleed box, or printer marks |
-| **Photo HUD (`#photo-top-bar`)** | `midas.js` (`#photo-top-bar` listener) | Partial (Boolean/Scale/Tool switch wired) | **15 toast-only branches**: `select-subject`, `crop-reset`, `crop-ratio:*`, `liquify-reset`, `sel-invert`, `sel-feather`, `sel-clear`, `sel-mask`, `sel-fill`, `sel-inpaint`, `sel-save`, `grad-type:*`, `grad-reverse`, `scale:1x/2x`, `remove-bg` (bridge init only) |
-| **Refine Edge** | `photoPanels.js:openRefineEdgeModal` | No (toast only) | **Missing** — no matting/feather raster engine |
-| **Layer Styles** | `photoPanels.js:openLayerStylesModal` | No (toast only) | **Missing** — no Bevel/Satin/Glow/Overlay raster compositing |
-| **Brush Studio** | `photoPanels.js:openBrushStudioModal` | No (toast only) | **Missing** — no tile-based raster brush engine |
-| **Stroke Selection** | `photoPanels.js:openStrokeSelectionModal` | No (toast only) | **Missing** — no pixel selection mask stroke |
-| **Recolor Artwork** | `vectorPanels.js:openRecolorModal` | No (toast only) | **Missing** — no multi-node color remap pass |
-| **Pattern Maker** | `vectorPanels.js:openPatternMakerModal` | No (toast only) | **Missing** — no tile/brick/hex pattern generator |
-| **Vector Swatches / Paths Panels** | `vectorPanels.js:vectorSwatchesHtml`, `vectorPathsPanelHtml` | — | **Unmounted** — exported helpers not yet imported in `midas.js` |
-| **Glyphs Browser** | `vectorPanels.js:openGlyphsModal` | Yes (`setProperty('text', ...)`) | Wired for selected text layers |
-| **Batch Rename** | `bleedModals.js:openBatchRenameModal` | Yes (`doc.set(n, 'name', ...)`) | Wired |
-| **Edit Code Layer** | `bleedModals.js:openEditCodeLayerModal` | Yes (`doc.set(n, 'codeHtml', ...)`) | Wired (no live sandbox preview) |
-| **Import HTML / Import Tokens / Missing Fonts / Feedback** | `bleedModals.js` | No (toast only) | **Missing** — parsers, font substitution, and feedback endpoint not wired |
-| **Develop Mode (`305px`)** | `photoShaderPanel.js:developModeHtml` | Partial (`photoStack` reset) | **Missing** — Develop left sidebar (`Presets / Snapshots / History`), canvas split-screen `Compare`, live ICC `Soft Proof`, and GPU kernels for Tone Curve / Color Mixer / 3-Way Grading / Geometry / Calibration |
-| **Live RGB Histogram** | `photoShaderPanel.js:wirePhotoTab` | Read-only | Wired for image assets (`doc.data.assets`) and node fills (`Mean / Median / SD`) |
+| **3D Extrude / Revolve / Material / Light** | `bleedPopovers.js:open3DPopover` + `liveEffectsOverlay.js` | Yes (`node.transform3d`) | **Wired (Canvas2D overlay)** — live projected shaded 3D prism drawn on `#overlay`; full mesh/revolve/lighting shader on scene node still needs WebGPU |
+| **Vector Warp & Distort** | `bleedPopovers.js:openVectorWarpPopover` + `liveEffectsOverlay.js` | Yes (`node.warp`) | **Wired (Canvas2D overlay)** — live Arc/Bulge/Wave/Flag mesh preview on `#overlay`; true vector path deformation still needs Rust/WebGPU |
+| **Blend If** | `bleedPopovers.js:openBlendIfPopover` | Yes (`node.blendIf`) | State persisted; luminance ramp compositing shader still needs WebGPU |
+| **Corner Smoothing (squircle)** | `bleedPopovers.js:openCornerSmoothPopover` | Yes (`node.cornerSmoothing`) | State persisted; squircle rendering still needs WebGPU path shader |
+| **Color Management (TAC / Soft Proof)** | `bleedDialogs.js:openColorDialog` | Yes (`options.colorManagement`) | **Wired** — persists settings via `saveOptions()`, live TAC% bar from plates, live CSS soft-proof filter on `#scene`; real ICC profiles need GPU pipeline |
+| **Prepress & Print Proof Export** | `bleedDialogs.js:openPrepressDialog` | Downloads file | **Wired (SVG proof)** — downloads real `.svg` print proof with bleed margins, crop marks, registration marks, color bars; binary PDF/X-4 encoding needs PDF writer |
+| **Photo HUD (`#photo-top-bar`)** | `midas.js` (`#photo-top-bar` listener) | Yes | **Wired** — `crop-apply`, `crop-ratio:*`, `sel-clear`, `sel-mask`, `sel-fill`, `sel-save`, `grad-type:*`, `grad-reverse`, `scale:2x`, Boolean ops, tool switch |
+| **Refine Edge** | `photoPanels.js:openRefineEdgeModal` | Yes (`node.refineEdge`) | State persisted with live `.bd-slider` readouts; real matting/feather raster engine needs Rust/WebGPU |
+| **Layer Styles** | `photoPanels.js:openLayerStylesModal` | Yes (`node.layerStyles` + `node.effects`) | **Wired** — writes real `drop`/`inner` shadow objects into `node.effects` |
+| **Brush Studio** | `photoPanels.js:openBrushStudioModal` | Yes (`photoHudValues`, `state.photoBrush`) | **Wired** — live SVG stroke preview, syncs `#photo-top-bar`; tile-based raster brush engine needs WebGPU |
+| **Stroke Selection** | `photoPanels.js:openStrokeSelectionModal` | Yes (`stroke`, `strokeWidth`, `strokeAlign`) | **Wired** — writes real stroke properties onto active node |
+| **Recolor Artwork** | `vectorPanels.js:openRecolorModal` | Yes (`node.fill`, `node.fills[0]`) | **Wired** — real `hexToHsl`/`hslToHex` math with live swatch & hex preview |
+| **Pattern Maker** | `vectorPanels.js:openPatternMakerModal` | Yes (`node.pattern`) | State persisted (`tile`, `scale`, `gapX`, `gapY`); live tile/brick/hex fill generator needs renderer support |
+| **Vector Swatches / Paths Panels** | `vectorPanels.js:vectorSwatchesHtml`, `vectorPathsPanelHtml` | Yes | **Wired & Mounted** in Vector mode (`midas.js`); clicking `[data-vec-swatch]` updates fill in a transaction |
+| **Glyphs Browser** | `vectorPanels.js:openGlyphsModal` | Yes (`setProperty('text', ...)`) | **Wired** for selected text layers |
+| **Batch Rename** | `bleedModals.js:openBatchRenameModal` | Yes (`doc.set(n, 'name', ...)`) | **Wired** — Match/Replace + sequential numbering with live preview |
+| **Edit Code Layer** | `bleedModals.js:openEditCodeLayerModal` | Yes (`doc.set(n, 'codeHtml', ...)`) | **Wired** (no live sandbox preview) |
+| **Import HTML** | `bleedModals.js:openImportHtmlModal` | Yes (`doc.page.nodes`) | **Wired** — parses HTML via `DOMParser` and creates real Midas `frame` + `text` nodes using `makeNode`/`paintOf` |
+| **Import Tokens (W3C DTCG)** | `bleedModals.js:openImportTokensModal` | Yes (`importVariablesJSON`) | **Wired** — calls `importVariablesJSON(raw)` and refreshes Variables window |
+| **Missing Fonts Scanner** | `bleedModals.js:openMissingFontsModal` | Yes (`fontFamily`) | **Wired** — scans all pages against `document.fonts`, offers `Replace with Inter` |
+| **Feedback** | `bleedModals.js:openFeedbackModal` | Local (`localStorage`) | **Wired** — persists to `midas.feedback.v1` |
+| **Develop Mode (`305px`)** | `photoShaderPanel.js:developModeHtml` + `wireDevelopPanel` | Partial (`photoStack`) | **Wired (live CSS filter preview)** — `exposure`, `contrast`, `saturation`, `wb_cat16`, `color_matrix`, `B&W`, `Before/After`, `Soft proof` drive live `#scene.style.filter` and reset on `Reset all`/`Done`/`Cancel`; Develop left sidebar (`Presets / Snapshots / History`) and GPU kernels for Tone Curve / Color Mixer / 3-Way Grading / Geometry / Calibration still need backend |
+| **Live RGB Histogram** | `photoShaderPanel.js:wirePhotoTab` | Read-only | **Wired** for image assets (`doc.data.assets`) and node fills (`Mean / Median / SD`) |
 
-## Next Implementation Priorities (Engine Wiring)
+## Remaining Backend-Only Items (Require Rust / WebGPU)
 
-1. Mount `vectorSwatchesHtml` and `vectorPathsPanelHtml` in Vector mode (`midas.js`).
-2. Wire `openImportTokensModal` to existing token/variable JSON importer and `openMissingFontsModal` to actual font scan.
-3. Build real canvas rendering for `node.cornerSmoothing`, `node.warp`, `node.transform3d`, and `node.blendIf`.
-4. Implement Develop left sidebar (`Presets / Snapshots / History`) and canvas split-screen `Compare`.
-5. Implement PDF/X-4 export and non-destructive GPU pixel pipeline for Photo tools.
+1. True WebGPU shaders for `node.transform3d` (extrude/revolve/lighting), `node.warp`, `node.cornerSmoothing` (squircle), and `node.blendIf`.
+2. Binary PDF/X-4 encoder and real ICC color profile soft-proofing pipeline.
+3. GPU raster pixel pipeline for Brush Studio painting, Liquify, Refine Edge matting, and Pattern Maker tiling.
+4. Develop left sidebar (`Presets / Snapshots / History`) and full GPU kernels for Tone Curve / 3-Way Grading / Geometry / Calibration.

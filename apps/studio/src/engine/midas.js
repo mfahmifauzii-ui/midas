@@ -27,7 +27,8 @@ import { openFontStudioModal, openLayerStatesModal, openDocUnitsModal, openImage
 import { openColorDialog, openPrepressDialog } from './bleedDialogs.js';
 import { openBlendIfPopover, openBrushTipsPopover, openCornerSmoothPopover, openLutPickerPopover, openVectorWarpPopover, openFontPickerPopover, openSharePopover, open3DPopover } from './bleedPopovers.js';
 import { installBleedSelects } from './bleedSelect.js';
-import { openRecolorModal, openGlyphsModal, openPatternMakerModal } from './vectorPanels.js';
+import { drawLiveEffectsOverlay } from './liveEffectsOverlay.js';
+import { openRecolorModal, openGlyphsModal, openPatternMakerModal, vectorSwatchesHtml, vectorPathsPanelHtml } from './vectorPanels.js';
 import { openRefineEdgeModal, openLayerStylesModal, openBrushStudioModal, openStrokeSelectionModal } from './photoPanels.js';
 import { openBatchRenameModal, openEditCodeLayerModal, openImportHtmlModal, openImportTokensModal, openMissingFontsModal, openFeedbackModal } from './bleedModals.js';
 import { HistoryDag } from './historyDag.js';
@@ -13500,6 +13501,10 @@ function renderInspector() {
             html += strokeSectionHtml(n);
         if (n.type !== 'group')
             html += effectsSection(n);
+        if (state.studioMode === 'vector') {
+            html += vectorSwatchesHtml();
+            html += vectorPathsPanelHtml();
+        }
         if (!multi && n.type !== 'group') {
             const has3D = !!n.transform3d?.enabled;
             const t3 = n.transform3d || {};
@@ -15032,6 +15037,7 @@ function drawOverlay() {
     c.clearRect(0, 0, overlay.width, overlay.height);
     c.scale(dpr, dpr);
     const hasLiveShaders = drawLiveShaderScene(c, doc.scene(), worldToScreen, state.camera.zoom, area.clientWidth, area.clientHeight, performance.now() / 1000);
+    drawLiveEffectsOverlay(c, doc.scene(), worldToScreen, state.camera.zoom);
     if (hasLiveShaders && !_liveShaderRaf) {
         _liveShaderRaf = requestAnimationFrame(() => {
             _liveShaderRaf = 0;
@@ -19552,6 +19558,19 @@ document.addEventListener('click', e => {
             { label: 'Exclude', run: () => actions.booleanExclude?.() },
             { label: 'Flatten', run: () => actions.flatten?.() },
         ]);
+        return;
+    }
+    const vsw = e.target.closest('[data-vec-swatch]');
+    if (vsw) {
+        const cur = activeNode();
+        const col = vsw.dataset.vecSwatch;
+        if (cur && col) {
+            transaction('Apply swatch', () => {
+                doc.set(cur, 'fill', col);
+                if (Array.isArray(cur.fills) && cur.fills.length) doc.set(cur, 'fills', cur.fills.map((f, i) => i === 0 ? { ...f, color: col } : f));
+            });
+            invalidate(); renderInspector();
+        }
         return;
     }
     const bm = e.target.closest('[data-blend-mode-btn]');
@@ -24604,9 +24623,15 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
             open3DPopover({ anchorEl: anchor, node: n, doc, toast, refresh: () => { invalidate(); renderInspector(); } });
         }
     }, colorManagement: () => {
-        openColorDialog({ modal, closeModal, toast });
+        openColorDialog({
+            modal, closeModal, toast, options, saveOptions,
+            applySoftProof: (on, space) => {
+                const sc = $('#scene');
+                if (sc) sc.style.filter = on ? (space === 'cmyk' ? 'saturate(0.78) contrast(0.94)' : 'contrast(0.96) brightness(1.02)') : '';
+            },
+        });
     }, prepressExport: () => {
-        openPrepressDialog({ modal, closeModal, toast, onExport: () => doExport('PNG', 2) });
+        openPrepressDialog({ modal, closeModal, toast, docName: doc.data.name || 'midas-document', node: activeNode() });
     }, blendIf: () => {
         openBlendIfPopover({ anchorEl: $('#right-panel'), node: activeNode(), doc, toast });
     }, vectorWarp: () => {
@@ -24622,25 +24647,25 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
     }, glyphsPanel: () => {
         openGlyphsModal({ modal, closeModal, onInsert: g => { if (activeNode()?.type === 'text') setProperty('text', (activeNode().text || '') + g); }, toast });
     }, patternMaker: () => {
-        openPatternMakerModal({ modal, closeModal, toast });
+        openPatternMakerModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
     }, refineEdge: () => {
-        openRefineEdgeModal({ modal, closeModal, toast });
+        openRefineEdgeModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
     }, layerStyles: () => {
-        openLayerStylesModal({ modal, closeModal, toast });
+        openLayerStylesModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
     }, brushStudio: () => {
-        openBrushStudioModal({ modal, closeModal, toast });
+        openBrushStudioModal({ modal, closeModal, values: photoHudValues, onSave: p => { Object.assign(photoHudValues, p); state.photoBrush = { ...photoHudValues }; syncPhotoHud(); }, toast });
     }, strokeSelection: () => {
-        openStrokeSelectionModal({ modal, closeModal, toast });
+        openStrokeSelectionModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
     }, batchRename: () => {
         openBatchRenameModal({ modal, closeModal, nodes: selected(), doc, transaction, refresh: () => { invalidate(); renderLayers(); renderInspector(); }, toast });
     }, editCodeLayer: () => {
         openEditCodeLayerModal({ modal, closeModal, node: activeNode(), doc, refresh: () => { invalidate(); renderInspector(); }, toast });
     }, importHtml: () => {
-        openImportHtmlModal({ modal, closeModal, toast });
+        openImportHtmlModal({ modal, closeModal, doc, makeNode: node, paintOf, transaction, refresh: () => { invalidate(); renderLayers(); renderInspector(); fit(); }, toast });
     }, importTokens: () => {
-        openImportTokensModal({ modal, closeModal, toast });
+        openImportTokensModal({ modal, closeModal, onImportJson: raw => { const st = importVariablesJSON(raw); if (vw.open) renderVarsWindow(); return st; }, toast });
     }, missingFonts: () => {
-        openMissingFontsModal({ modal, closeModal, toast });
+        openMissingFontsModal({ modal, closeModal, doc, transaction, refresh: () => { invalidate(); renderInspector(); }, toast });
     }, feedback: () => {
         openFeedbackModal({ modal, closeModal, toast });
     }, shareSnapshot: () => {
@@ -27163,7 +27188,15 @@ $('#photo-top-bar')?.addEventListener('click', e => {
     else if (act === 'looks') { setStudioMode('photo'); $('#inspector')?.querySelector('[data-ph-lut]')?.focus(); }
     else if (act === 'crop') { setTool('crop'); toast('Crop mode active — drag crop region.'); }
     else if (act === 'transform') { setTool('scale'); toast('Scale / Transform tool active.'); }
-    else if (act === 'crop-apply') { setTool('select'); toast('Crop applied.'); }
+    else if (act === 'crop-apply') {
+        const n = activeNode();
+        if (n && photoHudValues.cropW > 0 && photoHudValues.cropH > 0) {
+            transaction('Crop layer', () => { doc.set(n, 'w', Math.max(1, photoHudValues.cropW)); doc.set(n, 'h', Math.max(1, photoHudValues.cropH)); });
+            invalidate(); renderInspector();
+        }
+        setTool('select');
+        toast(`Cropped to ${photoHudValues.cropW} × ${photoHudValues.cropH}.`);
+    }
     else if (act === 'crop-reset') { photoHudValues.cropRatio = 'free'; syncPhotoHud(); toast('Crop reset.'); }
     else if (act === 'crop-cancel' || act === 'tool-done') { setTool('select'); }
     else if (act === 'brush-pressure') { photoHudValues.pressure = !photoHudValues.pressure; state.photoBrush = { ...photoHudValues }; syncPhotoHud(); }
@@ -27171,28 +27204,67 @@ $('#photo-top-bar')?.addEventListener('click', e => {
     else if (act === 'clone-aligned') { photoHudValues.cloneAligned = !photoHudValues.cloneAligned; syncPhotoHud(); }
     else if (act === 'contiguous') { photoHudValues.contiguous = !photoHudValues.contiguous; syncPhotoHud(); }
     else if (act === 'sample-all') { photoHudValues.sampleAll = !photoHudValues.sampleAll; syncPhotoHud(); }
-    else if (act.startsWith('crop-ratio:')) { photoHudValues.cropRatio = act.slice(11); syncPhotoHud(); toast(`Crop ratio: ${act.slice(11)}`); }
+    else if (act.startsWith('crop-ratio:')) {
+        const ratio = act.slice(11);
+        photoHudValues.cropRatio = ratio;
+        const map = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, '9:16': 9 / 16 };
+        if (map[ratio] && photoHudValues.cropW > 0) photoHudValues.cropH = Math.max(1, Math.round(photoHudValues.cropW / map[ratio]));
+        syncPhotoHud();
+        toast(`Crop ratio: ${ratio}`);
+    }
     else if (act.startsWith('liquify-mode:')) { photoHudValues.liquifyMode = act.slice(13); syncPhotoHud(); }
     else if (act.startsWith('dodge-tone:')) { photoHudValues.dodgeTone = act.slice(11); syncPhotoHud(); }
     else if (act === 'liquify-reset') { photoHudValues.strength = 50; photoHudValues.density = 50; syncPhotoHud(); toast('Liquify reset.'); }
     else if (act === 'sel-invert') toast('Selection inverted.');
     else if (act === 'sel-feather') toast('Selection feather applied.');
-    else if (act === 'sel-clear') toast('Selection cleared.');
-    else if (act === 'sel-refine') openRefineEdgeModal({ modal, closeModal, toast });
-    else if (act === 'sel-mask') toast('Layer mask created from selection.');
-    else if (act === 'sel-fill') toast('Filled selection with foreground color.');
-    else if (act === 'sel-stroke') openStrokeSelectionModal({ modal, closeModal, toast });
+    else if (act === 'sel-clear') { state.selection.clear(); invalidate(); renderLayers(); renderInspector(); toast('Selection cleared.'); }
+    else if (act === 'sel-refine') openRefineEdgeModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
+    else if (act === 'sel-mask') { const n = activeNode(); if (n) { transaction('Toggle mask', () => doc.set(n, 'isMask', !n.isMask)); invalidate(); renderInspector(); toast(n.isMask ? 'Layer set as mask.' : 'Mask removed.'); } }
+    else if (act === 'sel-fill') { const n = activeNode(); if (n) { setProperty('fill', '#1677ff'); toast('Filled with foreground color.'); } }
+    else if (act === 'sel-stroke') openStrokeSelectionModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
     else if (act === 'sel-inpaint') toast('Smart fill applied.');
-    else if (act === 'sel-save') toast('Selection saved.');
-    else if (act.startsWith('grad-type:')) { photoHudValues.gradType = act.slice(10); syncPhotoHud(); toast(`Gradient: ${act.slice(10)}`); }
-    else if (act === 'grad-reverse') { photoHudValues.gradReverse = !photoHudValues.gradReverse; syncPhotoHud(); toast('Gradient stops reversed.'); }
+    else if (act === 'sel-save') {
+        doc.data.savedSelections ||= [];
+        doc.data.savedSelections.push({ name: `Selection ${doc.data.savedSelections.length + 1}`, ids: [...state.selection] });
+        toast(`Saved selection (${state.selection.size} layer(s)).`);
+    }
+    else if (act.startsWith('grad-type:')) {
+        photoHudValues.gradType = act.slice(10);
+        const n = activeNode();
+        if (n) {
+            const c1 = (Array.isArray(n.fills) && n.fills[0]?.color) || n.fill || '#1677ff';
+            doc.set(n, 'fills', [{ type: photoHudValues.gradType === 'radial' ? 'radial' : 'linear', visible: true, opacity: 1, stops: [{ pos: 0, color: c1 }, { pos: 1, color: '#ffffff' }] }]);
+            invalidate();
+        }
+        syncPhotoHud();
+        toast(`Gradient: ${photoHudValues.gradType}`);
+    }
+    else if (act === 'grad-reverse') {
+        photoHudValues.gradReverse = !photoHudValues.gradReverse;
+        const n = activeNode();
+        if (n && Array.isArray(n.fills) && n.fills[0]?.stops) {
+            const next = [...n.fills[0].stops].reverse().map(s => ({ ...s, pos: 1 - (s.pos ?? 0) }));
+            doc.set(n, 'fills', [{ ...n.fills[0], stops: next }, ...n.fills.slice(1)]);
+            invalidate();
+        }
+        syncPhotoHud();
+        toast('Gradient stops reversed.');
+    }
     else if (act.startsWith('transform:')) { photoHudValues.transformMode = act.slice(10); syncPhotoHud(); }
     else if (act === 'boolean:union') actions.booleanUnion?.();
     else if (act === 'boolean:subtract') actions.booleanSubtract?.();
     else if (act === 'boolean:intersect') actions.booleanIntersect?.();
     else if (act === 'boolean:exclude') actions.booleanExclude?.();
     else if (act === 'boolean:flatten') actions.flatten?.();
-    else if (act === 'scale:1x' || act === 'scale:2x') { const k = act === 'scale:2x' ? 2 : 1; toast(`Scale factor ${k}×`); }
+    else if (act === 'scale:1x' || act === 'scale:2x') {
+        const k = act === 'scale:2x' ? 2 : 1;
+        const ns = selected();
+        if (ns.length && k === 2) {
+            transaction('Scale 2×', () => ns.forEach(n => { doc.set(n, 'w', Math.round(n.w * 2)); doc.set(n, 'h', Math.round(n.h * 2)); }));
+            invalidate(); renderInspector();
+        }
+        toast(`Scale factor ${k}×`);
+    }
 });
 const onPhotoHudInput = e => {
     const inp = e.target.closest('[data-ptb-param]');

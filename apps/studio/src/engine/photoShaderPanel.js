@@ -1033,6 +1033,28 @@ export function developModeHtml(node) {
 /** Wires Bleed Develop panel live slider CSS vars (`--p`), numeric readouts, curve, mixer, clipping, collapsible sections, and topbar/footer actions. */
 export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onExit }) {
     if (!container) return;
+    let compareOff = false;
+    let softProofOn = false;
+    let isBw = false;
+    const applySceneFilter = () => {
+        const sc = document.getElementById('scene');
+        if (!sc) return;
+        if (compareOff) { sc.style.filter = ''; return; }
+        const val = id => Number(container.querySelector(`input[data-dev-kernel="${id}"]`)?.value || 0);
+        const exp = Math.pow(2, val('exposure') * 0.25);
+        const con = 1 + val('contrast') / 100;
+        const sat = isBw ? 0 : Math.max(0, 1 + val('saturation') / 100);
+        const temp = val('wb_cat16');
+        const tint = val('color_matrix');
+        const parts = [
+            `brightness(${exp.toFixed(2)})`,
+            `contrast(${con.toFixed(2)})`,
+            `saturate(${(softProofOn ? sat * 0.85 : sat).toFixed(2)})`,
+        ];
+        if (temp > 0) parts.push(`sepia(${(temp / 250).toFixed(2)})`);
+        if (tint !== 0) parts.push(`hue-rotate(${(tint * 0.35).toFixed(0)}deg)`);
+        sc.style.filter = parts.join(' ');
+    };
     const updateCurve = () => {
         const pathEl = container.querySelector('[data-dev-curve-path]');
         if (!pathEl) return;
@@ -1055,6 +1077,7 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
                 out.textContent = sfx ? `${Math.round(v)}${sfx}` : (Math.abs(v) < 0.005 ? '0' : (Number.isInteger(step) ? String(Math.round(v)) : v.toFixed(step < 0.05 ? 2 : 1)));
             }
             if (id && id.startsWith('curve_')) updateCurve();
+            applySceneFilter();
         };
         inp.addEventListener('input', update);
     });
@@ -1070,7 +1093,9 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
     container.querySelectorAll('[data-dev-colormode]').forEach(btn => {
         btn.addEventListener('click', () => {
             container.querySelectorAll('[data-dev-colormode]').forEach(b => b.classList.toggle('active', b === btn));
-            toast?.(btn.getAttribute('data-dev-colormode') === 'bw' ? 'Black and white profile' : 'Color profile');
+            isBw = btn.getAttribute('data-dev-colormode') === 'bw';
+            applySceneFilter();
+            toast?.(isBw ? 'Black and white profile' : 'Color profile');
         });
     });
     container.querySelectorAll('[data-dev-mixer-tab]').forEach(btn => {
@@ -1103,14 +1128,21 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
             wheel.addEventListener('pointerup', onUp);
         });
     });
-    container.querySelector('[data-dev-compare]')?.addEventListener('click', () => toast?.('Before / After compare toggled.'));
+    container.querySelector('[data-dev-compare]')?.addEventListener('click', e => {
+        compareOff = !compareOff;
+        e.currentTarget.classList.toggle('active', compareOff);
+        applySceneFilter();
+        toast?.(compareOff ? 'Showing original (Before).' : 'Showing edited (After).');
+    });
     container.querySelector('[data-dev-backdrop]')?.addEventListener('click', () => {
         document.body.classList.toggle('dev-backdrop-dark');
         toast?.('Develop backdrop toggled.');
     });
     container.querySelector('[data-dev-softproof]')?.addEventListener('click', e => {
-        e.currentTarget.classList.toggle('active');
-        toast?.('Soft proof toggled.');
+        softProofOn = !softProofOn;
+        e.currentTarget.classList.toggle('active', softProofOn);
+        applySceneFilter();
+        toast?.(softProofOn ? 'Soft proof enabled.' : 'Soft proof disabled.');
     });
     container.querySelectorAll('[data-dev-tool]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1125,15 +1157,17 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
         });
         toast?.('Auto tone applied.');
     });
-    container.querySelector('[data-dev-cancel]')?.addEventListener('click', () => onExit?.());
-    container.querySelector('[data-dev-done]')?.addEventListener('click', () => { toast?.('Develop edits applied.'); onExit?.(); });
+    container.querySelector('[data-dev-cancel]')?.addEventListener('click', () => { const sc = document.getElementById('scene'); if (sc) sc.style.filter = ''; onExit?.(); });
+    container.querySelector('[data-dev-done]')?.addEventListener('click', () => { const sc = document.getElementById('scene'); if (sc) sc.style.filter = ''; toast?.('Develop edits applied.'); onExit?.(); });
     container.querySelector('[data-dev-copy]')?.addEventListener('click', () => toast?.('Develop adjustments copied.'));
     container.querySelector('[data-dev-reset]')?.addEventListener('click', () => {
+        isBw = false; compareOff = false; softProofOn = false;
         container.querySelectorAll('.bd-slider > input[type="range"]').forEach(inp => {
             const def = inp.getAttribute('data-dev-kernel') === 'lut_3d' ? '100' : '0';
             inp.value = def;
             inp.dispatchEvent(new Event('input', { bubbles: true }));
         });
+        const sc = document.getElementById('scene'); if (sc) sc.style.filter = '';
         const node = getNode?.();
         if (node && doc?.set) { doc.set(node, 'photoStack', []); refresh?.(); }
         toast?.('All adjustments reset.');
