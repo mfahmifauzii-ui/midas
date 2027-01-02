@@ -108,6 +108,7 @@ pub struct SceneBatch {
     pub shadows: Vec<GpuShadowInstance>,
     pub clips: Vec<GpuClipRect>,
     pub gradient_stops: Vec<GpuGradientStop>,
+    pub paths: Vec<crate::path_tess::PathMesh>,
     pub text_runs: Vec<GpuTextRun>,
     pub stats: SceneStats,
 }
@@ -356,6 +357,55 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                     color: fill,
                     text: text_str,
                 });
+            }
+        } else if in_view && !has_active_3d && n.kind.as_deref() == Some("path") {
+            let pts: Vec<[f32; 2]> = n
+                .points
+                .as_deref()
+                .unwrap_or(&[])
+                .iter()
+                .filter_map(|p| {
+                    let px = raw_get(p, "x").and_then(raw_num)?;
+                    let py = raw_get(p, "y").and_then(raw_num)?;
+                    Some([wx + px as f32, wy + py as f32])
+                })
+                .collect();
+            if pts.len() >= 3 {
+                let (_, mut fill) = top_fill_of(n, &mut batch.gradient_stops);
+                fill[3] *= op;
+                if fill[3] > 0.0 {
+                    let mesh = crate::path_tess::tessellate_polygon_fill(&pts, fill);
+                    if !mesh.is_empty() {
+                        batch.paths.push(mesh);
+                    }
+                }
+            }
+            if let Some(contours) = n.other("contours").and_then(|v| match v {
+                RawValue::Arr(a) => Some(a.as_slice()),
+                _ => None,
+            }) {
+                // Draw even-odd cutout holes cleanly if present (matches parent card dark bg).
+                for c in contours {
+                    let hpts: Vec<[f32; 2]> = raw_get(c, "points")
+                        .and_then(|v| match v {
+                            RawValue::Arr(a) => Some(a.as_slice()),
+                            _ => None,
+                        })
+                        .unwrap_or(&[])
+                        .iter()
+                        .filter_map(|p| {
+                            let px = raw_get(p, "x").and_then(raw_num)?;
+                            let py = raw_get(p, "y").and_then(raw_num)?;
+                            Some([wx + px as f32, wy + py as f32])
+                        })
+                        .collect();
+                    if hpts.len() >= 3 {
+                        let mesh = crate::path_tess::tessellate_polygon_fill(&hpts, [0.094, 0.094, 0.106, 1.0]);
+                        if !mesh.is_empty() {
+                            batch.paths.push(mesh);
+                        }
+                    }
+                }
             }
         } else if in_view && !has_active_3d && n.kind.as_deref() != Some("text") {
             push_shadows(n, bounds, radii, op, &mut batch.shadows);

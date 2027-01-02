@@ -1056,6 +1056,13 @@ impl WgpuSurfaceHandle {
         self.inner.backend_name.to_string()
     }
 
+    pub fn set_font_bytes(&self, bytes: &[u8]) -> Result<(), JsError> {
+        self.inner
+            .renderer
+            .set_font_bytes(bytes.to_vec())
+            .map_err(|e| JsError::new(&e))
+    }
+
     pub fn resize(&mut self, width: u32, height: u32) {
         self.inner.resize(width, height);
     }

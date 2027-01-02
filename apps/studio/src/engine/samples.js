@@ -234,31 +234,52 @@ export function buildFieldnoteSample({ node, paintOf, uid, defaultTokens }) {
     };
 }
 
+import { combine, resultPathOf } from '@midas/builder-core';
+
 /**
  * Built-in Playground sample: Boolean Operations Lab (Union, Subtract, Intersect, Exclude)
- * using Midas's real boolean geometry nodes so the user can visually verify every op.
+ * computed by Midas's real boolean engine (`combine` + `resultPathOf`), rendered as true
+ * combined paths with cutout holes — matching Bleed & FigCraft.
  */
 export function buildBooleanLabSample({ node, paintOf, uid, defaultTokens }) {
     const nodes = [];
     const board = node('frame', { name: 'Boolean Operations Lab', x: 0, y: 0, w: 960, h: 460, fills: paintOf('#111113'), stroke: '#2c2c32', strokeWidth: 1, radius: 14, clip: true });
     nodes.push(board);
     nodes.push(node('text', { name: 'Title', parentId: board.id, text: 'Boolean Operations Lab', x: 36, y: 28, w: 420, h: 32, fontSize: 22, fontWeight: 650, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
-    nodes.push(node('text', { name: 'Subtitle', parentId: board.id, text: 'Select any pair inside a card to test Union, Subtract, Intersect, and Exclude.', x: 36, y: 60, w: 600, h: 20, fontSize: 12.5, fontWeight: 400, fontFamily: 'Inter', fills: paintOf('#9898a2') }));
+    nodes.push(node('text', { name: 'Subtitle', parentId: board.id, text: 'Computed with Midas combine(): Union, Subtract, Intersect, Exclude.', x: 36, y: 60, w: 620, h: 20, fontSize: 12.5, fontWeight: 400, fontFamily: 'Inter', fills: paintOf('#9898a2') }));
+
+    const sqPoly = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    const circlePoly = (cx, cy, r, steps = 40) => Array.from({ length: steps }, (_, k) => {
+        const a = (k / steps) * Math.PI * 2;
+        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    });
 
     const ops = [
-        ['union', 'Union', '#1677ff', '#38bdf8'],
-        ['subtract', 'Subtract', '#f43f5e', '#fb923c'],
-        ['intersect', 'Intersect', '#22c55e', '#a3e635'],
-        ['exclude', 'Exclude', '#a855f7', '#e879f9'],
+        ['union', 'Union', '#1677ff'],
+        ['subtract', 'Subtract', '#f43f5e'],
+        ['intersect', 'Intersect', '#22c55e'],
+        ['exclude', 'Exclude', '#a855f7'],
     ];
-    ops.forEach(([op, label, c1, c2], i) => {
+    ops.forEach(([op, label, color], i) => {
         const cx = 36 + i * 224;
         const card = node('frame', { name: `Card — ${label}`, parentId: board.id, x: cx, y: 108, w: 208, h: 296, fills: paintOf('#18181b'), stroke: '#2c2c32', strokeWidth: 1, radius: 12, clip: true });
         nodes.push(card);
-        nodes.push(node('text', { name: `${label} Label`, parentId: card.id, text: label, x: 16, y: 14, w: 176, h: 20, fontSize: 13, fontWeight: 600, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
-        nodes.push(node('rect', { name: `${label} Rect`, parentId: card.id, x: 32, y: 74, w: 100, h: 100, radius: 14, fills: paintOf(c1) }));
-        nodes.push(node('ellipse', { name: `${label} Circle`, parentId: card.id, x: 76, y: 118, w: 100, h: 100, fills: paintOf(c2), opacity: 0.9 }));
-        nodes.push(node('text', { name: `${label} Hint`, parentId: card.id, text: `Op: ${op}`, x: 16, y: 258, w: 176, h: 18, fontSize: 11, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#71717a') }));
+        nodes.push(node('text', { name: `${label} Label`, parentId: card.id, text: label, x: 16, y: 16, w: 176, h: 20, fontSize: 13.5, fontWeight: 600, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
+
+        const a = [sqPoly(32, 74, 98, 98)];
+        const b = [circlePoly(128, 166, 50, 44)];
+        const combined = combine(op, [a, b]);
+        for (let k = 0; k < combined.length; k++) {
+            const pathProps = resultPathOf([combined[k]], (x, y) => ({ x, y }));
+            nodes.push(node('path', {
+                name: `${label} Result ${k + 1}`,
+                parentId: card.id,
+                ...pathProps,
+                closed: true,
+                fills: paintOf(color),
+            }));
+        }
+        nodes.push(node('text', { name: `${label} Hint`, parentId: card.id, text: `combine(op: ${op})`, x: 16, y: 260, w: 176, h: 18, fontSize: 11, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#71717a') }));
     });
 
     const page = { id: uid(), name: 'Boolean Ops', bg: '#0c0c0e', nodes };

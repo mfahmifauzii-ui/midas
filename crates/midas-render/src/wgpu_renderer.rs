@@ -413,6 +413,8 @@ pub struct WgpuRenderer {
     camera_buffer: wgpu::Buffer,
     camera_bg: wgpu::BindGroup,
     glyph_atlas: std::cell::RefCell<crate::atlas::GpuGlyphAtlas>,
+    font: std::cell::RefCell<Option<crate::ttf_font::TtfFontRasterizer>>,
+    glyph_metrics: std::cell::RefCell<std::collections::HashMap<crate::atlas::GlyphKey, (f32, f32, f32)>>,
 }
 
 impl WgpuRenderer {
@@ -435,11 +437,26 @@ impl WgpuRenderer {
         let glyph_atlas = std::cell::RefCell::new(crate::atlas::GpuGlyphAtlas::new(
             &ctx.device,
             &pipelines.glyph_bgl,
-            256,
-            256,
+            1024,
+            1024,
         ));
 
-        Self { ctx, pipelines, camera_buffer, camera_bg, glyph_atlas }
+        Self {
+            ctx,
+            pipelines,
+            camera_buffer,
+            camera_bg,
+            glyph_atlas,
+            font: std::cell::RefCell::new(None),
+            glyph_metrics: std::cell::RefCell::new(std::collections::HashMap::new()),
+        }
+    }
+
+    pub fn set_font_bytes(&self, bytes: Vec<u8>) -> Result<(), String> {
+        let rast = crate::ttf_font::TtfFontRasterizer::from_bytes(bytes)?;
+        *self.font.borrow_mut() = Some(rast);
+        self.glyph_metrics.borrow_mut().clear();
+        Ok(())
     }
 
     pub fn render_plan_to_view(
@@ -473,38 +490,80 @@ impl WgpuRenderer {
             None
         };
 
+        let mut merged_path = PathMesh::default();
+        for p in &batch.paths {
+            merged_path.append(p);
+        }
+        let path_vbuf = if !merged_path.is_empty() {
+            Some(self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("midas-scene-path-vertices"),
+                contents: bytemuck::cast_slice(&merged_path.vertices),
+                usage: wgpu::BufferUsages::VERTEX,
+            }))
+        } else {
+            None
+        };
+        let path_ibuf = if !merged_path.is_empty() {
+            Some(self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("midas-scene-path-indices"),
+                contents: bytemuck::cast_slice(&merged_path.indices),
+                usage: wgpu::BufferUsages::INDEX,
+            }))
+        } else {
+            None
+        };
+
         let mut glyph_instances: Vec<GpuGlyphInstance> = Vec::new();
         if !batch.text_runs.is_empty() {
-            let mut atlas = self.glyph_atlas.borrow_mut();
-            for run in &batch.text_runs {
-                let cell_h = run.font_size * 0.85;
-                let cell_w = cell_h * (5.0 / 7.0);
-                let step_x = cell_w * 1.22;
-                let mut cx = run.x;
-                let cy = run.y + (run.h.max(cell_h) - cell_h) * 0.5;
-                for ch in run.text.chars() {
-                    if ch == '\n' {
-                        cx = run.x;
-                        continue;
-                    }
-                    if ch != ' ' {
-                        let key = crate::atlas::GlyphKey {
-                            font_hash: 0xB17F_0001,
-                            glyph_id: ch.to_ascii_uppercase() as u32,
-                            size_q: 28,
-                        };
-                        let mask = crate::bitmap_font::rasterize_5x7(ch);
-                        if let Some(region) = atlas.upload_mask(&self.ctx.queue, key, 5, 7, &mask) {
-                            glyph_instances.push(GpuGlyphInstance {
-                                bounds: [cx, cy, cell_w, cell_h],
-                                uv_rect: [region.u0, region.v0, region.u1, region.v1],
-                                color: run.color,
-                            });
+            let font_ref = self.font.borrow();
+            if let Some(rast) = font_ref.as_ref() {
+                let mut atlas = self.glyph_atlas.borrow_mut();
+                let mut metrics = self.glyph_metrics.borrow_mut();
+                for run in &batch.text_runs {
+                    let px_size = run.font_size.max(6.0);
+                    let size_q = (px_size * 2.0).round() as u16;
+                    let ascent = rast.ascent(px_size);
+                    let baseline_y = run.y + ascent;
+                    let mut cx = run.x;
+                    for ch in run.text.chars() {
+                        if ch == '\n' {
+                            cx = run.x;
+                            continue;
                         }
-                    }
-                    cx += step_x;
-                    if run.w > 0.0 && cx > run.x + run.w + step_x {
-                        break;
+                        if ch == ' ' {
+                            cx += rast.advance_width(' ', px_size);
+                            continue;
+                        }
+                        let key = crate::atlas::GlyphKey {
+                            font_hash: 0x17E8_0001,
+                            glyph_id: ch as u32,
+                            size_q,
+                        };
+                        let (region, off_x, off_y, adv) = if let (Some(reg), Some(&(ox, oy, aw))) =
+                            (atlas.get(&key), metrics.get(&key))
+                        {
+                            (reg, ox, oy, aw)
+                        } else if let Some(g) = rast.rasterize(ch, px_size) {
+                            if let Some(reg) = atlas.upload_mask(&self.ctx.queue, key, g.width, g.height, &g.mask) {
+                                metrics.insert(key, (g.offset_x, g.offset_y, g.advance_w));
+                                (reg, g.offset_x, g.offset_y, g.advance_w)
+                            } else {
+                                cx += g.advance_w;
+                                continue;
+                            }
+                        } else {
+                            cx += rast.advance_width(ch, px_size);
+                            continue;
+                        };
+                        glyph_instances.push(GpuGlyphInstance {
+                            bounds: [cx + off_x, baseline_y + off_y, region.w as f32, region.h as f32],
+                            uv_rect: [region.u0, region.v0, region.u1, region.v1],
+                            color: run.color,
+                        });
+                        cx += adv;
+                        if run.w > 0.0 && cx > run.x + run.w + adv {
+                            break;
+                        }
                     }
                 }
             }
@@ -566,6 +625,14 @@ impl WgpuRenderer {
                         // Dedicated passes below.
                     }
                 }
+            }
+
+            if let (Some(vbuf), Some(ibuf)) = (&path_vbuf, &path_ibuf) {
+                pass.set_pipeline(&self.pipelines.path_pipeline);
+                pass.set_bind_group(0, &self.camera_bg, &[]);
+                pass.set_vertex_buffer(0, vbuf.slice(..));
+                pass.set_index_buffer(ibuf.slice(..), wgpu::IndexFormat::Uint32);
+                pass.draw_indexed(0..merged_path.indices.len() as u32, 0, 0..1);
             }
 
             if let Some(buf) = &glyph_buf {

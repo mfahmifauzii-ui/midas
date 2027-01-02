@@ -562,6 +562,17 @@ export async function createWgpuSurfaceBridge(canvas, wasmModule) {
     const width = Math.max(1, Math.floor(canvas.width || canvas.clientWidth || 1));
     const height = Math.max(1, Math.floor(canvas.height || canvas.clientHeight || 1));
     const handle = await Handle.create(canvas, width, height);
+    if (typeof handle.set_font_bytes === 'function') {
+        try {
+            const res = await fetch('/fonts/InterVariable.ttf');
+            if (res.ok) {
+                const buf = new Uint8Array(await res.arrayBuffer());
+                handle.set_font_bytes(buf);
+            }
+        } catch {
+            // Font fetch is best-effort; caller may supply font bytes later.
+        }
+    }
     return {
         backend: 'wgpu-rust',
         resize(w, h) {
