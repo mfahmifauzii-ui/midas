@@ -52,6 +52,14 @@ impl GlyphAtlas {
         self.frame += 1;
     }
 
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+
     pub fn len(&self) -> usize {
         self.entries.len()
     }
@@ -112,6 +120,111 @@ impl GlyphAtlas {
         let before = self.entries.len();
         self.entries.retain(|_, r| r.last_frame >= cutoff);
         before - self.entries.len()
+    }
+}
+
+/// GPU-backed R8 glyph atlas with incremental dirty-rect uploads (`wgpu-core`).
+#[cfg(feature = "wgpu-core")]
+pub struct GpuGlyphAtlas {
+    atlas: GlyphAtlas,
+    texture: wgpu::Texture,
+    pub view: wgpu::TextureView,
+    pub bind_group: wgpu::BindGroup,
+}
+
+#[cfg(feature = "wgpu-core")]
+impl GpuGlyphAtlas {
+    pub fn new(
+        device: &wgpu::Device,
+        glyph_bgl: &wgpu::BindGroupLayout,
+        width: u32,
+        height: u32,
+    ) -> Self {
+        let atlas = GlyphAtlas::new(width, height);
+        let w = atlas.width();
+        let h = atlas.height();
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("midas-glyph-atlas"),
+            size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("midas-glyph-sampler"),
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("midas-glyph-bg"),
+            layout: glyph_bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+            ],
+        });
+        Self { atlas, texture, view, bind_group }
+    }
+
+    pub fn next_frame(&mut self) {
+        self.atlas.next_frame();
+    }
+
+    pub fn evict_stale(&mut self, max_age_frames: u64) -> usize {
+        self.atlas.evict_stale(max_age_frames)
+    }
+
+    pub fn get(&mut self, key: &GlyphKey) -> Option<AtlasRegion> {
+        self.atlas.get(key)
+    }
+
+    /// Allocates and partially uploads an R8 glyph coverage mask (`w * h` bytes).
+    /// Returns the cached region without re-uploading if `key` is already resident.
+    pub fn upload_mask(
+        &mut self,
+        queue: &wgpu::Queue,
+        key: GlyphKey,
+        w: u32,
+        h: u32,
+        mask: &[u8],
+    ) -> Option<AtlasRegion> {
+        assert_eq!(mask.len(), (w * h) as usize, "glyph mask size mismatch");
+        if let Some(hit) = self.atlas.get(&key) {
+            return Some(hit);
+        }
+        let region = self.atlas.allocate(key, w, h)?;
+        if w > 0 && h > 0 {
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &self.texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: region.x, y: region.y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                mask,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(w),
+                    rows_per_image: Some(h),
+                },
+                wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            );
+        }
+        Some(region)
     }
 }
 

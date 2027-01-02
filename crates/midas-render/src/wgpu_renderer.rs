@@ -592,6 +592,56 @@ impl WgpuRenderer {
         self.ctx.queue.submit(Some(encoder.finish()));
     }
 
+    pub fn render_glyphs_to_view(
+        &self,
+        instances: &[GpuGlyphInstance],
+        glyph_bg: &wgpu::BindGroup,
+        camera: Camera,
+        target_view: &wgpu::TextureView,
+        clear_color: Option<wgpu::Color>,
+    ) {
+        if instances.is_empty() {
+            return;
+        }
+        let cam_uniform = GpuCameraUniform::from(camera);
+        self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+
+        let gbuf = self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("midas-glyph-instances"),
+            contents: bytemuck::cast_slice(instances),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
+
+        let mut encoder = self.ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("midas-glyph-encoder"),
+        });
+        {
+            let load = match clear_color {
+                Some(c) => wgpu::LoadOp::Clear(c),
+                None => wgpu::LoadOp::Load,
+            };
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("midas-glyph-pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: target_view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: None,
+                occlusion_query_set: None,
+                timestamp_writes: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&self.pipelines.glyph_pipeline);
+            pass.set_bind_group(0, &self.camera_bg, &[]);
+            pass.set_bind_group(1, glyph_bg, &[]);
+            pass.set_vertex_buffer(0, gbuf.slice(..));
+            pass.draw(0..6, 0..instances.len() as u32);
+        }
+        self.ctx.queue.submit(Some(encoder.finish()));
+    }
+
     #[cfg(feature = "wgpu-native")]
     pub fn render_offscreen_rgba(
         &self,
@@ -830,6 +880,104 @@ mod tests {
         assert!(green[1] > 200 && green[0] < 20 && green[2] < 20 && green[3] > 200, "got {green:?}");
         let blue = px(48, 16);
         assert!(blue[2] > 200 && blue[0] < 20 && blue[1] < 20 && blue[3] > 200, "got {blue:?}");
+        assert_eq!(px(0, 0), [0, 0, 0, 0]);
+        drop(data);
+        readback.unmap();
+    }
+
+    #[test]
+    fn renders_glyph_atlas_mask_headless() {
+        let Ok(ctx) = WgpuContext::new_headless() else {
+            eprintln!("skipping wgpu headless test: no GPU adapter available");
+            return;
+        };
+
+        let renderer = WgpuRenderer::new(ctx, wgpu::TextureFormat::Rgba8Unorm);
+        let camera = Camera { x: 0.0, y: 0.0, zoom: 1.0, viewport_w: 32.0, viewport_h: 32.0 };
+        let mut atlas = crate::atlas::GpuGlyphAtlas::new(
+            &renderer.ctx.device,
+            &renderer.pipelines.glyph_bgl,
+            64,
+            64,
+        );
+
+        let key = crate::atlas::GlyphKey { font_hash: 42, glyph_id: 65, size_q: 64 };
+        // Solid 8x8 white glyph coverage mask.
+        let mask = vec![255u8; 8 * 8];
+        let region = atlas
+            .upload_mask(&renderer.ctx.queue, key, 8, 8, &mask)
+            .expect("glyph allocation failed");
+        // Second lookup hits cache without re-uploading.
+        assert_eq!(atlas.get(&key), Some(region));
+
+        let texture = renderer.ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("midas-glyph-target"),
+            size: wgpu::Extent3d { width: 32, height: 32, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: renderer.pipelines.target_format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+
+        let inst = GpuGlyphInstance {
+            bounds: [8.0, 8.0, 16.0, 16.0],
+            uv_rect: [region.u0, region.v0, region.u1, region.v1],
+            color: [1.0, 1.0, 1.0, 1.0],
+        };
+        renderer.render_glyphs_to_view(
+            &[inst],
+            &atlas.bind_group,
+            camera,
+            &view,
+            Some(wgpu::Color::TRANSPARENT),
+        );
+
+        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+        let unpadded_row = 32u32 * 4;
+        let padded_row = unpadded_row.div_ceil(align) * align;
+        let readback = renderer.ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("midas-glyph-readback"),
+            size: (padded_row * 32) as u64,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut enc = renderer.ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        enc.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &readback,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded_row),
+                    rows_per_image: Some(32),
+                },
+            },
+            wgpu::Extent3d { width: 32, height: 32, depth_or_array_layers: 1 },
+        );
+        renderer.ctx.queue.submit(Some(enc.finish()));
+
+        let slice = readback.slice(..);
+        let (tx, rx) = std::sync::mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |res| {
+            let _ = tx.send(res);
+        });
+        renderer.ctx.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+        rx.recv().unwrap().unwrap();
+        let data = slice.get_mapped_range().unwrap();
+
+        let px = |x: usize, y: usize| -> [u8; 4] {
+            let off = y * padded_row as usize + x * 4;
+            [data[off], data[off + 1], data[off + 2], data[off + 3]]
+        };
+        assert_eq!(px(16, 16), [255, 255, 255, 255]);
         assert_eq!(px(0, 0), [0, 0, 0, 0]);
         drop(data);
         readback.unmap();

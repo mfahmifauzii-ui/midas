@@ -23,6 +23,8 @@ pub mod wgpu_backend;
 pub mod wgpu_renderer;
 
 pub use atlas::{AtlasRegion, GlyphAtlas, GlyphKey};
+#[cfg(feature = "wgpu-core")]
+pub use atlas::GpuGlyphAtlas;
 pub use backend::{BackendKind, select_backend};
 pub use bg_remove::remove_background_local;
 pub use live_shaders::{BUILTIN_SHADERS, BuiltinShader, ShaderValidation, UniformParam, validate_and_extract_uniforms};
