@@ -1030,22 +1030,97 @@ export function developModeHtml(node) {
     return `<div class="bd-dev-panel">${topBar}${histogram}<div class="bd-dev-body">${profileSec}${basicSec}${toneCurveSec}${colorMixerSec}${gradingSec}${colorSec}${detailSec}${opticsSec}${geometrySec}${calibrationSec}</div>${footer}</div>`;
 }
 
-/** Wires Bleed Develop panel live slider CSS vars (`--p`), numeric readouts, curve, mixer, clipping, collapsible sections, and topbar/footer actions. */
+const BUILTIN_DEV_PRESETS = [
+    { id: 'natural', name: 'Natural', values: { exposure: 0, contrast: 0, highlights: 0, shadows: 0, vibrance: 0, saturation: 0, wb_cat16: 0, color_matrix: 0, vignette: 0 } },
+    { id: 'portra', name: 'Kodak Portra 400', values: { exposure: 0.25, contrast: 8, highlights: -14, shadows: 18, vibrance: 12, saturation: 4, wb_cat16: 12, color_matrix: 6, vignette: 10 } },
+    { id: 'bw-classic', name: 'Tri-X B&W', bw: true, values: { exposure: 0.1, contrast: 32, highlights: -10, shadows: 12, clarity: 22, grain: 28, vignette: 18 } },
+    { id: 'moody-teal', name: 'Moody Teal', values: { exposure: -0.2, contrast: 22, highlights: -24, shadows: 10, vibrance: -8, saturation: -14, wb_cat16: -22, dehaze: 16, vignette: 24 } },
+    { id: 'warm-film', name: 'Warm Film', values: { exposure: 0.15, contrast: 10, highlights: -8, shadows: 14, saturation: 8, wb_cat16: 26, color_matrix: 4, grain: 14, vignette: 12 } },
+];
+
+const DEV_PRESET_KEY = 'midas.devPresets.v1';
+function loadUserDevPresets() {
+    try { return JSON.parse(localStorage.getItem(DEV_PRESET_KEY) || '[]'); } catch { return []; }
+}
+function saveUserDevPresets(list) {
+    try { localStorage.setItem(DEV_PRESET_KEY, JSON.stringify(list)); } catch { }
+}
+
+/** Wires Bleed Develop panel live slider CSS vars (`--p`), numeric readouts, curve, mixer, vignette, clipping, collapsible sections, left sidebar (`Presets / Snapshots / History`), and topbar/footer actions. */
 export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onExit }) {
     if (!container) return;
     let compareOff = false;
     let softProofOn = false;
     let isBw = false;
+    const history = [];
+
+    const readState = () => {
+        const values = {};
+        container.querySelectorAll('input[data-dev-kernel]').forEach(inp => {
+            const k = inp.getAttribute('data-dev-kernel');
+            if (k) values[k] = Number(inp.value || 0);
+        });
+        return { values, bw: isBw };
+    };
+    const applyState = (st, silent = false) => {
+        if (!st) return;
+        isBw = !!st.bw;
+        container.querySelectorAll('[data-dev-colormode]').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-dev-colormode') === (isBw ? 'bw' : 'color'));
+        });
+        container.querySelectorAll('input[data-dev-kernel]').forEach(inp => {
+            const k = inp.getAttribute('data-dev-kernel');
+            const def = k === 'lut_3d' || k === 'geo_scale' ? 100 : (k === 'cg_blending' ? 50 : 0);
+            const next = st.values && Object.prototype.hasOwnProperty.call(st.values, k) ? st.values[k] : def;
+            inp.value = String(next);
+            const min = Number(inp.min || 0), max = Number(inp.max || 1), v = Number(next);
+            const p = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
+            inp.parentElement?.style?.setProperty('--p', p.toFixed(3));
+            const out = k ? container.querySelector(`[data-dev-val="${k}"]`) : null;
+            if (out) {
+                const sfx = inp.getAttribute('data-dev-suffix') || '';
+                const step = Number(inp.step || 1);
+                out.textContent = sfx ? `${Math.round(v)}${sfx}` : (Math.abs(v) < 0.005 ? '0' : (Number.isInteger(step) ? String(Math.round(v)) : v.toFixed(step < 0.05 ? 2 : 1)));
+            }
+        });
+        updateCurve();
+        applySceneFilter();
+        const nd = getNode?.();
+        if (nd && doc?.set) {
+            const stack = Object.entries(st.values || {}).filter(([, val]) => Number(val) !== 0).map(([id, value]) => ({ id, value: Number(value) }));
+            doc.set(nd, 'photoStack', stack);
+        }
+        if (!silent) pushHistory('Applied preset/snapshot');
+    };
+
+    const cleanupDevOverlays = () => {
+        const sc = document.getElementById('scene');
+        if (sc) { sc.style.filter = ''; sc.style.transform = ''; }
+        document.getElementById('dev-vignette-overlay')?.remove();
+        document.getElementById('dev-left-sidebar')?.remove();
+        devObserver?.disconnect();
+    };
+    const devObserver = new MutationObserver(() => {
+        if (!container.querySelector('.bd-dev-panel')) cleanupDevOverlays();
+    });
+    devObserver.observe(container, { childList: true });
+
     const applySceneFilter = () => {
         const sc = document.getElementById('scene');
         if (!sc) return;
-        if (compareOff) { sc.style.filter = ''; return; }
+        let vig = document.getElementById('dev-vignette-overlay');
+        if (compareOff) {
+            sc.style.filter = '';
+            sc.style.transform = '';
+            if (vig) vig.style.opacity = '0';
+            return;
+        }
         const val = id => Number(container.querySelector(`input[data-dev-kernel="${id}"]`)?.value || 0);
-        const exp = Math.pow(2, val('exposure') * 0.25);
-        const con = 1 + val('contrast') / 100;
-        const sat = isBw ? 0 : Math.max(0, 1 + val('saturation') / 100);
+        const exp = Math.pow(2, (val('exposure') + val('highlights') * 0.004 + val('shadows') * 0.005 + val('whites') * 0.004 + val('blacks') * 0.004) * 0.25);
+        const con = Math.max(0.2, 1 + (val('contrast') + val('clarity') * 0.35 + val('dehaze') * 0.4 + val('curve_highlights') * 0.2 - val('curve_shadows') * 0.2) / 100);
+        const sat = isBw ? 0 : Math.max(0, 1 + (val('saturation') + val('vibrance') * 0.5 + val('cal_red_sat') * 0.15 + val('cal_green_sat') * 0.15 + val('cal_blue_sat') * 0.15) / 100);
         const temp = val('wb_cat16');
-        const tint = val('color_matrix');
+        const tint = val('color_matrix') + val('cal_red_hue') * 0.15 + val('cal_green_hue') * 0.15 + val('cal_blue_hue') * 0.15;
         const parts = [
             `brightness(${exp.toFixed(2)})`,
             `contrast(${con.toFixed(2)})`,
@@ -1054,7 +1129,33 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
         if (temp > 0) parts.push(`sepia(${(temp / 250).toFixed(2)})`);
         if (tint !== 0) parts.push(`hue-rotate(${(tint * 0.35).toFixed(0)}deg)`);
         sc.style.filter = parts.join(' ');
+
+        const rot = val('geo_rotate'), scale = val('geo_scale') / 100;
+        if (rot !== 0 || Math.abs(scale - 1) > 0.005) {
+            sc.style.transform = `rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+            sc.style.transformOrigin = 'center center';
+        } else {
+            sc.style.transform = '';
+        }
+
+        const vignetteAmt = val('vignette');
+        if (Math.abs(vignetteAmt) > 1) {
+            if (!vig) {
+                vig = document.createElement('div');
+                vig.id = 'dev-vignette-overlay';
+                vig.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:8;transition:opacity 80ms ease;';
+                document.body.appendChild(vig);
+            }
+            const alpha = Math.min(0.65, Math.abs(vignetteAmt) / 130).toFixed(2);
+            vig.style.background = vignetteAmt > 0
+                ? `radial-gradient(circle at center, rgba(0,0,0,0) 45%, rgba(0,0,0,${alpha}) 100%)`
+                : `radial-gradient(circle at center, rgba(255,255,255,0) 45%, rgba(255,255,255,${alpha}) 100%)`;
+            vig.style.opacity = '1';
+        } else if (vig) {
+            vig.style.opacity = '0';
+        }
     };
+
     const updateCurve = () => {
         const pathEl = container.querySelector('[data-dev-curve-path]');
         if (!pathEl) return;
@@ -1064,6 +1165,95 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
         const y2 = Math.max(4, Math.min(116, 30 - li * 0.25 - hi * 0.15));
         pathEl.setAttribute('d', `M0,120 C50,${y1.toFixed(1)} 150,${y2.toFixed(1)} 200,0`);
     };
+
+    // Mount floating Bleed-styled Develop left sidebar (Presets / Snapshots / History)
+    document.getElementById('dev-left-sidebar')?.remove();
+    const sidebar = document.createElement('aside');
+    sidebar.id = 'dev-left-sidebar';
+    sidebar.style.cssText = 'position:fixed;left:64px;top:44px;bottom:72px;width:220px;background:var(--bd-bg-1,#fff);border:1px solid var(--bd-border-1,#e5e5e5);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.08);display:flex;flex-direction:column;overflow:hidden;z-index:22;font:var(--bd-text-small,12px/1.4 Inter,sans-serif);color:var(--bd-fg-1,#18181b);';
+    let sideTab = 'presets';
+    const pushHistory = label => {
+        history.unshift({ label, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }), state: readState() });
+        if (history.length > 25) history.pop();
+        if (sideTab === 'history') renderSidebar();
+    };
+    const renderSidebar = () => {
+        const node = getNode?.();
+        const userPresets = loadUserDevPresets();
+        const allPresets = [...BUILTIN_DEV_PRESETS, ...userPresets];
+        const snaps = Array.isArray(node?.developSnapshots) ? node.developSnapshots : [];
+        let body = '';
+        if (sideTab === 'presets') {
+            body = `<div style="display:flex;flex-direction:column;gap:4px">`
+                + `<button type="button" class="bd-btn-outline" style="width:100%;margin-bottom:4px" data-dev-save-preset>+ Save preset</button>`
+                + allPresets.map(p => `<div style="display:flex;align-items:center;gap:4px"><button type="button" class="bd-btn-soft" style="flex:1;text-align:left;padding:5px 8px;justify-content:flex-start" data-dev-apply-preset="${escAttr(p.id)}">${escAttr(p.name)}</button>${userPresets.some(u => u.id === p.id) ? `<button type="button" class="ui-icon-button small" data-dev-del-preset="${escAttr(p.id)}" aria-label="Delete preset">${icon('close', 12)}</button>` : ''}</div>`).join('')
+                + `</div>`;
+        } else if (sideTab === 'snapshots') {
+            body = `<div style="display:flex;flex-direction:column;gap:4px">`
+                + `<button type="button" class="bd-btn-outline" style="width:100%;margin-bottom:4px" data-dev-add-snap>+ Capture snapshot</button>`
+                + (snaps.length
+                    ? snaps.map((s, i) => `<div style="display:flex;align-items:center;gap:4px"><button type="button" class="bd-btn-soft" style="flex:1;text-align:left;padding:5px 8px" data-dev-load-snap="${i}">${escAttr(s.name)}</button><button type="button" class="ui-icon-button small" data-dev-del-snap="${i}" aria-label="Delete snapshot">${icon('close', 12)}</button></div>`).join('')
+                    : `<div class="empty-state" style="padding:12px 4px">No snapshots yet.</div>`)
+                + `</div>`;
+        } else {
+            body = history.length
+                ? `<div style="display:flex;flex-direction:column;gap:4px">` + history.map((h, i) => `<button type="button" class="bd-btn-soft" style="text-align:left;padding:5px 8px;display:flex;justify-content:space-between;gap:6px" data-dev-hist-idx="${i}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escAttr(h.label)}</span><span style="opacity:0.55;font-size:10px">${escAttr(h.at)}</span></button>`).join('') + `</div>`
+                : `<div class="empty-state" style="padding:12px 4px">Move a slider to record history.</div>`;
+        }
+        sidebar.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:6px;border-bottom:1px solid var(--bd-border-1,#e5e5e5)">`
+            + [['presets', 'Presets'], ['snapshots', 'Snapshots'], ['history', 'History']].map(([k, l]) => `<button type="button" class="bd-btn-soft${sideTab === k ? ' active' : ''}" style="font-size:11px;padding:4px 2px;${sideTab === k ? 'background:var(--bd-bg-3,#e5e7eb);font-weight:600;' : ''}" data-dev-side-tab="${k}">${l}</button>`).join('')
+            + `</div><div style="flex:1;overflow-y:auto;padding:8px">${body}</div>`;
+
+        sidebar.querySelectorAll('[data-dev-side-tab]').forEach(b => b.addEventListener('click', () => { sideTab = b.getAttribute('data-dev-side-tab'); renderSidebar(); }));
+        sidebar.querySelector('[data-dev-save-preset]')?.addEventListener('click', () => {
+            const list = loadUserDevPresets();
+            const id = 'user-' + Date.now();
+            const name = `Preset ${list.length + 1}`;
+            const st = readState();
+            list.push({ id, name, bw: st.bw, values: st.values });
+            saveUserDevPresets(list);
+            toast?.(`Saved preset "${name}".`);
+            renderSidebar();
+        });
+        sidebar.querySelectorAll('[data-dev-apply-preset]').forEach(b => b.addEventListener('click', () => {
+            const id = b.getAttribute('data-dev-apply-preset');
+            const p = [...BUILTIN_DEV_PRESETS, ...loadUserDevPresets()].find(x => x.id === id);
+            if (p) { applyState(p, false); toast?.(`Preset: ${p.name}`); }
+        }));
+        sidebar.querySelectorAll('[data-dev-del-preset]').forEach(b => b.addEventListener('click', () => {
+            const id = b.getAttribute('data-dev-del-preset');
+            saveUserDevPresets(loadUserDevPresets().filter(x => x.id !== id));
+            renderSidebar();
+        }));
+        sidebar.querySelector('[data-dev-add-snap]')?.addEventListener('click', () => {
+            const nd = getNode?.();
+            if (!nd || !doc?.set) { toast?.('Select a layer first.'); return; }
+            const next = [...(Array.isArray(nd.developSnapshots) ? nd.developSnapshots : []), { name: `Snapshot ${(nd.developSnapshots?.length || 0) + 1}`, ...readState() }];
+            doc.set(nd, 'developSnapshots', next);
+            toast?.('Snapshot captured.');
+            renderSidebar();
+        });
+        sidebar.querySelectorAll('[data-dev-load-snap]').forEach(b => b.addEventListener('click', () => {
+            const nd = getNode?.();
+            const s = nd?.developSnapshots?.[Number(b.getAttribute('data-dev-load-snap'))];
+            if (s) { applyState(s, false); toast?.(`Restored ${s.name}.`); }
+        }));
+        sidebar.querySelectorAll('[data-dev-del-snap]').forEach(b => b.addEventListener('click', () => {
+            const nd = getNode?.();
+            const idx = Number(b.getAttribute('data-dev-del-snap'));
+            if (nd && doc?.set) {
+                doc.set(nd, 'developSnapshots', (nd.developSnapshots || []).filter((_, i) => i !== idx));
+                renderSidebar();
+            }
+        }));
+        sidebar.querySelectorAll('[data-dev-hist-idx]').forEach(b => b.addEventListener('click', () => {
+            const item = history[Number(b.getAttribute('data-dev-hist-idx'))];
+            if (item) { applyState(item.state, true); toast?.(`Jumped to "${item.label}".`); }
+        }));
+    };
+    document.body.appendChild(sidebar);
+    renderSidebar();
+
     container.querySelectorAll('.bd-slider > input[type="range"]').forEach(inp => {
         const update = () => {
             const min = Number(inp.min || 0), max = Number(inp.max || 1), v = Number(inp.value || 0);
@@ -1080,6 +1270,10 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
             applySceneFilter();
         };
         inp.addEventListener('input', update);
+        inp.addEventListener('change', () => {
+            const lbl = inp.closest('.bd-dev-row')?.querySelector('.bd-dev-lbl')?.textContent || 'Adjust';
+            pushHistory(`${lbl}: ${inp.value}`);
+        });
     });
     container.querySelectorAll('.bd-dev-sec-title').forEach(el => {
         el.addEventListener('click', () => el.closest('.bd-dev-section')?.classList.toggle('collapsed'));
@@ -1095,6 +1289,7 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
             container.querySelectorAll('[data-dev-colormode]').forEach(b => b.classList.toggle('active', b === btn));
             isBw = btn.getAttribute('data-dev-colormode') === 'bw';
             applySceneFilter();
+            pushHistory(isBw ? 'Black & White' : 'Color mode');
             toast?.(isBw ? 'Black and white profile' : 'Color profile');
         });
     });
@@ -1155,21 +1350,28 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
             const inp = container.querySelector(`input[data-dev-kernel="${k}"]`);
             if (inp) { inp.value = String(v); inp.dispatchEvent(new Event('input', { bubbles: true })); }
         });
+        pushHistory('Auto tone');
         toast?.('Auto tone applied.');
     });
-    container.querySelector('[data-dev-cancel]')?.addEventListener('click', () => { const sc = document.getElementById('scene'); if (sc) sc.style.filter = ''; onExit?.(); });
-    container.querySelector('[data-dev-done]')?.addEventListener('click', () => { const sc = document.getElementById('scene'); if (sc) sc.style.filter = ''; toast?.('Develop edits applied.'); onExit?.(); });
-    container.querySelector('[data-dev-copy]')?.addEventListener('click', () => toast?.('Develop adjustments copied.'));
+    container.querySelector('[data-dev-cancel]')?.addEventListener('click', () => { cleanupDevOverlays(); onExit?.(); });
+    container.querySelector('[data-dev-done]')?.addEventListener('click', () => { cleanupDevOverlays(); toast?.('Develop edits applied.'); onExit?.(); });
+    container.querySelector('[data-dev-copy]')?.addEventListener('click', () => {
+        try { navigator.clipboard?.writeText(JSON.stringify(readState())); } catch { }
+        toast?.('Develop adjustments copied.');
+    });
     container.querySelector('[data-dev-reset]')?.addEventListener('click', () => {
         isBw = false; compareOff = false; softProofOn = false;
         container.querySelectorAll('.bd-slider > input[type="range"]').forEach(inp => {
-            const def = inp.getAttribute('data-dev-kernel') === 'lut_3d' ? '100' : '0';
+            const k = inp.getAttribute('data-dev-kernel');
+            const def = k === 'lut_3d' || k === 'geo_scale' ? '100' : (k === 'cg_blending' ? '50' : '0');
             inp.value = def;
             inp.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        const sc = document.getElementById('scene'); if (sc) sc.style.filter = '';
+        const vig = document.getElementById('dev-vignette-overlay'); if (vig) vig.style.opacity = '0';
+        const sc = document.getElementById('scene'); if (sc) { sc.style.filter = ''; sc.style.transform = ''; }
         const node = getNode?.();
         if (node && doc?.set) { doc.set(node, 'photoStack', []); refresh?.(); }
+        pushHistory('Reset all');
         toast?.('All adjustments reset.');
     });
 }

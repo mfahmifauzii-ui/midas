@@ -75,6 +75,71 @@ export function openColorDialog({ modal, closeModal, toast, options, saveOptions
     });
 }
 
+function buildPrepressPdf({ w, h, bt, br, bb, bl, fillHex, std, intent, crop, reg, bars }) {
+    const pt = px => Number((px * 0.75).toFixed(2));
+    const pad = 28;
+    const tw = pt(w + bl + br + pad * 2);
+    const th = pt(h + bt + bb + pad * 2);
+    const bx0 = pt(pad), by0 = pt(pad), bx1 = pt(pad + w + bl + br), by1 = pt(pad + h + bt + bb);
+    const tx0 = pt(pad + bl), ty0 = pt(pad + bb), tx1 = pt(pad + bl + w), ty1 = pt(pad + bb + h);
+    const clean = String(fillHex || '#8fbcf0').replace('#', '');
+    const r = ((parseInt(clean.slice(0, 2), 16) || 143) / 255).toFixed(3);
+    const g = ((parseInt(clean.slice(2, 4), 16) || 188) / 255).toFixed(3);
+    const b = ((parseInt(clean.slice(4, 6), 16) || 240) / 255).toFixed(3);
+
+    const ops = [
+        'q',
+        // Bleed guide dashed red
+        '0.85 0.15 0.15 RG 0.6 w [3 2] 0 d',
+        `${bx0} ${by0} ${(bx1 - bx0).toFixed(2)} ${(by1 - by0).toFixed(2)} re S`,
+        '[] 0 d',
+        // Artwork fill rect
+        `${r} ${g} ${b} rg`,
+        `${tx0} ${ty0} ${pt(w)} ${pt(h)} re f`,
+    ];
+    if (crop) {
+        ops.push('0 0 0 RG 0.5 w');
+        const m = 12;
+        const lines = [
+            [bx0 - m, ty0, bx0, ty0], [tx0, by0 - m, tx0, by0],
+            [bx1, ty0, bx1 + m, ty0], [tx1, by0 - m, tx1, by0],
+            [bx0 - m, ty1, bx0, ty1], [tx0, by1, tx0, by1 + m],
+            [bx1, ty1, bx1 + m, ty1], [tx1, by1, tx1, by1 + m],
+        ];
+        lines.forEach(([x1, y1, x2, y2]) => ops.push(`${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`));
+    }
+    if (reg) {
+        const cx = tw / 2, cy = th - 9;
+        ops.push(`0 0 0 RG 0.5 w ${(cx - 7).toFixed(2)} ${cy.toFixed(2)} m ${(cx + 7).toFixed(2)} ${cy.toFixed(2)} l S`);
+        ops.push(`${cx.toFixed(2)} ${(cy - 7).toFixed(2)} m ${cx.toFixed(2)} ${(cy + 7).toFixed(2)} l S`);
+        ops.push(`${(cx - 4).toFixed(2)} ${(cy - 4).toFixed(2)} 8 8 re S`);
+    }
+    if (bars) {
+        const swatches = [[0, 0.68, 0.94], [0.92, 0, 0.55], [1, 0.95, 0], [0.14, 0.12, 0.13]];
+        swatches.forEach(([sr, sg, sb], i) => {
+            ops.push(`${sr} ${sg} ${sb} rg ${(tx0 + i * 16).toFixed(2)} 8 14 6 re f`);
+        });
+    }
+    ops.push('Q');
+    const stream = ops.join('\n');
+
+    const objs = [
+        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+        '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+        `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${tw} ${th}] /BleedBox [${bx0} ${by0} ${bx1} ${by1}] /TrimBox [${tx0} ${ty0} ${tx1} ${ty1}] /Contents 4 0 R /Resources << >> >> endobj`,
+        `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
+        `5 0 obj << /Title (Midas Prepress ${std.toUpperCase()}) /Subject (OutputIntent: ${intent.toUpperCase()}) /Creator (Midas Studio) >> endobj`,
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    for (const o of objs) { offsets.push(pdf.length); pdf += o + '\n'; }
+    const xrefPos = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i < offsets.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+    return pdf;
+}
+
 export function openPrepressDialog({ modal, closeModal, toast, docName = 'midas-document', node }) {
     modal(
         `<div class="bd-dlg-head" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">`
@@ -83,8 +148,8 @@ export function openPrepressDialog({ modal, closeModal, toast, docName = 'midas-
         + `</div>`
         + `<div class="stack" style="display:flex;flex-direction:column;gap:12px">`
         + `<div class="property-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">`
-        + `<label class="field-col" style="display:flex;flex-direction:column;gap:4px"><span class="small-label">PDF standard</span>`
-        + `<select id="pp-standard"><option value="pdfx4" selected>PDF/X-4:2010</option><option value="pdf14">PDF 1.4</option></select></label>`
+        + `<label class="field-col" style="display:flex;flex-direction:column;gap:4px"><span class="small-label">Format / standard</span>`
+        + `<select id="pp-standard"><option value="pdfx4" selected>PDF/X-4:2010 (.pdf)</option><option value="pdf14">PDF 1.4 (.pdf)</option><option value="svg">Vector Proof (.svg)</option></select></label>`
         + `<label class="field-col" style="display:flex;flex-direction:column;gap:4px"><span class="small-label">Output intent</span>`
         + `<select id="pp-intent"><option value="fogra39" selected>FOGRA39 (Coated)</option><option value="gracol">GRACoL 2013</option><option value="japan">Japan Color 2001</option></select></label>`
         + `</div>`
@@ -119,18 +184,25 @@ export function openPrepressDialog({ modal, closeModal, toast, docName = 'midas-
         const reg = !!document.getElementById('pp-reg')?.checked;
         const bars = !!document.getElementById('pp-bars')?.checked;
         const w = Math.round(node?.w || 400), h = Math.round(node?.h || 300);
-        const pad = 28;
-        const tw = w + bl + br + pad * 2, th = h + bt + bb + pad * 2;
-        const ax = pad + bl, ay = pad + bt;
         const fill = (Array.isArray(node?.fills) && node.fills[0]?.color) || node?.fill || '#8fbcf0';
-        const marks = [
-            crop ? `<g stroke="#000" stroke-width="0.6"><line x1="${pad}" y1="${ay}" x2="${pad - 14}" y2="${ay}"/><line x1="${ax}" y1="${pad}" x2="${ax}" y2="${pad - 14}"/><line x1="${tw - pad}" y1="${ay}" x2="${tw - pad + 14}" y2="${ay}"/><line x1="${ax + w}" y1="${pad}" x2="${ax + w}" y2="${pad - 14}"/><line x1="${pad}" y1="${ay + h}" x2="${pad - 14}" y2="${ay + h}"/><line x1="${ax}" y1="${th - pad}" x2="${ax}" y2="${th - pad + 14}"/><line x1="${tw - pad}" y1="${ay + h}" x2="${tw - pad + 14}" y2="${ay + h}"/><line x1="${ax + w}" y1="${th - pad}" x2="${ax + w}" y2="${th - pad + 14}"/></g>` : '',
-            reg ? `<g stroke="#000" fill="none" stroke-width="0.6"><circle cx="${tw / 2}" cy="12" r="5"/><line x1="${tw / 2 - 8}" y1="12" x2="${tw / 2 + 8}" y2="12"/><line x1="${tw / 2}" y1="4" x2="${tw / 2}" y2="20"/></g>` : '',
-            bars ? `<g><rect x="${ax}" y="${th - 16}" width="16" height="8" fill="#00aeef"/><rect x="${ax + 18}" y="${th - 16}" width="16" height="8" fill="#ec008c"/><rect x="${ax + 36}" y="${th - 16}" width="16" height="8" fill="#fff200"/><rect x="${ax + 54}" y="${th - 16}" width="16" height="8" fill="#231f20"/></g>` : '',
-        ].join('');
-        const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Standard: ${std.toUpperCase()} | OutputIntent: ${intent.toUpperCase()} | Bleed: ${Math.round(bt / 3.78)}mm -->\n<svg xmlns="http://www.w3.org/2000/svg" width="${tw}" height="${th}" viewBox="0 0 ${tw} ${th}">\n  <rect x="${pad}" y="${pad}" width="${w + bl + br}" height="${h + bt + bb}" fill="#fff" stroke="#ef4444" stroke-dasharray="4 3" stroke-width="0.75"/>\n  <rect x="${ax}" y="${ay}" width="${w}" height="${h}" fill="${fill}"/>\n  ${marks}\n</svg>`;
-        downloadTextFile(`${docName.replace(/[^a-z0-9-_]+/gi, '-')}-prepress-${std}.svg`, svg);
+        const safeName = docName.replace(/[^a-z0-9-_]+/gi, '-');
+
+        if (std === 'svg') {
+            const pad = 28;
+            const tw = w + bl + br + pad * 2, th = h + bt + bb + pad * 2;
+            const ax = pad + bl, ay = pad + bt;
+            const marks = [
+                crop ? `<g stroke="#000" stroke-width="0.6"><line x1="${pad}" y1="${ay}" x2="${pad - 14}" y2="${ay}"/><line x1="${ax}" y1="${pad}" x2="${ax}" y2="${pad - 14}"/><line x1="${tw - pad}" y1="${ay}" x2="${tw - pad + 14}" y2="${ay}"/><line x1="${ax + w}" y1="${pad}" x2="${ax + w}" y2="${pad - 14}"/><line x1="${pad}" y1="${ay + h}" x2="${pad - 14}" y2="${ay + h}"/><line x1="${ax}" y1="${th - pad}" x2="${ax}" y2="${th - pad + 14}"/><line x1="${tw - pad}" y1="${ay + h}" x2="${tw - pad + 14}" y2="${ay + h}"/><line x1="${ax + w}" y1="${th - pad}" x2="${ax + w}" y2="${th - pad + 14}"/></g>` : '',
+                reg ? `<g stroke="#000" fill="none" stroke-width="0.6"><circle cx="${tw / 2}" cy="12" r="5"/><line x1="${tw / 2 - 8}" y1="12" x2="${tw / 2 + 8}" y2="12"/><line x1="${tw / 2}" y1="4" x2="${tw / 2}" y2="20"/></g>` : '',
+                bars ? `<g><rect x="${ax}" y="${th - 16}" width="16" height="8" fill="#00aeef"/><rect x="${ax + 18}" y="${th - 16}" width="16" height="8" fill="#ec008c"/><rect x="${ax + 36}" y="${th - 16}" width="16" height="8" fill="#fff200"/><rect x="${ax + 54}" y="${th - 16}" width="16" height="8" fill="#231f20"/></g>` : '',
+            ].join('');
+            const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<!-- OutputIntent: ${intent.toUpperCase()} | Bleed: ${Math.round(bt / 3.78)}mm -->\n<svg xmlns="http://www.w3.org/2000/svg" width="${tw}" height="${th}" viewBox="0 0 ${tw} ${th}">\n  <rect x="${pad}" y="${pad}" width="${w + bl + br}" height="${h + bt + bb}" fill="#fff" stroke="#ef4444" stroke-dasharray="4 3" stroke-width="0.75"/>\n  <rect x="${ax}" y="${ay}" width="${w}" height="${h}" fill="${fill}"/>\n  ${marks}\n</svg>`;
+            downloadTextFile(`${safeName}-prepress.svg`, svg, 'image/svg+xml');
+        } else {
+            const pdf = buildPrepressPdf({ w, h, bt, br, bb, bl, fillHex: fill, std, intent, crop, reg, bars });
+            downloadTextFile(`${safeName}-prepress-${std}.pdf`, pdf, 'application/pdf');
+        }
         closeModal?.();
-        toast?.(`Exported ${std.toUpperCase()} print proof (${intent.toUpperCase()}) with crop/bleed marks.`);
+        toast?.(`Exported ${std.toUpperCase()} (${intent.toUpperCase()}) with BleedBox, TrimBox & printer marks.`);
     });
 }

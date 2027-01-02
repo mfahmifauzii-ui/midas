@@ -22,17 +22,17 @@ Status per **2027-01-02** after aligning Midas Studio (`apps/studio`) with Bleed
 |---|---|---|---|
 | **3D Extrude / Revolve / Material / Light** | `bleedPopovers.js:open3DPopover` + `liveEffectsOverlay.js` | Yes (`node.transform3d`) | **Wired (Canvas2D overlay)** — live projected shaded 3D prism drawn on `#overlay`; full mesh/revolve/lighting shader on scene node still needs WebGPU |
 | **Vector Warp & Distort** | `bleedPopovers.js:openVectorWarpPopover` + `liveEffectsOverlay.js` | Yes (`node.warp`) | **Wired (Canvas2D overlay)** — live Arc/Bulge/Wave/Flag mesh preview on `#overlay`; true vector path deformation still needs Rust/WebGPU |
-| **Blend If** | `bleedPopovers.js:openBlendIfPopover` | Yes (`node.blendIf`) | State persisted; luminance ramp compositing shader still needs WebGPU |
-| **Corner Smoothing (squircle)** | `bleedPopovers.js:openCornerSmoothPopover` | Yes (`node.cornerSmoothing`) | State persisted; squircle rendering still needs WebGPU path shader |
+| **Blend If** | `bleedPopovers.js:openBlendIfPopover` + `liveEffectsOverlay.js` | Yes (`node.blendIf`) | **Wired (Canvas2D overlay)** — live luminance threshold badge & clipped mask overlay on `#overlay`; pixel compositing shader needs WebGPU |
+| **Corner Smoothing (squircle)** | `bleedPopovers.js:openCornerSmoothPopover` + `liveEffectsOverlay.js` | Yes (`node.cornerSmoothing`) | **Wired (Canvas2D overlay)** — live continuous-curvature squircle contour drawn on `#overlay`; native scene path shader needs WebGPU |
 | **Color Management (TAC / Soft Proof)** | `bleedDialogs.js:openColorDialog` | Yes (`options.colorManagement`) | **Wired** — persists settings via `saveOptions()`, live TAC% bar from plates, live CSS soft-proof filter on `#scene`; real ICC profiles need GPU pipeline |
-| **Prepress & Print Proof Export** | `bleedDialogs.js:openPrepressDialog` | Downloads file | **Wired (SVG proof)** — downloads real `.svg` print proof with bleed margins, crop marks, registration marks, color bars; binary PDF/X-4 encoding needs PDF writer |
+| **Prepress & PDF Export** | `bleedDialogs.js:openPrepressDialog` | Downloads file | **Wired (pure-JS PDF 1.4 + SVG)** — downloads valid `%PDF-1.4` with exact `/MediaBox`, `/BleedBox`, `/TrimBox`, crop/registration marks & CMYK color bars (plus `.svg` proof option) |
 | **Photo HUD (`#photo-top-bar`)** | `midas.js` (`#photo-top-bar` listener) | Yes | **Wired** — `crop-apply`, `crop-ratio:*`, `sel-clear`, `sel-mask`, `sel-fill`, `sel-save`, `grad-type:*`, `grad-reverse`, `scale:2x`, Boolean ops, tool switch |
 | **Refine Edge** | `photoPanels.js:openRefineEdgeModal` | Yes (`node.refineEdge`) | State persisted with live `.bd-slider` readouts; real matting/feather raster engine needs Rust/WebGPU |
 | **Layer Styles** | `photoPanels.js:openLayerStylesModal` | Yes (`node.layerStyles` + `node.effects`) | **Wired** — writes real `drop`/`inner` shadow objects into `node.effects` |
 | **Brush Studio** | `photoPanels.js:openBrushStudioModal` | Yes (`photoHudValues`, `state.photoBrush`) | **Wired** — live SVG stroke preview, syncs `#photo-top-bar`; tile-based raster brush engine needs WebGPU |
 | **Stroke Selection** | `photoPanels.js:openStrokeSelectionModal` | Yes (`stroke`, `strokeWidth`, `strokeAlign`) | **Wired** — writes real stroke properties onto active node |
 | **Recolor Artwork** | `vectorPanels.js:openRecolorModal` | Yes (`node.fill`, `node.fills[0]`) | **Wired** — real `hexToHsl`/`hslToHex` math with live swatch & hex preview |
-| **Pattern Maker** | `vectorPanels.js:openPatternMakerModal` | Yes (`node.pattern`) | State persisted (`tile`, `scale`, `gapX`, `gapY`); live tile/brick/hex fill generator needs renderer support |
+| **Pattern Maker** | `vectorPanels.js:openPatternMakerModal` + `liveEffectsOverlay.js` | Yes (`node.pattern`) | **Wired (Canvas2D overlay)** — live clipped `grid` / `brick` / `hex` tiling preview inside node bounds |
 | **Vector Swatches / Paths Panels** | `vectorPanels.js:vectorSwatchesHtml`, `vectorPathsPanelHtml` | Yes | **Wired & Mounted** in Vector mode (`midas.js`); clicking `[data-vec-swatch]` updates fill in a transaction |
 | **Glyphs Browser** | `vectorPanels.js:openGlyphsModal` | Yes (`setProperty('text', ...)`) | **Wired** for selected text layers |
 | **Batch Rename** | `bleedModals.js:openBatchRenameModal` | Yes (`doc.set(n, 'name', ...)`) | **Wired** — Match/Replace + sequential numbering with live preview |
@@ -41,12 +41,11 @@ Status per **2027-01-02** after aligning Midas Studio (`apps/studio`) with Bleed
 | **Import Tokens (W3C DTCG)** | `bleedModals.js:openImportTokensModal` | Yes (`importVariablesJSON`) | **Wired** — calls `importVariablesJSON(raw)` and refreshes Variables window |
 | **Missing Fonts Scanner** | `bleedModals.js:openMissingFontsModal` | Yes (`fontFamily`) | **Wired** — scans all pages against `document.fonts`, offers `Replace with Inter` |
 | **Feedback** | `bleedModals.js:openFeedbackModal` | Local (`localStorage`) | **Wired** — persists to `midas.feedback.v1` |
-| **Develop Mode (`305px`)** | `photoShaderPanel.js:developModeHtml` + `wireDevelopPanel` | Partial (`photoStack`) | **Wired (live CSS filter preview)** — `exposure`, `contrast`, `saturation`, `wb_cat16`, `color_matrix`, `B&W`, `Before/After`, `Soft proof` drive live `#scene.style.filter` and reset on `Reset all`/`Done`/`Cancel`; Develop left sidebar (`Presets / Snapshots / History`) and GPU kernels for Tone Curve / Color Mixer / 3-Way Grading / Geometry / Calibration still need backend |
+| **Develop Mode (`305px`) + Left Sidebar** | `photoShaderPanel.js:developModeHtml` + `wireDevelopPanel` | Yes (`photoStack`, `developSnapshots`, `localStorage`) | **Wired** — floating left sidebar (`Presets / Snapshots / History`), full CSS filter + transform + radial vignette live preview across Tone/Presence/Curve/Color/Detail/Optics/Geometry/Calibration, `B&W`, `Before/After`, `Soft proof`, auto-cleanup on exit |
 | **Live RGB Histogram** | `photoShaderPanel.js:wirePhotoTab` | Read-only | **Wired** for image assets (`doc.data.assets`) and node fills (`Mean / Median / SD`) |
 
 ## Remaining Backend-Only Items (Require Rust / WebGPU)
 
-1. True WebGPU shaders for `node.transform3d` (extrude/revolve/lighting), `node.warp`, `node.cornerSmoothing` (squircle), and `node.blendIf`.
-2. Binary PDF/X-4 encoder and real ICC color profile soft-proofing pipeline.
-3. GPU raster pixel pipeline for Brush Studio painting, Liquify, Refine Edge matting, and Pattern Maker tiling.
-4. Develop left sidebar (`Presets / Snapshots / History`) and full GPU kernels for Tone Curve / 3-Way Grading / Geometry / Calibration.
+1. Native WebGPU shaders for `node.transform3d` (extrude/revolve/lighting), `node.warp`, `node.cornerSmoothing` (squircle), `node.pattern`, and `node.blendIf` (currently rendered as live Canvas2D overlays).
+2. Embedded ICC color profile streams & full binary PDF/X-4 CMYK separation pipeline (current exporter outputs valid PDF 1.4 with exact `/BleedBox` & `/TrimBox` + vector marks).
+3. GPU raster pixel pipeline for Brush Studio painting, Liquify, and Refine Edge matting.

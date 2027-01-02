@@ -126,10 +126,127 @@ function drawNodeWarp(ctx, s, worldToScreen, zoom) {
     return true;
 }
 
+function drawNodeCornerSmoothing(ctx, s, worldToScreen, zoom) {
+    const n = s.node, sm = Number(n.cornerSmoothing || 0);
+    const rRaw = Array.isArray(n.radius) ? Number(n.radius[0] || 0) : Number(n.radius || 0);
+    if (sm <= 0 || rRaw <= 0) return false;
+    const p0 = worldToScreen(s.box.x, s.box.y);
+    const w = s.box.w * zoom, h = s.box.h * zoom;
+    const r = Math.min(rRaw * zoom, w / 2, h / 2);
+    const k = Math.min(0.6, (sm / 100) * 0.55); // squircle tension
+    const ext = Math.min(r * (1 + k), Math.min(w, h) / 2);
+    const c = r * (0.45 - k * 0.2);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p0.x + ext, p0.y);
+    ctx.lineTo(p0.x + w - ext, p0.y);
+    ctx.bezierCurveTo(p0.x + w - c, p0.y, p0.x + w, p0.y + c, p0.x + w, p0.y + ext);
+    ctx.lineTo(p0.x + w, p0.y + h - ext);
+    ctx.bezierCurveTo(p0.x + w, p0.y + h - c, p0.x + w - c, p0.y + h, p0.x + w - ext, p0.y + h);
+    ctx.lineTo(p0.x + ext, p0.y + h);
+    ctx.bezierCurveTo(p0.x + c, p0.y + h, p0.x, p0.y + h - c, p0.x, p0.y + h - ext);
+    ctx.lineTo(p0.x, p0.y + ext);
+    ctx.bezierCurveTo(p0.x, p0.y + c, p0.x + c, p0.y, p0.x + ext, p0.y);
+    ctx.closePath();
+    ctx.strokeStyle = '#1677ff';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 2]);
+    ctx.stroke();
+    ctx.restore();
+    return true;
+}
+
+function drawNodePattern(ctx, s, worldToScreen, zoom) {
+    const n = s.node, pat = n.pattern;
+    if (!pat || !pat.tile || pat.tile === 'none') return false;
+    const p0 = worldToScreen(s.box.x, s.box.y);
+    const w = s.box.w * zoom, h = s.box.h * zoom;
+    const cell = Math.max(10, 24 * (Number(pat.scale ?? 100) / 100) * zoom);
+    const gx = Math.max(0, Number(pat.gapX ?? 8) * zoom * 0.5);
+    const gy = Math.max(0, Number(pat.gapY ?? 8) * zoom * 0.5);
+    const stepX = cell + gx, stepY = cell + gy;
+    const baseColor = (Array.isArray(n.fills) && n.fills[0]?.color) || n.fill || '#1677ff';
+    const rgb = hexToRgb(baseColor);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(p0.x, p0.y, w, h);
+    ctx.clip();
+    ctx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.22)`;
+    ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.55)`;
+    ctx.lineWidth = 0.75;
+    let rowIdx = 0;
+    for (let y = p0.y; y < p0.y + h + stepY; y += stepY, rowIdx++) {
+        const xOff = (pat.tile === 'brick' || pat.tile === 'hex') && (rowIdx % 2 === 1) ? stepX / 2 : 0;
+        for (let x = p0.x - stepX; x < p0.x + w + stepX; x += stepX) {
+            const cx = x + xOff + cell / 2, cy = y + cell / 2;
+            ctx.beginPath();
+            if (pat.tile === 'hex') {
+                const rad = cell * 0.45;
+                for (let i = 0; i < 6; i++) {
+                    const a = (Math.PI / 3) * i - Math.PI / 6;
+                    const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+            } else {
+                ctx.rect(x + xOff, y, cell, cell);
+            }
+            ctx.fill();
+            ctx.stroke();
+        }
+    }
+    ctx.restore();
+    return true;
+}
+
+function drawNodeBlendIf(ctx, s, worldToScreen, zoom) {
+    const n = s.node, bi = n.blendIf;
+    if (!bi) return false;
+    const minL = Number(bi.min ?? bi.low ?? 0), maxL = Number(bi.max ?? bi.high ?? 255);
+    if (minL <= 0 && maxL >= 255) return false;
+    const p0 = worldToScreen(s.box.x, s.box.y);
+    const w = s.box.w * zoom, h = s.box.h * zoom;
+    const baseColor = (Array.isArray(n.fills) && n.fills[0]?.color) || n.fill || '#8fbcf0';
+    const [r, g, b] = hexToRgb(baseColor);
+    const lum = Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    const clipped = lum < minL || lum > maxL;
+
+    ctx.save();
+    ctx.strokeStyle = clipped ? '#ef4444' : '#f59e0b';
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([5, 3]);
+    ctx.strokeRect(p0.x, p0.y, w, h);
+    if (clipped) {
+        ctx.fillStyle = 'rgba(239,68,68,0.14)';
+        ctx.fillRect(p0.x, p0.y, w, h);
+    }
+    ctx.setLineDash([]);
+    ctx.font = '10px Inter, sans-serif';
+    const label = `Blend If ${minL}–${maxL}${clipped ? ' (clipped)' : ''}`;
+    const tw = ctx.measureText(label).width + 8;
+    ctx.fillStyle = clipped ? '#ef4444' : '#f59e0b';
+    ctx.fillRect(p0.x, Math.max(0, p0.y - 16), tw, 15);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, p0.x + 4, Math.max(11, p0.y - 5));
+    ctx.restore();
+    return true;
+}
+
 export function drawLiveEffectsOverlay(ctx, scene, worldToScreen, zoom) {
     let drew = false;
     for (const s of scene || []) {
         if (!s?.node || s.node.visible === false) continue;
+        if (s.node.pattern?.tile && s.node.pattern.tile !== 'none') {
+            drew = drawNodePattern(ctx, s, worldToScreen, zoom) || drew;
+        }
+        if (Number(s.node.cornerSmoothing || 0) > 0) {
+            drew = drawNodeCornerSmoothing(ctx, s, worldToScreen, zoom) || drew;
+        }
+        if (s.node.blendIf) {
+            drew = drawNodeBlendIf(ctx, s, worldToScreen, zoom) || drew;
+        }
         if (s.node.transform3d?.enabled && s.node.transform3d?.visible !== false) {
             drew = drawNode3D(ctx, s, worldToScreen, zoom) || drew;
         }
