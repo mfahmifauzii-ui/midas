@@ -1052,6 +1052,10 @@ impl WgpuSurfaceHandle {
         Ok(Self { inner })
     }
 
+    pub fn backend(&self) -> String {
+        self.inner.backend_name.to_string()
+    }
+
     pub fn resize(&mut self, width: u32, height: u32) {
         self.inner.resize(width, height);
     }

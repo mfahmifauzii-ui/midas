@@ -809,22 +809,25 @@ pub struct WgpuSurfaceRenderer {
     pub renderer: WgpuRenderer,
     pub surface: wgpu::Surface<'static>,
     pub config: wgpu::SurfaceConfiguration,
+    pub backend_name: &'static str,
 }
 
 #[cfg(all(feature = "wgpu-web", target_arch = "wasm32"))]
 impl WgpuSurfaceRenderer {
-    pub async fn new_from_canvas(
+    async fn init_with_backend(
         canvas: web_sys::HtmlCanvasElement,
         width: u32,
         height: u32,
+        backends: wgpu::Backends,
+        backend_name: &'static str,
     ) -> Result<Self, String> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::BROWSER_WEBGPU | wgpu::Backends::GL,
+            backends,
             ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
         let surface = instance
             .create_surface(wgpu::SurfaceTarget::Canvas(canvas))
-            .map_err(|e| format!("wgpu create_surface failed: {e}"))?;
+            .map_err(|e| format!("wgpu({backend_name}) create_surface failed: {e}"))?;
 
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
@@ -834,7 +837,7 @@ impl WgpuSurfaceRenderer {
                 apply_limit_buckets: false,
             })
             .await
-            .map_err(|e| format!("wgpu request_adapter failed: {e}"))?;
+            .map_err(|e| format!("wgpu({backend_name}) request_adapter failed: {e}"))?;
 
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
@@ -844,7 +847,7 @@ impl WgpuSurfaceRenderer {
                 ..Default::default()
             })
             .await
-            .map_err(|e| format!("wgpu request_device failed: {e}"))?;
+            .map_err(|e| format!("wgpu({backend_name}) request_device failed: {e}"))?;
 
         let caps = surface.get_capabilities(&adapter);
         let format = caps
@@ -869,7 +872,34 @@ impl WgpuSurfaceRenderer {
 
         let ctx = WgpuContext::from_parts(instance, adapter, device, queue);
         let renderer = WgpuRenderer::new(ctx, format);
-        Ok(Self { renderer, surface, config })
+        Ok(Self { renderer, surface, config, backend_name })
+    }
+
+    pub async fn new_from_canvas(
+        canvas: web_sys::HtmlCanvasElement,
+        width: u32,
+        height: u32,
+    ) -> Result<Self, String> {
+        match Self::init_with_backend(
+            canvas.clone(),
+            width,
+            height,
+            wgpu::Backends::BROWSER_WEBGPU,
+            "webgpu",
+        )
+        .await
+        {
+            Ok(ok) => Ok(ok),
+            Err(webgpu_err) => Self::init_with_backend(
+                canvas,
+                width,
+                height,
+                wgpu::Backends::GL,
+                "webgl2",
+            )
+            .await
+            .map_err(|gl_err| format!("{webgpu_err}; {gl_err}")),
+        }
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
