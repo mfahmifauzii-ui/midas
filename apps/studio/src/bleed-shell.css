@@ -411,9 +411,9 @@ body.panels-hidden .topbar .brand-section .mini-file-name {
   padding: 0 8px 12px 16px;
   border-bottom: 1px solid var(--bd-border);
 }
-/* First section = .bd-node-head (49px tall, flush bottom) */
+/* First section keeps the 12px bottom breathing room above the divider when it has controls */
 #inspector > .inspector-section:first-child {
-  padding: 0 8px 0 16px;
+  padding: 0 8px 12px 16px;
 }
 #inspector > .inspector-section:first-child > .section-heading {
   height: 48px;
