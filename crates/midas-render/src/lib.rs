@@ -40,8 +40,8 @@ pub use path_tess::{
 };
 pub use photo::{AdjustmentDef, AdjustmentEntry, BUILTIN_LUTS, Histogram, Lut3D, LutPreset, PHOTO_ADJUSTMENTS, apply_adjustment_stack, compute_histogram, parse_cube_lut};
 pub use scene::{
-    Camera, DrawCmd, GpuClipRect, GpuGradientStop, GpuRectInstance, GpuShadowInstance, PaintKind,
-    SceneBatch, SceneStats, build_scene,
+    Camera, DrawCmd, GpuClipRect, GpuGradientStop, GpuImageDraw, GpuRectInstance,
+    GpuShadowInstance, PaintKind, SceneBatch, SceneStats, build_scene,
 };
 pub use shaders::{
     GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL, OVERLAY_SHADER_WGSL, PATH_SHADER_WGSL, RECT_SHADER_WGSL,

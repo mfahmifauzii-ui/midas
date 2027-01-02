@@ -573,15 +573,50 @@ export async function createWgpuSurfaceBridge(canvas, wasmModule) {
             // Font fetch is best-effort; caller may supply font bytes later.
         }
     }
+    const pendingImages = new Set();
     return {
         backend: 'wgpu-rust',
+        backendName: typeof handle.backend === 'function' ? handle.backend() : 'webgpu',
         resize(w, h) {
             handle.resize(Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)));
+        },
+        hasImage(key) {
+            return typeof handle.has_image === 'function' ? handle.has_image(key) : false;
+        },
+        uploadImage(key, w, h, rgba) {
+            if (typeof handle.upload_image === 'function') {
+                handle.upload_image(key, w, h, rgba);
+            }
+        },
+        async preloadImage(src) {
+            if (!src || pendingImages.has(src)) return false;
+            if (typeof handle.has_image === 'function' && handle.has_image(src)) return true;
+            if (typeof handle.upload_image !== 'function') return false;
+            pendingImages.add(src);
+            try {
+                const res = await fetch(src);
+                if (!res.ok) return false;
+                const blob = await res.blob();
+                const bmp = await createImageBitmap(blob);
+                const off = new OffscreenCanvas(bmp.width, bmp.height);
+                const ctx = off.getContext('2d');
+                if (!ctx) return false;
+                ctx.drawImage(bmp, 0, 0);
+                const imgData = ctx.getImageData(0, 0, bmp.width, bmp.height);
+                handle.upload_image(src, bmp.width, bmp.height, new Uint8Array(imgData.data.buffer));
+                bmp.close?.();
+                return true;
+            } catch {
+                return false;
+            } finally {
+                pendingImages.delete(src);
+            }
         },
         render(docHandle, pageId, camera) {
             handle.render_doc_page(docHandle, pageId, JSON.stringify(camera));
         },
         dispose() {
+            pendingImages.clear();
             if (typeof handle.free === 'function') handle.free();
         },
     };

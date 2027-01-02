@@ -448,6 +448,7 @@ pub struct WgpuRenderer {
     grad_buffer: wgpu::Buffer,
     grad_bg: wgpu::BindGroup,
     glyph_atlas: std::cell::RefCell<crate::atlas::GpuGlyphAtlas>,
+    image_cache: std::cell::RefCell<crate::texture_cache::GpuTextureCache>,
     font: std::cell::RefCell<Option<crate::ttf_font::TtfFontRasterizer>>,
     glyph_metrics: std::cell::RefCell<std::collections::HashMap<crate::atlas::GlyphKey, (f32, f32, f32)>>,
 }
@@ -489,6 +490,10 @@ impl WgpuRenderer {
             1024,
             1024,
         ));
+        let image_cache = std::cell::RefCell::new(crate::texture_cache::GpuTextureCache::new(
+            &ctx.device,
+            128 * 1024 * 1024,
+        ));
 
         Self {
             ctx,
@@ -498,6 +503,7 @@ impl WgpuRenderer {
             grad_buffer,
             grad_bg,
             glyph_atlas,
+            image_cache,
             font: std::cell::RefCell::new(None),
             glyph_metrics: std::cell::RefCell::new(std::collections::HashMap::new()),
         }
@@ -508,6 +514,22 @@ impl WgpuRenderer {
         *self.font.borrow_mut() = Some(rast);
         self.glyph_metrics.borrow_mut().clear();
         Ok(())
+    }
+
+    pub fn upload_image_rgba(&self, key: String, width: u32, height: u32, rgba: &[u8]) {
+        self.image_cache.borrow_mut().upload_rgba(
+            &self.ctx.device,
+            &self.ctx.queue,
+            &self.pipelines.image_bgl,
+            key,
+            width,
+            height,
+            rgba,
+        );
+    }
+
+    pub fn has_image(&self, key: &str) -> bool {
+        self.image_cache.borrow_mut().get_mut(key).is_some()
     }
 
     pub fn render_plan_to_view(
@@ -782,6 +804,29 @@ impl WgpuRenderer {
                                         pass.set_bind_group(1, &atlas.bind_group, &[]);
                                         pass.set_vertex_buffer(0, buf.slice(..));
                                         pass.draw(0..6, start..start + count);
+                                    }
+                                }
+                            }
+                        }
+                        crate::scene::DrawCmd::Image { index } => {
+                            if scissor_visible {
+                                if let Some(img) = batch.images.get(index) {
+                                    let mut cache = self.image_cache.borrow_mut();
+                                    if let Some(tex) = cache.get_mut(&img.src) {
+                                        let inst = GpuImageInstance {
+                                            bounds: img.bounds,
+                                            uv_rect: img.uv_rect,
+                                            tint: [1.0, 1.0, 1.0, img.opacity],
+                                        };
+                                        let ibuf = self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                                            label: Some("midas-scene-img-inst"),
+                                            contents: bytemuck::bytes_of(&inst),
+                                            usage: wgpu::BufferUsages::VERTEX,
+                                        });
+                                        pass.set_pipeline(&self.pipelines.image_pipeline);
+                                        pass.set_bind_group(1, &tex.bind_group, &[]);
+                                        pass.set_vertex_buffer(0, ibuf.slice(..));
+                                        pass.draw(0..6, 0..1);
                                     }
                                 }
                             }

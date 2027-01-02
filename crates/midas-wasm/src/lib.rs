@@ -1063,6 +1063,16 @@ impl WgpuSurfaceHandle {
             .map_err(|e| JsError::new(&e))
     }
 
+    pub fn upload_image(&self, key: &str, width: u32, height: u32, rgba: &[u8]) {
+        self.inner
+            .renderer
+            .upload_image_rgba(key.to_string(), width, height, rgba);
+    }
+
+    pub fn has_image(&self, key: &str) -> bool {
+        self.inner.renderer.has_image(key)
+    }
+
     pub fn resize(&mut self, width: u32, height: u32) {
         self.inner.resize(width, height);
     }

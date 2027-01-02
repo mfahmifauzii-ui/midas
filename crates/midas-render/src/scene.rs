@@ -112,12 +112,22 @@ pub struct GpuTextRun {
     pub text: String,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct GpuImageDraw {
+    pub bounds: [f32; 4],
+    pub radii: [f32; 4],
+    pub uv_rect: [f32; 4],
+    pub opacity: f32,
+    pub src: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DrawCmd {
     SetScissor { clip_idx: Option<usize> },
     Rect { start: usize, count: usize },
     Path { index: usize },
     Text { index: usize },
+    Image { index: usize },
 }
 
 #[derive(Debug, Default)]
@@ -128,6 +138,7 @@ pub struct SceneBatch {
     pub gradient_stops: Vec<GpuGradientStop>,
     pub paths: Vec<crate::path_tess::PathMesh>,
     pub text_runs: Vec<GpuTextRun>,
+    pub images: Vec<GpuImageDraw>,
     pub commands: Vec<DrawCmd>,
     pub stats: SceneStats,
 }
@@ -263,6 +274,27 @@ fn top_fill_of(node: &Node, stops_out: &mut Vec<GpuGradientStop>) -> (PaintKind,
         return (kind, col, 0, 0, 0.0);
     }
     (PaintKind::None, [0.0; 4], 0, 0, 0.0)
+}
+
+fn top_image_fill_of(node: &Node) -> Option<(String, [f32; 4], f32)> {
+    let fills = node.fills.as_deref()?;
+    for fill in fills.iter().rev() {
+        if raw_get(fill, "visible").and_then(raw_bool) == Some(false) {
+            continue;
+        }
+        if raw_get(fill, "type").and_then(raw_str) != Some("image") {
+            return None;
+        }
+        let src = raw_get(fill, "src")
+            .or_else(|| raw_get(fill, "url"))
+            .and_then(raw_str)?;
+        if src.is_empty() {
+            return None;
+        }
+        let op = raw_get(fill, "opacity").and_then(raw_num).unwrap_or(1.0) as f32;
+        return Some((src.to_string(), [0.0, 0.0, 1.0, 1.0], op));
+    }
+    None
 }
 
 fn push_shadows(node: &Node, bounds: [f32; 4], radii: [f32; 4], opacity: f32, out: &mut Vec<GpuShadowInstance>) {
@@ -543,6 +575,17 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 }
             } else {
                 batch.commands.push(DrawCmd::Rect { start: rect_idx, count: 1 });
+            }
+            if let Some((src, uv_rect, img_op)) = top_image_fill_of(n) {
+                let img_idx = batch.images.len();
+                batch.images.push(GpuImageDraw {
+                    bounds,
+                    radii,
+                    uv_rect,
+                    opacity: op * img_op,
+                    src,
+                });
+                batch.commands.push(DrawCmd::Image { index: img_idx });
             }
         } else {
             batch.stats.culled_count += 1;
