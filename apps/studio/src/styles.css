@@ -4377,10 +4377,10 @@ body.panels-hidden .topbar .top-actions {
     accent-color: var(--accent);
 }
 .photo-left-subtabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    display: flex;
+    align-items: center;
     gap: 2px;
-    margin: 4px 10px 6px;
+    margin: 4px 8px 6px;
     padding: 2px;
     border-radius: 7px;
     background: var(--surface-alt);
@@ -4391,17 +4391,16 @@ body.panels-hidden .topbar .top-actions {
     display: none;
 }
 .photo-subtab {
+    flex: 1 1 auto;
     border: none;
     background: transparent;
     color: var(--text-soft);
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 500;
-    padding: 4px 2px;
+    padding: 4px 4px;
     border-radius: 5px;
     cursor: pointer;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 .photo-subtab.active {
     background: var(--surface);
