@@ -344,3 +344,142 @@ export function buildPhotoDevelopSample({ node, paintOf, uid, defaultTokens }) {
         variables: { collections: [], items: [] },
     };
 }
+
+/**
+ * Built-in Playground stress test matching Bleed: 5,000 nodes arranged in a dense grid
+ * mixing rounded rects, ellipses, borders, and varied palette fills.
+ */
+export function buildStress5kSample({ node, paintOf, uid, defaultTokens }) {
+    const palette = ['#1677ff', '#38bdf8', '#22c55e', '#f59e0b', '#f43f5e', '#a855f7', '#e4e4e7'];
+    const nodes = [];
+    const cols = 100;
+    const size = 20;
+    const gap = 4;
+    for (let i = 0; i < 5000; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const isEllipse = i % 5 === 0;
+        nodes.push(node(isEllipse ? 'ellipse' : 'rect', {
+            name: `Node ${i + 1}`,
+            x: col * (size + gap),
+            y: row * (size + gap),
+            w: size,
+            h: size,
+            radius: isEllipse ? 10 : 4,
+            fills: paintOf(palette[i % palette.length]),
+        }));
+    }
+    const page = { id: uid(), name: 'Stress 5,000 Nodes', bg: '#0c0c0e', nodes };
+    return {
+        format: 'midas',
+        version: 1,
+        name: 'Playground — Stress Test (5,000 nodes)',
+        pageId: page.id,
+        pages: [page],
+        tokens: defaultTokens(),
+        assets: {},
+        variables: { collections: [], items: [] },
+    };
+}
+
+/**
+ * Built-in Playground sample: CMS Dashboard built with Midas design-system layout tokens.
+ */
+export function buildCmsSample({ node, paintOf, uid, defaultTokens }) {
+    const nodes = [];
+    const box = (parentId, type, name, x, y, w, h, opts = {}) => {
+        const n = node(type, {
+            name,
+            parentId,
+            x, y, w, h,
+            radius: opts.radius ?? 0,
+            fills: opts.fill === 'transparent' ? [] : paintOf(opts.fill ?? '#ffffff'),
+            clip: opts.clip ?? (type === 'frame'),
+            ...(opts.stroke ? { stroke: opts.stroke, strokeWidth: opts.strokeWidth ?? 1 } : {}),
+        });
+        nodes.push(n);
+        return n;
+    };
+    const txt = (parentId, name, text, x, y, w, h, opts = {}) => {
+        const n = node('text', {
+            name,
+            parentId,
+            text,
+            x, y, w, h,
+            fontSize: opts.size ?? 13,
+            fontWeight: opts.weight ?? 500,
+            fontFamily: 'Inter',
+            fills: paintOf(opts.color ?? '#18181b'),
+        });
+        nodes.push(n);
+        return n;
+    };
+
+    const app = box(null, 'frame', 'CMS — Desktop 1440', 0, 0, 1280, 760, { fill: '#f5f5f5', stroke: '#e5e7eb', radius: 12 });
+    const sider = box(app.id, 'frame', 'Sider', 0, 0, 224, 760, { fill: '#001529' });
+    box(sider.id, 'rect', 'Brand Mark', 20, 20, 28, 28, { fill: '#1677ff', radius: 6 });
+    txt(sider.id, 'Brand', 'Midas CMS', 58, 24, 140, 20, { size: 15, weight: 650, color: '#ffffff' });
+    ['Dashboard', 'Articles', 'Media Library', 'Categories', 'Authors', 'Settings'].forEach((item, i) => {
+        const ry = 76 + i * 44;
+        box(sider.id, 'rect', `Nav ${item}`, 12, ry, 200, 36, { fill: i === 1 ? '#1677ff' : '#001529', radius: 6 });
+        txt(sider.id, `Nav Label ${item}`, item, 26, ry + 9, 170, 18, { size: 13, weight: i === 1 ? 600 : 400, color: i === 1 ? '#ffffff' : '#a6adb4' });
+    });
+
+    const header = box(app.id, 'frame', 'Header', 224, 0, 1056, 60, { fill: '#ffffff', stroke: '#e5e7eb' });
+    txt(header.id, 'Breadcrumb', 'Content  /  Articles', 28, 20, 260, 20, { size: 14, weight: 600, color: '#18181b' });
+    box(header.id, 'rect', 'New Article Btn', 896, 14, 132, 32, { fill: '#1677ff', radius: 6 });
+    txt(header.id, 'New Article Label', '+ New Article', 916, 21, 96, 18, { size: 12.5, weight: 600, color: '#ffffff' });
+
+    const kpis = [
+        ['Total Articles', '1,284', '+12%', '#1677ff'],
+        ['Published', '1,042', '+8%', '#52c41a'],
+        ['In Review', '186', '-3%', '#faad14'],
+        ['Drafts', '56', '+4%', '#722ed1'],
+    ];
+    kpis.forEach(([label, val, delta, accent], i) => {
+        const kx = 252 + i * 256;
+        const card = box(app.id, 'frame', `KPI — ${label}`, kx, 88, 236, 108, { fill: '#ffffff', stroke: '#e5e7eb', radius: 8 });
+        box(card.id, 'rect', 'Accent Bar', 0, 0, 236, 4, { fill: accent });
+        txt(card.id, 'KPI Label', label, 20, 22, 160, 16, { size: 12, weight: 500, color: '#71717a' });
+        txt(card.id, 'KPI Value', val, 20, 48, 160, 32, { size: 26, weight: 700, color: '#18181b' });
+        txt(card.id, 'KPI Delta', delta, 178, 56, 42, 18, { size: 12, weight: 600, color: accent });
+    });
+
+    const table = box(app.id, 'frame', 'Articles Table', 252, 220, 1004, 508, { fill: '#ffffff', stroke: '#e5e7eb', radius: 8 });
+    box(table.id, 'rect', 'Table Head', 0, 0, 1004, 48, { fill: '#fafafa', stroke: '#e5e7eb' });
+    txt(table.id, 'Col Title', 'Title', 24, 15, 360, 18, { size: 12, weight: 600, color: '#52525b' });
+    txt(table.id, 'Col Author', 'Author', 460, 15, 160, 18, { size: 12, weight: 600, color: '#52525b' });
+    txt(table.id, 'Col Status', 'Status', 660, 15, 120, 18, { size: 12, weight: 600, color: '#52525b' });
+    txt(table.id, 'Col Updated', 'Updated', 830, 15, 140, 18, { size: 12, weight: 600, color: '#52525b' });
+
+    const rows = [
+        ['Design Systems at Scale with Variables', 'Alya Pratama', 'Published', '#52c41a', '2 mins ago'],
+        ['Migrating Canvas Engines to Rust wgpu', 'Bima Santoso', 'Published', '#52c41a', '1 hour ago'],
+        ['Accessibility Contrast with APCA Guide', 'Citra Wijaya', 'Review', '#faad14', '3 hours ago'],
+        ['Content Slots & Component Governance', 'Dimas Nugroho', 'Published', '#52c41a', 'Yesterday'],
+        ['Release Notes: Midas v2.4 Preview', 'Eka Putri', 'Draft', '#8c8c8c', '2 days ago'],
+        ['Dark Mode Token Architecture', 'Farhan Ali', 'Published', '#52c41a', '3 days ago'],
+        ['Boolean Geometry Without Path Drift', 'Gita Sari', 'Review', '#faad14', '4 days ago'],
+    ];
+    rows.forEach(([title, author, status, color, updated], i) => {
+        const ry = 48 + i * 62;
+        box(table.id, 'rect', `Row ${i + 1}`, 0, ry, 1004, 62, { fill: i % 2 ? '#fcfcfd' : '#ffffff', stroke: '#f0f0f0' });
+        txt(table.id, `Title ${i + 1}`, title, 24, ry + 22, 410, 18, { size: 13.5, weight: 500, color: '#18181b' });
+        txt(table.id, `Author ${i + 1}`, author, 460, ry + 22, 170, 18, { size: 13, weight: 400, color: '#52525b' });
+        box(table.id, 'rect', `Badge ${i + 1}`, 660, ry + 19, 84, 24, { fill: color, radius: 12 });
+        txt(table.id, `Badge Text ${i + 1}`, status, 674, ry + 23, 64, 16, { size: 11, weight: 600, color: '#ffffff' });
+        txt(table.id, `Updated ${i + 1}`, updated, 830, ry + 22, 140, 18, { size: 12.5, weight: 400, color: '#71717a' });
+    });
+
+    const page = { id: uid(), name: 'Articles CMS', bg: '#e5e7eb', nodes };
+    return {
+        format: 'midas',
+        version: 1,
+        name: 'Playground — CMS Dashboard (Design System)',
+        pageId: page.id,
+        pages: [page],
+        tokens: defaultTokens(),
+        assets: {},
+        variables: { collections: [], items: [] },
+    };
+}

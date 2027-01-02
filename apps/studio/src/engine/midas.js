@@ -9,7 +9,7 @@ import { icon } from './uiIcons.js';
 import { decodeMrnd, detectGpuBackend, isWgpuRendererEnabled, createWgpuSurfaceBridge, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
 import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab, wireCodeTab, wireDevelopPanel } from './photoShaderPanel.js';
 import { drawLiveShaderScene } from './liveShaderCanvas.js';
-import { buildFieldnoteSample, buildBooleanLabSample, build3DEffectsSample, buildPhotoDevelopSample } from './samples.js';
+import { buildFieldnoteSample, buildBooleanLabSample, build3DEffectsSample, buildPhotoDevelopSample, buildStress5kSample, buildCmsSample } from './samples.js';
 import { mountPanelResizers } from './panelResizer.js';
 import { createComment, filterComments, addReply, renderCommentsListHtml } from './comments.js';
 import { renderCommentPinsHtml, hitTestCommentPin } from './commentsOverlay.js';
@@ -4037,6 +4037,8 @@ const PLAYGROUND_ITEMS = [
     { id: 'playground-boolean', name: 'Boolean Operations Lab', note: 'Union · Subtract · Intersect · Exclude', badge: 'Vector' },
     { id: 'playground-3d', name: '3D & Effects Lab', note: 'Extrude prisms, hidden-fill guard & flat ref', badge: '3D' },
     { id: 'playground-photo', name: 'Photo & Develop Lab', note: '4 procedural shader plates for Photo/Develop', badge: 'Photo' },
+    { id: 'playground-stress-5k', name: 'Stress Test — 5,000 Nodes', note: 'Dense 100×50 grid of rects & ellipses for 60fps profiling', badge: 'Perf' },
+    { id: 'playground-cms', name: 'CMS Dashboard (Design System)', note: 'Sider, KPI cards, Articles table & status badges', badge: 'CMS' },
 ];
 const TEMPLATES = [
     { id: 'blank', name: 'Design file', note: 'Start from an empty canvas' },
@@ -4217,6 +4219,10 @@ function templateData(id) {
         return build3DEffectsSample({ node, paintOf, uid, defaultTokens });
     if (id === 'playground-photo')
         return buildPhotoDevelopSample({ node, paintOf, uid, defaultTokens });
+    if (id === 'playground-stress-5k')
+        return buildStress5kSample({ node, paintOf, uid, defaultTokens });
+    if (id === 'playground-cms')
+        return buildCmsSample({ node, paintOf, uid, defaultTokens });
     const t = TEMPLATES.find(x => x.id === id) || TEMPLATES[0], p = { id: uid(), name: 'Page 1', nodes: [] };
     if (t.frame)
         p.nodes.push(node('frame', { name: t.frame[0], x: 0, y: 0, w: t.frame[1], h: t.frame[2], fills: paintOf('#ffffff'), clip: true }));

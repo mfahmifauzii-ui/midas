@@ -172,6 +172,10 @@ fn raw_get<'a>(v: &'a RawValue, key: &str) -> Option<&'a RawValue> {
 }
 
 fn radii_of(node: &Node) -> [f32; 4] {
+    if node.kind.as_deref() == Some("ellipse") {
+        let r = (node.w.unwrap_or(0.0).min(node.h.unwrap_or(0.0)) * 0.5) as f32;
+        return [r, r, r, r];
+    }
     let uniform = node.radius.unwrap_or(0.0) as f32;
     if let Some(RawValue::Arr(arr)) = node.other("radii") {
         if arr.len() == 4 {
