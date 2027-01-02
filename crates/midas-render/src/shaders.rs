@@ -12,12 +12,24 @@ struct Camera {
 
 @group(0) @binding(0) var<uniform> cam: Camera;
 
+struct GradStop {
+    stop_pos: vec4<f32>,   // x = stop pos (0..1)
+    color: vec4<f32>,      // r, g, b, a (straight)
+};
+
+struct GradUniform {
+    stops: array<GradStop, 256>,
+};
+
+@group(1) @binding(0) var<uniform> grads: GradUniform;
+
 struct RectInstance {
     @location(0) bounds: vec4<f32>,     // x, y, w, h in world space
     @location(1) radii: vec4<f32>,      // tl, tr, br, bl
     @location(2) fill: vec4<f32>,       // r, g, b, a (straight)
     @location(3) stroke: vec4<f32>,     // r, g, b, a
     @location(4) params: vec4<f32>,     // stroke_width, opacity, rotation_rad, paint_kind
+    @location(5) rmeta: vec4<f32>,      // clip_index, stop_start, stop_count, grad_angle_rad
 };
 
 struct VsOut {
@@ -28,6 +40,7 @@ struct VsOut {
     @location(3) fill: vec4<f32>,
     @location(4) stroke: vec4<f32>,
     @location(5) params: vec4<f32>,
+    @location(6) rmeta: vec4<f32>,
 };
 
 @vertex
@@ -58,6 +71,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInstance) -> VsOut {
     out.fill = inst.fill;
     out.stroke = inst.stroke;
     out.params = inst.params;
+    out.rmeta = inst.rmeta;
     return out;
 }
 
@@ -68,13 +82,55 @@ fn sdf_rounded_box(p: vec2<f32>, b: vec2<f32>, r: vec4<f32>) -> f32 {
     return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0))) - radius;
 }
 
+fn sample_gradient(start_i: u32, count_i: u32, t_raw: f32) -> vec4<f32> {
+    let t = clamp(t_raw, 0.0, 1.0);
+    let first = grads.stops[start_i];
+    if (count_i <= 1u || t <= first.stop_pos.x) {
+        return first.color;
+    }
+    var prev = first;
+    for (var i: u32 = 1u; i < 16u; i = i + 1u) {
+        if (i >= count_i) {
+            break;
+        }
+        let cur = grads.stops[start_i + i];
+        if (t <= cur.stop_pos.x) {
+            let span = max(cur.stop_pos.x - prev.stop_pos.x, 0.0001);
+            return mix(prev.color, cur.color, (t - prev.stop_pos.x) / span);
+        }
+        prev = cur;
+    }
+    return prev.color;
+}
+
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let half = in.size * 0.5;
     let d = sdf_rounded_box(in.local - half, half, in.radii);
     let aa = max(fwidth(d), 0.75);
-    let fill_a = clamp(0.5 - d / aa, 0.0, 1.0) * in.fill.a * in.params.y;
-    var col = vec4<f32>(in.fill.rgb * fill_a, fill_a);
+    var fill_src = in.fill;
+    let pkind = u32(in.params.w + 0.5);
+    let stop_count = u32(max(in.rmeta.z, 0.0) + 0.5);
+    if (stop_count > 0u && pkind >= 2u && pkind <= 5u) {
+        let stop_start = u32(max(in.rmeta.y, 0.0) + 0.5);
+        let uv = clamp(in.local / max(in.size, vec2<f32>(1.0)), vec2<f32>(0.0), vec2<f32>(1.0));
+        let rel = uv - vec2<f32>(0.5);
+        let ang = in.rmeta.w;
+        var t = 0.0;
+        if (pkind == 2u) {
+            let dir = vec2<f32>(cos(ang), sin(ang));
+            t = dot(rel, dir) + 0.5;
+        } else if (pkind == 3u) {
+            t = length(rel) * 2.0;
+        } else if (pkind == 4u) {
+            t = fract(atan2(rel.y, rel.x) / 6.2831853 + ang / 6.2831853 + 1.0);
+        } else {
+            t = (abs(rel.x) + abs(rel.y)) * 2.0;
+        }
+        fill_src = sample_gradient(stop_start, stop_count, t);
+    }
+    let fill_a = clamp(0.5 - d / aa, 0.0, 1.0) * fill_src.a * in.params.y;
+    var col = vec4<f32>(fill_src.rgb * fill_a, fill_a);
     let sw = in.params.x;
     if (sw > 0.0 && in.stroke.a > 0.0) {
         let sd = abs(d + sw * 0.5) - sw * 0.5;

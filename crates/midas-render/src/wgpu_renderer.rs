@@ -116,6 +116,7 @@ impl WgpuContext {
 pub struct WgpuPipelines {
     pub target_format: wgpu::TextureFormat,
     pub camera_bgl: wgpu::BindGroupLayout,
+    pub grad_bgl: wgpu::BindGroupLayout,
     pub glyph_bgl: wgpu::BindGroupLayout,
     pub image_bgl: wgpu::BindGroupLayout,
     pub shadow_pipeline: wgpu::RenderPipeline,
@@ -186,9 +187,29 @@ impl WgpuPipelines {
             ],
         });
 
+        let grad_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("midas-grad-bgl"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            }],
+        });
+
         let scene_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("midas-scene-layout"),
             bind_group_layouts: &[Some(&camera_bgl)],
+            immediate_size: 0,
+        });
+
+        let rect_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("midas-rect-layout"),
+            bind_group_layouts: &[Some(&camera_bgl), Some(&grad_bgl)],
             immediate_size: 0,
         });
 
@@ -225,13 +246,14 @@ impl WgpuPipelines {
             1 => Float32x4,
             2 => Float32x4,
             3 => Float32x4,
-            4 => Float32x4
+            4 => Float32x4,
+            5 => Float32x4
         ];
         let rect_pipeline = build_instanced_pipeline(
             device,
             "midas-rect-pipeline",
             RECT_SHADER_WGSL,
-            &scene_layout,
+            &rect_layout,
             target_format,
             size_of::<GpuRectInstance>() as u64,
             &rect_attrs,
@@ -299,6 +321,7 @@ impl WgpuPipelines {
         Self {
             target_format,
             camera_bgl,
+            grad_bgl,
             glyph_bgl,
             image_bgl,
             shadow_pipeline,
@@ -422,6 +445,8 @@ pub struct WgpuRenderer {
     pub pipelines: WgpuPipelines,
     camera_buffer: wgpu::Buffer,
     camera_bg: wgpu::BindGroup,
+    grad_buffer: wgpu::Buffer,
+    grad_bg: wgpu::BindGroup,
     glyph_atlas: std::cell::RefCell<crate::atlas::GpuGlyphAtlas>,
     font: std::cell::RefCell<Option<crate::ttf_font::TtfFontRasterizer>>,
     glyph_metrics: std::cell::RefCell<std::collections::HashMap<crate::atlas::GlyphKey, (f32, f32, f32)>>,
@@ -444,6 +469,20 @@ impl WgpuRenderer {
                 resource: camera_buffer.as_entire_binding(),
             }],
         });
+        let grad_zeros = vec![0u8; 256 * size_of::<crate::scene::GpuGradientStop>()];
+        let grad_buffer = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("midas-grad-uniform"),
+            contents: &grad_zeros,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+        let grad_bg = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("midas-grad-bg"),
+            layout: &pipelines.grad_bgl,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: grad_buffer.as_entire_binding(),
+            }],
+        });
         let glyph_atlas = std::cell::RefCell::new(crate::atlas::GpuGlyphAtlas::new(
             &ctx.device,
             &pipelines.glyph_bgl,
@@ -456,6 +495,8 @@ impl WgpuRenderer {
             pipelines,
             camera_buffer,
             camera_bg,
+            grad_buffer,
+            grad_bg,
             glyph_atlas,
             font: std::cell::RefCell::new(None),
             glyph_metrics: std::cell::RefCell::new(std::collections::HashMap::new()),
@@ -500,6 +541,11 @@ impl WgpuRenderer {
     ) {
         let cam_uniform = GpuCameraUniform::from(camera);
         self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+        if !batch.gradient_stops.is_empty() {
+            let max_stops = batch.gradient_stops.len().min(256);
+            let slice = &batch.gradient_stops[..max_stops];
+            self.ctx.queue.write_buffer(&self.grad_buffer, 0, bytemuck::cast_slice(slice));
+        }
 
         let msaa_tex = self.ctx.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("midas-scene-msaa"),
@@ -705,6 +751,7 @@ impl WgpuRenderer {
                             if scissor_visible && count > 0 {
                                 if let Some(buf) = &rect_buf {
                                     pass.set_pipeline(&self.pipelines.rect_pipeline);
+                                    pass.set_bind_group(1, &self.grad_bg, &[]);
                                     pass.set_vertex_buffer(0, buf.slice(..));
                                     pass.draw(0..6, start as u32..(start + count) as u32);
                                 }
@@ -750,6 +797,7 @@ impl WgpuRenderer {
                     if matches!(draw.pipeline, PipelineKind::Rect) {
                         if let Some(buf) = &rect_buf {
                             pass.set_pipeline(&self.pipelines.rect_pipeline);
+                            pass.set_bind_group(1, &self.grad_bg, &[]);
                             pass.set_vertex_buffer(0, buf.slice(..));
                             pass.draw(0..draw.vertex_count, 0..draw.instance_count);
                         }

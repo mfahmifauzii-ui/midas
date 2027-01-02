@@ -222,9 +222,9 @@ fn radii_of(node: &Node) -> [f32; 4] {
     [uniform, uniform, uniform, uniform]
 }
 
-fn top_fill_of(node: &Node, stops_out: &mut Vec<GpuGradientStop>) -> (PaintKind, [f32; 4]) {
+fn top_fill_of(node: &Node, stops_out: &mut Vec<GpuGradientStop>) -> (PaintKind, [f32; 4], u32, u32, f32) {
     let Some(fills) = node.fills.as_deref() else {
-        return (PaintKind::None, [0.0; 4]);
+        return (PaintKind::None, [0.0; 4], 0, 0, 0.0);
     };
     for fill in fills.iter().rev() {
         if raw_get(fill, "visible").and_then(raw_bool) == Some(false) {
@@ -243,23 +243,26 @@ fn top_fill_of(node: &Node, stops_out: &mut Vec<GpuGradientStop>) -> (PaintKind,
             Some(_) => PaintKind::Solid,
         };
         if let Some(RawValue::Arr(stops)) = raw_get(fill, "stops") {
+            let start = stops_out.len() as u32;
+            let angle_rad = (raw_get(fill, "angle").and_then(raw_num).unwrap_or(180.0) as f32).to_radians();
             for st in stops {
                 let pos = raw_get(st, "pos").and_then(raw_num).unwrap_or(0.0) as f32;
                 let mut col = raw_get(st, "color").and_then(raw_str).map(parse_hex_color).unwrap_or([0.0; 4]);
                 col[3] *= op;
                 stops_out.push(GpuGradientStop { pos, _pad: [0.0; 3], color: col });
             }
+            let count = stops_out.len() as u32 - start;
             let first = raw_get(stops.first().unwrap_or(fill), "color")
                 .and_then(raw_str)
                 .map(parse_hex_color)
                 .unwrap_or([0.0; 4]);
-            return (kind, [first[0], first[1], first[2], first[3] * op]);
+            return (kind, [first[0], first[1], first[2], first[3] * op], start, count, angle_rad);
         }
         let mut col = raw_get(fill, "color").and_then(raw_str).map(parse_hex_color).unwrap_or([0.0; 4]);
         col[3] *= op;
-        return (kind, col);
+        return (kind, col, 0, 0, 0.0);
     }
-    (PaintKind::None, [0.0; 4])
+    (PaintKind::None, [0.0; 4], 0, 0, 0.0)
 }
 
 fn push_shadows(node: &Node, bounds: [f32; 4], radii: [f32; 4], opacity: f32, out: &mut Vec<GpuShadowInstance>) {
@@ -327,7 +330,6 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
         }
     }
 
-    let mut z_order = 0.0f32;
     let mut active_clip: Option<usize> = None;
     let sync_clip = |next: Option<usize>, active: &mut Option<usize>, cmds: &mut Vec<DrawCmd>| {
         if *active != next {
@@ -380,7 +382,7 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
             let text_str = n.text.as_deref().unwrap_or("").to_string();
             if !text_str.is_empty() {
                 sync_clip(node_clip, &mut active_clip, &mut batch.commands);
-                let (_, mut fill) = top_fill_of(n, &mut batch.gradient_stops);
+                let (_, mut fill, _, _, _) = top_fill_of(n, &mut batch.gradient_stops);
                 if fill[3] <= 0.0 {
                     fill = [0.95, 0.95, 0.97, 1.0];
                 }
@@ -490,7 +492,7 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
             }
 
             if let Some(outer) = outer_path {
-                let (_, mut fill) = top_fill_of(n, &mut batch.gradient_stops);
+                let (_, mut fill, _, _, _) = top_fill_of(n, &mut batch.gradient_stops);
                 fill[3] *= op;
                 if fill[3] > 0.0 {
                     let mesh = crate::path_tess::tessellate_bez_paths_evenodd(&outer, &hole_paths, 0.25, fill);
@@ -520,7 +522,7 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
         } else if in_view && !has_active_3d && n.kind.as_deref() != Some("text") {
             sync_clip(node_clip, &mut active_clip, &mut batch.commands);
             push_shadows(n, bounds, radii, op, &mut batch.shadows);
-            let (paint_kind, fill) = top_fill_of(n, &mut batch.gradient_stops);
+            let (paint_kind, fill, stop_start, stop_count, grad_angle) = top_fill_of(n, &mut batch.gradient_stops);
             let stroke_w = n.stroke_width.unwrap_or(0.0) as f32;
             let stroke = n.stroke.as_deref().map(parse_hex_color).unwrap_or([0.0; 4]);
             let rot = (n.rotation.unwrap_or(0.0) as f32).to_radians();
@@ -531,7 +533,7 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
                 fill,
                 stroke,
                 params: [stroke_w, op, rot, paint_kind as u32 as f32],
-                meta: [frame.clip_idx as f32, z_order, 0.0, 0.0],
+                meta: [frame.clip_idx as f32, stop_start as f32, stop_count as f32, grad_angle],
             });
             if let Some(DrawCmd::Rect { start, count }) = batch.commands.last_mut() {
                 if *start + *count == rect_idx {
@@ -542,7 +544,6 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
             } else {
                 batch.commands.push(DrawCmd::Rect { start: rect_idx, count: 1 });
             }
-            z_order += 1.0;
         } else {
             batch.stats.culled_count += 1;
         }
