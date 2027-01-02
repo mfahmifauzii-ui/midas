@@ -18,8 +18,8 @@ use midas_mcp::{
 use midas_render::{
     AdjustmentEntry, BUILTIN_LUTS, BUILTIN_SHADERS, Camera, GLYPH_SHADER_WGSL, PHOTO_ADJUSTMENTS,
     RECT_SHADER_WGSL, SHADOW_SHADER_WGSL, TextStyle, apply_adjustment_stack, build_scene,
-    compute_histogram, parse_cube_lut, remove_background_local, select_backend, shape_text,
-    validate_and_extract_uniforms,
+    build_wgpu_frame_plan, compute_histogram, parse_cube_lut, remove_background_local,
+    select_backend, shape_text, validate_and_extract_uniforms,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -705,6 +705,13 @@ impl DocumentHandle {
     pub fn build_scene_bin(&self, page_id: &str, camera_json: &str) -> Result<Vec<u8>, JsError> {
         let camera: Camera = serde_json::from_str(camera_json).map_err(|err| JsError::new(&format!("build_scene_bin camera: {err}")))?;
         Ok(build_scene(self.history.document(), page_id, camera).to_binary())
+    }
+
+    /// Returns the deterministic WGPU frame execution plan JSON for `page_id` and `camera_json`.
+    pub fn wgpu_frame_plan_json(&self, page_id: &str, camera_json: &str) -> Result<String, JsError> {
+        let camera: Camera = serde_json::from_str(camera_json).map_err(|err| JsError::new(&format!("wgpu_frame_plan_json camera: {err}")))?;
+        let batch = build_scene(self.history.document(), page_id, camera);
+        serde_json::to_string(&build_wgpu_frame_plan(&batch)).map_err(|err| JsError::new(&format!("wgpu_frame_plan_json: {err}")))
     }
 
     /// Generates a numbered layer preview (`#1`, `#2`, ...) and SVG overlay for unambiguous AI referencing (Fase 6).
