@@ -309,3 +309,75 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     return vec4<f32>(rgb * a, a);
 }
 "#;
+
+/// Instanced editor overlay shader (selection boxes, handles, snap guides, rulers).
+pub const OVERLAY_SHADER_WGSL: &str = r#"
+struct Camera {
+    viewport: vec2<f32>,
+    pan: vec2<f32>,
+    zoom: f32,
+    _pad: f32,
+    _pad2: vec2<f32>,
+};
+
+@group(0) @binding(0) var<uniform> cam: Camera;
+
+struct OverlayInstance {
+    @location(0) bounds: vec4<f32>,   // x, y, w, h in world space
+    @location(1) color: vec4<f32>,    // r, g, b, a (straight)
+    @location(2) params: vec4<f32>,   // stroke_px, radius_px, filled(0/1), opacity
+};
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) local_px: vec2<f32>,
+    @location(1) size_px: vec2<f32>,
+    @location(2) color: vec4<f32>,
+    @location(3) params: vec4<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32, inst: OverlayInstance) -> VsOut {
+    let corners = array<vec2<f32>, 6>(
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0),
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
+    );
+    let uv = corners[vid];
+    let size_px = max(inst.bounds.zw * cam.zoom, vec2<f32>(1.0));
+    let pad = max(inst.params.x, 1.0);
+    let local_px = uv * (size_px + vec2<f32>(pad * 2.0)) - vec2<f32>(pad);
+    let origin_px = (inst.bounds.xy - cam.pan) * cam.zoom;
+    let screen = origin_px + local_px;
+    let ndc = vec2<f32>(
+        (screen.x / cam.viewport.x) * 2.0 - 1.0,
+        1.0 - (screen.y / cam.viewport.y) * 2.0,
+    );
+    var out: VsOut;
+    out.pos = vec4<f32>(ndc, 0.0, 1.0);
+    out.local_px = local_px;
+    out.size_px = size_px;
+    out.color = inst.color;
+    out.params = inst.params;
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let half = in.size_px * 0.5;
+    let r = min(in.params.y, min(half.x, half.y));
+    let q = abs(in.local_px - half) - half + vec2<f32>(r);
+    let d = min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0))) - r;
+    let aa = max(fwidth(d), 0.75);
+    let filled = in.params.z > 0.5;
+    var cov = 0.0;
+    if (filled) {
+        cov = clamp(0.5 - d / aa, 0.0, 1.0);
+    } else {
+        let sw = max(in.params.x, 1.0);
+        let sd = abs(d + sw * 0.5) - sw * 0.5;
+        cov = clamp(0.5 - sd / aa, 0.0, 1.0);
+    }
+    let a = cov * in.color.a * in.params.w;
+    return vec4<f32>(in.color.rgb * a, a);
+}
+"#;

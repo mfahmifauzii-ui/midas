@@ -11,7 +11,8 @@ use wgpu::util::DeviceExt;
 use crate::path_tess::{GpuPathVertex, PathMesh};
 use crate::scene::{Camera, GpuRectInstance, GpuShadowInstance, SceneBatch};
 use crate::shaders::{
-    GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL, PATH_SHADER_WGSL, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL,
+    GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL, OVERLAY_SHADER_WGSL, PATH_SHADER_WGSL, RECT_SHADER_WGSL,
+    SHADOW_SHADER_WGSL,
 };
 use crate::wgpu_backend::{PipelineKind, WgpuFramePlan};
 
@@ -54,6 +55,16 @@ pub struct GpuImageInstance {
     pub bounds: [f32; 4],
     pub uv_rect: [f32; 4],
     pub tint: [f32; 4],
+}
+
+/// Instanced editor overlay layout matching `OVERLAY_SHADER_WGSL`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable, PartialEq)]
+pub struct GpuOverlayInstance {
+    pub bounds: [f32; 4],
+    pub color: [f32; 4],
+    /// `[stroke_px, radius_px, filled (0.0/1.0), opacity]`.
+    pub params: [f32; 4],
 }
 
 pub struct WgpuContext {
@@ -112,6 +123,7 @@ pub struct WgpuPipelines {
     pub glyph_pipeline: wgpu::RenderPipeline,
     pub path_pipeline: wgpu::RenderPipeline,
     pub image_pipeline: wgpu::RenderPipeline,
+    pub overlay_pipeline: wgpu::RenderPipeline,
 }
 
 impl WgpuPipelines {
@@ -269,6 +281,21 @@ impl WgpuPipelines {
             &image_attrs,
         );
 
+        let overlay_attrs = wgpu::vertex_attr_array![
+            0 => Float32x4,
+            1 => Float32x4,
+            2 => Float32x4
+        ];
+        let overlay_pipeline = build_instanced_pipeline(
+            device,
+            "midas-overlay-pipeline",
+            OVERLAY_SHADER_WGSL,
+            &scene_layout,
+            target_format,
+            size_of::<GpuOverlayInstance>() as u64,
+            &overlay_attrs,
+        );
+
         Self {
             target_format,
             camera_bgl,
@@ -279,6 +306,7 @@ impl WgpuPipelines {
             glyph_pipeline,
             path_pipeline,
             image_pipeline,
+            overlay_pipeline,
         }
     }
 }
@@ -481,7 +509,7 @@ impl WgpuRenderer {
                             pass.draw(0..draw.vertex_count, 0..draw.instance_count);
                         }
                     }
-                    PipelineKind::Glyph | PipelineKind::Path | PipelineKind::Image => {
+                    PipelineKind::Glyph | PipelineKind::Path | PipelineKind::Image | PipelineKind::Overlay => {
                         // Dedicated passes / Tahap 3 glyph atlas hook.
                     }
                 }
@@ -637,6 +665,54 @@ impl WgpuRenderer {
             pass.set_bind_group(0, &self.camera_bg, &[]);
             pass.set_bind_group(1, glyph_bg, &[]);
             pass.set_vertex_buffer(0, gbuf.slice(..));
+            pass.draw(0..6, 0..instances.len() as u32);
+        }
+        self.ctx.queue.submit(Some(encoder.finish()));
+    }
+
+    pub fn render_overlays_to_view(
+        &self,
+        instances: &[GpuOverlayInstance],
+        camera: Camera,
+        target_view: &wgpu::TextureView,
+        clear_color: Option<wgpu::Color>,
+    ) {
+        if instances.is_empty() {
+            return;
+        }
+        let cam_uniform = GpuCameraUniform::from(camera);
+        self.ctx.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam_uniform));
+
+        let obuf = self.ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("midas-overlay-instances"),
+            contents: bytemuck::cast_slice(instances),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
+
+        let mut encoder = self.ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("midas-overlay-encoder"),
+        });
+        {
+            let load = match clear_color {
+                Some(c) => wgpu::LoadOp::Clear(c),
+                None => wgpu::LoadOp::Load,
+            };
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("midas-overlay-pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: target_view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: None,
+                occlusion_query_set: None,
+                timestamp_writes: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&self.pipelines.overlay_pipeline);
+            pass.set_bind_group(0, &self.camera_bg, &[]);
+            pass.set_vertex_buffer(0, obuf.slice(..));
             pass.draw(0..6, 0..instances.len() as u32);
         }
         self.ctx.queue.submit(Some(encoder.finish()));
@@ -1085,6 +1161,90 @@ mod tests {
             [data[off], data[off + 1], data[off + 2], data[off + 3]]
         };
         assert_eq!(px(16, 16), [255, 255, 255, 255]);
+        assert_eq!(px(0, 0), [0, 0, 0, 0]);
+        drop(data);
+        readback.unmap();
+    }
+
+    #[test]
+    fn renders_selection_overlay_headless() {
+        let Ok(ctx) = WgpuContext::new_headless() else {
+            eprintln!("skipping wgpu overlay test: no GPU adapter available");
+            return;
+        };
+        let renderer = WgpuRenderer::new(ctx, wgpu::TextureFormat::Rgba8Unorm);
+        let camera = Camera { x: 0.0, y: 0.0, zoom: 1.0, viewport_w: 32.0, viewport_h: 32.0 };
+        let tex = renderer.ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("midas-overlay-target"),
+            size: wgpu::Extent3d { width: 32, height: 32, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: renderer.pipelines.target_format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+
+        // Solid blue selection handle box covering [10..22, 10..22] + outline around [4..28, 4..28].
+        let overlays = [
+            GpuOverlayInstance {
+                bounds: [4.0, 4.0, 24.0, 24.0],
+                color: [0.09, 0.47, 1.0, 1.0],
+                params: [2.0, 0.0, 0.0, 1.0],
+            },
+            GpuOverlayInstance {
+                bounds: [10.0, 10.0, 12.0, 12.0],
+                color: [1.0, 1.0, 1.0, 1.0],
+                params: [0.0, 0.0, 1.0, 1.0],
+            },
+        ];
+        renderer.render_overlays_to_view(&overlays, camera, &view, Some(wgpu::Color::TRANSPARENT));
+
+        let padded_row = (32u32 * 4).div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT)
+            * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+        let readback = renderer.ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("midas-overlay-readback"),
+            size: (padded_row * 32) as u64,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut enc = renderer.ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        enc.copy_texture_to_buffer(
+            wgpu::TexelCopyTextureInfo {
+                texture: &tex,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &readback,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded_row),
+                    rows_per_image: Some(32),
+                },
+            },
+            wgpu::Extent3d { width: 32, height: 32, depth_or_array_layers: 1 },
+        );
+        renderer.ctx.queue.submit(Some(enc.finish()));
+
+        let slice = readback.slice(..);
+        let (tx, rx) = std::sync::mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |res| {
+            let _ = tx.send(res);
+        });
+        renderer.ctx.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+        rx.recv().unwrap().unwrap();
+        let data = slice.get_mapped_range().unwrap();
+
+        let px = |x: usize, y: usize| -> [u8; 4] {
+            let off = y * padded_row as usize + x * 4;
+            [data[off], data[off + 1], data[off + 2], data[off + 3]]
+        };
+        // Center of filled white handle
+        assert_eq!(px(16, 16), [255, 255, 255, 255]);
+        // Outside selection stays transparent
         assert_eq!(px(0, 0), [0, 0, 0, 0]);
         drop(data);
         readback.unmap();

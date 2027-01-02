@@ -42,7 +42,8 @@ pub use scene::{
     SceneBatch, SceneStats, build_scene,
 };
 pub use shaders::{
-    GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL, PATH_SHADER_WGSL, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL,
+    GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL, OVERLAY_SHADER_WGSL, PATH_SHADER_WGSL, RECT_SHADER_WGSL,
+    SHADOW_SHADER_WGSL,
 };
 pub use text::{ShapedGlyph, ShapedLine, ShapedText, TextStyle, shape_text};
 pub use texture_cache::{LruTextureTracker, TextureCacheStats};
@@ -51,7 +52,8 @@ pub use texture_cache::{CachedGpuTexture, GpuTextureCache};
 pub use wgpu_backend::{PipelineKind, WgpuDrawCall, WgpuFramePlan, build_wgpu_frame_plan};
 #[cfg(feature = "wgpu-core")]
 pub use wgpu_renderer::{
-    GpuCameraUniform, GpuGlyphInstance, GpuImageInstance, WgpuContext, WgpuPipelines, WgpuRenderer,
+    GpuCameraUniform, GpuGlyphInstance, GpuImageInstance, GpuOverlayInstance, WgpuContext,
+    WgpuPipelines, WgpuRenderer,
 };
 #[cfg(all(feature = "wgpu-web", target_arch = "wasm32"))]
 pub use wgpu_renderer::WgpuSurfaceRenderer;

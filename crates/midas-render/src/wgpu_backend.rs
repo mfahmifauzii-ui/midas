@@ -8,7 +8,8 @@ use serde::Serialize;
 
 use crate::scene::SceneBatch;
 use crate::shaders::{
-    GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL, PATH_SHADER_WGSL, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL,
+    GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL, OVERLAY_SHADER_WGSL, PATH_SHADER_WGSL, RECT_SHADER_WGSL,
+    SHADOW_SHADER_WGSL,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -19,6 +20,7 @@ pub enum PipelineKind {
     Glyph,
     Path,
     Image,
+    Overlay,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -31,7 +33,7 @@ pub struct WgpuDrawCall {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct WgpuFramePlan {
-    pub shader_labels: [&'static str; 5],
+    pub shader_labels: [&'static str; 6],
     pub total_buffer_bytes: usize,
     pub draws: Vec<WgpuDrawCall>,
     pub clip_count: usize,
@@ -55,13 +57,14 @@ impl WgpuFramePlan {
         cast_slice(&batch.gradient_stops)
     }
 
-    pub fn shader_sources() -> [(&'static str, &'static str); 5] {
+    pub fn shader_sources() -> [(&'static str, &'static str); 6] {
         [
             ("shadow", SHADOW_SHADER_WGSL),
             ("rect", RECT_SHADER_WGSL),
             ("glyph", GLYPH_SHADER_WGSL),
             ("path", PATH_SHADER_WGSL),
             ("image", IMAGE_SHADER_WGSL),
+            ("overlay", OVERLAY_SHADER_WGSL),
         ]
     }
 }
@@ -93,7 +96,7 @@ pub fn build_wgpu_frame_plan(batch: &SceneBatch) -> WgpuFramePlan {
     }
 
     WgpuFramePlan {
-        shader_labels: ["shadow", "rect", "glyph", "path", "image"],
+        shader_labels: ["shadow", "rect", "glyph", "path", "image", "overlay"],
         total_buffer_bytes: shadow_bytes + rect_bytes + clip_bytes + stop_bytes,
         draws,
         clip_count: batch.clips.len(),
@@ -128,7 +131,7 @@ mod tests {
         let batch = build_scene(&doc, "p1", Camera::default());
         let plan = build_wgpu_frame_plan(&batch);
 
-        assert_eq!(plan.shader_labels, ["shadow", "rect", "glyph", "path", "image"]);
+        assert_eq!(plan.shader_labels, ["shadow", "rect", "glyph", "path", "image", "overlay"]);
         assert_eq!(plan.draws.len(), 2);
         assert_eq!(plan.draws[0].pipeline, PipelineKind::Shadow);
         assert_eq!(plan.draws[1].pipeline, PipelineKind::Rect);

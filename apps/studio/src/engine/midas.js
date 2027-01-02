@@ -6,7 +6,7 @@ import { editRules, moveStopKeys, gradientColorAt, BLEND_MODES, contrastRatio, w
 import { behaviorPanelHtml, codeBundle, codeDownloads } from './behaviorPanel.js';
 import { zipOf } from './zip.js';
 import { icon } from './uiIcons.js';
-import { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
+import { decodeMrnd, detectGpuBackend, isWgpuRendererEnabled, createWgpuSurfaceBridge, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
 import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab, wireCodeTab, wireDevelopPanel } from './photoShaderPanel.js';
 import { drawLiveShaderScene } from './liveShaderCanvas.js';
 import { buildFieldnoteSample } from './samples.js';
@@ -8646,6 +8646,23 @@ class Renderer {
     canvasPreview = null;
     constructor(canvas, doc, onStatus, invalidate) { this.canvas = canvas; this.doc = doc; this.onStatus = onStatus; this.invalidate = invalidate; this.backend = 'Starting'; this.ready = false; this.skipId = null; this.images = activeImages = new ImageStore(doc, invalidate); this.width = 1; this.height = 1; this.dpr = 1; this.cpuMs = 0; this.visibleCount = 0; this.instanceCount = 0; this.drawCalls = 0; this.capacity = 0; this.clipCapacity = 0; this.device = null; this.cache = new Map(); this.gpuError = null; this.zoomSeen = null; this.zoomingUntil = 0; this.settleTimer = null; this.paints = new WeakMap(); }
     async initialize() {
+        if (isWgpuRendererEnabled()) {
+            try {
+                const mod = await import('@midas/builder-core');
+                const bridge = await createWgpuSurfaceBridge(this.canvas, mod);
+                if (bridge) {
+                    this.wgpu = bridge;
+                    this.backend = 'Rust wgpu';
+                    this.ready = true;
+                    this.onStatus(this.backend);
+                    this.resize(this.width, this.height, this.dpr);
+                    return this.backend;
+                }
+            }
+            catch (e) {
+                this.gpuError = e.message;
+            }
+        }
         try {
             if (!navigator.gpu || new URLSearchParams(location.search).has('canvas'))
                 throw new Error('WebGPU unavailable');
@@ -8719,6 +8736,17 @@ class Renderer {
         this.backend = 'Canvas 2D';
         this.onStatus(this.backend);
         this.resize(this.width, this.height, this.dpr);
+    }
+    renderRustWgpu(camera) {
+        if (!this.wgpu || !this.doc._handle || !this.doc.page?.id) return;
+        const cam = {
+            x: -camera.x / camera.zoom,
+            y: -camera.y / camera.zoom,
+            zoom: camera.zoom,
+            viewport_w: this.width,
+            viewport_h: this.height,
+        };
+        this.wgpu.render(this.doc._handle, this.doc.page.id, cam);
     }
     renderWebGL2(camera, visibleScene = []) {
         if (!this.webgl2 || !this.doc._handle || !this.doc.page?.id) return;
@@ -8846,6 +8874,8 @@ class Renderer {
                 }
             }
         }
+        else if (this.backend === 'Rust wgpu')
+            this.renderRustWgpu(camera);
         else if (this.backend === 'WebGL2')
             this.renderWebGL2(camera, scene);
         else
