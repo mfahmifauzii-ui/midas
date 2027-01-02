@@ -315,7 +315,14 @@ pub fn build_scene(doc: &Document, page_id: &str, camera: Camera) -> SceneBatch 
             frame.clip_idx
         };
 
-        if in_view && n.kind.as_deref() != Some("text") {
+        let has_active_3d = n
+            .other("transform3d")
+            .is_some_and(|t3| {
+                raw_get(t3, "enabled").and_then(raw_bool) == Some(true)
+                    && raw_get(t3, "visible").and_then(raw_bool) != Some(false)
+            });
+
+        if in_view && !has_active_3d && n.kind.as_deref() != Some("text") {
             push_shadows(n, bounds, radii, op, &mut batch.shadows);
             let (paint_kind, fill) = top_fill_of(n, &mut batch.gradient_stops);
             let stroke_w = n.stroke_width.unwrap_or(0.0) as f32;
@@ -411,5 +418,38 @@ mod tests {
         assert_eq!(batch.stats.instance_count, 5000);
         assert!(!bin.is_empty());
         assert!(elapsed_ms < 50.0, "5000 layers took {elapsed_ms:.2} ms");
+    }
+
+    #[test]
+    fn skips_2d_rect_for_nodes_with_active_transform3d() {
+        let doc = Document::load(
+            r##"{
+                "pages": [{
+                    "id": "p1",
+                    "nodes": [
+                        {
+                            "id": "flat", "type": "rect", "parentId": null,
+                            "x": 0, "y": 0, "w": 50, "h": 50,
+                            "fills": [{"type":"solid","color":"#ff0000"}]
+                        },
+                        {
+                            "id": "box3d", "type": "rect", "parentId": null,
+                            "x": 60, "y": 0, "w": 50, "h": 50,
+                            "fills": [{"type":"solid","color":"#00ff00"}],
+                            "transform3d": {"enabled": true, "visible": true, "depth": 48}
+                        },
+                        {
+                            "id": "hidden3d", "type": "rect", "parentId": null,
+                            "x": 120, "y": 0, "w": 50, "h": 50,
+                            "fills": [{"type":"solid","color":"#0000ff"}],
+                            "transform3d": {"enabled": true, "visible": false, "depth": 48}
+                        }
+                    ]
+                }]
+            }"##,
+        )
+        .unwrap();
+        let batch = build_scene(&doc, "p1", Camera::default());
+        assert_eq!(batch.rects.len(), 2, "flat and hidden-3d rects should render, active 3d rect skipped");
     }
 }

@@ -10692,10 +10692,10 @@ function setStudioMode(mode) {
     }
     const tb = $('#toolbar');
     if (tb) tb.dataset.mode = mode;
-    const isPhoto = mode === 'photo', isCode = mode === 'code', isVector = mode === 'vector';
+    const isPhoto = mode === 'photo', isCode = mode === 'code', isVector = mode === 'vector', isDevelop = mode === 'develop';
     $('#photo-top-bar')?.classList.toggle('hidden', !isPhoto);
     if (isPhoto) syncPhotoHud();
-    syncPhotoLeftPanel(isPhoto);
+    syncPhotoLeftPanel(isPhoto || isDevelop);
     const tobMode = $('#tob-mode');
     if (tobMode) tobMode.textContent = mode;
     $$('[data-photo-tool]').forEach(el => el.classList.toggle('hidden', !isPhoto));
@@ -27772,11 +27772,14 @@ $('#tools-subview')?.addEventListener('click', e => {
     else if (act === 'open-dag') actions.historyDag?.();
     else if (act === 'comment-tool') setTool('comment');
 });
+let developLeftTab = 'presets';
+const developSnapshots = [];
 function syncPhotoLeftPanel(isPhoto = state.studioMode === 'photo') {
     const tabsEl = $('#photo-left-subtabs');
     const panelEl = $('#photo-sub-panel');
     const treeEl = $('#layer-tree');
     if (!tabsEl || !panelEl || !treeEl) return;
+    const isDevelop = state.studioMode === 'develop';
     tabsEl.classList.toggle('hidden', !isPhoto);
     if (!isPhoto) {
         photoLeftTab = 'layers';
@@ -27784,6 +27787,22 @@ function syncPhotoLeftPanel(isPhoto = state.studioMode === 'photo') {
         panelEl.innerHTML = '';
         treeEl.classList.remove('hidden');
         renderLayers();
+        return;
+    }
+    if (isDevelop) {
+        const tabs = [['presets', 'Presets'], ['snapshots', 'Snapshots'], ['history', 'History']];
+        tabsEl.innerHTML = tabs.map(([id, label]) => `<button type="button" class="photo-subtab${developLeftTab === id ? ' active' : ''}" data-dev-left-tab="${id}">${label}</button>`).join('');
+        treeEl.classList.add('hidden');
+        panelEl.classList.remove('hidden');
+        if (developLeftTab === 'presets') {
+            const presets = [['natural', 'Natural'], ['portra', 'Kodak Portra 400'], ['bw-classic', 'Tri-X B&W'], ['moody-teal', 'Moody Teal'], ['warm-film', 'Warm Film']];
+            panelEl.innerHTML = `<div class="bd-dev-left-list">${presets.map(([id, name]) => `<button type="button" class="menu-item" data-dev-left-preset="${id}"><span class="menu-label">${name}</span></button>`).join('')}</div>`;
+        } else if (developLeftTab === 'snapshots') {
+            panelEl.innerHTML = `<div class="bd-dev-left-list"><button type="button" class="menu-item" data-dev-snap-add><span class="menu-label">+ Save snapshot</span></button>${developSnapshots.map((sn, i) => `<button type="button" class="menu-item" data-dev-snap-apply="${i}"><span class="menu-label">${esc(sn.name)}</span></button>`).join('') || '<div class="empty-state">No snapshots yet.</div>'}</div>`;
+        } else {
+            const entries = (doc.history || []).map((h, i) => ({ label: h?.label || `State ${i + 1}` }));
+            panelEl.innerHTML = renderHistoryListHtml(entries, entries.length - 1);
+        }
         return;
     }
     tabsEl.innerHTML = renderPhotoLeftSubtabsHtml(photoLeftTab);
@@ -27804,12 +27823,44 @@ function syncPhotoLeftPanel(isPhoto = state.studioMode === 'photo') {
     }
 }
 $('#photo-left-subtabs')?.addEventListener('click', e => {
+    const dBtn = e.target.closest('[data-dev-left-tab]');
+    if (dBtn) {
+        developLeftTab = dBtn.dataset.devLeftTab;
+        syncPhotoLeftPanel(true);
+        return;
+    }
     const btn = e.target.closest('[data-photo-left-tab]');
     if (!btn) return;
     photoLeftTab = btn.dataset.photoLeftTab;
     syncPhotoLeftPanel(true);
 });
 $('#photo-sub-panel')?.addEventListener('click', e => {
+    if (e.target.closest('[data-dev-snap-add]')) {
+        const cur = selected()[0];
+        developSnapshots.push({ name: `Snapshot ${developSnapshots.length + 1}`, stack: structuredClone(cur?.photoStack || []) });
+        syncPhotoLeftPanel(true);
+        toast(`Saved snapshot ${developSnapshots.length}.`);
+        return;
+    }
+    const snBtn = e.target.closest('[data-dev-snap-apply]');
+    if (snBtn) {
+        const sn = developSnapshots[Number(snBtn.dataset.devSnapApply)];
+        const cur = selected()[0];
+        if (sn && cur) {
+            doc.set(cur, 'photoStack', structuredClone(sn.stack));
+            invalidate();
+            renderInspector();
+            toast(`Applied "${sn.name}".`);
+        }
+        return;
+    }
+    const prBtn = e.target.closest('[data-dev-left-preset]');
+    if (prBtn) {
+        const sel = $('#inspector')?.querySelector('[data-dev-profile]');
+        if (sel) { sel.value = prBtn.dataset.devLeftPreset; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        toast(`Preset "${prBtn.textContent.trim()}" selected.`);
+        return;
+    }
     const chBtn = e.target.closest('[data-channel-toggle]');
     if (chBtn) {
         const ch = photoChannels.find(c => c.id === chBtn.dataset.channelToggle);
