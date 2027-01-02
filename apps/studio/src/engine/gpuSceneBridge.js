@@ -64,13 +64,33 @@ export function detectGpuBackend(probeCanvas = null) {
 }
 
 /**
- * Returns true when the studio is explicitly launched with `?renderer=wgpu`
- * to exercise the pure Rust `wgpu::Surface` renderer path alongside the fallback.
+ * Returns true when the studio is launched with `?renderer=wgpu`, persisting the
+ * choice in `sessionStorage` so client-side route updates (`history.replaceState`)
+ * do not strip it. Pass `?renderer=default` (or `?renderer=js`) to clear it.
  * @param {string} [search]
  */
+const WGPU_PREF_KEY = 'midas.renderer';
+// Capture `?renderer=wgpu` immediately at module load, before the client router
+// replaces the query string via `history.replaceState`.
+if (typeof location !== 'undefined') {
+    try {
+        const initParam = new URLSearchParams(location.search).get('renderer');
+        if (initParam === 'wgpu') sessionStorage.setItem(WGPU_PREF_KEY, 'wgpu');
+        else if (initParam === 'default' || initParam === 'js' || initParam === 'canvas') sessionStorage.removeItem(WGPU_PREF_KEY);
+    } catch { /* ignore */ }
+}
 export function isWgpuRendererEnabled(search = typeof location !== 'undefined' ? location.search : '') {
     try {
-        return new URLSearchParams(search).get('renderer') === 'wgpu';
+        const param = new URLSearchParams(search).get('renderer');
+        if (param === 'wgpu') {
+            try { sessionStorage.setItem(WGPU_PREF_KEY, 'wgpu'); } catch { /* ignore */ }
+            return true;
+        }
+        if (param === 'default' || param === 'js' || param === 'canvas') {
+            try { sessionStorage.removeItem(WGPU_PREF_KEY); } catch { /* ignore */ }
+            return false;
+        }
+        try { return sessionStorage.getItem(WGPU_PREF_KEY) === 'wgpu'; } catch { return false; }
     } catch {
         return false;
     }

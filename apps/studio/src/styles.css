@@ -2588,11 +2588,11 @@ select.vw-text { cursor: pointer }
 .pk-num { width: 0; flex: 1; min-width: 0; height: 28px; border-radius: 6px; border: 1px solid transparent; background: var(--field); color: var(--text); padding: 0 6px; font-size: 12px; outline: none }
 .pk-contrast { margin: 12px 10px 0; padding-top: 10px; border-top: 1px solid var(--border); display: grid; gap: 6px }
 .pk-ctitle { font-size: 11px; font-weight: 600; color: var(--text-secondary) }
-.pk-crow { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 8px; font-size: 12px; color: var(--text) }
+.pk-crow { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 6px; font-size: 12px; color: var(--text) }
 .pk-cname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary) }
-.pk-cratio { font-variant-numeric: tabular-nums; font-weight: 600 }
-.pk-badges { display: flex; gap: 4px }
-.pk-badge { padding: 2px 6px; border-radius: 4px; font-size: 11px; font-style: normal; font-weight: 600 }
+.pk-cratio { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap }
+.pk-badges { display: flex; gap: 4px; flex: none }
+.pk-badge { padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-style: normal; font-weight: 600; white-space: nowrap; line-height: 1.3 }
 .pk-badge.ok { background: color-mix(in srgb, var(--success, #2fb344) 22%, transparent); color: var(--success, #2fb344) }
 .pk-badge.bad { background: color-mix(in srgb, var(--danger, #e5484d) 22%, transparent); color: var(--danger, #e5484d) }
 .pk-row { display: flex; align-items: center; gap: 4px; margin-bottom: 8px }

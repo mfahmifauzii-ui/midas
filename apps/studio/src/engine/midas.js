@@ -11285,7 +11285,7 @@ function prototypeTabHtml(n) {
         ? '<button class="pt-icon pt-add" aria-label="Add interaction" title="Add interaction" data-pt-add>' + icon('plus', 14) + '</button>'
         : '<span class="small-label">Add a top-level frame to link to.</span>';
     const flow = isTopLevelFrame(n) ? flowStartHtml(n) : '';
-    return `${flow}<div class="inspector-section"><div class="section-heading">Interactions ${add}</div>${rows || '<div class="empty-state">No interactions yet.</div>'}</div>${n.type === 'frame' && !n.isInstance ? scrollBehaviorHtml(n) : ''}<div class="inspector-section"><button class="wide-button" type="button" data-action="checkFlows">Check flows</button></div>`;
+    return `${flow}<div class="inspector-section"><div class="section-heading">Interactions ${add}</div>${rows || '<div class="empty-state">No interactions yet.</div>'}</div>${n.type === 'frame' && !n.isInstance ? scrollBehaviorHtml(n) : ''}<div class="inspector-section pt-check-section"><button class="wide-button" type="button" data-action="checkFlows">Check flows</button></div>`;
 }
 /** A top-level frame of the document (on any page): a frame with no parent, or inside a section. */
 function isTopLevelFrame(n) {
