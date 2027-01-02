@@ -9,7 +9,7 @@ import { icon } from './uiIcons.js';
 import { decodeMrnd, detectGpuBackend, isWgpuRendererEnabled, createWgpuSurfaceBridge, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
 import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab, wireCodeTab, wireDevelopPanel } from './photoShaderPanel.js';
 import { drawLiveShaderScene } from './liveShaderCanvas.js';
-import { buildFieldnoteSample } from './samples.js';
+import { buildFieldnoteSample, buildBooleanLabSample, build3DEffectsSample, buildPhotoDevelopSample } from './samples.js';
 import { mountPanelResizers } from './panelResizer.js';
 import { createComment, filterComments, addReply, renderCommentsListHtml } from './comments.js';
 import { renderCommentPinsHtml, hitTestCommentPin } from './commentsOverlay.js';
@@ -4032,6 +4032,12 @@ document.addEventListener('change', e => {
 
 // ===== home / file library =====
 const lib = { index: [], folders: [], folder: null, fileId: null, view: 'recent', search: '', open: false, sel: new Set(), sort: 'edited', layout: 'grid' };
+const PLAYGROUND_ITEMS = [
+    { id: 'fieldnote', name: 'Fieldnote — Design System', note: '3 pages · Product, live shaders & components', badge: 'Showcase' },
+    { id: 'playground-boolean', name: 'Boolean Operations Lab', note: 'Union · Subtract · Intersect · Exclude', badge: 'Vector' },
+    { id: 'playground-3d', name: '3D & Effects Lab', note: 'Extrude prisms, hidden-fill guard & flat ref', badge: '3D' },
+    { id: 'playground-photo', name: 'Photo & Develop Lab', note: '4 procedural shader plates for Photo/Develop', badge: 'Photo' },
+];
 const TEMPLATES = [
     { id: 'blank', name: 'Design file', note: 'Start from an empty canvas' },
     { id: 'fieldnote', name: 'Fieldnote — Design System', note: '3 pages · Live shaders & vectors' },
@@ -4205,6 +4211,12 @@ async function libBoot() {
 function templateData(id) {
     if (id === 'fieldnote')
         return buildFieldnoteSample({ node, paintOf, uid, defaultTokens });
+    if (id === 'playground-boolean')
+        return buildBooleanLabSample({ node, paintOf, uid, defaultTokens });
+    if (id === 'playground-3d')
+        return build3DEffectsSample({ node, paintOf, uid, defaultTokens });
+    if (id === 'playground-photo')
+        return buildPhotoDevelopSample({ node, paintOf, uid, defaultTokens });
     const t = TEMPLATES.find(x => x.id === id) || TEMPLATES[0], p = { id: uid(), name: 'Page 1', nodes: [] };
     if (t.frame)
         p.nodes.push(node('frame', { name: t.frame[0], x: 0, y: 0, w: t.frame[1], h: t.frame[2], fills: paintOf('#ffffff'), clip: true }));
@@ -5124,6 +5136,8 @@ function renderHome() {
         const list = HOME_LIBS.list.filter(l => !q || (l.name || '').toLowerCase().includes(q)).sort((a, b) => b.updated - a.updated);
         main = `<h2>Library</h2><p class="home-note">Design files published as a library. Open one from any file's Components panel to reuse its components and variables; they can only be edited here, in the library file.</p>${!HOME_LIBS.loaded ? '<div class="home-empty">Loading…</div>' : list.length ? `<div class="home-grid">${list.map(libraryCard).join('')}</div>` : `<div class="home-empty">${q ? 'No libraries match your search.' : 'No libraries yet. Open a design file, go to Components and choose Publish as library.'}</div>`}`;
     }
+    else if (lib.view === 'playground')
+        main = `<h2>Playground</h2><p class="home-note">Built-in example design files to inspect Midas features — matching Bleed's starter plates (Design System, Booleans, 3D &amp; Effects, Photo &amp; Develop).</p><div class="home-grid">${PLAYGROUND_ITEMS.filter(t => !q || t.name.toLowerCase().includes(q) || t.note.toLowerCase().includes(q)).map(t => `<div class="hf tpl" data-home-new="${t.id}" tabindex="0"><div class="hf-thumb tpl-thumb"><i style="aspect-ratio:16/10"></i></div><div class="hf-meta"><div class="hf-text"><div class="hf-name">${esc(t.name)}</div><div class="hf-sub">${esc(t.note)}</div></div><span class="badge">${esc(t.badge)}</span></div></div>`).join('')}</div>`;
     else if (lib.view === 'templates')
         main = `<h2>Templates</h2><div class="home-grid">${TEMPLATES.filter(t => !q || t.name.toLowerCase().includes(q)).map(t => `<div class="hf tpl" data-home-new="${t.id}" tabindex="0"><div class="hf-thumb tpl-thumb"><i style="aspect-ratio:${t.frame ? t.frame[1] + '/' + t.frame[2] : '4/3'}"></i></div><div class="hf-meta"><div class="hf-text"><div class="hf-name">${esc(t.name)}</div><div class="hf-sub">${esc(t.note)}</div></div></div></div>`).join('')}</div>`;
     else if (lib.view === 'trash') {

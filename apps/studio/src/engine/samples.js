@@ -233,3 +233,114 @@ export function buildFieldnoteSample({ node, paintOf, uid, defaultTokens }) {
         variables: { collections: [], items: [] },
     };
 }
+
+/**
+ * Built-in Playground sample: Boolean Operations Lab (Union, Subtract, Intersect, Exclude)
+ * using Midas's real boolean geometry nodes so the user can visually verify every op.
+ */
+export function buildBooleanLabSample({ node, paintOf, uid, defaultTokens }) {
+    const nodes = [];
+    const board = node('frame', { name: 'Boolean Operations Lab', x: 0, y: 0, w: 960, h: 460, fills: paintOf('#111113'), stroke: '#2c2c32', strokeWidth: 1, radius: 14, clip: true });
+    nodes.push(board);
+    nodes.push(node('text', { name: 'Title', parentId: board.id, text: 'Boolean Operations Lab', x: 36, y: 28, w: 420, h: 32, fontSize: 22, fontWeight: 650, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
+    nodes.push(node('text', { name: 'Subtitle', parentId: board.id, text: 'Select any pair inside a card to test Union, Subtract, Intersect, and Exclude.', x: 36, y: 60, w: 600, h: 20, fontSize: 12.5, fontWeight: 400, fontFamily: 'Inter', fills: paintOf('#9898a2') }));
+
+    const ops = [
+        ['union', 'Union', '#1677ff', '#38bdf8'],
+        ['subtract', 'Subtract', '#f43f5e', '#fb923c'],
+        ['intersect', 'Intersect', '#22c55e', '#a3e635'],
+        ['exclude', 'Exclude', '#a855f7', '#e879f9'],
+    ];
+    ops.forEach(([op, label, c1, c2], i) => {
+        const cx = 36 + i * 224;
+        const card = node('frame', { name: `Card — ${label}`, parentId: board.id, x: cx, y: 108, w: 208, h: 296, fills: paintOf('#18181b'), stroke: '#2c2c32', strokeWidth: 1, radius: 12, clip: true });
+        nodes.push(card);
+        nodes.push(node('text', { name: `${label} Label`, parentId: card.id, text: label, x: 16, y: 14, w: 176, h: 20, fontSize: 13, fontWeight: 600, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
+        nodes.push(node('rect', { name: `${label} Rect`, parentId: card.id, x: 32, y: 74, w: 100, h: 100, radius: 14, fills: paintOf(c1) }));
+        nodes.push(node('ellipse', { name: `${label} Circle`, parentId: card.id, x: 76, y: 118, w: 100, h: 100, fills: paintOf(c2), opacity: 0.9 }));
+        nodes.push(node('text', { name: `${label} Hint`, parentId: card.id, text: `Op: ${op}`, x: 16, y: 258, w: 176, h: 18, fontSize: 11, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#71717a') }));
+    });
+
+    const page = { id: uid(), name: 'Boolean Ops', bg: '#0c0c0e', nodes };
+    return {
+        format: 'midas',
+        version: 1,
+        name: 'Playground — Boolean Ops Lab',
+        pageId: page.id,
+        pages: [page],
+        tokens: defaultTokens(),
+        assets: {},
+        variables: { collections: [], items: [] },
+    };
+}
+
+/**
+ * Built-in Playground sample: 3D Extrude & Effects Lab (checks 3D face shading and hidden-fill guard).
+ */
+export function build3DEffectsSample({ node, paintOf, uid, defaultTokens }) {
+    const nodes = [];
+    const board = node('frame', { name: '3D & Effects Lab', x: 0, y: 0, w: 960, h: 440, fills: paintOf('#111113'), stroke: '#2c2c32', strokeWidth: 1, radius: 14, clip: true });
+    nodes.push(board);
+    nodes.push(node('text', { name: 'Title', parentId: board.id, text: '3D Extrude & Effects Lab', x: 36, y: 28, w: 460, h: 32, fontSize: 22, fontWeight: 650, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
+    const prisms = [
+        ['Cobalt Prism', 80, 140, '#1677ff', { enabled: true, mode: 'extrude', depth: 56, bevel: 'none', cap: true, rotateX: -22, rotateY: 28, rotateZ: 0, perspective: 28, visible: true }],
+        ['Coral Prism', 320, 140, '#ff4d4f', { enabled: true, mode: 'extrude', depth: 42, bevel: 'none', cap: true, rotateX: -18, rotateY: -32, rotateZ: 6, perspective: 35, visible: true }],
+        ['Hidden Fill 3D', 560, 140, '#22c55e', { enabled: true, mode: 'extrude', depth: 48, bevel: 'none', cap: true, rotateX: -22, rotateY: 28, rotateZ: 0, perspective: 25, visible: true }, false],
+        ['Flat 2D Ref', 760, 140, '#f59e0b', null],
+    ];
+    prisms.forEach(([name, x, y, color, t3, fillVisible = true]) => {
+        const fills = [{ type: 'solid', color, opacity: 1, visible: fillVisible }];
+        nodes.push(node('rect', {
+            name,
+            parentId: board.id,
+            x, y, w: 120, h: 120, radius: 14,
+            fills,
+            ...(t3 ? { transform3d: t3 } : {}),
+        }));
+        nodes.push(node('text', { name: `${name} Label`, parentId: board.id, text: name, x: x - 10, y: 310, w: 140, h: 20, fontSize: 12, fontWeight: 500, fontFamily: 'Inter', textAlign: 'center', fills: paintOf('#a1a1aa') }));
+    });
+    const page = { id: uid(), name: '3D & Effects', bg: '#0c0c0e', nodes };
+    return {
+        format: 'midas',
+        version: 1,
+        name: 'Playground — 3D & Effects Lab',
+        pageId: page.id,
+        pages: [page],
+        tokens: defaultTokens(),
+        assets: {},
+        variables: { collections: [], items: [] },
+    };
+}
+
+/**
+ * Built-in Playground sample: Photo & Develop Starter (ready for Photo & Develop modes).
+ */
+export function buildPhotoDevelopSample({ node, paintOf, uid, defaultTokens }) {
+    const nodes = [];
+    const board = node('frame', { name: 'Photo & Develop Lab', x: 0, y: 0, w: 960, h: 460, fills: paintOf('#111113'), stroke: '#2c2c32', strokeWidth: 1, radius: 14, clip: true });
+    nodes.push(board);
+    nodes.push(node('text', { name: 'Title', parentId: board.id, text: 'Photo & Develop Lab', x: 36, y: 28, w: 460, h: 32, fontSize: 22, fontWeight: 650, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
+    const shaders = [
+        ['aurora', 'Aurora — Develop Ready'],
+        ['mesh-gradient', 'Mesh Gradient — LUT Ready'],
+        ['caustics', 'Caustics — Color Grade'],
+        ['neon-contours', 'Neon Contours — Blur FX'],
+    ];
+    shaders.forEach(([id, label], i) => {
+        const x = 36 + i * 226;
+        const card = node('frame', { name: label, parentId: board.id, x, y: 96, w: 208, h: 290, fills: paintOf('#18181b'), stroke: '#2c2c32', strokeWidth: 1, radius: 12, clip: true, liveShader: { id, params: { speed: 0.8, scale: 4.0, intensity: 0.85 } } });
+        nodes.push(card);
+        nodes.push(node('text', { name: `${label} Text`, parentId: board.id, text: label, x, y: 398, w: 208, h: 18, fontSize: 11.5, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#a1a1aa') }));
+    });
+    const page = { id: uid(), name: 'Photo & Develop', bg: '#0c0c0e', nodes };
+    return {
+        format: 'midas',
+        version: 1,
+        name: 'Playground — Photo & Develop Lab',
+        pageId: page.id,
+        pages: [page],
+        tokens: defaultTokens(),
+        assets: {},
+        variables: { collections: [], items: [] },
+    };
+}
