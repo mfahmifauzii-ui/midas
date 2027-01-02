@@ -4044,7 +4044,7 @@ const PLAYGROUND_LABS = [
     { id: 'playground-stress-5k', name: 'Stress 5k', note: '5,000 nodes', badge: 'Stress' },
     { id: 'playground-boolean', name: 'Boolean Operations Lab', note: 'Union · Subtract · Intersect · Exclude', badge: 'Vector' },
     { id: 'playground-3d', name: '3D & Effects Lab', note: 'Extrude prisms, hidden-fill guard & flat ref', badge: '3D' },
-    { id: 'playground-cms', name: 'CMS Dashboard', note: 'Sider, KPI cards, Articles table & status badges', badge: 'CMS' },
+    { id: 'playground-cms', name: 'CMS Dashboard', note: 'Runs Generate Design System + live Menu, Breadcrumb, Button, Statistic, Table, Tag instances', badge: 'DS Live' },
 ];
 const TEMPLATES = [
     { id: 'blank', name: 'Design file', note: 'Start from an empty canvas' },
@@ -4359,6 +4359,9 @@ async function libNew(templateId = 'blank', { stay = false } = {}) {
     if (data.pages[0].nodes.length) lib.index.unshift(entry);
     else unindexedFile = entry;
     await loadIntoEditor(data, id);
+    if (templateId === 'playground-cms') {
+        populateCmsFromDesignSystem();
+    }
     savedPageSigs.clear(); // a new file: every page still has to be written
     // An empty file is written on its first edit, like the starter document: opening a new file and leaving it must not leave an
     // empty "Untitled" on the server.
@@ -24247,6 +24250,51 @@ function applyBasePlanViaDoc(plan) {
     const stats = applyBasePlan(copy, plan, uid);
     syncVarStore(cur, copy);
     return stats;
+}
+function populateCmsFromDesignSystem() {
+    const cmsPageId = doc.page?.id;
+    const findMaster = tid => {
+        for (const p of doc.data.pages) {
+            const m = p.nodes.find(n => n.component && n.behavior?.templateId === tid);
+            if (m) return m;
+        }
+        return null;
+    };
+    try {
+        runDesignSystem();
+    } catch (e) {
+        console.warn('populateCmsFromDesignSystem: runDesignSystem failed', e);
+    }
+    if (cmsPageId && doc.data.pages.some(p => p.id === cmsPageId)) {
+        switchPage(cmsPageId);
+    }
+    const page = doc.page;
+    const root = page?.nodes.find(n => n.type === 'frame' && !n.parentId);
+    if (!root) return;
+    transaction('Populate CMS with Design System components', () => {
+        const place = (tid, x, y, parent = root.id) => {
+            const m = findMaster(tid);
+            if (!m) return null;
+            return instantiate(m.id, { x, y }, parent);
+        };
+        const sider = page.nodes.find(n => n.name === 'Sider');
+        const header = page.nodes.find(n => n.name === 'Header');
+        if (sider) place('antd-menu', 12, 72, sider.id);
+        if (header) {
+            place('antd-breadcrumb', 24, 18, header.id);
+            place('button', 896, 14, header.id);
+        }
+        for (let i = 0; i < 4; i++) {
+            place('antd-statistic', 252 + i * 256, 108, root.id);
+        }
+        place('input', 252, 224, root.id);
+        place('antd-table', 252, 272, root.id);
+        place('antd-tag', 896, 226, root.id);
+        place('antd-badge', 980, 226, root.id);
+    });
+    fit();
+    refreshUI();
+    invalidate();
 }
 function runDesignSystem() {
     const counts = { variables: 0, icons: 0, iconsPresent: 0, created: 0, present: 0, problems: 0 };
