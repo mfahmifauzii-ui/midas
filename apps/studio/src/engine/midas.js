@@ -28,6 +28,8 @@ import { openColorDialog, openPrepressDialog } from './bleedDialogs.js';
 import { openBlendIfPopover, openBrushTipsPopover, openCornerSmoothPopover, openLutPickerPopover, openVectorWarpPopover, openFontPickerPopover, openSharePopover, open3DPopover } from './bleedPopovers.js';
 import { installBleedSelects } from './bleedSelect.js';
 import { drawLiveEffectsOverlay } from './liveEffectsOverlay.js';
+import { stampBrushDab, applyLiquifyPush, applyRefineEdgeMatte, commitRasterToNode, drawRasterLayersOverlay } from './photoRasterEngine.js';
+import { initEffectsGpuShaders, getEffectsGpuStatus } from './effectsGpuShaders.js';
 import { openRecolorModal, openGlyphsModal, openPatternMakerModal, vectorSwatchesHtml, vectorPathsPanelHtml } from './vectorPanels.js';
 import { openRefineEdgeModal, openLayerStylesModal, openBrushStudioModal, openStrokeSelectionModal } from './photoPanels.js';
 import { openBatchRenameModal, openEditCodeLayerModal, openImportHtmlModal, openImportTokensModal, openMissingFontsModal, openFeedbackModal } from './bleedModals.js';
@@ -15038,6 +15040,7 @@ function drawOverlay() {
     c.scale(dpr, dpr);
     const hasLiveShaders = drawLiveShaderScene(c, doc.scene(), worldToScreen, state.camera.zoom, area.clientWidth, area.clientHeight, performance.now() / 1000);
     drawLiveEffectsOverlay(c, doc.scene(), worldToScreen, state.camera.zoom);
+    drawRasterLayersOverlay(c, doc.scene(), worldToScreen, state.camera.zoom);
     if (hasLiveShaders && !_liveShaderRaf) {
         _liveShaderRaf = requestAnimationFrame(() => {
             _liveShaderRaf = 0;
@@ -24649,7 +24652,7 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
     }, patternMaker: () => {
         openPatternMakerModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
     }, refineEdge: () => {
-        openRefineEdgeModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
+        openRefineEdgeModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { const nd = activeNode(); if (nd?.refineEdge) { applyRefineEdgeMatte(nd, nd.refineEdge); commitRasterToNode(nd, doc); } invalidate(); renderInspector(); } });
     }, layerStyles: () => {
         openLayerStylesModal({ modal, closeModal, node: activeNode(), doc, toast, refresh: () => { invalidate(); renderInspector(); } });
     }, brushStudio: () => {
@@ -27500,7 +27503,8 @@ $('#photo-sub-panel')?.addEventListener('click', e => {
     }, true);
 }
 mountPanelResizers(() => { try { resize(); } catch { } });
-window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, toolMachine, app: { createShell: createAppShell, createPlayCompiler }, io: { importSvg, importHtmlTailwind, importPsd, importFig, createCrdtState, exportSvg: (p = doc.page?.id) => doc._handle.exportSvg(p), exportPdf: (p = doc.page?.id) => doc._handle.exportPdfBytes(p), exportPsd: (p = doc.page?.id) => doc._handle.exportPsdBytes(p), exportCode: (target, p = doc.page?.id, name = null) => doc._handle.exportCode(target, p, name), offlineSnapshot: (id = 'local-doc', v = 1) => doc._handle.offlineSnapshot(id, v) }, mcp: { tools: mcpTools, createSession: createMcpSession, numberedPreview: (pageId = doc.page?.id, rootId = null, maxLayers = 120) => doc._handle.numberedPreview(pageId, rootId, maxLayers), undoAgentTurn: () => { const label = doc._handle.undoLabel(); if (label && label.startsWith('agentTurn:')) { history.undo(); return label; } return null; } }, gpuScene: { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl, build: (pageId = doc.page?.id, cam = { x: state.camera.x ?? 0, y: state.camera.y ?? 0, zoom: state.camera.zoom ?? state.camera.z ?? 1, viewport_w: area?.clientWidth || 1280, viewport_h: area?.clientHeight || 720 }) => decodeMrnd(doc._handle.buildSceneBin(pageId, cam)) }, ready: true, version: '0.1.0' };
+initEffectsGpuShaders();
+window.midas = { thumbCache, ensureThumb, componentById, doc, history, state, renderer, actions, select, fit, setTool, setProperty, switchPage, transaction, createAtCenter, insertAsset, instantiate, doExport, save, importDocument, importImage, exportSVG, render: invalidate, raster: { stampBrushDab, applyLiquifyPush, applyRefineEdgeMatte, commitRasterToNode }, gpuEffects: { status: getEffectsGpuStatus, init: initEffectsGpuShaders }, toolMachine, app: { createShell: createAppShell, createPlayCompiler }, io: { importSvg, importHtmlTailwind, importPsd, importFig, createCrdtState, exportSvg: (p = doc.page?.id) => doc._handle.exportSvg(p), exportPdf: (p = doc.page?.id) => doc._handle.exportPdfBytes(p), exportPsd: (p = doc.page?.id) => doc._handle.exportPsdBytes(p), exportCode: (target, p = doc.page?.id, name = null) => doc._handle.exportCode(target, p, name), offlineSnapshot: (id = 'local-doc', v = 1) => doc._handle.offlineSnapshot(id, v) }, mcp: { tools: mcpTools, createSession: createMcpSession, numberedPreview: (pageId = doc.page?.id, rootId = null, maxLayers = 120) => doc._handle.numberedPreview(pageId, rootId, maxLayers), undoAgentTurn: () => { const label = doc._handle.undoLabel(); if (label && label.startsWith('agentTurn:')) { history.undo(); return label; } return null; } }, gpuScene: { decodeMrnd, detectGpuBackend, WebGl2SceneRenderer, renderShaderWgsl, build: (pageId = doc.page?.id, cam = { x: state.camera.x ?? 0, y: state.camera.y ?? 0, zoom: state.camera.zoom ?? state.camera.z ?? 1, viewport_w: area?.clientWidth || 1280, viewport_h: area?.clientHeight || 720 }) => decodeMrnd(doc._handle.buildSceneBin(pageId, cam)) }, ready: true, version: '0.1.0' };
 
 $('#open-variables')?.addEventListener('click', () => toggleVarsWindow());
 $('#go-home').addEventListener('click', () => showHome());

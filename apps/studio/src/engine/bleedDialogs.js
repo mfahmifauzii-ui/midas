@@ -75,6 +75,17 @@ export function openColorDialog({ modal, closeModal, toast, options, saveOptions
     });
 }
 
+function rgbToCmyk(r, g, b) {
+    const k = 1 - Math.max(r, g, b);
+    if (k >= 0.999) return [0, 0, 0, 1];
+    return [
+        (1 - r - k) / (1 - k),
+        (1 - g - k) / (1 - k),
+        (1 - b - k) / (1 - k),
+        k,
+    ];
+}
+
 function buildPrepressPdf({ w, h, bt, br, bb, bl, fillHex, std, intent, crop, reg, bars }) {
     const pt = px => Number((px * 0.75).toFixed(2));
     const pad = 28;
@@ -83,22 +94,25 @@ function buildPrepressPdf({ w, h, bt, br, bb, bl, fillHex, std, intent, crop, re
     const bx0 = pt(pad), by0 = pt(pad), bx1 = pt(pad + w + bl + br), by1 = pt(pad + h + bt + bb);
     const tx0 = pt(pad + bl), ty0 = pt(pad + bb), tx1 = pt(pad + bl + w), ty1 = pt(pad + bb + h);
     const clean = String(fillHex || '#8fbcf0').replace('#', '');
-    const r = ((parseInt(clean.slice(0, 2), 16) || 143) / 255).toFixed(3);
-    const g = ((parseInt(clean.slice(2, 4), 16) || 188) / 255).toFixed(3);
-    const b = ((parseInt(clean.slice(4, 6), 16) || 240) / 255).toFixed(3);
+    const r = (parseInt(clean.slice(0, 2), 16) || 143) / 255;
+    const g = (parseInt(clean.slice(2, 4), 16) || 188) / 255;
+    const b = (parseInt(clean.slice(4, 6), 16) || 240) / 255;
+    const isPdfX4 = std === 'pdfx4';
+    const [cc, cm, cy, ck] = rgbToCmyk(r, g, b);
+    const intentLabel = intent === 'gracol' ? 'CGATS TR 006 (GRACoL 2013)' : (intent === 'japan' ? 'JC200103 (Japan Color 2001)' : 'FOGRA39 (ISO Coated v2)');
 
     const ops = [
         'q',
-        // Bleed guide dashed red
-        '0.85 0.15 0.15 RG 0.6 w [3 2] 0 d',
+        // Bleed guide dashed red (CMYK when PDF/X-4)
+        isPdfX4 ? '0 0.85 0.85 0.1 K 0.6 w [3 2] 0 d' : '0.85 0.15 0.15 RG 0.6 w [3 2] 0 d',
         `${bx0} ${by0} ${(bx1 - bx0).toFixed(2)} ${(by1 - by0).toFixed(2)} re S`,
         '[] 0 d',
         // Artwork fill rect
-        `${r} ${g} ${b} rg`,
+        isPdfX4 ? `${cc.toFixed(3)} ${cm.toFixed(3)} ${cy.toFixed(3)} ${ck.toFixed(3)} k` : `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg`,
         `${tx0} ${ty0} ${pt(w)} ${pt(h)} re f`,
     ];
     if (crop) {
-        ops.push('0 0 0 RG 0.5 w');
+        ops.push(isPdfX4 ? '0 0 0 1 K 0.5 w' : '0 0 0 RG 0.5 w');
         const m = 12;
         const lines = [
             [bx0 - m, ty0, bx0, ty0], [tx0, by0 - m, tx0, by0],
@@ -109,27 +123,31 @@ function buildPrepressPdf({ w, h, bt, br, bb, bl, fillHex, std, intent, crop, re
         lines.forEach(([x1, y1, x2, y2]) => ops.push(`${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`));
     }
     if (reg) {
-        const cx = tw / 2, cy = th - 9;
-        ops.push(`0 0 0 RG 0.5 w ${(cx - 7).toFixed(2)} ${cy.toFixed(2)} m ${(cx + 7).toFixed(2)} ${cy.toFixed(2)} l S`);
-        ops.push(`${cx.toFixed(2)} ${(cy - 7).toFixed(2)} m ${cx.toFixed(2)} ${(cy + 7).toFixed(2)} l S`);
-        ops.push(`${(cx - 4).toFixed(2)} ${(cy - 4).toFixed(2)} 8 8 re S`);
+        const cx = tw / 2, rcy = th - 9;
+        ops.push(isPdfX4 ? '1 1 1 1 K 0.5 w' : '0 0 0 RG 0.5 w');
+        ops.push(`${(cx - 7).toFixed(2)} ${rcy.toFixed(2)} m ${(cx + 7).toFixed(2)} ${rcy.toFixed(2)} l S`);
+        ops.push(`${cx.toFixed(2)} ${(rcy - 7).toFixed(2)} m ${cx.toFixed(2)} ${(rcy + 7).toFixed(2)} l S`);
+        ops.push(`${(cx - 4).toFixed(2)} ${(rcy - 4).toFixed(2)} 8 8 re S`);
     }
     if (bars) {
-        const swatches = [[0, 0.68, 0.94], [0.92, 0, 0.55], [1, 0.95, 0], [0.14, 0.12, 0.13]];
-        swatches.forEach(([sr, sg, sb], i) => {
-            ops.push(`${sr} ${sg} ${sb} rg ${(tx0 + i * 16).toFixed(2)} 8 14 6 re f`);
+        const swatches = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
+        swatches.forEach(([sc, sm, sy, sk], i) => {
+            ops.push(`${sc} ${sm} ${sy} ${sk} k ${(tx0 + i * 16).toFixed(2)} 8 14 6 re f`);
         });
     }
     ops.push('Q');
     const stream = ops.join('\n');
 
     const objs = [
-        '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+        `1 0 obj << /Type /Catalog /Pages 2 0 R${isPdfX4 ? ' /OutputIntents [6 0 R]' : ''} >> endobj`,
         '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
         `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${tw} ${th}] /BleedBox [${bx0} ${by0} ${bx1} ${by1}] /TrimBox [${tx0} ${ty0} ${tx1} ${ty1}] /Contents 4 0 R /Resources << >> >> endobj`,
         `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
-        `5 0 obj << /Title (Midas Prepress ${std.toUpperCase()}) /Subject (OutputIntent: ${intent.toUpperCase()}) /Creator (Midas Studio) >> endobj`,
+        `5 0 obj << /Title (Midas Prepress ${std.toUpperCase()}) /Subject (OutputIntent: ${intentLabel}) /Creator (Midas Studio)${isPdfX4 ? ' /GTS_PDFXVersion (PDF/X-4) /Trapped /False' : ''} >> endobj`,
     ];
+    if (isPdfX4) {
+        objs.push(`6 0 obj << /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (${intentLabel}) /RegistryName (http://www.color.org) /Info (${intentLabel}) >> endobj`);
+    }
     let pdf = '%PDF-1.4\n';
     const offsets = [0];
     for (const o of objs) { offsets.push(pdf.length); pdf += o + '\n'; }

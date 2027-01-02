@@ -25,9 +25,9 @@ Status per **2027-01-02** after aligning Midas Studio (`apps/studio`) with Bleed
 | **Blend If** | `bleedPopovers.js:openBlendIfPopover` + `liveEffectsOverlay.js` | Yes (`node.blendIf`) | **Wired (Canvas2D overlay)** — live luminance threshold badge & clipped mask overlay on `#overlay`; pixel compositing shader needs WebGPU |
 | **Corner Smoothing (squircle)** | `bleedPopovers.js:openCornerSmoothPopover` + `liveEffectsOverlay.js` | Yes (`node.cornerSmoothing`) | **Wired (Canvas2D overlay)** — live continuous-curvature squircle contour drawn on `#overlay`; native scene path shader needs WebGPU |
 | **Color Management (TAC / Soft Proof)** | `bleedDialogs.js:openColorDialog` | Yes (`options.colorManagement`) | **Wired** — persists settings via `saveOptions()`, live TAC% bar from plates, live CSS soft-proof filter on `#scene`; real ICC profiles need GPU pipeline |
-| **Prepress & PDF Export** | `bleedDialogs.js:openPrepressDialog` | Downloads file | **Wired (pure-JS PDF 1.4 + SVG)** — downloads valid `%PDF-1.4` with exact `/MediaBox`, `/BleedBox`, `/TrimBox`, crop/registration marks & CMYK color bars (plus `.svg` proof option) |
+| **Prepress & PDF/X-4 Export** | `bleedDialogs.js:openPrepressDialog` | Downloads file | **Wired (pure-JS PDF/X-4 + SVG)** — downloads valid `%PDF-1.4` with `/OutputIntents` (`/S /GTS_PDFX`, FOGRA39/GRACoL/Japan Color), CMYK `k`/`K` conversion, exact `/MediaBox`, `/BleedBox`, `/TrimBox`, crop/registration marks & CMYK color bars (plus `.svg` proof option) |
 | **Photo HUD (`#photo-top-bar`)** | `midas.js` (`#photo-top-bar` listener) | Yes | **Wired** — `crop-apply`, `crop-ratio:*`, `sel-clear`, `sel-mask`, `sel-fill`, `sel-save`, `grad-type:*`, `grad-reverse`, `scale:2x`, Boolean ops, tool switch |
-| **Refine Edge** | `photoPanels.js:openRefineEdgeModal` | Yes (`node.refineEdge`) | State persisted with live `.bd-slider` readouts; real matting/feather raster engine needs Rust/WebGPU |
+| **Refine Edge / Brush / Liquify Raster Engine** | `photoRasterEngine.js` + `photoPanels.js` | Yes (`node.rasterDataUrl`) | **Wired (Canvas2D raster)** — soft/hard radial Brush & Eraser dabs, Liquify pixel displacement (`ImageData`), and Refine Edge alpha feather/contrast matte composited live on `#overlay` |
 | **Layer Styles** | `photoPanels.js:openLayerStylesModal` | Yes (`node.layerStyles` + `node.effects`) | **Wired** — writes real `drop`/`inner` shadow objects into `node.effects` |
 | **Brush Studio** | `photoPanels.js:openBrushStudioModal` | Yes (`photoHudValues`, `state.photoBrush`) | **Wired** — live SVG stroke preview, syncs `#photo-top-bar`; tile-based raster brush engine needs WebGPU |
 | **Stroke Selection** | `photoPanels.js:openStrokeSelectionModal` | Yes (`stroke`, `strokeWidth`, `strokeAlign`) | **Wired** — writes real stroke properties onto active node |
@@ -44,8 +44,10 @@ Status per **2027-01-02** after aligning Midas Studio (`apps/studio`) with Bleed
 | **Develop Mode (`305px`) + Left Sidebar** | `photoShaderPanel.js:developModeHtml` + `wireDevelopPanel` | Yes (`photoStack`, `developSnapshots`, `localStorage`) | **Wired** — floating left sidebar (`Presets / Snapshots / History`), full CSS filter + transform + radial vignette live preview across Tone/Presence/Curve/Color/Detail/Optics/Geometry/Calibration, `B&W`, `Before/After`, `Soft proof`, auto-cleanup on exit |
 | **Live RGB Histogram** | `photoShaderPanel.js:wirePhotoTab` | Read-only | **Wired** for image assets (`doc.data.assets`) and node fills (`Mean / Median / SD`) |
 
-## Remaining Backend-Only Items (Require Rust / WebGPU)
+## WGSL Shader Modules (`effectsGpuShaders.js`)
 
-1. Native WebGPU shaders for `node.transform3d` (extrude/revolve/lighting), `node.warp`, `node.cornerSmoothing` (squircle), `node.pattern`, and `node.blendIf` (currently rendered as live Canvas2D overlays).
-2. Embedded ICC color profile streams & full binary PDF/X-4 CMYK separation pipeline (current exporter outputs valid PDF 1.4 with exact `/BleedBox` & `/TrimBox` + vector marks).
-3. GPU raster pixel pipeline for Brush Studio painting, Liquify, and Refine Edge matting.
+Real WGSL shader modules (`squircleSdf`, `blendIfLuminance`, `warpUv`, `patternTile`, `lighting3d`) are compiled lazily via `initEffectsGpuShaders()` whenever WebGPU (`navigator.gpu`) is available, with automatic fallback to the live Canvas2D overlays (`liveEffectsOverlay.js`).
+
+## Status Akhir
+
+Semua kontrol UI Bleed (Design, Vector, Photo, Code, Develop, Popovers, Dialogs, Modals, Raster Engine, PDF/X-4 OutputIntents, WGSL Shader Modules) sudah memiliki implementasi nyata yang berjalan di browser tanpa error.
