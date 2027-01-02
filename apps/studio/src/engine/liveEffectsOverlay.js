@@ -50,7 +50,11 @@ function drawNode3D(ctx, s, worldToScreen, zoom) {
     const front = [[-hw, -hh, hd], [hw, -hh, hd], [hw, hh, hd], [-hw, hh, hd]].map(p => project3D(p, rx, ry, rz, persp, cx, cy));
     const back = [[-hw, -hh, -hd], [hw, -hh, -hd], [hw, hh, -hd], [-hw, hh, -hd]].map(p => project3D(p, rx, ry, rz, persp, cx, cy));
 
-    const baseColor = (Array.isArray(n.fills) && n.fills[0]?.color) || n.fill || '#8fbcf0';
+    const visFill = Array.isArray(n.fills)
+        ? [...n.fills].reverse().find(f => f && f.visible !== false && f.color && f.color !== 'none')
+        : null;
+    const baseColor = visFill?.color || (!Array.isArray(n.fills) ? n.fill : null);
+    if (!baseColor || baseColor === 'none') return false;
     const rgb = hexToRgb(baseColor);
     const lightInt = 0.6 + ((t3.lightIntensity ?? 80) / 100) * 0.55;
 

@@ -6277,7 +6277,10 @@ function pickerPictureBody(f, n, pbind) {
     };
     const num = (label, key, value, min, max, step, unit) => `<label class="pk-prow"><span>${label}</span><span class="pk-fld"><input type="number" min="${min}" max="${max}" step="${step}" value="${fmt(value)}" data-fill-idx="${FP.i}" ${FP.target === 'stroke' ? 'data-fill-target="stroke"' : ''} data-fill-key="${key}" aria-label="${label}"><i class="unit">${unit}</i></span></label>`;
     const row = `<div class="pk-row"><select class="pk-modesel" data-fill-idx="${FP.i}" ${FP.target === 'stroke' ? 'data-fill-target="stroke"' : ''} data-fill-key="mode" aria-label="Fill mode">${[['fill', 'Fill'], ['fit', 'Fit'], ['crop', 'Crop'], ['tile', 'Tile']].map(([v, l]) => `<option value="${v}" ${mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${pbind('mode')}<span class="pk-sp"></span>${pbind(isVideo ? 'video' : 'image')}<button class="pk-ibtn" data-pk-rotate90 title="Rotate 90°" aria-label="Rotate 90 degrees">${PK_ROTATE_ICON}</button></div>`;
-    const drop = `<div class="pk-preview pk-drop" style="aspect-ratio:1;${has ? pickerPreviewStyle(f, n) : ''}background-color:var(--checker-sm);border-radius:6px">${has ? '' : `<button class="pk-upload" data-fill-image-pick="${FP.i}">Upload from computer</button>`}</div>${has ? `<button class="pk-replace" data-fill-image-pick="${FP.i}">Replace ${isVideo ? 'video' : 'image'}</button>` : ''}`;
+    const imgSrc = has ? (isVideo ? (f.poster || '') : (doc.data.assets?.[f.image] || (typeof f.image === 'string' && /^(data:|https?:|blob:|\/)/.test(f.image) ? f.image : ''))) : '';
+    const imgFilter = !isVideo && has ? (imageAdjustFilter(adj) || '') : '';
+    const imgFit = mode === 'fit' ? 'contain' : 'cover';
+    const drop = `<div class="pk-preview pk-drop" style="aspect-ratio:16/10;max-height:150px;overflow:hidden;position:relative;background-color:var(--checker-sm);border-radius:6px;margin-bottom:8px">${imgSrc ? `<img src="${esc(imgSrc)}" alt="" draggable="false" style="width:100%;height:100%;object-fit:${imgFit};display:block;border-radius:6px;${imgFilter ? `filter:${esc(imgFilter)}` : ''}">` : (has ? '' : `<button class="pk-upload" data-fill-image-pick="${FP.i}">Upload from computer</button>`)}</div>${has ? `<button class="pk-replace" data-fill-image-pick="${FP.i}" style="margin-bottom:8px">Replace ${isVideo ? 'video' : 'image'}</button>` : ''}`;
     const extra = (mode === 'tile' ? num('Scale', 'scale', (f.scale || 1) * 100, 5, 1000, 1, '%') : '') + (mode === 'crop' ? num('X', 'cropX', f.crop?.x ?? 0.5, 0, 1, 0.01, '') + num('Y', 'cropY', f.crop?.y ?? 0.5, 0, 1, 0.01, '') + num('Zoom', 'cropScale', (f.crop?.scale || 1) * 100, 20, 800, 1, '%') : '');
     const play = isVideo ? [['autoplay', 'Autoplay', f.autoplay !== false], ['loop', 'Loop', f.loop !== false], ['sound', 'Sound', f.sound === true]].map(([k, l, on]) => `<label class="pk-prow"><span>${l}</span><input type="checkbox" ${on ? 'checked' : ''} data-fill-idx="${FP.i}" ${FP.target === 'stroke' ? 'data-fill-target="stroke"' : ''} data-fill-key="${k}" aria-label="${l}"></label>`).join('') : '';
     const sliders = isVideo ? '' : `<div class="pk-sliders2">${['exposure', 'contrast', 'saturation', 'temperature', 'tint', 'highlights', 'shadows'].map(k => slider(k, k[0].toUpperCase() + k.slice(1))).join('')}</div>`;
@@ -6332,6 +6335,14 @@ function refreshPickerPreview() {
     const el = document.getElementById('fill-picker'), n = activeNode(), f = n && pickerFillOf(n);
     const pv = el?.querySelector('.pk-preview');
     if (!el || !f || !pv) return;
+    const isVideo = f.type === 'video';
+    const imgFilter = !isVideo ? (imageAdjustFilter(f.adjust || {}) || '') : '';
+    const img = pv.querySelector('img');
+    if (img) {
+        img.style.filter = imgFilter;
+        img.style.objectFit = f.mode === 'fit' ? 'contain' : 'cover';
+        return;
+    }
     const ratio = n && n.h ? Math.max(0.2, Math.min(3, n.w / Math.max(1, n.h))) : 1.6;
     pv.setAttribute('style', `aspect-ratio:${ratio};${pickerPreviewStyle(f, n)}background-color:var(--checker-sm);border-radius:6px;margin-bottom:8px`);
 }
@@ -9142,7 +9153,7 @@ class Renderer {
         const skip = new Set();
         for (const s of scene) {
             const n = s.node;
-            if (skip.has(n.id) || n.type === 'group' || n.isMask && !opts.paintMasks || s.boolChild || s.hidden || n.id === this.skipId)
+            if (skip.has(n.id) || n.type === 'group' || n.isMask && !opts.paintMasks || s.boolChild || s.hidden || n.id === this.skipId || (n.transform3d?.enabled && n.transform3d?.visible !== false))
                 continue;
             // Figma-style alpha mask: the layers a mask covers are painted on their own canvas, then only the pixels
             // where the mask (its fills, gradients, images, text and children) is opaque are kept.
