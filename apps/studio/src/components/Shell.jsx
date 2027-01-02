@@ -36,6 +36,20 @@ export function Topbar({ user }) {
                 ))}
                 <div className="tmb-dropdown hidden" id="tmb-dropdown" role="menu"></div>
             </nav>
+            <div className="toolkit-options-bar" id="toolkit-options-bar" role="toolbar" aria-label="Options bar">
+                <span className="tob-badge" id="tob-mode">Design</span>
+                <span className="tob-sep"></span>
+                <span className="tob-tool" id="tob-tool">Move (V)</span>
+                <span className="tob-sep"></span>
+                <button type="button" className="tob-btn" data-tob-action="frame">Frame</button>
+                <button type="button" className="tob-btn" data-tob-action="group">Group</button>
+                <button type="button" className="tob-btn" data-tob-action="auto-layout">Auto Layout</button>
+                <button type="button" className="tob-btn" data-tob-action="component">Component</button>
+                <button type="button" className="tob-btn" data-tob-action="lint">Lint</button>
+                <span className="tob-spacer"></span>
+                <button type="button" className="tob-btn" data-tob-action="floating">Floating</button>
+                <button type="button" className="tob-btn" data-tob-action="essentials">Essentials</button>
+            </div>
         </header>
     );
 }
@@ -104,6 +118,14 @@ export function LeftPanel() {
             <div id="layer-tree" className="layer-tree" role="tree" aria-label="Layers"></div>
             <div id="assets-panel" className="assets-panel hidden"></div>
             <div id="agents-panel" className="assets-panel agents-panel hidden"></div>
+            <div id="tools-subnav" className="tools-subnav hidden" role="tablist" aria-label="Tools views">
+                <button type="button" className="tools-subtab" data-tools-tab="find" role="tab">Find</button>
+                <button type="button" className="tools-subtab" data-tools-tab="lint" role="tab">Lint</button>
+                <button type="button" className="tools-subtab" data-tools-tab="history" role="tab">History</button>
+                <button type="button" className="tools-subtab" data-tools-tab="comments" role="tab">Notes</button>
+                <button type="button" className="tools-subtab active" data-tools-tab="plugins" role="tab">Plugins</button>
+            </div>
+            <div id="tools-subview" className="tools-subview hidden" role="tabpanel"></div>
             <div id="plugins-panel" className="assets-panel plugins-panel hidden"></div>
             <div className="left-footer">
                 <div className="engine-dot"></div>
@@ -166,6 +188,23 @@ const PHOTO_TOOLS = [
 export function CanvasArea() {
     return (
         <section className="canvas-area" id="canvas-area" aria-label="Design canvas">
+            <div className="toolkit-tool-strip" id="toolkit-tool-strip" role="toolbar" aria-orientation="vertical" aria-label="Vertical tools">
+                {[
+                    ['select', 'Move (V)', 'cursor'],
+                    ['hand', 'Hand (H)', 'hand'],
+                    ['scale', 'Scale (K)', 'scale'],
+                    ['frame', 'Frame (F)', 'frame'],
+                    ['rect', 'Rectangle (R)', 'rect'],
+                    ['ellipse', 'Ellipse (O)', 'ellipse'],
+                    ['line', 'Line (L)', 'line'],
+                    ['pen', 'Pen (P)', 'pen'],
+                    ['pencil', 'Pencil (⇧P)', 'pencil'],
+                    ['text', 'Text (T)', 'text'],
+                    ['comment', 'Comment (C)', 'comment'],
+                ].map(([id, title, ico]) => (
+                    <button key={id} type="button" className={'tts-btn' + (id === 'select' ? ' active' : '')} data-tool={id} title={title} aria-label={title} data-icon={ico}></button>
+                ))}
+            </div>
             <div className="canvas-world" id="canvas-world"></div>
             <canvas id="scene" aria-label="Editable design canvas"></canvas>
             <canvas id="overlay" tabIndex={0} aria-label="Canvas interaction area"></canvas>

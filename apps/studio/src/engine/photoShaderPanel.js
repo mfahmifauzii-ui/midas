@@ -518,22 +518,76 @@ export function wireCodeTab(container, { getCode, onTargetChange, toast }) {
     });
 }
 
+const DEVELOP_GROUPS = [
+    {
+        title: 'Calibration & WB',
+        items: [
+            { id: 'demosaic_malvar', label: 'Demosaic', min: 0, max: 1, step: 0.05, def: 1 },
+            { id: 'black_white_level', label: 'Black/White', min: 0, max: 1, step: 0.01, def: 0 },
+            { id: 'wb_cat16', label: 'WB Temp (CAT16)', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'color_matrix', label: 'Color Matrix', min: -1, max: 1, step: 0.02, def: 0 },
+        ],
+    },
+    {
+        title: 'Light',
+        items: [
+            { id: 'exposure', label: 'Exposure', min: -4, max: 4, step: 0.05, def: 0 },
+            { id: 'contrast', label: 'Contrast', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'highlights', label: 'Highlights', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'shadows', label: 'Shadows', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'whites', label: 'Whites', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'blacks', label: 'Blacks', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'tone_curve', label: 'Tone Curve', min: -2, max: 2, step: 0.05, def: 0 },
+        ],
+    },
+    {
+        title: 'Color',
+        items: [
+            { id: 'vibrance', label: 'Vibrance', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'saturation', label: 'Saturation', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'hsl_mixer', label: 'HSL Mixer', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'color_grading', label: '3-Way Grade', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'lut_3d', label: '3D LUT Mix', min: 0, max: 1, step: 0.02, def: 0 },
+        ],
+    },
+    {
+        title: 'Detail',
+        items: [
+            { id: 'clarity', label: 'Clarity', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'texture', label: 'Texture', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'dehaze', label: 'Dehaze', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'denoise_luma', label: 'Luma Denoise', min: 0, max: 1, step: 0.02, def: 0 },
+            { id: 'denoise_chroma', label: 'Chroma Denoise', min: 0, max: 1, step: 0.02, def: 0 },
+            { id: 'sharpen_usm', label: 'Sharpen (USM)', min: 0, max: 2, step: 0.05, def: 0 },
+        ],
+    },
+    {
+        title: 'Optics & Effects',
+        items: [
+            { id: 'lens_distortion', label: 'Distortion', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'ca_fix', label: 'CA Fix', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'vignette', label: 'Vignette', min: -1, max: 1, step: 0.02, def: 0 },
+            { id: 'grain', label: 'Film Grain', min: 0, max: 1, step: 0.02, def: 0 },
+        ],
+    },
+];
+
 /**
- * Renders the dedicated `Develop` mode panel (Histogram + Basic Tone/WB/Presence sliders).
+ * Renders the dedicated `Develop` mode panel (Histogram + 26 grouped WGSL kernel sliders).
+ * Works even before a photo layer is selected so the Develop workspace is immediately explorable.
  * @param {any} node
  * @returns {string}
  */
 export function developModeHtml(node) {
-    if (!node) return `<section class="inspector-section"><div class="section-heading">Develop</div><div class="empty-state">Select a photo layer to develop tone and color.</div></section>`;
-    const basicIds = ['temperature', 'tint', 'exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'clarity', 'dehaze', 'vibrance', 'saturation'];
-    const defs = photoAdjustments();
-    const stack = Array.isArray(node.photoStack) ? node.photoStack : [];
-    const rows = basicIds.map(id => {
-        const def = defs.find(d => d.id === id);
-        if (!def) return '';
-        const val = stack.find(e => e.id === id)?.value ?? def.default;
-        return `<div class="cmp-prop2"><span class="small-label" title="${escAttr(def.label)}">${escAttr(def.label)}</span><div class="cmp-ctl"><input class="cmp-input" type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${val}" data-ph-val="${escAttr(def.id)}" /></div></div>`;
+    const stack = Array.isArray(node?.photoStack) ? node.photoStack : [];
+    const notice = node ? '' : `<div class="small-label" style="margin-bottom:6px;opacity:.75">Previewing 26 WGSL kernels — select an image layer to apply.</div>`;
+    const sections = DEVELOP_GROUPS.map(g => {
+        const rows = g.items.map(item => {
+            const val = stack.find(e => e.id === item.id)?.value ?? item.def;
+            return `<div class="cmp-prop2"><span class="small-label" title="${escAttr(item.label)}">${escAttr(item.label)}</span>` +
+                `<div class="cmp-ctl"><input class="cmp-input" type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${val}" data-dev-kernel="${escAttr(item.id)}" data-ph-val="${escAttr(item.id)}" /></div></div>`;
+        }).join('');
+        return `<section class="inspector-section"><div class="section-heading">${escAttr(g.title)}</div><div class="cmp-props">${rows}</div></section>`;
     }).join('');
-    return `<section class="inspector-section" data-photo-tab><div class="section-heading">Histogram</div><canvas class="photo-histogram-canvas" data-ph-histogram width="240" height="64"></canvas></section>`
-        + `<section class="inspector-section"><div class="section-heading">Basic</div><div class="cmp-props">${rows}</div></section>`;
+    return `<section class="inspector-section" data-photo-tab><div class="section-heading">Histogram</div>${notice}<canvas class="photo-histogram-canvas" data-ph-histogram width="240" height="64"></canvas></section>${sections}`;
 }

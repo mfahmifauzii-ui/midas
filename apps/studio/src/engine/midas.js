@@ -10479,6 +10479,8 @@ function setTool(tool) {
     state.pathEdit = null;
     renderInspector();
     $$('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+    const tobTool = $('#tob-tool');
+    if (tobTool) tobTool.textContent = tool;
     overlay.style.cursor = tool === 'hand' ? 'grab' : tool === 'text' ? 'text' : ['rect', 'frame', 'section', 'ellipse', 'line', 'pen'].includes(tool) ? 'crosshair' : 'default';
     $('#canvas-hint').textContent = tool === 'pen' ? 'Click to add points · Drag for Bézier handles · Enter to finish · Click first point to close' : tool === 'text' ? 'Click to add text · Double-click existing text to edit' : tool === 'scale' ? 'Drag a handle to scale · everything inside scales too' : 'Space to pan · ⌘/Ctrl scroll to zoom · ? for shortcuts';
     if (state.studioMode === 'photo') syncPhotoHud();
@@ -10566,6 +10568,8 @@ function setStudioMode(mode) {
     $('#photo-top-bar')?.classList.toggle('hidden', !isPhoto);
     if (isPhoto) syncPhotoHud();
     syncPhotoLeftPanel(isPhoto);
+    const tobMode = $('#tob-mode');
+    if (tobMode) tobMode.textContent = mode;
     $$('[data-photo-tool]').forEach(el => el.classList.toggle('hidden', !isPhoto));
     $$('[data-tool-group="frame"], [data-tool-group="shape"], [data-design-tool]').forEach(el => el.classList.toggle('hidden', isPhoto));
     renderInspector();
@@ -10784,22 +10788,26 @@ function renderLayers() {
     if (agentsEl) agentsEl.classList.toggle('hidden', !agentsMode);
     if (agentsMode) {
         $('#plugins-panel').classList.add('hidden');
+        $('#tools-subnav')?.classList.add('hidden');
+        $('#tools-subview')?.classList.add('hidden');
         $('#layers-heading').classList.add('hidden');
         for (const id of ['#pages-heading', '#page-list', '#pages-split', '#layer-tree', '#assets-panel', '#layer-search-box', '#search-results'])
             $(id).classList.add('hidden');
         renderAgentsPanel();
         return;
     }
-    // Plugins memakai seluruh panel kiri (tanpa pages/layers).
+    // Plugins / Tools memakai seluruh panel kiri (tanpa pages/layers).
     const pluginsMode = state.leftTab === 'plugins';
-    $('#plugins-panel').classList.toggle('hidden', !pluginsMode);
+    $('#tools-subnav')?.classList.toggle('hidden', !pluginsMode);
     $('#layers-heading').classList.toggle('hidden', pluginsMode);
     if (pluginsMode) {
         for (const id of ['#pages-heading', '#page-list', '#pages-split', '#layer-tree', '#assets-panel', '#layer-search-box', '#search-results'])
             $(id).classList.add('hidden');
-        renderPlugins();
+        syncToolsSubpanel();
         return;
     }
+    $('#plugins-panel').classList.add('hidden');
+    $('#tools-subview')?.classList.add('hidden');
     const assetsMode = state.leftTab === 'assets';
     $('#pages-heading').classList.toggle('hidden', assetsMode);
     $('#page-list').classList.toggle('hidden', assetsMode);
@@ -27007,6 +27015,73 @@ function syncMultiplayerOverlay(peers = []) {
         ).join('');
     }
 }
+$('#toolkit-options-bar')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tob-action]');
+    if (!btn) return;
+    const act = btn.dataset.tobAction;
+    if (act === 'frame') actions.frameSelection?.();
+    else if (act === 'group') actions.group?.();
+    else if (act === 'auto-layout') actions.addAutoLayout?.();
+    else if (act === 'component') actions.component?.();
+    else if (act === 'lint') actions.lintAudit?.();
+    else if (act === 'floating') {
+        state.workspace = toggleFloatingPanels(state.workspace || DEFAULT_WORKSPACE);
+        document.documentElement.dataset.panels = state.workspace.panels;
+        toast(`Panels: ${state.workspace.panels === 'floating' ? 'Floating' : 'Docked'}`);
+    } else if (act === 'essentials') {
+        state.workspace = toggleToolkit(state.workspace || DEFAULT_WORKSPACE);
+        document.documentElement.dataset.workspaceToolkit = state.workspace.toolkit;
+        toast('Toolkit: Essentials');
+    }
+});
+$('#toolkit-tool-strip')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tool]');
+    if (btn) setTool(btn.dataset.tool);
+});
+let activeToolsTab = 'plugins';
+function syncToolsSubpanel() {
+    const nav = $('#tools-subnav');
+    const view = $('#tools-subview');
+    const pluginsEl = $('#plugins-panel');
+    if (!nav || !view || !pluginsEl) return;
+    nav.querySelectorAll('[data-tools-tab]').forEach(b => {
+        b.classList.toggle('active', b.dataset.toolsTab === activeToolsTab);
+    });
+    if (activeToolsTab === 'plugins') {
+        view.classList.add('hidden');
+        pluginsEl.classList.remove('hidden');
+        renderPlugins();
+        return;
+    }
+    pluginsEl.classList.add('hidden');
+    view.classList.remove('hidden');
+    if (activeToolsTab === 'find') {
+        view.innerHTML = `<div class="section-heading">Find & Replace</div><p class="small-label">Search layers and text across the active page.</p><button type="button" class="wide-button" data-tsv="open-find">Open Find (Ctrl+F)</button>`;
+    } else if (activeToolsTab === 'lint') {
+        view.innerHTML = `<div class="section-heading">Agent Lint Audit</div><p class="small-label">Checks 160 design rules (agent-only; never blocks humans).</p><button type="button" class="wide-button" data-tsv="open-lint">Run Lint Audit</button>`;
+    } else if (activeToolsTab === 'history') {
+        const count = (doc.history || []).length;
+        view.innerHTML = `<div class="section-heading">History & Snapshots</div><p class="small-label">History entries: <b>${count}</b></p><button type="button" class="wide-button" data-tsv="open-dag">Open History DAG</button>`;
+    } else if (activeToolsTab === 'comments') {
+        const count = (state.comments || []).length;
+        view.innerHTML = `<div class="section-heading">Canvas Comments</div><p class="small-label">Threads loaded: <b>${count}</b></p><button type="button" class="wide-button" data-tsv="comment-tool">Place Comment (C)</button>`;
+    }
+}
+$('#tools-subnav')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tools-tab]');
+    if (!btn) return;
+    activeToolsTab = btn.dataset.toolsTab;
+    syncToolsSubpanel();
+});
+$('#tools-subview')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tsv]');
+    if (!btn) return;
+    const act = btn.dataset.tsv;
+    if (act === 'open-find') { state.leftTab = 'design'; refreshUI(); $('#search-button')?.click(); }
+    else if (act === 'open-lint') actions.lintAudit?.();
+    else if (act === 'open-dag') actions.historyDag?.();
+    else if (act === 'comment-tool') setTool('comment');
+});
 function syncPhotoLeftPanel(isPhoto = state.studioMode === 'photo') {
     const tabsEl = $('#photo-left-subtabs');
     const panelEl = $('#photo-sub-panel');
