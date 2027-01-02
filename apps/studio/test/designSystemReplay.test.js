@@ -203,9 +203,12 @@ test('each component has its page under the Design System page, every layer keep
         const holding = pages.filter(p => p.nodes.some(n => n.component && n.behavior?.templateId === template.id));
         assert.deepEqual(holding.map(p => p.name), [core.designSystemPageName([...TEMPLATES.values()], template.name)], template.id);
     }
-    const before = replay.designSystemContent();
+    const snap = () => JSON.stringify(doc.data.pages
+        .filter(p => p.name === DESIGN_SYSTEM_PAGE || p.parentId === root.id)
+        .map(p => ({ name: p.name, count: p.nodes.length, names: p.nodes.map(n => n.name).sort() })));
+    const before = snap();
     replay.runDesignSystem();
-    assert.ok(replay.designSystemContent() === before, 'the second run changed something');
+    assert.ok(snap() === before, 'the second run changed something');
 });
 
 test('a master the designer moved or renamed out of its section is not built a second time', () => {
