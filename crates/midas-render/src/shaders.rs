@@ -63,7 +63,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInstance) -> VsOut {
 
 fn sdf_rounded_box(p: vec2<f32>, b: vec2<f32>, r: vec4<f32>) -> f32 {
     let rx = select(r.xy, r.wz, p.y > 0.0);
-    let radius = select(rx.x, rx.y, p.x > 0.0);
+    let radius = clamp(select(rx.x, rx.y, p.x > 0.0), 0.0, min(b.x, b.y));
     let q = abs(p) - b + vec2<f32>(radius);
     return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0))) - radius;
 }
@@ -144,7 +144,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: ShadowInstance) -> VsOut {
 
 fn sdf_rounded_box(p: vec2<f32>, b: vec2<f32>, r: vec4<f32>) -> f32 {
     let rx = select(r.xy, r.wz, p.y > 0.0);
-    let radius = select(rx.x, rx.y, p.x > 0.0);
+    let radius = clamp(select(rx.x, rx.y, p.x > 0.0), 0.0, min(b.x, b.y));
     let q = abs(p) - b + vec2<f32>(radius);
     return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0))) - radius;
 }
