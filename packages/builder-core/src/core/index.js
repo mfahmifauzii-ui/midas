@@ -1,7 +1,8 @@
 // The bridge to the Rust core (crates/midas-core, built to ./pkg by scripts/build-core.mjs). The core is loaded once, when this module is first
 // imported, so every export below is synchronous: a top-level await, in Node (tests, the server) from the file next to this one, and in the
 // browser through the bundler's own URL for the .wasm. A failed load stops the import with the loader's error; there is no JS fallback.
-import init, {
+import init, * as wasmPkg from './pkg/midas_core.js';
+const {
     initSync, core_version, stroke_area, paint_layer, picture_extent, document_round_trip,
     shadow_css, effects_css, drop_shadows_css, variable_value_json, typography_of_json, resolve_tokens_json,
     select_render_backend, render_shader_wgsl, shape_text_json,
@@ -14,7 +15,9 @@ import init, {
     import_svg_json, import_html_tailwind_json, import_psd_json, import_fig_json, CrdtStateHandle,
     AppShellHandle, PlayCompilerHandle,
     DocumentHandle
-} from './pkg/midas_core.js';
+} = wasmPkg;
+/** Present only when WASM is built with `--features wgpu-web` (`node scripts/build-core.mjs --wgpu`). */
+export const WgpuSurfaceHandle = wasmPkg.WgpuSurfaceHandle ?? null;
 
 if (typeof window === 'undefined' && typeof process !== 'undefined' && process.versions?.node) {
     // Node has no fetch for file: URLs; the bytes are read here and handed over.
