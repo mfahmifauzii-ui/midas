@@ -24920,30 +24920,66 @@ const commands = [
     ['Send Feedback', 'feedback', 'report bug'],
 ];
 const _recentCommands = [];
+const _paletteTools = [
+    ['Tool: Select (V)', 'tool:select', 'move pointer cursor'],
+    ['Tool: Hand (H)', 'tool:hand', 'pan canvas'],
+    ['Tool: Frame (F)', 'tool:frame', 'artboard container'],
+    ['Tool: Rectangle (R)', 'tool:rect', 'shape box square'],
+    ['Tool: Ellipse (O)', 'tool:ellipse', 'circle oval'],
+    ['Tool: Text (T)', 'tool:text', 'type font'],
+    ['Tool: Pen (P)', 'tool:pen', 'vector path bezier'],
+    ['Tool: Scale (K)', 'tool:scale', 'resize transform'],
+    ['Tool: Brush (Photo)', 'tool:brush', 'paint raster stroke'],
+    ['Tool: Eraser (Photo)', 'tool:eraser', 'erase raster'],
+    ['Tool: Liquify (Photo)', 'tool:liquify', 'push warp raster'],
+    ['Tool: Crop (Photo)', 'tool:crop', 'trim resize'],
+];
 function commandPalette() {
-    modal(`<input class="command-search" id="command-search" placeholder="What would you like to do?" aria-label="Search commands" autocomplete="off"><div class="command-results" id="command-results"></div><p style="font-size:10px;margin-bottom:0">↑ ↓ to navigate &nbsp; · &nbsp; Enter to run &nbsp; · &nbsp; Esc to close</p>`);
+    modal(`<input class="command-search" id="command-search" placeholder="Search actions, tools, or layers…" aria-label="Search commands" autocomplete="off"><div class="command-results" id="command-results"></div><p style="font-size:10px;margin-bottom:0">↑ ↓ to navigate &nbsp; · &nbsp; Enter to run &nbsp; · &nbsp; Esc to close</p>`);
     let selectedIndex = 0, filtered = [];
     const render = () => {
         const q = $('#command-search').value.trim().toLowerCase();
+        const nodeItems = q
+            ? (doc.page?.nodes || []).filter(n => `${n.name || ''} ${n.type || ''}`.toLowerCase().includes(q)).slice(0, 12).map(n => [`Layer: ${n.name || n.type} (${n.type})`, `node:${n.id}`, ''])
+            : [];
         if (!q) {
             const recent = _recentCommands.map(id => commands.find(c => c[1] === id)).filter(Boolean);
             const rest = commands.filter(c => !_recentCommands.includes(c[1]));
-            filtered = [...recent, ...rest];
+            filtered = [...recent, ...rest, ..._paletteTools];
         } else {
-            filtered = commands.filter(([label, action, kw = '']) => `${label} ${action} ${kw}`.toLowerCase().includes(q));
+            const cmdHits = commands.filter(([label, action, kw = '']) => `${label} ${action} ${kw}`.toLowerCase().includes(q));
+            const toolHits = _paletteTools.filter(([label, action, kw = '']) => `${label} ${action} ${kw}`.toLowerCase().includes(q));
+            filtered = [...cmdHits, ...toolHits, ...nodeItems];
         }
         selectedIndex = Math.min(selectedIndex, Math.max(0, filtered.length - 1));
         $('#command-results').innerHTML = filtered.map(([label, action], i) => {
             const isRecent = !q && _recentCommands.includes(action);
-            return `<button class="menu-item ${i === selectedIndex ? 'focused' : ''}" data-command="${action}"><span>${esc(label)}${isRecent ? ' <small style="opacity:.55">· Recent</small>' : ''}</span><span class="shortcut">↵</span></button>`;
-        }).join('') || '<div class="empty-state">No matching commands.</div>';
+            return `<button class="menu-item ${i === selectedIndex ? 'focused' : ''}" data-command="${esc(action)}"><span>${esc(label)}${isRecent ? ' <small style="opacity:.55">· Recent</small>' : ''}</span><span class="shortcut">↵</span></button>`;
+        }).join('') || '<div class="empty-state">No matching actions, tools, or layers.</div>';
+        $('#command-results').querySelectorAll('[data-command]').forEach(btn => {
+            btn.onclick = () => run(btn.dataset.command);
+        });
     };
     const run = action => {
+        if (!action) return;
+        closeModal();
+        if (action.startsWith('tool:')) {
+            const t = action.slice(5);
+            if (t === 'brush' || t === 'eraser' || t === 'liquify' || t === 'crop') setStudioMode('photo');
+            setTool(t);
+            toast(`Tool: ${t}`);
+            return;
+        }
+        if (action.startsWith('node:')) {
+            const id = action.slice(5);
+            select([id]);
+            fit([id]);
+            return;
+        }
         const idx = _recentCommands.indexOf(action);
         if (idx >= 0) _recentCommands.splice(idx, 1);
         _recentCommands.unshift(action);
         if (_recentCommands.length > 6) _recentCommands.length = 6;
-        closeModal();
         actions[action]?.();
     };
     $('#command-search').oninput = () => { selectedIndex = 0; render(); };
