@@ -213,3 +213,99 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     return vec4<f32>(in.color.rgb * a, a);
 }
 "#;
+
+/// Tessellated vector path / stroke shader (premultiplied vertex colors).
+pub const PATH_SHADER_WGSL: &str = r#"
+struct Camera {
+    viewport: vec2<f32>,
+    pan: vec2<f32>,
+    zoom: f32,
+    _pad: f32,
+    _pad2: vec2<f32>,
+};
+
+@group(0) @binding(0) var<uniform> cam: Camera;
+
+struct PathVertex {
+    @location(0) pos: vec2<f32>,
+    @location(1) color: vec4<f32>,
+};
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) color: vec4<f32>,
+};
+
+@vertex
+fn vs_main(v: PathVertex) -> VsOut {
+    let screen = (v.pos - cam.pan) * cam.zoom;
+    let ndc = vec2<f32>(
+        (screen.x / cam.viewport.x) * 2.0 - 1.0,
+        1.0 - (screen.y / cam.viewport.y) * 2.0,
+    );
+    var out: VsOut;
+    out.pos = vec4<f32>(ndc, 0.0, 1.0);
+    out.color = v.color;
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    return in.color;
+}
+"#;
+
+/// Instanced textured image quad shader (straight RGB sampled, premultiplied output).
+pub const IMAGE_SHADER_WGSL: &str = r#"
+struct Camera {
+    viewport: vec2<f32>,
+    pan: vec2<f32>,
+    zoom: f32,
+    _pad: f32,
+    _pad2: vec2<f32>,
+};
+
+@group(0) @binding(0) var<uniform> cam: Camera;
+@group(1) @binding(0) var img_tex: texture_2d<f32>;
+@group(1) @binding(1) var img_samp: sampler;
+
+struct ImageInstance {
+    @location(0) bounds: vec4<f32>,   // x, y, w, h in world space
+    @location(1) uv_rect: vec4<f32>,  // u0, v0, u1, v1
+    @location(2) tint: vec4<f32>,     // r, g, b, opacity
+};
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+    @location(1) tint: vec4<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32, inst: ImageInstance) -> VsOut {
+    let corners = array<vec2<f32>, 6>(
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0),
+        vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
+    );
+    let corner = corners[vid];
+    let world = inst.bounds.xy + corner * inst.bounds.zw;
+    let screen = (world - cam.pan) * cam.zoom;
+    let ndc = vec2<f32>(
+        (screen.x / cam.viewport.x) * 2.0 - 1.0,
+        1.0 - (screen.y / cam.viewport.y) * 2.0,
+    );
+    var out: VsOut;
+    out.pos = vec4<f32>(ndc, 0.0, 1.0);
+    out.uv = mix(inst.uv_rect.xy, inst.uv_rect.zw, corner);
+    out.tint = inst.tint;
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let tex = textureSample(img_tex, img_samp, in.uv);
+    let rgb = tex.rgb * in.tint.rgb;
+    let a = tex.a * in.tint.a;
+    return vec4<f32>(rgb * a, a);
+}
+"#;

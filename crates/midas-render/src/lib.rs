@@ -11,10 +11,12 @@ pub mod develop;
 pub mod develop_kernels;
 pub mod layer_styles;
 pub mod live_shaders;
+pub mod path_tess;
 pub mod photo;
 pub mod scene;
 pub mod shaders;
 pub mod text;
+pub mod texture_cache;
 pub mod tiles;
 pub mod wgpu_backend;
 #[cfg(feature = "wgpu-core")]
@@ -24,13 +26,24 @@ pub use atlas::{AtlasRegion, GlyphAtlas, GlyphKey};
 pub use backend::{BackendKind, select_backend};
 pub use bg_remove::remove_background_local;
 pub use live_shaders::{BUILTIN_SHADERS, BuiltinShader, ShaderValidation, UniformParam, validate_and_extract_uniforms};
+pub use path_tess::{
+    GpuPathVertex, PathMesh, polygon_to_bez_path, tessellate_bez_path_fill,
+    tessellate_bez_path_stroke, tessellate_polygon_fill,
+};
 pub use photo::{AdjustmentDef, AdjustmentEntry, BUILTIN_LUTS, Histogram, Lut3D, LutPreset, PHOTO_ADJUSTMENTS, apply_adjustment_stack, compute_histogram, parse_cube_lut};
 pub use scene::{
     Camera, GpuClipRect, GpuGradientStop, GpuRectInstance, GpuShadowInstance, PaintKind,
     SceneBatch, SceneStats, build_scene,
 };
-pub use shaders::{GLYPH_SHADER_WGSL, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL};
+pub use shaders::{
+    GLYPH_SHADER_WGSL, IMAGE_SHADER_WGSL, PATH_SHADER_WGSL, RECT_SHADER_WGSL, SHADOW_SHADER_WGSL,
+};
 pub use text::{ShapedGlyph, ShapedLine, ShapedText, TextStyle, shape_text};
+pub use texture_cache::{LruTextureTracker, TextureCacheStats};
+#[cfg(feature = "wgpu-core")]
+pub use texture_cache::{CachedGpuTexture, GpuTextureCache};
 pub use wgpu_backend::{PipelineKind, WgpuDrawCall, WgpuFramePlan, build_wgpu_frame_plan};
 #[cfg(feature = "wgpu-core")]
-pub use wgpu_renderer::{GpuCameraUniform, GpuGlyphInstance, WgpuContext, WgpuPipelines, WgpuRenderer};
+pub use wgpu_renderer::{
+    GpuCameraUniform, GpuGlyphInstance, GpuImageInstance, WgpuContext, WgpuPipelines, WgpuRenderer,
+};

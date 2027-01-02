@@ -2203,6 +2203,7 @@ name = "midas-render"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "kurbo",
  "midas-core",
  "pollster",
  "serde",

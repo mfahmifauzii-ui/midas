@@ -13,6 +13,7 @@ wgpu-native = ["wgpu-core", "dep:pollster"]
 
 [dependencies]
 bytemuck = { version = "1", features = ["derive"] }
+kurbo = "0.13"
 midas-core = { path = "../midas-core" }
 pollster = { version = "1", optional = true }
 serde = { version = "1", features = ["derive"] }
