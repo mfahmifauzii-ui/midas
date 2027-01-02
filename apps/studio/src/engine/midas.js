@@ -812,9 +812,9 @@ function layoutSectionHtml(n) {
     if (!inAuto || n.type === 'frame') {
         const btn = (m, title) => `<button data-ly-mode=\"${m}\" class=\"${mode === m ? 'active' : ''}\" title=\"${title}\" aria-label=\"${title}\">${LY_ICONS[m]}</button>`;
         const canWrap = mode === 'horizontal' || mode === 'vertical';
-        h += `<div class=\"ly-modes\"><div class=\"segmented ly-dir\">${btn('freeform', 'Freeform')}${btn('vertical', 'Vertical layout')}${btn('horizontal', 'Horizontal layout')}${btn('grid', 'Grid layout')}</div>${canWrap ? `<button class=\"ui-icon-button ${n.layoutWrap ? 'active' : ''}\" data-ly-wrap title=\"Wrap\" aria-label=\"Wrap\">${LY_ICONS.wrap}</button>` : ''}</div>`;
+        h += `<div class="insp-sublabel">Flow</div><div class=\"ly-modes\"><div class=\"segmented ly-dir\">${btn('freeform', 'Freeform')}${btn('vertical', 'Vertical layout')}${btn('horizontal', 'Horizontal layout')}${btn('grid', 'Grid layout')}</div>${canWrap ? `<button class=\"ui-icon-button ${n.layoutWrap ? 'active' : ''}\" data-ly-wrap title=\"Wrap\" aria-label=\"Wrap\">${LY_ICONS.wrap}</button>` : ''}</div>`;
     }
-    h += `<div class=\"wh-row\">${sizeFieldHtml(n, 'h')}${sizeFieldHtml(n, 'v')}<button class=\"wh-lock ${n.lockRatio ? 'active' : ''}\" data-lock-ratio title=\"${n.lockRatio ? 'Unlock proportions' : 'Lock proportions'}\" aria-label=\"Lock aspect ratio\" aria-pressed=\"${!!n.lockRatio}\">${n.lockRatio ? LY_ICONS.lock : LY_ICONS.unlock}</button></div>`;
+    h += `<div class="insp-sublabel">Dimensions</div><div class=\"wh-row\">${sizeFieldHtml(n, 'h')}${sizeFieldHtml(n, 'v')}<button class=\"wh-lock ${n.lockRatio ? 'active' : ''}\" data-lock-ratio title=\"${n.lockRatio ? 'Unlock proportions' : 'Lock proportions'}\" aria-label=\"Lock aspect ratio\" aria-pressed=\"${!!n.lockRatio}\">${n.lockRatio ? LY_ICONS.lock : LY_ICONS.unlock}</button></div>`;
     h += minMaxHtml(n);
     if (p?.layout === 'grid' && n.layoutPositioning !== 'absolute')
         h += `<div class="field-label"><span>Column span</span></div><div class="property-grid">${field('▥', 'colSpan', colSpanOf(n), { min: 1, max: GRID_COLUMNS, title: 'Column span' })}</div>`;
@@ -1610,7 +1610,7 @@ function appearanceTopHtml(n) {
     const rad = indep && !r.every(v => v === r[0])
         ? fieldBase(icon('radius', 12), 'radius', 0, { min: 0, title: 'Corner radius' }).replace(/value="[^"]*"/, 'value="" placeholder="Mixed"')
         : field(icon('radius', 12), 'radius', indep ? r[0] : n.radius, { min: 0, title: 'Corner radius' });
-    let h = `<div class="rad-grid">${op}${rad}${rl ? `<button class="wh-lock ${open ? 'active' : ''}" data-corners-toggle title="Independent corners" aria-label="Independent corners" aria-pressed="${open}">${CORNER_TOGGLE_ICON}</button>` : '<span></span>'}</div>`;
+    let h = `<div class="insp-sublabel-grid"><span>Opacity</span><span>Corner radius</span><span></span></div><div class="rad-grid">${op}${rad}${rl ? `<button class="wh-lock ${open ? 'active' : ''}" data-corners-toggle title="Independent corners" aria-label="Independent corners" aria-pressed="${open}">${CORNER_TOGGLE_ICON}</button>` : '<span></span>'}</div>`;
     if (open)
         h += `<div class="rad-grid rad-sub">${field(CORNER_ICON.tl, 'rTL', r[0], { min: 0, title: 'Top left radius' })}${field(CORNER_ICON.tr, 'rTR', r[1], { min: 0, title: 'Top right radius' })}<span></span>${field(CORNER_ICON.bl, 'rBL', r[3], { min: 0, title: 'Bottom left radius' })}${field(CORNER_ICON.br, 'rBR', r[2], { min: 0, title: 'Bottom right radius' })}<span></span></div>`;
     return h;
@@ -3406,7 +3406,7 @@ function fillsSection(n) {
     const fills = getFills(n), simple = n.type === 'text';
     const rows = fills.length ? fills.map((f, i) => fillRow(n, f, i, simple)).join('') : '<span class="small-label">No fills</span>';
     const varBtn = n.type === 'group' ? '' : `<button class="ui-icon-button small" data-var-bind="fill" title="Apply variable" aria-label="Apply variable to fill">${VAR_ICON}</button>`;
-    return section('Fill', rows + fillShaderButtonsHtml(n), simple ? varBtn : `<div style="display:flex;align-items:center;gap:8px;">${varBtn}<button class="ui-icon-button small" data-action="addFill" title="Add fill" aria-label="Add fill">${icon('plus', 14)}</button></div>`);
+    return section('Fill', rows, simple ? varBtn : `<div style="display:flex;align-items:center;gap:8px;">${varBtn}<button class="ui-icon-button small" data-action="addFill" title="Add fill" aria-label="Add fill">${icon('plus', 14)}</button></div>`);
 }
 // Text color that reads on whatever sits behind it: black on light backgrounds, white on dark ones.
 function backdropColor(parentId) {
@@ -7524,7 +7524,7 @@ function positionSectionHtml(n) {
     const h = n.constraintH || 'left', v = n.constraintV || 'top';
     const flips = `<div class="pos-flips"><button data-rotate90 title="Rotate 90°" aria-label="Rotate 90 degrees">${POS_ICONS.rot90}</button><button data-flip="x" class="${n.flipX ? 'on' : ''}" title="Flip horizontal" aria-label="Flip horizontal">${POS_ICONS.flipH}</button><button data-flip="y" class="${n.flipY ? 'on' : ''}" title="Flip vertical" aria-label="Flip vertical">${POS_ICONS.flipV}</button></div>`;
     const left = (cons ? cnSelect('constraintH', h, [['left', 'Left'], ['right', 'Right'], ['stretch', 'Left & Right'], ['center', 'Center'], ['scale', 'Scale']], '⊢⊣') + cnSelect('constraintV', v, [['top', 'Top'], ['bottom', 'Bottom'], ['stretch', 'Top & Bottom'], ['center', 'Center'], ['scale', 'Scale']], '⌶') : '') + field(icon('rotate', 12), 'rotation', n.rotation, { unit: '°', title: 'Rotation' });
-    return `${floatControl(n)}<div class="align-buttons">${align}</div><div class="property-grid">${field('X', 'x', n.x)}${field('Y', 'y', n.y)}</div><div class="pos-grid"><div class="pos-left">${left}</div><div class="pos-right">${cons ? constraintWidget(n, h, v) : ''}${flips}</div></div>`;
+    return `${floatControl(n)}<div class="insp-sublabel">Alignment</div><div class="align-buttons">${align}</div><div class="insp-sublabel">Rotation</div><div class="pos-grid"><div class="pos-left">${left}</div><div class="pos-right">${cons ? constraintWidget(n, h, v) : ''}${flips}</div></div>`;
 }
 // Flips mirror the layer in its parent's axes: that negates the rotation and toggles the flip flag.
 function flipSelection(axis) {
@@ -13395,7 +13395,8 @@ function renderInspector() {
     }
     else {
         const multi = ns.length > 1;
-        html += section(`<span class="section-title">${icon(multi ? 'layers' : n.type === 'frame' && n.isSection ? 'section' : n.isMask ? 'mask' : n.type === 'rect' && isImageLike(n) ? 'image' : n.component ? (doc.get(n.parentId)?.componentSet ? 'variant' : 'component') : n.componentSet ? 'component' : n.isInstance ? 'instance' : n.type, 14)}${selNameHtml(n, multi, ns)}</span>`, `<div class="selection-meta">${multi ? 'Edit shared properties' : n.isInstance ? 'Component instance' : n.component ? (parentSetOf(n) ? 'Variant' : `Main component · ${instancesOf(n.id).length} instance${instancesOf(n.id).length === 1 ? '' : 's'}`) : n.componentSet ? `Component set · ${setVariants(n).length} variant${setVariants(n).length === 1 ? '' : 's'}` : `${n.type === 'rect' && isImageLike(n) ? 'Image' : n.isSection ? 'Section' : n.type[0].toUpperCase() + n.type.slice(1)} · ${Math.round(n.w)} × ${Math.round(n.h)}`}</div>`, `<span class="head-actions">${compSplitHtml(ns)}${slotButtonHtml(n, multi)}${!multi && n.isInstance && n.sourceId ? `<button class="ui-icon-button small" data-cmp="goto" title="Go to main component" aria-label="Go to main component">${icon('search', 13)}</button>` : ''}<button class="ui-icon-button small" data-action="selectionMenu" title="Layer actions">···</button></span>`);
+        const metaText = multi ? 'Edit shared properties' : n.isInstance ? 'Component instance' : n.component ? (parentSetOf(n) ? 'Variant' : `Main component · ${instancesOf(n.id).length} instance${instancesOf(n.id).length === 1 ? '' : 's'}`) : n.componentSet ? `Component set · ${setVariants(n).length} variant${setVariants(n).length === 1 ? '' : 's'}` : '';
+        html += section(`<span class="section-title">${icon(multi ? 'layers' : n.type === 'frame' && n.isSection ? 'section' : n.isMask ? 'mask' : n.type === 'rect' && isImageLike(n) ? 'image' : n.component ? (doc.get(n.parentId)?.componentSet ? 'variant' : 'component') : n.componentSet ? 'component' : n.isInstance ? 'instance' : n.type, 14)}${selNameHtml(n, multi, ns)}</span>`, metaText ? `<div class="selection-meta">${metaText}</div>` : '', `<span class="head-actions">${compSplitHtml(ns)}${slotButtonHtml(n, multi)}${!multi && n.isInstance && n.sourceId ? `<button class="ui-icon-button small" data-cmp="goto" title="Go to main component" aria-label="Go to main component">${icon('search', 13)}</button>` : ''}<button class="ui-icon-button small" data-action="selectionMenu" title="Layer actions">···</button></span>`);
         if (!multi)
             html += componentBlockHtml(n);
 
@@ -13403,7 +13404,8 @@ function renderInspector() {
         const align = [['alignLeft', 'left'], ['alignCenter', 'center'], ['alignRight', 'right'], ['alignTop', 'top'], ['alignMiddle', 'middle'], ['alignBottom', 'bottom']].map(([i, a]) => `<button data-align="${a}" title="Align ${a}">${icon(i, 15)}</button>`).join('');
         html += section('Position', positionSectionHtml(n));
         html += section(n.type === 'frame' && isAutoLayout(n) ? 'Auto layout' : 'Layout', layoutSectionHtml(n), (!isAutoLayout(doc.get(n.parentId)) || n.type === 'frame') ? `<button class="ui-icon-button small ${isAutoLayout(n) ? 'active' : ''}" data-action="toggleLayout" title="${isAutoLayout(n) ? 'Remove auto layout (⇧A)' : 'Add auto layout (⇧A)'}" aria-label="Auto layout" aria-pressed="${isAutoLayout(n)}">${LY_ICONS.autoLayout}</button>` : '');
-        html += section('Appearance', `${appearanceTopHtml(n)}${varRow('Visibility', 'visible')}${varCollectionsHtml(n)}`, varCollectionsButton(n));
+        const visBound = !!(n.propBind?.visible || n.vars?.visible);
+        html += section('Appearance', `${appearanceTopHtml(n)}${visBound ? varRow('Visibility', 'visible') : ''}${varCollectionsHtml(n)}`, varCollectionsButton(n));
         if (!multi && n.type === 'ellipse')
             html += section('Arc', `<div class="arc-row"><div class="arc-cell"><span class="small-label">Start</span>${field('', 'arcStart', n.arcStart || 0, { unit: '°', title: 'Arc start angle' })}</div><div class="arc-cell"><span class="small-label">Sweep</span>${field('', 'arcSweep', n.arcSweep ?? 100, { unit: '%', min: 0, max: 100, title: 'Arc sweep' })}</div><div class="arc-cell"><span class="small-label">Ratio</span>${field('', 'arcRatio', n.arcRatio || 0, { unit: '%', min: 0, max: 99, title: 'Arc ratio (inner radius)' })}</div></div>`);
         if (ns.every(x => x.type === 'text')) {
@@ -18791,8 +18793,6 @@ function componentBlockHtml(n) {
         const vs = setVariants(n);
         return `<div class="cmp-block main">${variantEditorHtml(n, null)}</div>`;
     }
-    if (!n.sourceId && !inComponentTree(n))
-        return `<div class="cmp-block"><button class="cmp-btn wide" data-cmp="create">${icon('component', 14)} Create component</button></div>`;
     return '';
 }
 document.addEventListener('click', async e => {

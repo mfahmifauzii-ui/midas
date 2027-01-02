@@ -480,14 +480,15 @@ button svg {
 }
 
 .pages-heading {
-  padding-top: 15px;
+  padding: 12px 12px 6px 14px;
   color: var(--text-secondary)
 }
 
 .page-list {
-  padding: 0 10px 12px;
-  /* fixed, user-resizable height; long page names scroll sideways instead of being cut off */
-  height: var(--pages-h, 160px);
+  padding: 0 0 8px;
+  /* auto-height hugs pages cleanly like Bleed; dragging splitter overrides --pages-h */
+  height: var(--pages-h, auto);
+  max-height: 220px;
   flex: none;
   overflow: auto;
   box-sizing: border-box
@@ -618,8 +619,7 @@ button svg {
 }
 
 .layers-heading {
-  padding-top: 16px;
-  padding-bottom: 12px
+  padding: 12px 12px 6px 14px
 }
 
 .layers-heading .muted {
@@ -637,12 +637,12 @@ button svg {
 }
 
 .layer-row {
-  height: 32px;
+  height: 28px;
   display: flex;
   align-items: center;
   padding: 0 10px 0 calc(10px + min(var(--depth), 8) * 12px + max(var(--depth) - 8, 0) * 6px);
   gap: 7px;
-  font-size: 10.5px;
+  font-size: 11px;
   cursor: default;
   position: relative;
   white-space: nowrap;
@@ -1238,23 +1238,24 @@ button svg {
 }
 
 .fill-row .opacity-field {
-  flex: 0 0 62px;
-  width: 62px;
+  flex: 0 0 68px;
+  width: 68px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 0 7px 0 6px;
 }
 
 .fill-row .opacity-field input {
   width: 34px;
   flex: 1 1 auto;
-  padding: 0 2px 0 6px;
+  padding: 0 2px 0 2px;
   min-width: 0;
   text-align: left;
 }
 
 .fill-row .opacity-field .unit {
-  margin-right: 6px;
+  margin-right: 0;
   flex: 0 0 auto;
 }
 
@@ -2519,10 +2520,12 @@ select.vw-text { cursor: pointer }
 .fr-field.bound .fr-hex-in { color: var(--accent) }
 .fr-detach { border: 0; background: transparent; color: var(--muted); width: 24px; height: 24px; display: grid; place-items: center; cursor: pointer; border-radius: 5px; margin-right: 2px }
 .fr-detach:hover { color: var(--accent) }
-.fr-op-in { width: 46px; flex: none; height: 28px; border-radius: 6px; background: var(--field); display: flex; align-items: center; padding-right: 7px; border: 1px solid transparent }
+.fr-op-in { width: 58px; flex: 0 0 58px; height: 28px; border-radius: 6px; background: var(--field); display: flex; align-items: center; padding: 0 6px; gap: 2px; border: 1px solid transparent; box-sizing: border-box }
 .fr-op-in:focus-within { border-color: var(--accent) }
-.fr-op-in input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text); text-align: right; font-size: 12px; outline: none; padding: 0 2px 0 6px; height: 100% }
-.fr-op-in i { font-style: normal; color: var(--muted); font-size: 11px }
+.fr-op-in input { width: 100%; flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--text); text-align: right; font-size: 11px; outline: none; padding: 0; height: 100%; -moz-appearance: textfield }
+.fr-op-in input::-webkit-outer-spin-button,
+.fr-op-in input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0 }
+.fr-op-in i { font-style: normal; color: var(--muted); font-size: 11px; flex: none }
 .fr2 .ui-icon-button.small { flex: none }
 .fr.fr2:has(> select.full-width) { gap: 4px }
 .fr.fr2 > select.full-width { flex: 0 0 80px; width: 80px; min-width: 0 }
@@ -5415,5 +5418,36 @@ body.panels-hidden .topbar .top-actions {
     min-width: 0;
 }
 
-
-
+/* Bleed-style compact inspector sub-labels */
+.insp-sublabel {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-tertiary, var(--muted));
+    margin: 8px 0 4px;
+    line-height: 1.2;
+}
+.insp-sublabel:first-child {
+    margin-top: 0;
+}
+.insp-sublabel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 28px;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-tertiary, var(--muted));
+    line-height: 1.2;
+}
+.selection-meta:empty {
+    display: none;
+}
+.inspector-section .pos-grid {
+    margin-top: 0;
+}
+.inspector-section .wh-row {
+    margin-top: 0;
+}
+.inspector-section .rad-grid {
+    margin-top: 0;
+}
