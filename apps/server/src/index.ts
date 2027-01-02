@@ -3,6 +3,8 @@ import { config } from './config.js';
 import { pendingMigrations, runMigrations } from './db/migrations.js';
 import { seedAdmin } from './db/seed.js';
 import { ensureBucket } from './lib/s3.js';
+import { attachWebSocketRelay } from './lib/ws-relay.js';
+import { realtimeHub } from './routes/realtime.js';
 
 if (config.autoMigrate) await runMigrations();
 // Refuse to start on a database that is behind the code: a request would fail later with an internal error.
@@ -11,4 +13,5 @@ if (pending.length) throw new Error(`The database is missing ${pending.length} m
 await seedAdmin();
 await ensureBucket();
 const app = await buildApp();
+attachWebSocketRelay(app.server, realtimeHub);
 await app.listen({ port: config.port, host: config.host });

@@ -152,5 +152,28 @@ Laporan ringkas hasil audit UI live, perbaikan UI, porting modul Rust dari `anom
 - `npm run audit:ui`: **`ui-audit OK: 0 issues found.`**
 - Live Chromium Click-Through (`google-chrome` + `playwright-core`, `1280×720`): **12/12 PASS, 0 console errors** + fix truncation tab `Channels` (`8339c73`).
 
+---
+
+## 8. Batch 22–25 — Full Wiring, 26 Real WGSL Kernels & RFC 6455 WebSocket Relay
+
+### Yang Dikerjakan
+1. **Batch 22 — Ekspos modul Tahap 3 ke `midas-wasm`** (`crates/midas-wasm/src/lib.rs`):
+   - +9 binding `#[wasm_bindgen]` untuk `dcel_vector` (`curvature_smooth_path_json`, `knife_split_polyline_json`, `var_width_envelope_json`), `develop_kernels` (`develop_kernels_list_json`, `develop_kernel_wgsl`, `parse_dng_header_json`), `color_hdr_sep` (`parse_icc_header_json`, `separation_plates_json`), dan `cad_pdf_import` (`import_vector_doc_json`).
+2. **Batch 23 — 26 Real WGSL Develop Compute Kernels** (`crates/midas-render/src/develop_kernels.rs`):
+   - Seluruh 26 kernel sekarang memiliki body matematika WGSL unik & nyata (Malvar demosaic, CAT16 WB, `exp2` exposure, pivot contrast, highlights/shadows/whites/blacks masking, tone curve gamma, clarity/texture unsharp, dehaze, vibrance/saturation, HSL mixer, 3-way color grading, bilateral luma/chroma denoise, Laplacian USM sharpen, lens distortion, CA fix, vignette, grain).
+   - Unit test `exposes_26_unique_wgsl_develop_kernels` memastikan ke-26 body berbeda.
+3. **Batch 24 — Wiring Studio Bridges** (`apps/studio/src/engine/midas.js`):
+   - Tambah command `workerPoolStatus` (`LazyWasmWorkerPool` 6 lane) & `multiplayerConnect` (`MultiplayerClient`).
+   - Hubungkan tombol `Remove BG` di `#photo-top-bar` ke `LocalMlBridge` (deteksi WebGPU vs CPU lokal).
+4. **Batch 25 — Zero-Dependency RFC 6455 WebSocket Relay** (`apps/server/src/lib/ws-relay.ts`, `apps/server/src/index.ts`):
+   - Upgrade `/ws` murni di `app.server` (handshake SHA-1, text frame encode/decode, room broadcast untuk `join`, `cursor`, `follow`, `spotlight`, `op`, dan op catch-up `afterSeq`).
+
+### Verifikasi Penuh
+- `cargo test --workspace --lib`: **126+ passed, 0 failed** (`midas-core` 56, `midas-render` 28, `midas-tools` 14, `midas-io` 13, `midas-mcp` 9, `midas-wasm` 6, `midas-app` PASS)
+- `tsc -p apps/server/tsconfig.json --noEmit`: **0 errors**
+- `npm run audit:ui`: **`ui-audit OK: 0 issues found.`**
+- `node --test apps/studio/src/engine/{photoHud,photoLeftTabs,localFirst,multiplayer,mlWorker,workerPool}.test.js packages/builder-core/test/prototype-morph.test.js`: **18 passed, 0 failed**
+
+
 
 

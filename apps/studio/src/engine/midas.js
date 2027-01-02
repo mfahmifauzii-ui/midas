@@ -16,6 +16,9 @@ import { renderPhotoHudHtml } from './photoHud.js';
 import { DEFAULT_CHANNELS, renderPhotoLeftSubtabsHtml, renderChannelsListHtml, renderHistoryListHtml, renderStatesListHtml } from './photoLeftTabs.js';
 import { ScratchTilePager } from './opfsScratch.js';
 import { isFsaaSupported, pickLinkedFolder, listMidasFiles, readMidasFile, writeMidasFile } from './fsaaLink.js';
+import { MultiplayerClient } from './multiplayer.js';
+import { LocalMlBridge } from './mlWorker.js';
+import { LazyWasmWorkerPool } from './workerPool.js';
 import { evaluateBrowserLimits, renderMemoryPillHtml } from './limitsPill.js';
 import { openFontStudioModal, openLayerStatesModal, openDocUnitsModal, openImageTraceModal } from './tahapBModals.js';
 import { HistoryDag } from './historyDag.js';
@@ -24483,6 +24486,29 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
         await state.scratchPager.init();
         const s = state.scratchPager.stats();
         modal(`<h3 style="margin:0 0 8px">OPFS Scratch Pager</h3><div class="small-label">OPFS: <b>${s.hasOpfs ? 'Active' : 'RAM fallback'}</b> · RAM tiles: <b>${s.ramTiles}</b> · Spilled: <b>${s.spilledTiles}</b></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="cmp-btn primary" data-close-modal>Close</button></div>`);
+    }, workerPoolStatus: () => {
+        state.workerPool ||= new LazyWasmWorkerPool();
+        const active = state.workerPool.activeLanes();
+        modal(`<h3 style="margin:0 0 8px">WASM Worker Pool</h3><div class="small-label">Lanes: <b>6</b> (raster, vector, export, layout, ml, io) · Active: <b>${active.length ? active.join(', ') : 'idle (lazy)'}</b></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="cmp-btn primary" data-close-modal>Close</button></div>`);
+    }, multiplayerConnect: () => {
+        const roomId = lib.fileId || doc.data.id || 'local-room';
+        if (state.multiplayer) {
+            state.multiplayer.disconnect();
+            state.multiplayer = null;
+            toast('Multiplayer disconnected.');
+            return;
+        }
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const peerId = `peer-${Math.random().toString(36).slice(2, 8)}`;
+        state.multiplayer = new MultiplayerClient({
+            url: `${proto}//${location.host}/ws`,
+            roomId,
+            peerId,
+            name: 'Designer',
+            pageId: doc.page?.id || 'page-1',
+        });
+        state.multiplayer.connect();
+        toast(`Multiplayer connecting to room ${roomId}…`);
     }, resetStarter: () => { transaction('Restore example file', () => { Object.assign(doc.data, makeStarter()); doc.refresh(); state.selection.clear(); renderer.atlas?.reset(); fit(); }); } };
 const commands = [
     ['Open variables', 'variables', 'tokens theme modes'],
@@ -24492,6 +24518,8 @@ const commands = [
     ['Open .midas document', 'openFile', 'load import'],
     ['Link local .midas folder', 'localFolder', 'fsaa local disk folder'],
     ['OPFS scratch pager stats', 'scratchStats', 'opfs memory tiles cache'],
+    ['WASM worker pool status', 'workerPoolStatus', 'workers threads lazy wasm'],
+    ['Toggle live multiplayer', 'multiplayerConnect', 'ws presence cursors collab'],
     ['Save portable document', 'saveFile', 'download backup midas'],
     ['Undo', 'undo', 'revert back'],
     ['Redo', 'redo', 'forward'],
@@ -26881,7 +26909,10 @@ $('#photo-top-bar')?.addEventListener('click', e => {
     const btn = e.target.closest('[data-ptb-action]');
     if (!btn) return;
     const act = btn.dataset.ptbAction;
-    if (act === 'remove-bg') toast('Remove BG (Local) ready — zero server upload.');
+    if (act === 'remove-bg') {
+        state.mlBridge ||= new LocalMlBridge();
+        state.mlBridge.init().then(backend => toast(`Remove BG (${backend.toUpperCase()} local) ready — zero server upload.`));
+    }
     else if (act === 'select-subject') toast('Select subject ready.');
     else if (act === 'looks') { setStudioMode('photo'); $('#inspector')?.querySelector('[data-ph-lut]')?.focus(); }
     else if (act === 'crop') { setTool('crop'); toast('Crop mode active — drag crop region.'); }

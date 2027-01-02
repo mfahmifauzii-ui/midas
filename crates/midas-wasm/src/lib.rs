@@ -335,6 +335,71 @@ pub fn simulate_cvd_json(rgb_json: &str, kind: &str) -> Result<String, JsError> 
     serde_json::to_string(&midas_mcp::a11y_color::simulate_cvd(rgb, parsed)).map_err(|e| JsError::new(&e.to_string()))
 }
 
+// --- Tahap 3 module bindings (dcel_vector, develop_kernels, color_hdr_sep, cad_pdf_import) ---
+
+#[wasm_bindgen]
+pub fn curvature_smooth_path_json(points_json: &str, closed: bool, tension: f64) -> Result<String, JsError> {
+    let pts: Vec<midas_tools::dcel_vector::Vec2> = serde_json::from_str(points_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&midas_tools::dcel_vector::curvature_smooth_path(&pts, closed, tension)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn knife_split_polyline_json(poly_json: &str, ax: f64, ay: f64, bx: f64, by: f64) -> Result<String, JsError> {
+    let poly: Vec<midas_tools::dcel_vector::Vec2> = serde_json::from_str(poly_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let a = midas_tools::dcel_vector::Vec2::new(ax, ay);
+    let b = midas_tools::dcel_vector::Vec2::new(bx, by);
+    serde_json::to_string(&midas_tools::dcel_vector::knife_split_polyline(&poly, a, b)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn var_width_envelope_json(spine_json: &str, widths_json: &str) -> Result<String, JsError> {
+    let spine: Vec<midas_tools::dcel_vector::Vec2> = serde_json::from_str(spine_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let widths: Vec<f64> = serde_json::from_str(widths_json).map_err(|e| JsError::new(&e.to_string()))?;
+    serde_json::to_string(&midas_tools::dcel_vector::var_width_envelope(&spine, &widths)).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn develop_kernels_list_json() -> String {
+    serde_json::to_string(&midas_render::develop_kernels::DEVELOP_KERNELS).unwrap_or_else(|_| "[]".into())
+}
+
+#[wasm_bindgen]
+pub fn develop_kernel_wgsl(id: &str) -> Result<String, JsError> {
+    midas_render::develop_kernels::wgsl_for_develop_kernel(id)
+        .ok_or_else(|| JsError::new(&format!("unknown develop kernel: {id}")))
+}
+
+#[wasm_bindgen]
+pub fn parse_dng_header_json(bytes: &[u8]) -> Result<String, JsError> {
+    let meta = midas_render::develop_kernels::parse_dng_header(bytes).map_err(|e| JsError::new(&e))?;
+    serde_json::to_string(&meta).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn parse_icc_header_json(bytes: &[u8]) -> Result<String, JsError> {
+    let hdr = midas_render::color_hdr_sep::parse_icc_header(bytes).map_err(|e| JsError::new(&e))?;
+    serde_json::to_string(&hdr).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn separation_plates_json(spots_json: &str, lpi: f32) -> Result<String, JsError> {
+    let spots: Vec<String> = serde_json::from_str(spots_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let refs: Vec<&str> = spots.iter().map(|s| s.as_str()).collect();
+    let plates = midas_render::color_hdr_sep::build_separation_plates(&refs, lpi).map_err(|e| JsError::new(&e))?;
+    serde_json::to_string(&plates).map_err(|e| JsError::new(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn import_vector_doc_json(format: &str, text: &str) -> Result<String, JsError> {
+    let doc = match format.to_ascii_lowercase().as_str() {
+        "pdf" | "ai" => midas_io::cad_pdf_import::import_pdf_or_ai(text),
+        "eps" => midas_io::cad_pdf_import::import_eps(text),
+        "dxf" => midas_io::cad_pdf_import::import_dxf(text),
+        other => Err(format!("unsupported vector import format: {other}")),
+    }.map_err(|e| JsError::new(&e))?;
+    serde_json::to_string(&doc).map_err(|e| JsError::new(&e.to_string()))
+}
+
 /// Stateful Rust tool state machine handle (Fase 5).
 #[wasm_bindgen]
 pub struct ToolMachineHandle {
