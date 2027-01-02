@@ -549,4 +549,31 @@ export class WebGl2SceneRenderer {
     }
 }
 
+/**
+ * Initializes the optional pure Rust `wgpu::Surface` renderer bound to `canvas`
+ * when the WASM package was built with `--features wgpu-web` (`node scripts/build-core.mjs --wgpu`).
+ * Returns `null` if the WASM module does not export `WgpuSurfaceHandle`.
+ * @param {HTMLCanvasElement} canvas
+ * @param {any} wasmModule
+ */
+export async function createWgpuSurfaceBridge(canvas, wasmModule) {
+    const Handle = wasmModule?.WgpuSurfaceHandle;
+    if (!Handle || typeof Handle.create !== 'function') return null;
+    const width = Math.max(1, Math.floor(canvas.width || canvas.clientWidth || 1));
+    const height = Math.max(1, Math.floor(canvas.height || canvas.clientHeight || 1));
+    const handle = await Handle.create(canvas, width, height);
+    return {
+        backend: 'wgpu-rust',
+        resize(w, h) {
+            handle.resize(Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)));
+        },
+        render(docHandle, pageId, camera) {
+            handle.render_doc_page(docHandle, pageId, JSON.stringify(camera));
+        },
+        dispose() {
+            if (typeof handle.free === 'function') handle.free();
+        },
+    };
+}
+
 export { renderShaderWgsl };
