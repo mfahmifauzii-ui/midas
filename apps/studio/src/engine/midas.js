@@ -9,7 +9,7 @@ import { icon } from './uiIcons.js';
 import { decodeMrnd, detectGpuBackend, isWgpuRendererEnabled, createWgpuSurfaceBridge, WebGl2SceneRenderer, renderShaderWgsl } from './gpuSceneBridge.js';
 import { fillShaderButtonsHtml, photoTabHtml, codeModeHtml, developModeHtml, wirePhotoTab, wireCodeTab, wireDevelopPanel } from './photoShaderPanel.js';
 import { drawLiveShaderScene } from './liveShaderCanvas.js';
-import { buildFieldnoteSample, buildBooleanLabSample, build3DEffectsSample, buildPhotoDevelopSample, buildStress5kSample, buildCmsSample } from './samples.js';
+import { buildFieldnoteSample, buildTeslaNavSample, buildShadersVectorsSample, buildBooleanLabSample, build3DEffectsSample, buildPhotoDevelopSample, buildStressSample, buildStress5kSample, buildCmsSample } from './samples.js';
 import { mountPanelResizers } from './panelResizer.js';
 import { createComment, filterComments, addReply, renderCommentsListHtml } from './comments.js';
 import { renderCommentPinsHtml, hitTestCommentPin } from './commentsOverlay.js';
@@ -4032,13 +4032,19 @@ document.addEventListener('change', e => {
 
 // ===== home / file library =====
 const lib = { index: [], folders: [], folder: null, fileId: null, view: 'recent', search: '', open: false, sel: new Set(), sort: 'edited', layout: 'grid' };
-const PLAYGROUND_ITEMS = [
-    { id: 'fieldnote', name: 'Fieldnote — Design System', note: '3 pages · Product, live shaders & components', badge: 'Showcase' },
+// Exact starter plates matching anomalyco/bleed's `vk_home_starters()` (apps/editor/view_screens.blood).
+const BLEED_STARTERS = [
+    { id: 'fieldnote', name: 'Fieldnote', note: '3 pages · 3 modes', badge: 'Starter' },
+    { id: 'playground-photo', name: 'Photo Lab', note: '4 frames · Curves & grain', badge: 'Starter' },
+    { id: 'playground-teslanav', name: 'TeslaNav', note: '2 pages · 8 images', badge: 'Starter' },
+    { id: 'playground-shaders', name: 'Shaders & Vectors', note: '8 live shaders', badge: 'Starter' },
+];
+const PLAYGROUND_LABS = [
+    { id: 'playground-stress-10k', name: 'Stress 10k', note: '10,000 nodes', badge: 'Stress' },
+    { id: 'playground-stress-5k', name: 'Stress 5k', note: '5,000 nodes', badge: 'Stress' },
     { id: 'playground-boolean', name: 'Boolean Operations Lab', note: 'Union · Subtract · Intersect · Exclude', badge: 'Vector' },
     { id: 'playground-3d', name: '3D & Effects Lab', note: 'Extrude prisms, hidden-fill guard & flat ref', badge: '3D' },
-    { id: 'playground-photo', name: 'Photo & Develop Lab', note: '4 procedural shader plates for Photo/Develop', badge: 'Photo' },
-    { id: 'playground-stress-5k', name: 'Stress Test — 5,000 Nodes', note: 'Dense 100×50 grid of rects & ellipses for 60fps profiling', badge: 'Perf' },
-    { id: 'playground-cms', name: 'CMS Dashboard (Design System)', note: 'Sider, KPI cards, Articles table & status badges', badge: 'CMS' },
+    { id: 'playground-cms', name: 'CMS Dashboard', note: 'Sider, KPI cards, Articles table & status badges', badge: 'CMS' },
 ];
 const TEMPLATES = [
     { id: 'blank', name: 'Design file', note: 'Start from an empty canvas' },
@@ -4219,6 +4225,12 @@ function templateData(id) {
         return build3DEffectsSample({ node, paintOf, uid, defaultTokens });
     if (id === 'playground-photo')
         return buildPhotoDevelopSample({ node, paintOf, uid, defaultTokens });
+    if (id === 'playground-teslanav')
+        return buildTeslaNavSample({ node, paintOf, uid, defaultTokens });
+    if (id === 'playground-shaders')
+        return buildShadersVectorsSample({ node, paintOf, uid, defaultTokens });
+    if (id === 'playground-stress-10k')
+        return buildStressSample({ node, paintOf, uid, defaultTokens }, 10000);
     if (id === 'playground-stress-5k')
         return buildStress5kSample({ node, paintOf, uid, defaultTokens });
     if (id === 'playground-cms')
@@ -5142,8 +5154,11 @@ function renderHome() {
         const list = HOME_LIBS.list.filter(l => !q || (l.name || '').toLowerCase().includes(q)).sort((a, b) => b.updated - a.updated);
         main = `<h2>Library</h2><p class="home-note">Design files published as a library. Open one from any file's Components panel to reuse its components and variables; they can only be edited here, in the library file.</p>${!HOME_LIBS.loaded ? '<div class="home-empty">Loading…</div>' : list.length ? `<div class="home-grid">${list.map(libraryCard).join('')}</div>` : `<div class="home-empty">${q ? 'No libraries match your search.' : 'No libraries yet. Open a design file, go to Components and choose Publish as library.'}</div>`}`;
     }
-    else if (lib.view === 'playground')
-        main = `<h2>Playground</h2><p class="home-note">Built-in example design files to inspect Midas features — matching Bleed's starter plates (Design System, Booleans, 3D &amp; Effects, Photo &amp; Develop).</p><div class="home-grid">${PLAYGROUND_ITEMS.filter(t => !q || t.name.toLowerCase().includes(q) || t.note.toLowerCase().includes(q)).map(t => `<div class="hf tpl" data-home-new="${t.id}" tabindex="0"><div class="hf-thumb tpl-thumb"><i style="aspect-ratio:16/10"></i></div><div class="hf-meta"><div class="hf-text"><div class="hf-name">${esc(t.name)}</div><div class="hf-sub">${esc(t.note)}</div></div><span class="badge">${esc(t.badge)}</span></div></div>`).join('')}</div>`;
+    else if (lib.view === 'playground') {
+        const matchItem = t => !q || t.name.toLowerCase().includes(q) || t.note.toLowerCase().includes(q);
+        const card = t => `<div class="hf tpl" data-home-new="${t.id}" tabindex="0"><div class="hf-thumb tpl-thumb"><i style="aspect-ratio:16/10"></i></div><div class="hf-meta"><div class="hf-text"><div class="hf-name">${esc(t.name)}</div><div class="hf-sub">${esc(t.note)}</div></div><span class="badge">${esc(t.badge)}</span></div></div>`;
+        main = `<h2>Starters</h2><p class="home-note">Exact starter plates matching <b>anomalyco/bleed</b> (<code>vk_home_starters</code>).</p><div class="home-grid">${BLEED_STARTERS.filter(matchItem).map(card).join('')}</div><h2 style="margin-top:24px">Stress &amp; Feature Labs</h2><div class="home-grid">${PLAYGROUND_LABS.filter(matchItem).map(card).join('')}</div>`;
+    }
     else if (lib.view === 'templates')
         main = `<h2>Templates</h2><div class="home-grid">${TEMPLATES.filter(t => !q || t.name.toLowerCase().includes(q)).map(t => `<div class="hf tpl" data-home-new="${t.id}" tabindex="0"><div class="hf-thumb tpl-thumb"><i style="aspect-ratio:${t.frame ? t.frame[1] + '/' + t.frame[2] : '4/3'}"></i></div><div class="hf-meta"><div class="hf-text"><div class="hf-name">${esc(t.name)}</div><div class="hf-sub">${esc(t.note)}</div></div></div></div>`).join('')}</div>`;
     else if (lib.view === 'trash') {

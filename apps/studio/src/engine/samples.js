@@ -367,16 +367,73 @@ export function buildPhotoDevelopSample({ node, paintOf, uid, defaultTokens }) {
 }
 
 /**
+ * Built-in Bleed-exact starter: TeslaNav (`2 pages · 8 images` structure).
+ */
+export function buildTeslaNavSample({ node, paintOf, uid, defaultTokens }) {
+    const p1Nodes = [];
+    const og = node('frame', { name: 'TeslaNav — opengraph-image', x: 0, y: 0, w: 1200, h: 630, fills: paintOf('#0f172a'), stroke: '#1e293b', strokeWidth: 1, radius: 14, clip: true });
+    p1Nodes.push(og);
+    p1Nodes.push(node('rect', { name: 'Map Backdrop', parentId: og.id, x: 0, y: 0, w: 1200, h: 630, fills: paintOf('#111827'), liveShader: { id: 'mesh-gradient', params: { speed: 0.4, scale: 3.0, intensity: 0.55 } } }));
+    p1Nodes.push(node('text', { name: 'Headline', parentId: og.id, text: 'TeslaNav - Waze for Teslas', x: 64, y: 80, w: 680, h: 48, fontSize: 38, fontWeight: 700, fontFamily: 'Inter', fills: paintOf('#ffffff') }));
+    p1Nodes.push(node('text', { name: 'Sub', parentId: og.id, text: 'teslanav.com', x: 64, y: 136, w: 320, h: 28, fontSize: 22, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#60a5fa') }));
+    ['#3b82f6', '#ef4444', '#22c55e', '#f472b6'].forEach((c, i) => {
+        const card = node('frame', { name: `Car Variant ${i + 1}`, parentId: og.id, x: 64 + i * 274, y: 240, w: 252, h: 300, fills: paintOf('#1e293b'), stroke: '#334155', strokeWidth: 1, radius: 12, clip: true });
+        p1Nodes.push(card);
+        p1Nodes.push(node('rect', { name: 'Color Swatch', parentId: card.id, x: 24, y: 28, w: 204, h: 170, radius: 10, fills: paintOf(c) }));
+        p1Nodes.push(node('text', { name: 'Label', parentId: card.id, text: ['Blue', 'Holiday', 'Green', 'Pink'][i], x: 24, y: 222, w: 204, h: 24, fontSize: 16, fontWeight: 600, fontFamily: 'Inter', fills: paintOf('#f8fafc') }));
+    });
+    const p2Nodes = [];
+    const navFrame = node('frame', { name: 'In-Car Navigation UI', x: 0, y: 0, w: 1200, h: 720, fills: paintOf('#0b0f19'), stroke: '#1e293b', strokeWidth: 1, radius: 16, clip: true });
+    p2Nodes.push(navFrame);
+    p2Nodes.push(node('rect', { name: 'Route Card', parentId: navFrame.id, x: 32, y: 32, w: 360, h: 180, radius: 12, fills: paintOf('#111827'), stroke: '#334155', strokeWidth: 1 }));
+    p2Nodes.push(node('text', { name: 'ETA', parentId: navFrame.id, text: '18 min · 14.2 km', x: 56, y: 64, w: 310, h: 36, fontSize: 28, fontWeight: 700, fontFamily: 'Inter', fills: paintOf('#f8fafc') }));
+    p2Nodes.push(node('text', { name: 'Alert', parentId: navFrame.id, text: 'Supercharger ahead in 4.1 km', x: 56, y: 112, w: 310, h: 22, fontSize: 15, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#38bdf8') }));
+    const p1 = { id: uid(), name: 'OpenGraph', bg: '#020617', nodes: p1Nodes };
+    const p2 = { id: uid(), name: 'In-Car UI', bg: '#020617', nodes: p2Nodes };
+    return { format: 'midas', version: 1, name: 'TeslaNav', pageId: p1.id, pages: [p1, p2], tokens: defaultTokens(), assets: {}, variables: { collections: [], items: [] } };
+}
+
+/**
+ * Built-in Bleed-exact starter: Shaders & Vectors (`8 live shaders`).
+ */
+export function buildShadersVectorsSample({ node, paintOf, uid, defaultTokens }) {
+    const nodes = [];
+    const board = node('frame', { name: 'Shaders & Vectors', x: 0, y: 0, w: 1080, h: 620, fills: paintOf('#111113'), stroke: '#2c2c32', strokeWidth: 1, radius: 14, clip: true });
+    nodes.push(board);
+    nodes.push(node('text', { name: 'Title', parentId: board.id, text: 'Shaders & Vectors', x: 36, y: 28, w: 420, h: 32, fontSize: 24, fontWeight: 650, fontFamily: 'Inter', fills: paintOf('#f4f4f5') }));
+    nodes.push(node('text', { name: 'Subtitle', parentId: board.id, text: '8 live procedural WGSL shaders', x: 36, y: 62, w: 420, h: 20, fontSize: 13, fontWeight: 400, fontFamily: 'Inter', fills: paintOf('#9898a2') }));
+    const shaders = [
+        ['mesh-gradient', 'Mesh Gradient'],
+        ['aurora', 'Aurora'],
+        ['plasma', 'Plasma'],
+        ['liquid-marble', 'Liquid Marble'],
+        ['chromatic-waves', 'Chromatic Waves'],
+        ['caustics', 'Caustics'],
+        ['silk-ribbons', 'Silk Ribbons'],
+        ['neon-contours', 'Neon Contours'],
+    ];
+    shaders.forEach(([id, label], i) => {
+        const col = i % 4, row = Math.floor(i / 4);
+        const x = 36 + col * 256, y = 108 + row * 244;
+        const card = node('frame', { name: label, parentId: board.id, x, y, w: 236, h: 220, fills: paintOf('#18181b'), stroke: '#2c2c32', strokeWidth: 1, radius: 12, clip: true, liveShader: { id, params: { speed: 0.7, scale: 4.0, intensity: 0.85 } } });
+        nodes.push(card);
+        nodes.push(node('text', { name: `${label} Label`, parentId: card.id, text: label, x: 14, y: 186, w: 208, h: 18, fontSize: 12.5, fontWeight: 600, fontFamily: 'Inter', fills: paintOf('#ffffff') }));
+    });
+    const page = { id: uid(), name: 'Shaders & Vectors', bg: '#0c0c0e', nodes };
+    return { format: 'midas', version: 1, name: 'Shaders & Vectors', pageId: page.id, pages: [page], tokens: defaultTokens(), assets: {}, variables: { collections: [], items: [] } };
+}
+
+/**
  * Built-in Playground stress test matching Bleed: 5,000 nodes arranged in a dense grid
  * mixing rounded rects, ellipses, borders, and varied palette fills.
  */
-export function buildStress5kSample({ node, paintOf, uid, defaultTokens }) {
+export function buildStressSample({ node, paintOf, uid, defaultTokens }, count = 5000) {
     const palette = ['#1677ff', '#38bdf8', '#22c55e', '#f59e0b', '#f43f5e', '#a855f7', '#e4e4e7'];
     const nodes = [];
-    const cols = 100;
+    const cols = count >= 10000 ? 200 : 100;
     const size = 20;
     const gap = 4;
-    for (let i = 0; i < 5000; i++) {
+    for (let i = 0; i < count; i++) {
         const col = i % cols;
         const row = Math.floor(i / cols);
         const isEllipse = i % 5 === 0;
@@ -390,17 +447,21 @@ export function buildStress5kSample({ node, paintOf, uid, defaultTokens }) {
             fills: paintOf(palette[i % palette.length]),
         }));
     }
-    const page = { id: uid(), name: 'Stress 5,000 Nodes', bg: '#0c0c0e', nodes };
+    const label = `${count.toLocaleString('en-US')} nodes`;
+    const page = { id: uid(), name: `Stress ${label}`, bg: '#0c0c0e', nodes };
     return {
         format: 'midas',
         version: 1,
-        name: 'Playground — Stress Test (5,000 nodes)',
+        name: `Stress ${count >= 1000 ? `${count / 1000}k` : count}`,
         pageId: page.id,
         pages: [page],
         tokens: defaultTokens(),
         assets: {},
         variables: { collections: [], items: [] },
     };
+}
+export function buildStress5kSample(ctx) {
+    return buildStressSample(ctx, 5000);
 }
 
 /**
