@@ -370,27 +370,49 @@ export function buildPhotoDevelopSample({ node, paintOf, uid, defaultTokens }) {
  * Built-in Bleed-exact starter: TeslaNav (`2 pages · 8 images` structure).
  */
 export function buildTeslaNavSample({ node, paintOf, uid, defaultTokens }) {
+    const assets = {
+        'tn-car-blue': '/samples/teslanav/assets/car-blue.png',
+        'tn-car-christmas': '/samples/teslanav/assets/car-christmas.png',
+        'tn-car-green': '/samples/teslanav/assets/car-green.png',
+        'tn-car-pink': '/samples/teslanav/assets/car-pink.png',
+        'tn-car-white': '/samples/teslanav/assets/car-white.png',
+        'tn-car-yellow': '/samples/teslanav/assets/car-yellow.png',
+        'tn-maps-avatar': '/samples/teslanav/assets/maps-avatar.png',
+        'tn-scr': '/samples/teslanav/assets/scr-20251129.png',
+    };
+    const imgFill = assetId => [{ type: 'image', image: assetId, mode: 'fill', opacity: 1, visible: true }];
+
     const p1Nodes = [];
     const og = node('frame', { name: 'TeslaNav — opengraph-image', x: 0, y: 0, w: 1200, h: 630, fills: paintOf('#0f172a'), stroke: '#1e293b', strokeWidth: 1, radius: 14, clip: true });
     p1Nodes.push(og);
-    p1Nodes.push(node('rect', { name: 'Map Backdrop', parentId: og.id, x: 0, y: 0, w: 1200, h: 630, fills: paintOf('#111827'), liveShader: { id: 'mesh-gradient', params: { speed: 0.4, scale: 3.0, intensity: 0.55 } } }));
-    p1Nodes.push(node('text', { name: 'Headline', parentId: og.id, text: 'TeslaNav - Waze for Teslas', x: 64, y: 80, w: 680, h: 48, fontSize: 38, fontWeight: 700, fontFamily: 'Inter', fills: paintOf('#ffffff') }));
-    p1Nodes.push(node('text', { name: 'Sub', parentId: og.id, text: 'teslanav.com', x: 64, y: 136, w: 320, h: 28, fontSize: 22, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#60a5fa') }));
-    ['#3b82f6', '#ef4444', '#22c55e', '#f472b6'].forEach((c, i) => {
-        const card = node('frame', { name: `Car Variant ${i + 1}`, parentId: og.id, x: 64 + i * 274, y: 240, w: 252, h: 300, fills: paintOf('#1e293b'), stroke: '#334155', strokeWidth: 1, radius: 12, clip: true });
+    p1Nodes.push(node('rect', { name: 'Map Backdrop', parentId: og.id, x: 0, y: 0, w: 1200, h: 630, fills: imgFill('tn-maps-avatar'), opacity: 0.3 }));
+    p1Nodes.push(node('text', { name: 'Headline', parentId: og.id, text: 'TeslaNav - Waze for Teslas', x: 64, y: 56, w: 720, h: 48, fontSize: 38, fontWeight: 700, fontFamily: 'Inter', fills: paintOf('#ffffff') }));
+    p1Nodes.push(node('text', { name: 'Sub', parentId: og.id, text: 'teslanav.com · 2 pages · 8 bundled images', x: 64, y: 112, w: 560, h: 28, fontSize: 18, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#60a5fa') }));
+    const cars = [
+        ['tn-car-blue', 'Blue'],
+        ['tn-car-christmas', 'Holiday'],
+        ['tn-car-green', 'Green'],
+        ['tn-car-pink', 'Pink'],
+        ['tn-car-white', 'White'],
+        ['tn-car-yellow', 'Yellow'],
+    ];
+    cars.forEach(([assetId, label], i) => {
+        const col = i % 3, row = Math.floor(i / 3);
+        const card = node('frame', { name: `Car — ${label}`, parentId: og.id, x: 64 + col * 364, y: 168 + row * 216, w: 344, h: 196, fills: paintOf('#1e293b'), stroke: '#334155', strokeWidth: 1, radius: 12, clip: true });
         p1Nodes.push(card);
-        p1Nodes.push(node('rect', { name: 'Color Swatch', parentId: card.id, x: 24, y: 28, w: 204, h: 170, radius: 10, fills: paintOf(c) }));
-        p1Nodes.push(node('text', { name: 'Label', parentId: card.id, text: ['Blue', 'Holiday', 'Green', 'Pink'][i], x: 24, y: 222, w: 204, h: 24, fontSize: 16, fontWeight: 600, fontFamily: 'Inter', fills: paintOf('#f8fafc') }));
+        p1Nodes.push(node('rect', { name: `${label} Photo`, parentId: card.id, x: 12, y: 12, w: 320, h: 140, radius: 8, fills: imgFill(assetId) }));
+        p1Nodes.push(node('text', { name: `${label} Label`, parentId: card.id, text: label, x: 16, y: 162, w: 204, h: 22, fontSize: 14, fontWeight: 600, fontFamily: 'Inter', fills: paintOf('#f8fafc') }));
     });
     const p2Nodes = [];
     const navFrame = node('frame', { name: 'In-Car Navigation UI', x: 0, y: 0, w: 1200, h: 720, fills: paintOf('#0b0f19'), stroke: '#1e293b', strokeWidth: 1, radius: 16, clip: true });
     p2Nodes.push(navFrame);
+    p2Nodes.push(node('rect', { name: 'Screenshot', parentId: navFrame.id, x: 420, y: 32, w: 748, h: 656, radius: 12, fills: imgFill('tn-scr') }));
     p2Nodes.push(node('rect', { name: 'Route Card', parentId: navFrame.id, x: 32, y: 32, w: 360, h: 180, radius: 12, fills: paintOf('#111827'), stroke: '#334155', strokeWidth: 1 }));
     p2Nodes.push(node('text', { name: 'ETA', parentId: navFrame.id, text: '18 min · 14.2 km', x: 56, y: 64, w: 310, h: 36, fontSize: 28, fontWeight: 700, fontFamily: 'Inter', fills: paintOf('#f8fafc') }));
     p2Nodes.push(node('text', { name: 'Alert', parentId: navFrame.id, text: 'Supercharger ahead in 4.1 km', x: 56, y: 112, w: 310, h: 22, fontSize: 15, fontWeight: 500, fontFamily: 'Inter', fills: paintOf('#38bdf8') }));
     const p1 = { id: uid(), name: 'OpenGraph', bg: '#020617', nodes: p1Nodes };
     const p2 = { id: uid(), name: 'In-Car UI', bg: '#020617', nodes: p2Nodes };
-    return { format: 'midas', version: 1, name: 'TeslaNav', pageId: p1.id, pages: [p1, p2], tokens: defaultTokens(), assets: {}, variables: { collections: [], items: [] } };
+    return { format: 'midas', version: 1, name: 'TeslaNav', pageId: p1.id, pages: [p1, p2], tokens: defaultTokens(), assets, variables: { collections: [], items: [] } };
 }
 
 /**
