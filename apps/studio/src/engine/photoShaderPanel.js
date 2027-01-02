@@ -959,6 +959,9 @@ export function developModeHtml(node) {
 
     const toneCurveSec = `<section class="bd-dev-section">`
         + secHead('Tone Curve')
+        + `<div class="bd-dev-seg bd-dev-seg-5" role="tablist" aria-label="Tone curve mode">`
+        + ['Regions', 'Points', 'R', 'G', 'B'].map((l, i) => `<button type="button" class="${i === 0 ? 'active' : ''}" data-dev-curve-tab="${l.toLowerCase()}" role="tab">${l}</button>`).join('')
+        + `</div>`
         + `<div class="bd-dev-curve-well">`
         + `<svg class="bd-dev-curve-svg" viewBox="0 0 200 120" preserveAspectRatio="none" aria-label="Tone curve">`
         + `<line x1="50" y1="0" x2="50" y2="120" stroke="currentColor" stroke-opacity="0.1" />`
@@ -986,14 +989,6 @@ export function developModeHtml(node) {
         + mixerColors.map(c => sliderRow({ id: `mix_${c.toLowerCase()}`, label: c, min: -100, max: 100, step: 1, def: 0 })).join('')
         + `</section>`;
 
-    const colorSec = `<section class="bd-dev-section">`
-        + secHead('Color')
-        + sliderRow({ id: 'vibrance', label: 'Vibrance', min: -100, max: 100, step: 1, def: 0 })
-        + sliderRow({ id: 'saturation', label: 'Saturation', min: -100, max: 100, step: 1, def: 0 })
-        + sliderRow({ id: 'hsl_mixer', label: 'HSL Mixer', min: -100, max: 100, step: 1, def: 0 })
-        + sliderRow({ id: 'color_grading', label: '3-Way Grade', min: -100, max: 100, step: 1, def: 0 })
-        + `</section>`;
-
     const detailSec = `<section class="bd-dev-section">`
         + secHead('Detail')
         + sliderRow({ id: 'sharpen_usm', label: 'Sharpen', min: 0, max: 100, step: 1, def: 0, bipolar: false })
@@ -1002,11 +997,27 @@ export function developModeHtml(node) {
         + `</section>`;
 
     const opticsSec = `<section class="bd-dev-section">`
-        + secHead('Optics & Effects')
+        + secHead('Optics')
         + sliderRow({ id: 'lens_distortion', label: 'Distortion', min: -100, max: 100, step: 1, def: 0 })
         + sliderRow({ id: 'ca_fix', label: 'CA Fix', min: -100, max: 100, step: 1, def: 0 })
+        + `</section>`;
+
+    const effectsSec = `<section class="bd-dev-section">`
+        + secHead('Effects')
         + sliderRow({ id: 'vignette', label: 'Vignette', min: -100, max: 100, step: 1, def: 0 })
-        + sliderRow({ id: 'grain', label: 'Film Grain', min: 0, max: 100, step: 1, def: 0, bipolar: false })
+        + sliderRow({ id: 'vignette_midpoint', label: 'Midpoint', min: 0, max: 100, step: 1, def: 50, bipolar: false })
+        + sliderRow({ id: 'vignette_roundness', label: 'Roundness', min: -100, max: 100, step: 1, def: 0 })
+        + sliderRow({ id: 'vignette_feather', label: 'Feather', min: 0, max: 100, step: 1, def: 50, bipolar: false })
+        + sliderRow({ id: 'grain', label: 'Grain', min: 0, max: 100, step: 1, def: 0, bipolar: false })
+        + sliderRow({ id: 'grain_size', label: 'Size', min: 0, max: 100, step: 1, def: 25, bipolar: false })
+        + sliderRow({ id: 'grain_roughness', label: 'Roughness', min: 0, max: 100, step: 1, def: 50, bipolar: false })
+        + `</section>`;
+
+    const lensBlurSec = `<section class="bd-dev-section">`
+        + secHead('Lens Blur')
+        + sliderRow({ id: 'lens_blur_amount', label: 'Blur Amount', min: 0, max: 100, step: 1, def: 0, bipolar: false })
+        + sliderRow({ id: 'lens_blur_range', label: 'Focal Range', min: 0, max: 100, step: 1, def: 50, bipolar: false })
+        + sliderRow({ id: 'lens_blur_boost', label: 'Bokeh Boost', min: 0, max: 100, step: 1, def: 0, bipolar: false })
         + `</section>`;
 
     const gradingSec = `<section class="bd-dev-section">`
@@ -1047,7 +1058,7 @@ export function developModeHtml(node) {
         + `<button type="button" class="bd-dev-reset" data-dev-reset>Reset all</button>`
         + `</div>`;
 
-    return `<div class="bd-dev-panel">${topBar}${histogram}<div class="bd-dev-body">${profileSec}${basicSec}${toneCurveSec}${colorMixerSec}${gradingSec}${colorSec}${detailSec}${opticsSec}${geometrySec}${calibrationSec}</div>${footer}</div>`;
+    return `<div class="bd-dev-panel">${topBar}${histogram}<div class="bd-dev-body">${profileSec}${basicSec}${toneCurveSec}${colorMixerSec}${gradingSec}${detailSec}${opticsSec}${geometrySec}${effectsSec}${calibrationSec}${lensBlurSec}</div>${footer}</div>`;
 }
 
 const BUILTIN_DEV_PRESETS = [
@@ -1320,6 +1331,15 @@ export function wireDevelopPanel(container, { getNode, doc, toast, refresh, onEx
             applySceneFilter();
             pushHistory(isBw ? 'Black & White' : 'Color mode');
             toast?.(isBw ? 'Black and white profile' : 'Color profile');
+        });
+    });
+    container.querySelectorAll('[data-dev-curve-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            container.querySelectorAll('[data-dev-curve-tab]').forEach(b => b.classList.toggle('active', b === btn));
+            const tab = btn.getAttribute('data-dev-curve-tab') || 'regions';
+            const path = container.querySelector('[data-dev-curve-path]');
+            const strokes = { r: '#ef4444', g: '#22c55e', b: '#3b82f6' };
+            if (path) path.setAttribute('stroke', strokes[tab] || 'currentColor');
         });
     });
     container.querySelectorAll('[data-dev-mixer-tab]').forEach(btn => {
