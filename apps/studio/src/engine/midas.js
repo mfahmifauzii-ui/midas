@@ -13912,11 +13912,32 @@ function duplicate() {
     const dropped = [];
     transaction('Duplicate layers', () => {
         const roots = selectedRoots();
+        const curIds = roots.map(r => r.id).sort().join(',');
+        const curPos = roots.length ? { x: roots[0].x, y: roots[0].y } : null;
+        let smartDelta = null;
+        if (state.lastDuplicate && state.lastDuplicate.copyIds === curIds && state.lastDuplicate.fromPos && curPos) {
+            const dx = Math.round(curPos.x - state.lastDuplicate.fromPos.x);
+            const dy = Math.round(curPos.y - state.lastDuplicate.fromPos.y);
+            if (Math.abs(dx) > 0 || Math.abs(dy) > 0) smartDelta = { dx, dy };
+        }
+        let copies = [];
+        // Smart Duplicate: repeat the exact delta if the user moved the previous duplicate before hitting Ctrl+D again.
+        if (smartDelta) {
+            copies = cloneNodes(roots, 0, false, dropped);
+            placeCopiesAfter(roots, copies);
+            for (const c of copies) {
+                const live = doc.get(c.id) || c;
+                doc.set(live, 'x', Math.round(live.x + smartDelta.dx));
+                doc.set(live, 'y', Math.round(live.y + smartDelta.dy));
+                doc.touch(live);
+            }
+            select(copies.map(n => n.id));
+        }
         // Top-level frames get placed to the right of the copied block (same Y, 48px gap),
         // so the copy never lands on top of the frame it was copied from.
-        if (roots.length && roots.every(n => !n.parentId && n.type === 'frame')) {
+        else if (roots.length && roots.every(n => !n.parentId && n.type === 'frame')) {
             const boxes = roots.map(n => doc.world(n.id).box).filter(Boolean);
-            const copies = cloneNodes(roots, 0, false, dropped);
+            copies = cloneNodes(roots, 0, false, dropped);
             placeCopiesAfter(roots, copies);
             if (boxes.length) {
                 const minX = Math.min(...boxes.map(b => b.x)), maxR = Math.max(...boxes.map(b => b.x + b.w));
@@ -13930,10 +13951,14 @@ function duplicate() {
         }
         else {
             // A layer inside a frame copies to the same place (its parent places it: an auto layout by its flow); only top-level layers step aside.
-            const copies = cloneNodes(roots, roots.every(n => n.parentId) ? 0 : 20, false, dropped);
+            copies = cloneNodes(roots, roots.every(n => n.parentId) ? 0 : 20, false, dropped);
             placeCopiesAfter(roots, copies);
             select(copies.map(n => n.id));
         }
+        state.lastDuplicate = {
+            copyIds: copies.map(n => n.id).sort().join(','),
+            fromPos: curPos,
+        };
     });
     toast(dropped.length ? prototypeCopyMessage(dropped) : 'Selection duplicated');
 }
@@ -13998,9 +14023,63 @@ function copySelection() {
         n.parentId = null;
         setFromMatrix(n, w.matrix);
     }
-    state.clipboard = { format: 'midas-clipboard', rootIds, nodes, assets: structuredClone(doc.data.assets) };
+    state.clipboard = { format: 'midas-clipboard', sourcePageId: doc.page?.id || null, rootIds, nodes, assets: structuredClone(doc.data.assets) };
     navigator.clipboard?.writeText(JSON.stringify(state.clipboard)).catch(() => { });
     toast(`${roots.length} layer${roots.length > 1 ? 's' : ''} copied`);
+}
+function copyStyle() {
+    const n = activeNode();
+    if (!n) { toast('Select a layer first.'); return; }
+    state.styleClipboard = structuredClone({
+        fills: n.fills, fill: n.fill, stroke: n.stroke, strokeWidth: n.strokeWidth, strokeAlign: n.strokeAlign,
+        opacity: n.opacity, radius: n.radius, cornerSmoothing: n.cornerSmoothing, effects: n.effects, blendMode: n.blendMode,
+    });
+    toast('Style copied.');
+}
+function pasteStyle() {
+    const st = state.styleClipboard;
+    const targets = selected();
+    if (!st) { toast('Copy a layer style first (Ctrl+Alt+C).'); return; }
+    if (!targets.length) { toast('Select target layer(s) first.'); return; }
+    transaction('Paste style', () => {
+        for (const n of targets) {
+            for (const [k, v] of Object.entries(st)) {
+                if (v !== undefined) doc.set(n, k, structuredClone(v));
+            }
+            doc.touch(n);
+        }
+    });
+    invalidate(); renderInspector();
+    toast(`Style pasted to ${targets.length} layer(s).`);
+}
+async function copyAsSvg() {
+    try {
+        const svg = doc._handle.exportSvg(doc.page?.id);
+        await navigator.clipboard?.writeText(svg);
+        toast('SVG copied to clipboard.');
+    } catch { toast('Could not copy SVG.'); }
+}
+async function copyAsPng() {
+    const n = activeNode();
+    if (!n) { toast('Select a layer first.'); return; }
+    try {
+        const w = Math.max(1, Math.round(n.w || 100)), h = Math.max(1, Math.round(n.h || 100));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const g = cv.getContext('2d');
+        const fill = (Array.isArray(n.fills) && n.fills[0]?.color) || n.fill || '#8fbcf0';
+        g.fillStyle = fill;
+        g.globalAlpha = n.opacity ?? 1;
+        g.fillRect(0, 0, w, h);
+        if (n.strokeWidth > 0 && n.stroke) { g.strokeStyle = n.stroke; g.lineWidth = n.strokeWidth; g.strokeRect(0, 0, w, h); }
+        const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+        if (blob && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            toast(`Copied PNG (${w}×${h}) to clipboard.`);
+        } else {
+            toast('Clipboard image write unavailable in this browser.');
+        }
+    } catch { toast('Could not copy PNG.'); }
 }
 /** Where pasted layers go: the canvas (default), into the selected frame, beside the selected layer, or in place of it. */
 async function pasteSelection(clipText, mode = 'canvas') {
@@ -14124,16 +14203,39 @@ function pasteNodes(data, payload, target, report = []) {
         }
         if (payload.rootIds.includes(src.id)) {
             n.parentId = rootParent;
-            if (target.kind === 'canvas') {
-                n.x = Math.round(n.x + 24);
-                n.y = Math.round(n.y + 24);
-            }
             roots.push(n.id);
         }
         doc.add(n);
     }
-    if (target.kind === 'canvas')
+    if (target.kind === 'canvas') {
+        // Figma-exact viewport-aware placement:
+        // - If copied bounds overlap the visible world viewport: offset +24px on same page, exact same (x,y) on another page.
+        // - Otherwise: center the copied group in the middle of the current viewport.
+        const rs = roots.map(id => doc.get(id)).filter(Boolean);
+        if (rs.length) {
+            const ux = Math.min(...rs.map(r => r.x)), uy = Math.min(...rs.map(r => r.y));
+            const uw = Math.max(...rs.map(r => r.x + (r.w || 0))) - ux;
+            const uh = Math.max(...rs.map(r => r.y + (r.h || 0))) - uy;
+            const vpW = area?.clientWidth || 1280, vpH = area?.clientHeight || 720;
+            const vp0 = screenToWorld(0, 0), vp1 = screenToWorld(vpW, vpH);
+            const inViewport = (ux + uw) > vp0.x && ux < vp1.x && (uy + uh) > vp0.y && uy < vp1.y;
+            let dx = 0, dy = 0;
+            if (inViewport) {
+                if (!payload.sourcePageId || payload.sourcePageId === doc.page?.id) { dx = 24; dy = 24; }
+            } else {
+                dx = Math.round((vp0.x + vp1.x) / 2 - (ux + uw / 2));
+                dy = Math.round((vp0.y + vp1.y) / 2 - (uy + uh / 2));
+            }
+            if (dx !== 0 || dy !== 0) {
+                for (const r of rs) {
+                    doc.set(r, 'x', Math.round(r.x + dx));
+                    doc.set(r, 'y', Math.round(r.y + dy));
+                    doc.touch(r);
+                }
+            }
+        }
         return roots;
+    }
     // Keep the layers' arrangement among themselves and put the group where the target asks: centred in a frame, a step
     // down-right of the layer it goes beside, or exactly where the replaced layer was (an auto layout parent places them itself).
     const rs = roots.map(id => doc.get(id)), ux = Math.min(...rs.map(r => r.x)), uy = Math.min(...rs.map(r => r.y));
@@ -24564,7 +24666,7 @@ for (const sel of ['[data-pe-drag]', '[data-pui-drag]'])
         e.preventDefault();
     });
 
-const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: () => passwordDialog(), apiAccess: () => apiAccessDialog(), pushToMain, 'kind-section': () => convertKind('section'), 'kind-frame': () => convertKind('frame'), 'kind-group': () => convertKind('group'), zoomIn: () => zoomToPercent(zoomStep(1)), zoomOut: () => zoomToPercent(zoomStep(-1)), zoom50: () => zoomToPercent(50), zoom200: () => zoomToPercent(200), zoom400: () => zoomToPercent(400), zoom800: () => zoomToPercent(800), setThumbnail: setAsThumbnail, addEffect, addFill, goHome: () => showHome(), variables: () => toggleVarsWindow(), addAutoLayout, removeAutoLayout, undo, redo, copy: copySelection, paste: pasteSelection, duplicate, delete: removeSelection, group: () => groupSelection(), ungroup: ungroupSelection, unframe: unframeSelection, frameSelection: () => groupSelection(true), component: makeComponent, combineVariants: combineAsVariants, detachInstance: detachSelectedInstances, resetOverrides: resetSelectedOverrides, createFromInstance, booleanUnion: () => booleanOp('union'), booleanSubtract: () => booleanOp('subtract'), booleanIntersect: () => booleanOp('intersect'), booleanExclude: () => booleanOp('exclude'), flatten: flattenSelection, useAsMask, createMultiple: createMultipleComponents, front: () => reorder('front'), back: () => reorder('back'), forward: () => reorder('forward'), backward: () => reorder('backward'), distributeH: () => distribute(true), distributeV: () => distribute(false), rename: renameLayer, selectMatching: selectMatchingMenu, renameFile, lock: () => toggleProperty('locked'), visibility: () => toggleProperty('visible'), fit: () => fit(), fitSelection: () => fit([...state.selection]), actualSize: () => zoomAt(1 / state.camera.zoom), saveFile, openFile: openDocumentPicker, newFile, addPage, theme: toggleTheme, help, settings, inspectCSS, exportPNG: () => doExport('PNG', 2), exportSVG: () => doExport('SVG'), exportSelection: () => doExport($('#export-format')?.value || 'PNG', +($('#export-scale')?.value || 2)), selectionMenu, editText: () => startText(activeNode(), true), toggleFill: () => setProperty('fill', activeNode()?.fill === 'none' ? '#8fbcf0' : 'none'), toggleStroke, toggleShadow: () => { const n = activeNode(); if (!n)
+const actions = { copyStyle, pasteStyle, copyAsSvg, copyAsPng, convertSlot: () => convertToSlot(), signOut, changePassword: () => passwordDialog(), apiAccess: () => apiAccessDialog(), pushToMain, 'kind-section': () => convertKind('section'), 'kind-frame': () => convertKind('frame'), 'kind-group': () => convertKind('group'), zoomIn: () => zoomToPercent(zoomStep(1)), zoomOut: () => zoomToPercent(zoomStep(-1)), zoom50: () => zoomToPercent(50), zoom200: () => zoomToPercent(200), zoom400: () => zoomToPercent(400), zoom800: () => zoomToPercent(800), setThumbnail: setAsThumbnail, addEffect, addFill, goHome: () => showHome(), variables: () => toggleVarsWindow(), addAutoLayout, removeAutoLayout, undo, redo, copy: copySelection, paste: pasteSelection, duplicate, delete: removeSelection, group: () => groupSelection(), ungroup: ungroupSelection, unframe: unframeSelection, frameSelection: () => groupSelection(true), component: makeComponent, combineVariants: combineAsVariants, detachInstance: detachSelectedInstances, resetOverrides: resetSelectedOverrides, createFromInstance, booleanUnion: () => booleanOp('union'), booleanSubtract: () => booleanOp('subtract'), booleanIntersect: () => booleanOp('intersect'), booleanExclude: () => booleanOp('exclude'), flatten: flattenSelection, useAsMask, createMultiple: createMultipleComponents, front: () => reorder('front'), back: () => reorder('back'), forward: () => reorder('forward'), backward: () => reorder('backward'), distributeH: () => distribute(true), distributeV: () => distribute(false), rename: renameLayer, selectMatching: selectMatchingMenu, renameFile, lock: () => toggleProperty('locked'), visibility: () => toggleProperty('visible'), fit: () => fit(), fitSelection: () => fit([...state.selection]), actualSize: () => zoomAt(1 / state.camera.zoom), saveFile, openFile: openDocumentPicker, newFile, addPage, theme: toggleTheme, help, settings, inspectCSS, exportPNG: () => doExport('PNG', 2), exportSVG: () => doExport('SVG'), exportSelection: () => doExport($('#export-format')?.value || 'PNG', +($('#export-scale')?.value || 2)), selectionMenu, editText: () => startText(activeNode(), true), toggleFill: () => setProperty('fill', activeNode()?.fill === 'none' ? '#8fbcf0' : 'none'), toggleStroke, toggleShadow: () => { const n = activeNode(); if (!n)
         return; if (getEffects(n).some(e => e.type === 'drop'))
         transaction('Remove shadow', () => { for (const m of selected()) {
             if (Array.isArray(materializeEffects(m))) {
@@ -26760,10 +26862,12 @@ document.addEventListener('keydown', e => {
             return;
         }
         if (key === 'c') {
+            if (e.altKey) { copyStyle(); return; }
             copySelection();
             return;
         }
         if (key === 'v') {
+            if (e.altKey && !e.shiftKey) { e.preventDefault(); pasteStyle(); return; }
             // Plain Ctrl/⌘+V: let the browser fire a paste event, it carries the full clipboard (Figma HTML, images), see onPaste;
             // it pastes into the selected frame. Shift: beside the selected layer. Shift + Alt: in place of it.
             state.pasteMode = e.shiftKey && e.altKey ? 'replace' : e.shiftKey ? 'sibling' : 'into';
