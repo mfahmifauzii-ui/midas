@@ -174,6 +174,26 @@ Laporan ringkas hasil audit UI live, perbaikan UI, porting modul Rust dari `anom
 - `npm run audit:ui`: **`ui-audit OK: 0 issues found.`**
 - `node --test apps/studio/src/engine/{photoHud,photoLeftTabs,localFirst,multiplayer,mlWorker,workerPool}.test.js packages/builder-core/test/prototype-morph.test.js`: **18 passed, 0 failed**
 
+---
+
+## 9. Batch 26–28 — Full Toolkit Menu Bar UI, Live Presence Overlay & 102 MCP Tools
+
+### Yang Dikerjakan
+1. **Batch 26 — Full Toolkit 11-Menu Top Bar (`Alt+Shift+T`)** (`Shell.jsx`, `styles.css`, `midas.js`):
+   - Menu bar `28px` di atas `.topbar` saat `html[data-workspace-toolkit="full"]`: **`File | Edit | View | Object | Vector | Photo | Type | Select | Filter | Window | Help`** dengan dropdown interaktif yang terhubung langsung ke aksi nyata Midas.
+   - Fix nyata dari Chromium live test: tambah `pointer-events: auto` pada `.toolkit-menubar` & `.tmb-dropdown` agar tidak terhalang `pointer-events: none` milik `.topbar`.
+2. **Batch 27 — Live Presence UI (Remote Cursors, Peer Avatar Stack, Stage Banner)** (`Shell.jsx`, `styles.css`, `midas.js`):
+   - Tambah `#peer-stack` di topbar, `#stage-banner` (Spotlight/Following) & `#remote-cursors` di `CanvasArea`, terhubung langsung ke `state.multiplayer.onChange(...)`.
+3. **Batch 28 — MCP Registry Expansion (`40 → 102` Unique Tools)** (`crates/midas-mcp/src/tools.rs`):
+   - +62 tool specs (DCEL boolean ops, vector tools, Develop/DNG/WGSL, Photo ML/LUT/Poisson, ICC/UltraHDR/32-plate Separations, PDF/AI/EPS/DXF/SVG/HTML imports, React/Tailwind/SwiftUI/DTCG exports, layout/font/proto/collab/history/storage/workers).
+
+### Verifikasi Batch 26–28
+- `cargo test -p midas-mcp --lib`: **9 passed, 0 failed** (`registry_has_unique_tool_names_and_at_least_100_tools` — **102 unique tools**)
+- `npm run audit:ui`: **`ui-audit OK: 0 issues found.`**
+- Release WASM (`2.47 MB`, `636 KB` gzip) + Vite build: **✓ built in 8.35s**
+- Live Chromium Click-Through (Dark + Full Toolkit dropdown + Light theme): **4/4 PASS, 0 console errors**
+
+
 
 
 

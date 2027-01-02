@@ -16,7 +16,7 @@ import { renderPhotoHudHtml } from './photoHud.js';
 import { DEFAULT_CHANNELS, renderPhotoLeftSubtabsHtml, renderChannelsListHtml, renderHistoryListHtml, renderStatesListHtml } from './photoLeftTabs.js';
 import { ScratchTilePager } from './opfsScratch.js';
 import { isFsaaSupported, pickLinkedFolder, listMidasFiles, readMidasFile, writeMidasFile } from './fsaaLink.js';
-import { MultiplayerClient } from './multiplayer.js';
+import { MultiplayerClient, renderRemoteCursorsHtml } from './multiplayer.js';
 import { LocalMlBridge } from './mlWorker.js';
 import { LazyWasmWorkerPool } from './workerPool.js';
 import { evaluateBrowserLimits, renderMemoryPillHtml } from './limitsPill.js';
@@ -24495,6 +24495,8 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
         if (state.multiplayer) {
             state.multiplayer.disconnect();
             state.multiplayer = null;
+            syncMultiplayerOverlay([]);
+            setStageBanner('');
             toast('Multiplayer disconnected.');
             return;
         }
@@ -24506,6 +24508,12 @@ const actions = { convertSlot: () => convertToSlot(), signOut, changePassword: (
             peerId,
             name: 'Designer',
             pageId: doc.page?.id || 'page-1',
+        });
+        state.multiplayer.onChange(() => {
+            const peers = [...state.multiplayer.peers.values()];
+            syncMultiplayerOverlay(peers);
+            const presenter = peers.find(p => p.spotlight);
+            setStageBanner(presenter ? `Spotlight: ${presenter.name}` : '');
         });
         state.multiplayer.connect();
         toast(`Multiplayer connecting to room ${roomId}…`);
@@ -26937,6 +26945,68 @@ $('#photo-top-bar')?.addEventListener('input', e => {
 let photoLeftTab = 'layers';
 const photoChannels = DEFAULT_CHANNELS.map(c => ({ ...c }));
 const photoSavedStates = [];
+const MENUBAR_ITEMS = {
+    file: [['New document', () => actions.newFile?.()], ['Open .midas file', () => actions.openFile?.()], ['Link local .midas folder', () => actions.localFolder?.()], ['Save portable .midas', () => actions.saveFile?.()]],
+    edit: [['Undo', () => actions.undo?.()], ['Redo', () => actions.redo?.()], ['Duplicate', () => actions.duplicate?.()]],
+    view: [['Fit all', () => actions.fit?.()], ['Zoom 100%', () => actions.actualSize?.()], ['Minimize Chrome (Ctrl+\\)', () => { document.body.classList.toggle('panels-hidden'); invalidate(); }], ['Floating panels (Alt+Shift+F)', () => { state.workspace = toggleFloatingPanels(state.workspace || DEFAULT_WORKSPACE); document.documentElement.dataset.panels = state.workspace.panels; }]],
+    object: [['Group', () => actions.group?.()], ['Ungroup', () => actions.ungroup?.()], ['Frame selection', () => actions.frameSelection?.()], ['Create component', () => actions.component?.()], ['Add auto layout', () => actions.addAutoLayout?.()]],
+    vector: [['Vector mode', () => setStudioMode('vector')], ['Pen tool', () => setTool('pen')], ['Pencil tool', () => setTool('pencil')]],
+    photo: [['Photo mode', () => setStudioMode('photo')], ['Brush tool', () => { setStudioMode('photo'); setTool('brush'); }], ['Crop tool', () => { setStudioMode('photo'); setTool('crop'); }], ['Liquify tool', () => { setStudioMode('photo'); setTool('liquify'); }]],
+    type: [['Text tool', () => setTool('text')], ['Font Studio', () => actions.fontStudio?.()]],
+    select: [['Move / Select', () => setTool('select')], ['Marquee select', () => { setStudioMode('photo'); setTool('marqueeRect'); }], ['Lasso select', () => { setStudioMode('photo'); setTool('lasso'); }]],
+    filter: [['Agent Lint Audit', () => actions.lintAudit?.()], ['Image Trace', () => actions.imageTrace?.()]],
+    window: [['Customize Toolbar (Alt+Shift+C)', () => openCustomizeToolbarModal()], ['Toggle Essentials / Full (Alt+Shift+T)', () => { state.workspace = toggleToolkit(state.workspace || DEFAULT_WORKSPACE); document.documentElement.dataset.workspaceToolkit = state.workspace.toolkit; }], ['History DAG', () => actions.historyDag?.()], ['OPFS Scratch Pager', () => actions.scratchStats?.()], ['WASM Worker Pool', () => actions.workerPoolStatus?.()], ['Toggle Multiplayer', () => actions.multiplayerConnect?.()]],
+    help: [['Memory & Limits', () => actions.limits?.()], ['Share Snapshot', () => actions.shareSnapshot?.()]],
+};
+(() => {
+    const bar = $('#toolkit-menubar');
+    const dd = $('#tmb-dropdown');
+    if (!bar || !dd) return;
+    let openMenu = null;
+    const closeMenu = () => {
+        openMenu = null;
+        dd.classList.add('hidden');
+        bar.querySelectorAll('.tmb-btn.active').forEach(b => b.classList.remove('active'));
+    };
+    bar.addEventListener('click', e => {
+        const item = e.target.closest('[data-tmb-idx]');
+        if (item && openMenu) {
+            const entry = MENUBAR_ITEMS[openMenu]?.[Number(item.dataset.tmbIdx)];
+            closeMenu();
+            entry?.[1]?.();
+            return;
+        }
+        const btn = e.target.closest('[data-menubar-menu]');
+        if (!btn) return;
+        const id = btn.dataset.menubarMenu;
+        if (openMenu === id) { closeMenu(); return; }
+        openMenu = id;
+        bar.querySelectorAll('.tmb-btn').forEach(b => b.classList.toggle('active', b === btn));
+        const r = btn.getBoundingClientRect();
+        dd.style.left = `${Math.max(8, Math.round(r.left))}px`;
+        dd.innerHTML = (MENUBAR_ITEMS[id] || []).map(([label], i) => `<button type="button" class="tmb-item" role="menuitem" data-tmb-idx="${i}">${esc(label)}</button>`).join('');
+        dd.classList.remove('hidden');
+    });
+    document.addEventListener('click', e => { if (openMenu && !bar.contains(e.target)) closeMenu(); });
+})();
+function setStageBanner(text) {
+    const el = $('#stage-banner');
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('hidden', !text);
+}
+function syncMultiplayerOverlay(peers = []) {
+    const cursorsEl = $('#remote-cursors');
+    if (cursorsEl) {
+        cursorsEl.innerHTML = renderRemoteCursorsHtml(peers, doc.page?.id || null, state.multiplayer?.peerId || null);
+    }
+    const stackEl = $('#peer-stack');
+    if (stackEl) {
+        stackEl.innerHTML = peers.slice(0, 5).map(p =>
+            `<span class="peer-dot" title="${esc(p.name)}" style="background:${esc(p.color || '#1d4ed8')}">${esc(String(p.name || 'P').charAt(0).toUpperCase())}</span>`
+        ).join('');
+    }
+}
 function syncPhotoLeftPanel(isPhoto = state.studioMode === 'photo') {
     const tabsEl = $('#photo-left-subtabs');
     const panelEl = $('#photo-sub-panel');

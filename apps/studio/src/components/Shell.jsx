@@ -25,10 +25,17 @@ export function Topbar({ user }) {
             </div>
             <div className="top-actions">
                 {desktopApp && <span className="save-indicator" id="save-indicator"><i></i> Saved</span>}
+                <div className="peer-stack" id="peer-stack" aria-label="Active collaborators"></div>
                 <button className="avatar" id="profile" title={user?.name || 'Account'}>{(user?.name || user?.email || 'M').trim().charAt(0).toUpperCase()}</button>
                 <button className="share-button play-button" id="play" aria-label="Play" title="Play (Alt+Enter)" data-icon="play"></button>
                 <button className="share-button" id="share" title="Save a portable Midas file">Export <span data-icon="arrowUpRight"></span></button>
             </div>
+            <nav className="toolkit-menubar" id="toolkit-menubar" aria-label="Menu bar">
+                {['File', 'Edit', 'View', 'Object', 'Vector', 'Photo', 'Type', 'Select', 'Filter', 'Window', 'Help'].map(m => (
+                    <button key={m} type="button" className="tmb-btn" data-menubar-menu={m.toLowerCase()} aria-haspopup="menu">{m}</button>
+                ))}
+                <div className="tmb-dropdown hidden" id="tmb-dropdown" role="menu"></div>
+            </nav>
         </header>
     );
 }
@@ -174,6 +181,8 @@ export function CanvasArea() {
                 <button type="button" className="ptb-btn" data-ptb-action="crop">Crop</button>
                 <button type="button" className="ptb-btn" data-ptb-action="transform">Transform</button>
             </div>
+            <div className="stage-banner hidden" id="stage-banner" role="status" aria-live="polite"></div>
+            <div className="remote-cursors" id="remote-cursors" aria-hidden="true"></div>
             <div id="text-editor" contentEditable="plaintext-only" suppressContentEditableWarning className="text-editor hidden" role="textbox" aria-multiline="true" spellCheck="false"></div>
             <div className="canvas-footer hidden" aria-hidden="true">
                 <span className="canvas-hint" id="canvas-hint"></span>
